@@ -1,7 +1,7 @@
 // Friends page backed by real D1 player lookup, segmented presence filters, and clean friend cards
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Hash, Loader2, MessageSquare, Search, Trash2, UserPlus, Users } from 'lucide-react';
+import { AlertCircle, Hash, Loader2, MessageSquare, Play, Search, Trash2, UserPlus, Users } from 'lucide-react';
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { AvatarFrame } from '../components/common/AvatarFrame';
@@ -12,9 +12,10 @@ import { useSocialStore, SocialPresence } from '../store/useSocialStore';
 
 export interface FriendsPageProps {
   onOpenMessages?: (name: string) => void;
+  onFollowFriend?: (gameId: string, shard?: number | null) => void;
 }
 
-export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages }) => {
+export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages, onFollowFriend }) => {
   const { t } = useI18n();
   const p = t.pages;
   const token = useAuthStore((state) => state.token);
@@ -169,9 +170,27 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages }) => {
                     </span>
                   )}
                 </div>
-                <PresenceBadge status={friend.presence} label={presenceLabel(friend.presence)} size="sm" />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <PresenceBadge status={friend.presence} label={presenceLabel(friend.presence)} size="sm" />
+                  {friend.presence === 'in_game' && friend.currentGameTitle && (
+                    <span className="text-[11px] font-semibold text-emerald-400 truncate max-w-[140px]">
+                      {friend.currentGameTitle}{typeof friend.currentShard === 'number' ? ` #${friend.currentShard}` : ''}
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                {onFollowFriend && friend.presence === 'in_game' && friend.currentGameId && (
+                  <button
+                    type="button"
+                    onClick={() => onFollowFriend(friend.currentGameId!, friend.currentShard)}
+                    className="mochi-btn-primary inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-bold"
+                    title={p.friendFollowJoin}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>{p.friendFollowJoin}</span>
+                  </button>
+                )}
                 {onOpenMessages && (
                   <button
                     type="button"

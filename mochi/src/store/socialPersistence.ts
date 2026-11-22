@@ -56,6 +56,7 @@ export function loadPersistedSocial(): PersistedSocial {
       groups: Array.isArray(parsed.groups) ? parsed.groups : [],
       offers: Array.isArray(parsed.offers) ? parsed.offers : [],
       readNoticeIds: Array.isArray(parsed.readNoticeIds) ? parsed.readNoticeIds : [],
+      announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
       isPlusMember: Boolean(parsed.isPlusMember)
     };
   } catch {

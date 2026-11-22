@@ -1,7 +1,7 @@
 {
   "name": "mochi-project",
   "private": true,
-  "version": "0.1.0",
+  "version": "26.11.22",
   "description": "Mochi Project - Independent Web-First Gaming and Creator-Publishing Platform",
   "workspaces": [
     "mochi",
@@ -32,7 +32,13 @@
     "benchmark:client": "node scripts/benchmark-client.mjs",
     "benchmark:kernel": "cd mochi && npx vitest run tests/kernel_benchmark.test.ts --reporter=verbose",
     "fonts": "node scripts/fetch-fonts.mjs",
-    "verify:fonts": "node scripts/verify-fonts.mjs"
+    "verify:fonts": "node scripts/verify-fonts.mjs",
+    "verify:rust-licenses": "node scripts/check-rust-licenses.mjs",
+    "native:dev:player": "node scripts/build-native.mjs player --dev",
+    "native:dev:studio": "node scripts/build-native.mjs studio --dev",
+    "native:build:player": "node scripts/build-native.mjs player",
+    "native:build:studio": "node scripts/build-native.mjs studio",
+    "native:build:android": "node scripts/build-native.mjs android"
   },
   "license": "UNLICENSED",
   "devDependencies": {

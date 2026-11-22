@@ -5,6 +5,7 @@ import { Globe } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { SUPPORTED_LANGUAGES } from '../i18n/types';
 import { LegalPageKind } from './legal/LegalPage';
+import { MOCHI_VERSIONS } from '../config/version';
 
 export interface FooterProps {
   onNavigateLegal?: (kind: LegalPageKind) => void;
@@ -78,6 +79,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateLegal }) => {
             >
               {t.pages.creditsTitle}
             </a>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono">v{MOCHI_VERSIONS.web.version}</span>
           </div>
         </div>
       </div>

@@ -10,13 +10,15 @@ export interface AppVersionInfo {
   description: string;
 }
 
+export const PLATFORM_VERSION = '26.11.22';
+
 export const MOCHI_VERSIONS = {
   // Web Portal Application (game.lenout.com)
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '1.2.0',
-    buildTag: 'web-2026.11',
+    version: '26.11.22',
+    buildTag: 'web-2026.11.22',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -25,8 +27,8 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '1.0.0-creator',
-    buildTag: 'studio-2026.11',
+    version: '26.11.22-creator',
+    buildTag: 'studio-2026.11.22',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Lua 5.4 editor, and physics simulator'
   },
@@ -35,8 +37,8 @@ export const MOCHI_VERSIONS = {
   engine: {
     name: 'Mochi 3D Engine',
     appId: 'mochi-engine',
-    version: '0.9.5',
-    buildTag: 'engine-wasm-r3',
+    version: '26.11.22-engine',
+    buildTag: 'engine-wasm-2026.11',
     channel: 'stable' as const,
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },
@@ -45,20 +47,20 @@ export const MOCHI_VERSIONS = {
   cloud: {
     name: 'Mochi Cloud API',
     appId: 'mochi-cloud',
-    version: '1.0.0',
-    buildTag: 'cf-worker-prod',
+    version: '26.11.22-cloud',
+    buildTag: 'cf-worker-2026.11',
     channel: 'stable' as const,
     description: 'Cloudflare Workers, D1 database, and R2 asset storage backend'
   },
 
-  // Native Mobile App Client (iOS and Android container)
+  // Native Mobile & Desktop App Clients (Windows / Linux / Android / iOS)
   mobile: {
-    name: 'Mochi Mobile App',
+    name: 'Mochi Native App',
     appId: 'mochi-mobile',
-    version: '1.0.0',
-    buildTag: 'cap-v6',
+    version: '26.11.22-mobile',
+    buildTag: 'tauri-cap-2026.11',
     channel: 'beta' as const,
-    description: 'Cross-platform mobile player client container'
+    description: 'Cross-platform native & mobile player client container'
   }
 } as const;
 

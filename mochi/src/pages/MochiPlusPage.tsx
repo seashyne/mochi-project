@@ -4,13 +4,15 @@ import React from 'react';
 import { Check, Crown, Sparkles, Zap } from 'lucide-react';
 import { PageHeader } from '../components/pages/PageHeader';
 import { useI18n } from '../i18n/context';
+import { useAuthStore } from '../store/useAuthStore';
 import { useSocialStore } from '../store/useSocialStore';
 
 export const MochiPlusPage: React.FC = () => {
   const { t } = useI18n();
   const p = t.pages;
+  const token = useAuthStore((state) => state.token);
   const isPlusMember = useSocialStore((state) => state.isPlusMember);
-  const setPlusMember = useSocialStore((state) => state.setPlusMember);
+  const setCloudPlusMember = useSocialStore((state) => state.setCloudPlusMember);
 
   const benefits = [p.plusBenefit1, p.plusBenefit2, p.plusBenefit3, p.plusBenefit4];
 
@@ -40,7 +42,7 @@ export const MochiPlusPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setPlusMember(!isPlusMember)}
+          onClick={() => void setCloudPlusMember(!isPlusMember, token)}
           className={
             isPlusMember
               ? 'mochi-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold self-start'

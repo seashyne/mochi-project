@@ -5,8 +5,8 @@ import { Bell, CheckCheck, Newspaper } from 'lucide-react';
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { useI18n } from '../i18n/context';
+import { useAuthStore } from '../store/useAuthStore';
 import { useSocialStore } from '../store/useSocialStore';
-import { ANNOUNCEMENTS } from '../data/announcements';
 
 const TAG_STYLES: Record<string, string> = {
   PLATFORM: 'text-sky-700 bg-sky-500/10 border-sky-500/30 dark:text-sky-300',
@@ -24,15 +24,17 @@ function formatDate(iso: string): string {
 export const NewsPage: React.FC = () => {
   const { t } = useI18n();
   const p = t.pages;
+  const token = useAuthStore((state) => state.token);
+  const announcements = useSocialStore((state) => state.announcements ?? []);
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
-  const markNoticeRead = useSocialStore((state) => state.markNoticeRead);
-  const markAllNoticesRead = useSocialStore((state) => state.markAllNoticesRead);
+  const markCloudNoticeRead = useSocialStore((state) => state.markCloudNoticeRead);
+  const markAllCloudNoticesRead = useSocialStore((state) => state.markAllCloudNoticesRead);
   const [unreadOnly, setUnreadOnly] = useState(false);
 
-  const unreadCount = ANNOUNCEMENTS.filter((item) => !readNoticeIds.includes(item.id)).length;
+  const unreadCount = announcements.filter((item) => !readNoticeIds.includes(item.id)).length;
   const visible = unreadOnly
-    ? ANNOUNCEMENTS.filter((item) => !readNoticeIds.includes(item.id))
-    : ANNOUNCEMENTS;
+    ? announcements.filter((item) => !readNoticeIds.includes(item.id))
+    : announcements;
 
   return (
     <div className="mochi-page">
@@ -60,7 +62,7 @@ export const NewsPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => markAllNoticesRead(ANNOUNCEMENTS.map((item) => item.id))}
+              onClick={() => void markAllCloudNoticesRead(announcements.map((item) => item.id), token)}
               disabled={unreadCount === 0}
               className="mochi-btn-secondary inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-50"
             >
@@ -96,7 +98,7 @@ export const NewsPage: React.FC = () => {
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={() => markNoticeRead(item.id)}
+                    onClick={() => void markCloudNoticeRead(item.id, token)}
                     disabled={isRead}
                     className="mochi-btn-ghost inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50"
                   >

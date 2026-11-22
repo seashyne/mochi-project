@@ -241,5 +241,16 @@ export const zhPages: PagesTranslations = {
   tradeHint: '选择你拥有的物品与接收者，发送交易提案',
   shopTryOn3d: '3D 试穿',
   shopClosePreview: '关闭预览',
-  systemClearHint: '重置此设备上保存的主题、语言与界面偏好设置。'
+  systemClearHint: '重置此设备上保存的主题、语言与界面偏好设置。',
+  gameDetailsAbout: '游戏介绍',
+  gameDetailsServers: '服务器',
+  gameDetailsLike: '点赞',
+  gameDetailsDislike: '踩',
+  gameDetailsFavorite: '收藏',
+  gameDetailsJoinServer: '加入服务器',
+  gameDetailsRefreshServers: '刷新',
+  gameDetailsBackCatalog: '返回',
+  gameDetailsVersions: '版本历史',
+  gameDetailsPlayersOnline: '人在线',
+  friendFollowJoin: '跟随加入'
 };

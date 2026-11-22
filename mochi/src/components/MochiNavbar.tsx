@@ -8,13 +8,13 @@ import { UserProfile } from '../api/types';
 import { canAccessAdminPortal } from '../api/admin';
 import { useThemeStore } from '../store/useThemeStore';
 import { useSocialStore } from '../store/useSocialStore';
-import { ANNOUNCEMENTS } from '../data/announcements';
 
 export type MochiNavTab =
   | 'home'
   | 'player'
   | 'studio'
   | 'catalog'
+  | 'game'
   | 'shop'
   | 'themes'
   | 'admin'
@@ -51,10 +51,11 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   const { t } = useI18n();
   const { theme, toggleTheme } = useThemeStore();
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
+  const announcements = useSocialStore((state) => state.announcements ?? []);
   const [searchDraft, setSearchDraft] = useState('');
   const isAdmin = canAccessAdminPortal(user);
   const coinBalance = user?.coins ?? 100;
-  const unreadCount = ANNOUNCEMENTS.filter((item) => !readNoticeIds.includes(item.id)).length;
+  const unreadCount = announcements.filter((item) => !readNoticeIds.includes(item.id)).length;
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();

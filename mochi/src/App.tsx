@@ -6,18 +6,18 @@ import { MochiNavbar, MochiNavTab } from './components/MochiNavbar';
 import { Sidebar } from './components/Sidebar';
 import { AppContent } from './components/AppContent';
 import { Footer } from './components/Footer';
-import { AuthModal, AuthMode } from './components/AuthModal';
+import { AuthModal } from './components/AuthModal';
 import { useAvatarStore } from './store/useAvatarStore';
 import { useSocialStore } from './store/useSocialStore';
 import { gamesApi } from './api/games';
-import { GameSummary, UserProfile } from './api/types';
+import { GameSummary } from './api/types';
 import { INITIAL_GAMES, mergePublishedCatalog } from './api/catalogDefaults';
-import { canAccessAdminPortal, isAdminPathname } from './api/admin';
 import {
   parseStudioRoute, parsePlayRoute, resolveStudioExternalUrl, resolveNavPath,
-  resolvePlayPath, isPlayPathname, isStudioPathname, getNavTabFromPathname,
-  getAuthModeFromHash, buildMapGameSummary, isCreditsPathname,
-  resolveLegalPath, getLegalKindFromPathname, parseProfilePathname
+  resolvePlayPath, isStudioPathname, getNavTabFromPathname,
+  buildMapGameSummary, isCreditsPathname,
+  resolveLegalPath, getLegalKindFromPathname, parseProfilePathname,
+  parseGameDetailPathname, resolveGameDetailPath
 } from './routes/studioRouting';
 import { CreditsPage } from './pages/CreditsPage';
 import { LegalPage, LegalPageKind } from './components/legal/LegalPage';
@@ -25,6 +25,8 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { useInstallPrompt } from './pwa/useInstallPrompt';
 import { useAppBootstrap } from './apps/shared/useAppBootstrap';
 import { AppLoadingScreen } from './apps/shared/AppLoadingScreen';
+import { useM29PortalSync, usePortalPopStateSync } from './hooks/useM29PortalSync';
+import { usePortalAuthModal } from './hooks/usePortalAuthModal';
 
 export const App: React.FC = () => {
   const installPrompt = useInstallPrompt();
@@ -38,6 +40,9 @@ export const App: React.FC = () => {
   const [playMapId, setPlayMapId] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parsePlayRoute(window.location.pathname).mapId : null
   );
+  const [detailGameId, setDetailGameId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseGameDetailPathname(window.location.pathname).gameId : null
+  );
   const [isCreditsView, setIsCreditsView] = useState<boolean>(() =>
     typeof window !== 'undefined' && isCreditsPathname(window.location.pathname)
   );
@@ -49,8 +54,6 @@ export const App: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isPlayerMenuOpen, setIsPlayerMenuOpen] = useState(false);
   const [isGameSettingsOpen, setIsGameSettingsOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [profileLookup, setProfileLookup] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseProfilePathname(window.location.pathname).identifier : null
   );
@@ -74,15 +77,20 @@ export const App: React.FC = () => {
   }, []);
 
   const navigateToTab = useCallback((nextTab: MochiNavTab, mapId?: string | null) => {
-    if (nextTab === 'studio') {
-      openStudioApp(mapId);
-      return;
-    }
+    if (nextTab === 'studio') { openStudioApp(mapId); return; }
     if (typeof window !== 'undefined' && window.history?.pushState) {
-      const target = nextTab === 'player' && mapId ? resolvePlayPath(mapId) : resolveNavPath(nextTab);
-      if (window.location.pathname !== target) window.history.pushState({}, '', target);
+      const target =
+        nextTab === 'player' && mapId
+          ? resolvePlayPath(mapId)
+          : nextTab === 'game' && mapId
+            ? resolveGameDetailPath(mapId)
+            : resolveNavPath(nextTab);
+      if (`${window.location.pathname}${window.location.search}` !== target) {
+        window.history.pushState({}, '', target);
+      }
     }
     setPlayMapId(nextTab === 'player' ? mapId || null : null);
+    setDetailGameId(nextTab === 'game' ? mapId || null : null);
     if (nextTab !== 'profile') setProfileLookup(null);
     setIsPlayerMenuOpen(false);
     setIsGameSettingsOpen(false);
@@ -108,16 +116,8 @@ export const App: React.FC = () => {
     else useSocialStore.getState().clearCloudSession();
   }, [user?.id, token]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const handleHash = () => {
-      const mode = getAuthModeFromHash(window.location.hash);
-      if (mode) { setAuthMode(mode as AuthMode); setIsAuthModalOpen(true); }
-    };
-    handleHash();
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
-  }, []);
+  const { isAuthModalOpen, authMode, handleOpenAuth, handleCloseAuth, handleAuthSuccess } =
+    usePortalAuthModal({ activeTab, navigateToTab });
 
   const handleOpenProfile = useCallback(() => {
     setProfileLookup(null);
@@ -132,34 +132,15 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const handlePopState = () => {
-      const path = window.location.pathname;
-      if (isCreditsPathname(path)) { setIsCreditsView(true); return; }
-      setIsCreditsView(false);
-      const legal = getLegalKindFromPathname(path);
-      setLegalKind((legal as LegalPageKind) || null);
-      if (legal) return;
-      const profileRoute = parseProfilePathname(path);
-      if (profileRoute.isProfile) {
-        setPlayMapId(null);
-        setProfileLookup(profileRoute.identifier);
-        setActiveTab('profile');
-        return;
-      }
-      setProfileLookup(null);
-      if (isAdminPathname(path)) { setActiveTab('admin'); }
-      else if (isPlayPathname(path)) { setPlayMapId(parsePlayRoute(path).mapId); setActiveTab('player'); }
-      else {
-        setPlayMapId(null);
-        const tab = getNavTabFromPathname(path);
-        setActiveTab((tab as MochiNavTab) || 'home');
-      }
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  usePortalPopStateSync({
+    setIsCreditsView,
+    setLegalKind,
+    setPlayMapId,
+    setDetailGameId,
+    setProfileLookup,
+    setActiveTab
+  });
+  useM29PortalSync({ token, activeTab, activeGameId: playMapId || activeGame?.id || null });
 
   // Legacy /studio links now hand off to the dedicated Studio app.
   useEffect(() => {
@@ -169,26 +150,29 @@ export const App: React.FC = () => {
     window.location.href = resolveStudioExternalUrl(mapId);
   }, []);
 
-  const handleRequestPlay = (game: GameSummary) => {
-    if (!user) { setAuthMode('signin'); setIsAuthModalOpen(true); return; }
+  const handleRequestPlay = (game: GameSummary, shard?: number) => {
+    if (!user) { handleOpenAuth('signin'); return; }
     setActiveGame(game);
-    navigateToTab('player', game.id);
-  };
-  const handleOpenAuth = (mode: AuthMode) => { setAuthMode(mode); setIsAuthModalOpen(true); };
-  const handleCloseAuth = () => {
-    setIsAuthModalOpen(false);
-    if (typeof window !== 'undefined' && window.location.hash && getAuthModeFromHash(window.location.hash)) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  };
-  const handleAuthSuccess = (authenticatedUser: UserProfile) => {
-    handleCloseAuth();
-    if (activeTab === 'admin' && canAccessAdminPortal(authenticatedUser)) { navigateToTab('admin'); return; }
-    if (activeTab === 'player' || isPlayPathname(window.location.pathname)) {
-      navigateToTab('player', parsePlayRoute(window.location.pathname).mapId);
+    if (shard !== undefined && typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({}, '', `${resolvePlayPath(game.id)}?shard=${shard}`);
+      setPlayMapId(game.id);
+      setDetailGameId(null);
+      setActiveTab('player');
       return;
     }
-    navigateToTab('home');
+    navigateToTab('player', game.id);
+  };
+  const handleInspectGame = (game: GameSummary) => navigateToTab('game', game.id);
+  const handleFollowFriend = (gameId: string, shard?: number | null) => {
+    const match = games.find((g) => g.id === gameId || g.slug === gameId) ?? buildMapGameSummary(gameId, user?.id);
+    handleRequestPlay(match, shard ?? undefined);
+  };
+  const handleOpenCreator = (identifier: string) => {
+    setProfileLookup(identifier);
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({}, '', `/profile/${encodeURIComponent(identifier)}`);
+    }
+    setActiveTab('profile');
   };
   const currentPlayGame = useMemo(() => {
     if (playMapId) {
@@ -197,6 +181,11 @@ export const App: React.FC = () => {
     }
     return activeGame;
   }, [playMapId, games, activeGame, user]);
+
+  const detailGame = useMemo(() => {
+    if (!detailGameId) return null;
+    return games.find((g) => g.id === detailGameId || g.slug === detailGameId) ?? buildMapGameSummary(detailGameId, user?.id);
+  }, [detailGameId, games, user?.id]);
 
   if (!isInitialized) return <AppLoadingScreen />;
   if (isCreditsView) return <CreditsPage />;
@@ -265,9 +254,13 @@ export const App: React.FC = () => {
             playMapId={playMapId}
             currentPlayGame={currentPlayGame}
             catalogSearch={catalogSearch}
+            detailGame={detailGame}
             profileLookup={profileLookup}
             onClearProfileLookup={clearProfileLookup}
             onPlayGame={handleRequestPlay}
+            onInspectGame={handleInspectGame}
+            onFollowFriend={handleFollowFriend}
+            onOpenCreator={handleOpenCreator}
             onNavigateTab={navigateToTab}
             onOpenAuth={handleOpenAuth}
             onSignOut={() => { logout(); navigateToTab('home'); }}

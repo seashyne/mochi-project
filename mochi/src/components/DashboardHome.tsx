@@ -19,12 +19,13 @@ import type { MochiNavTab } from './MochiNavbar';
 export interface DashboardHomeProps {
   games: GameSummary[];
   onPlayGame: (game: GameSummary) => void;
+  onInspectGame?: (game: GameSummary) => void;
   onNavigateTab?: (tab: MochiNavTab) => void;
 }
 
 const HOME_FILTERS: WorldCategory[] = ['All', 'Parkour', 'Tycoon', 'Arena'];
 
-export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame, onNavigateTab }) => {
+export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame, onInspectGame, onNavigateTab }) => {
   const { t } = useI18n();
   const socialFriends = useSocialStore((state) => state.friends);
   const [selectedCategory, setSelectedCategory] = useState<WorldCategory>('All');
@@ -212,6 +213,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
               isSelected={activeHero?.id === game.id}
               onHover={(g) => setHoveredId(g.id)}
               onPlay={onPlayGame}
+              onInspect={onInspectGame}
             />
           ))}
         </section>

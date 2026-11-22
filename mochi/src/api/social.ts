@@ -1,7 +1,7 @@
 // Cloud social & trade API client backed by Mochi D1 tables
 
 import { defaultApiClient } from './client';
-import type { ChatMessage, TradeStatus } from '../store/socialTypes';
+import type { ChatMessage, SocialPresence, TradeStatus } from '../store/socialTypes';
 
 export interface CloudFriend {
   id: string;
@@ -10,6 +10,10 @@ export interface CloudFriend {
   numericId: number;
   role: string;
   addedAt: string;
+  presence?: SocialPresence;
+  currentGameId?: string | null;
+  currentGameTitle?: string | null;
+  currentShard?: number | null;
 }
 
 export interface CloudThread {

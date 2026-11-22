@@ -9,9 +9,21 @@ export interface SocialFriend {
   username?: string;
   numericId?: number;
   presence: SocialPresence;
+  currentGameId?: string | null;
+  currentGameTitle?: string | null;
+  currentShard?: number | null;
   tier: SocialTier;
   innerGradient: string;
   addedAt: string;
+}
+
+export interface SocialAnnouncement {
+  id: string;
+  tag: string;
+  title: string;
+  body: string;
+  date: string;
+  isRead?: boolean;
 }
 
 export interface ChatMessage {
@@ -65,5 +77,6 @@ export interface PersistedSocial {
   groups: SocialGroup[];
   offers: TradeOffer[];
   readNoticeIds: string[];
+  announcements?: SocialAnnouncement[];
   isPlusMember: boolean;
 }

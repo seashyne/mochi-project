@@ -2,6 +2,9 @@
 // Pure routing helpers for Mochi Studio (/studio) and Play (/play, /game) pathname parsing
 
 import { GameSummary } from '../api/types';
+import { parseGameDetailPathname, resolveGameDetailPath } from './gameRouting';
+
+export { parseGameDetailPathname, resolveGameDetailPath };
 
 export interface StudioRouteResult {
   isStudio: boolean;
@@ -228,6 +231,7 @@ export function getNavTabFromPathname(pathname: string): string | null {
   if (clean === '/admin' || clean.startsWith('/admin/')) return 'admin';
   if (isStudioPathname(clean)) return 'studio';
   if (isPlayPathname(clean)) return 'player';
+  if (parseGameDetailPathname(clean).isGameDetail) return 'game';
   if (parseProfilePathname(clean).isProfile) return 'profile';
   const entry = Object.entries(SIMPLE_NAV_PATHS).find(([, path]) => path === clean);
   return entry ? entry[0] : null;

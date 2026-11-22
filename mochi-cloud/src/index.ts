@@ -8,6 +8,7 @@ import { authRecoveryRouter } from './routes/authRecovery';
 import { draftsRouter } from './routes/drafts';
 import { studioTeamRouter } from './routes/studioTeam';
 import { gamesRouter } from './routes/games';
+import { gameEngagementRouter } from './routes/gameEngagement';
 import { assetsRouter } from './routes/assets';
 import { assetsMultipartRouter } from './routes/assetsMultipart';
 import { assetFilesRouter } from './routes/assetFiles';
@@ -21,6 +22,7 @@ import { partiesRouter } from './routes/parties';
 import { telemetryRouter } from './routes/telemetry';
 import { reportsRouter } from './routes/reports';
 import { socialRouter } from './routes/social';
+import { socialCommunityRouter } from './routes/socialCommunity';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
 
@@ -47,7 +49,7 @@ app.get('/', (c) => {
   return c.json({
     name: 'mochi-cloud-api',
     description: 'Mochi Project Standalone Cloud Backend API',
-    version: '0.1.0',
+    version: '26.11.22',
     docs: '/api/v1/health'
   });
 });
@@ -60,6 +62,7 @@ app.route('/api/v1/auth', authRecoveryRouter);
 // be swallowed by the draft router's "/:id" catch-all.
 app.route('/api/v1/games/drafts', studioTeamRouter);
 app.route('/api/v1/games/drafts', draftsRouter);
+app.route('/api/v1/games', gameEngagementRouter);
 app.route('/api/v1/games', gamesRouter);
 app.route('/api/v1/assets', assetsMultipartRouter);
 app.route('/api/v1/assets', assetFilesRouter);
@@ -73,6 +76,7 @@ app.route('/api/v1/shop', shopRouter);
 app.route('/api/v1/parties', partiesRouter);
 app.route('/api/v1/telemetry', telemetryRouter);
 app.route('/api/v1/reports', reportsRouter);
+app.route('/api/v1/social', socialCommunityRouter);
 app.route('/api/v1/social', socialRouter);
 
 // Global 404 handler

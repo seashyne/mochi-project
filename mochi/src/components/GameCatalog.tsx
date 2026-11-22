@@ -12,6 +12,7 @@ import { deduplicateGames, getCategoryLabel, inferWorldCategory, type WorldCateg
 export interface GameCatalogProps {
   games: GameSummary[];
   onPlayGame: (game: GameSummary) => void;
+  onInspectGame?: (game: GameSummary) => void;
   initialSearch?: string;
 }
 
@@ -28,7 +29,7 @@ function matchesCategory(game: GameSummary, category: CatalogCategory): boolean 
   return inferWorldCategory(game) === category;
 }
 
-export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, initialSearch = '' }) => {
+export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onInspectGame, initialSearch = '' }) => {
   const { t } = useI18n();
   const searchId = useId();
   const sortId = useId();
@@ -182,6 +183,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, ini
                 index={index}
                 tag={genreLabel}
                 onPlay={onPlayGame}
+                onInspect={onInspectGame}
               />
             );
           })}

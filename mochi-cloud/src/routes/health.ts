@@ -11,12 +11,12 @@ healthRouter.get('/', (c) => {
   return c.json({
     status: 'ok',
     service: 'mochi-cloud',
-    version: '0.1.0',
+    version: '26.11.22',
     apps: {
-      studio: '1.0.0-creator',
-      web: '1.2.0',
-      mobile: '1.0.0',
-      engine: '0.9.5'
+      studio: '26.11.22-creator',
+      web: '26.11.22',
+      mobile: '26.11.22-mobile',
+      engine: '26.11.22-engine'
     },
     timestamp: new Date().toISOString()
   });

@@ -8,6 +8,7 @@ import { usePreferenceStore } from '../../store/usePreferenceStore';
 import { useSocialStore } from '../../store/useSocialStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { THEME_PRESETS } from '../../theme/themeCatalog';
+import { formatVersionBadge, getActiveAppVersion } from '../../config/version';
 
 export interface SettingsAppearanceSectionProps {
   mode: 'preferences' | 'system';
@@ -229,8 +230,11 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
 
       <section className="mochi-card-soft flex items-start gap-3 p-5">
         <span className="mochi-icon-badge"><Info className="w-4 h-4" /></span>
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold text-[color:var(--mochi-text)]">{p.aboutSection}</h2>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold text-[color:var(--mochi-text)]">{p.aboutSection}</h2>
+            <span className="mochi-chip font-mono text-[11px]">{formatVersionBadge(getActiveAppVersion())}</span>
+          </div>
           <p className="mochi-page-sub">{p.aboutBody}</p>
         </div>
       </section>

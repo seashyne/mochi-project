@@ -10,8 +10,57 @@ import {
   PublishVersionRequest
 } from './types';
 
+export interface GameEngagementResponse {
+  gameId: string;
+  likesCount: number;
+  dislikesCount: number;
+  favoritesCount: number;
+  userVote: -1 | 0 | 1;
+  isFavorite: boolean;
+}
+
+export interface GameServerShard {
+  roomId: string;
+  shard: number;
+  activePlayers: number;
+  capacity: number;
+  players: Array<{ id: string; username: string }>;
+}
+
 export class GamesApi {
   constructor(private client: ApiClient = defaultApiClient) {}
+
+  public async getEngagement(gameId: string, token?: string | null): Promise<GameEngagementResponse> {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    return this.client.get<GameEngagementResponse>(
+      `/api/v1/games/${encodeURIComponent(gameId)}/engagement`,
+      token ? { headers } : undefined
+    );
+  }
+
+  public async vote(gameId: string, vote: -1 | 0 | 1, token: string): Promise<GameEngagementResponse> {
+    return this.client.post<GameEngagementResponse>(
+      `/api/v1/games/${encodeURIComponent(gameId)}/vote`,
+      { vote },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+  }
+
+  public async favorite(gameId: string, favorite: boolean | undefined, token: string): Promise<GameEngagementResponse> {
+    return this.client.post<GameEngagementResponse>(
+      `/api/v1/games/${encodeURIComponent(gameId)}/favorite`,
+      favorite === undefined ? {} : { favorite },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+  }
+
+  public async listServers(gameId: string): Promise<GameServerShard[]> {
+    const res = await this.client.get<{ servers?: GameServerShard[] }>(
+      `/api/v1/games/${encodeURIComponent(gameId)}/servers`
+    );
+    return res.servers || [];
+  }
 
   public async list(params?: {
     search?: string;

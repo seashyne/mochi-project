@@ -2,7 +2,9 @@
 
 import { create } from 'zustand';
 import { authApi } from '../api/auth';
+import { communitySocialApi } from '../api/communitySocial';
 import { socialApi, type CloudFriend, type CloudTradeOffer } from '../api/social';
+import { fetchCommunitySnapshot } from './socialCommunityActions';
 import { ChatThread, PersistedSocial, SocialFriend, SocialTier, TradeOffer, TradeStatus } from './socialTypes';
 import { clearPersistedSocial, loadPersistedSocial, newSocialId, nowIso, persistSocial, SOCIAL_GRADIENTS } from './socialPersistence';
 
@@ -11,6 +13,7 @@ export type { ChatMessage, ChatThread, SocialFriend, SocialGroup, SocialPresence
 export interface SocialState extends PersistedSocial {
   isSyncing: boolean;
   syncFromCloud: (token?: string | null) => Promise<void>;
+  syncCommunityPublic: (token?: string | null) => Promise<void>;
   clearCloudSession: () => void;
   addCloudFriend: (identifier: string, token: string) => Promise<{ ok: boolean; error?: string }>;
   removeCloudFriend: (id: string, token?: string | null) => Promise<void>;
@@ -20,6 +23,11 @@ export interface SocialState extends PersistedSocial {
   createCloudOffer: (payload: { itemId: string; recipientIdentifier: string; note?: string }, token: string) => Promise<{ ok: boolean; error?: string }>;
   acceptCloudOffer: (id: string, token: string) => Promise<{ ok: boolean; error?: string }>;
   cancelCloudOffer: (id: string, token: string) => Promise<void>;
+  createCloudGroup: (name: string, description: string, token?: string | null) => Promise<void>;
+  toggleCloudGroup: (id: string, token?: string | null) => Promise<void>;
+  markCloudNoticeRead: (id: string, token?: string | null) => Promise<void>;
+  markAllCloudNoticesRead: (ids: string[], token?: string | null) => Promise<void>;
+  setCloudPlusMember: (value: boolean, token?: string | null) => Promise<void>;
   addFriend: (name: string) => boolean;
   removeFriend: (id: string) => void;
   ensureThread: (nameOrId: string) => string;
@@ -45,7 +53,11 @@ function mapFriend(f: CloudFriend): SocialFriend {
   const style = tierFor(f.role, f.username);
   return {
     id: f.id, name: f.displayName || f.username, username: f.username, numericId: f.numericId,
-    presence: 'online', tier: style.tier, innerGradient: style.innerGradient, addedAt: f.addedAt
+    presence: f.presence ?? 'online',
+    currentGameId: f.currentGameId ?? null,
+    currentGameTitle: f.currentGameTitle ?? null,
+    currentShard: f.currentShard ?? null,
+    tier: style.tier, innerGradient: style.innerGradient, addedAt: f.addedAt
   };
 }
 
@@ -80,17 +92,35 @@ export const useSocialStore = create<SocialState>((set, get) => {
       if (!token) return;
       set({ isSyncing: true });
       try {
-        const [friends, threads, offers] = await Promise.all([
+        const [friends, threads, offers, comm] = await Promise.all([
           socialApi.listFriends(token),
           socialApi.listMessages(token),
-          socialApi.listTrades(token)
+          socialApi.listTrades(token),
+          fetchCommunitySnapshot(token)
         ]);
-        commit({ friends: friends.map(mapFriend), threads, offers: offers.map(mapOffer) });
+        commit({
+          friends: friends.map(mapFriend), threads, offers: offers.map(mapOffer),
+          groups: comm.groups, announcements: comm.announcements,
+          readNoticeIds: Array.from(new Set([...get().readNoticeIds, ...comm.readNoticeIds])),
+          ...(comm.isPlusMember !== undefined ? { isPlusMember: comm.isPlusMember } : {})
+        });
       } catch {
         // Retain current state when API is temporarily unreachable
       } finally {
         set({ isSyncing: false });
       }
+    },
+
+    syncCommunityPublic: async (token) => {
+      try {
+        const comm = await fetchCommunitySnapshot(token);
+        commit({
+          ...(comm.groups.length > 0 ? { groups: comm.groups } : {}),
+          ...(comm.announcements.length > 0 ? { announcements: comm.announcements } : {}),
+          ...(comm.readNoticeIds.length > 0 ? { readNoticeIds: Array.from(new Set([...get().readNoticeIds, ...comm.readNoticeIds])) } : {}),
+          ...(comm.isPlusMember !== undefined ? { isPlusMember: comm.isPlusMember } : {})
+        });
+      } catch { /* ignore */ }
     },
 
     clearCloudSession: () => {
@@ -223,14 +253,40 @@ export const useSocialStore = create<SocialState>((set, get) => {
       commit({ threads: [{ id, peerId: friend?.id, name: friend?.name || clean || 'Chat', username: friend?.username, numericId: friend?.numericId, messages: [], unread: 0 }, ...get().threads] });
       return id;
     },
-    sendMessage: (threadId, body) => {
-      const clean = body.trim();
-      if (!clean) return;
-      commit({ threads: get().threads.map((t) => (t.id === threadId ? { ...t, messages: [...t.messages, { id: newSocialId('msg'), author: 'You', body: clean, at: nowIso(), self: true }] } : t)) });
-    },
+    sendMessage: (threadId, body) => { const clean = body.trim(); if (clean) commit({ threads: get().threads.map((t) => (t.id === threadId ? { ...t, messages: [...t.messages, { id: newSocialId('msg'), author: 'You', body: clean, at: nowIso(), self: true }] } : t)) }); },
     markThreadRead: (threadId) => commit({ threads: get().threads.map((t) => (t.id === threadId ? { ...t, unread: 0 } : t)) }),
     createGroup: (name, description) => { if (name.trim()) commit({ groups: [{ id: newSocialId('group'), name: name.trim(), description: description.trim(), members: 1, joined: true }, ...get().groups] }); },
     toggleGroup: (id) => commit({ groups: get().groups.map((g) => (g.id === id ? { ...g, joined: !g.joined, members: Math.max(0, g.members + (g.joined ? -1 : 1)) } : g)) }),
+    createCloudGroup: async (name, description, token) => {
+      if (!name.trim()) return;
+      if (!token) { get().createGroup(name, description); return; }
+      try {
+        const g = await communitySocialApi.createGroup({ name, description }, token);
+        commit({ groups: [{ id: g.id, name: g.name, description: g.description, members: g.members, joined: g.joined }, ...get().groups] });
+      } catch { get().createGroup(name, description); }
+    },
+    toggleCloudGroup: async (id, token) => {
+      get().toggleGroup(id);
+      if (token) {
+        const res = await communitySocialApi.toggleGroup(id, token).catch(() => null);
+        if (res) commit({ groups: get().groups.map((g) => (g.id === id ? { ...g, joined: res.joined, members: res.members } : g)) });
+      }
+    },
+    markCloudNoticeRead: async (id, token) => {
+      get().markNoticeRead(id);
+      if (token) await communitySocialApi.markAnnouncementsRead([id], token).catch(() => {});
+    },
+    markAllCloudNoticesRead: async (ids, token) => {
+      get().markAllNoticesRead(ids);
+      if (token && ids.length > 0) await communitySocialApi.markAnnouncementsRead(ids, token).catch(() => {});
+    },
+    setCloudPlusMember: async (value, token) => {
+      get().setPlusMember(value);
+      if (token) {
+        const res = await communitySocialApi.setPlusStatus(value, token).catch(() => null);
+        if (res) commit({ isPlusMember: res.active });
+      }
+    },
     createOffer: (itemId, itemName, toName, note) => commit({ offers: [{ id: newSocialId('offer'), itemId, itemName, toName, note: note.trim(), status: 'open', at: nowIso() }, ...get().offers] }),
     setOfferStatus: (id, status) => commit({ offers: get().offers.map((o) => (o.id === id ? { ...o, status } : o)) }),
     markNoticeRead: (id) => { if (!get().readNoticeIds.includes(id)) commit({ readNoticeIds: [...get().readNoticeIds, id] }); },

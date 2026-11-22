@@ -14,6 +14,7 @@ import {
   sendDirectMessage
 } from '../services/socialDb';
 import { acceptTradeOffer, cancelTradeOffer, createTradeOffer } from '../services/tradeDb';
+import { attachFriendPresence } from '../services/socialCommunityDb';
 
 export const socialRouter = new Hono<{
   Bindings: MochiEnv;
@@ -26,7 +27,8 @@ socialRouter.use('*', authMiddleware);
 socialRouter.get('/friends', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
-  const friends = await listFriends(c.env.DB, user.id);
+  const rawFriends = await listFriends(c.env.DB, user.id);
+  const friends = await attachFriendPresence(c.env.DB, rawFriends);
   return c.json({ success: true, friends }, 200);
 });
 

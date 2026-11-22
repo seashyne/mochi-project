@@ -241,5 +241,16 @@ export const idPages: PagesTranslations = {
   tradeHint: 'Pilih item yang dimiliki dan penerima untuk mengirim penawaran',
   shopTryOn3d: 'Coba di 3D',
   shopClosePreview: 'Tutup Pratinjau',
-  systemClearHint: 'Atur ulang preferensi tema, bahasa, dan tampilan yang tersimpan di perangkat ini.'
+  systemClearHint: 'Atur ulang preferensi tema, bahasa, dan tampilan yang tersimpan di perangkat ini.',
+  gameDetailsAbout: 'Tentang',
+  gameDetailsServers: 'Server',
+  gameDetailsLike: 'Suka',
+  gameDetailsDislike: 'Tidak Suka',
+  gameDetailsFavorite: 'Favorit',
+  gameDetailsJoinServer: 'Gabung Server',
+  gameDetailsRefreshServers: 'Segarkan',
+  gameDetailsBackCatalog: 'Kembali',
+  gameDetailsVersions: 'Riwayat Versi',
+  gameDetailsPlayersOnline: 'aktif',
+  friendFollowJoin: 'Ikut Main'
 };

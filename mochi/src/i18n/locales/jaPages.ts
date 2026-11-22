@@ -241,5 +241,16 @@ export const jaPages: PagesTranslations = {
   tradeHint: '所有しているアイテムと相手を選択してトレードを提案します',
   shopTryOn3d: '3Dで試着',
   shopClosePreview: 'プレビューを閉じる',
-  systemClearHint: 'この端末に保存されたテーマ・言語・表示設定をリセットします。'
+  systemClearHint: 'この端末に保存されたテーマ・言語・表示設定をリセットします。',
+  gameDetailsAbout: '詳細',
+  gameDetailsServers: 'サーバー',
+  gameDetailsLike: 'いいね',
+  gameDetailsDislike: '低評価',
+  gameDetailsFavorite: 'お気に入り',
+  gameDetailsJoinServer: '参加する',
+  gameDetailsRefreshServers: '更新',
+  gameDetailsBackCatalog: '戻る',
+  gameDetailsVersions: 'バージョン履歴',
+  gameDetailsPlayersOnline: 'オンライン',
+  friendFollowJoin: '合流する'
 };

@@ -36,7 +36,7 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
       const json = (await res.json()) as Record<string, unknown>;
       expect(json.status).toBe('ok');
       expect(json.service).toBe('mochi-cloud');
-      expect(json.version).toBe('0.1.0');
+      expect(json.version).toBe('26.11.22');
       expect(typeof json.timestamp).toBe('string');
     });
   });

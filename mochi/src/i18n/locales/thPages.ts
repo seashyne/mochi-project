@@ -241,5 +241,16 @@ export const thPages: PagesTranslations = {
   tradeHint: 'เลือกไอเทมที่คุณเป็นเจ้าของและผู้รับ เพื่อส่งข้อเสนอแลกเปลี่ยน',
   shopTryOn3d: 'ลองสวมใส่ 3 มิติ',
   shopClosePreview: 'ปิดตัวอย่าง',
-  systemClearHint: 'รีเซ็ตการตั้งค่าธีม ภาษา และรูปแบบหน้าจอบนอุปกรณ์นี้'
+  systemClearHint: 'รีเซ็ตการตั้งค่าธีม ภาษา และรูปแบบหน้าจอบนอุปกรณ์นี้',
+  gameDetailsAbout: 'เกี่ยวกับเกม',
+  gameDetailsServers: 'เซิร์ฟเวอร์',
+  gameDetailsLike: 'ถูกใจ',
+  gameDetailsDislike: 'ไม่ถูกใจ',
+  gameDetailsFavorite: 'รายการโปรด',
+  gameDetailsJoinServer: 'เข้าเซิร์ฟเวอร์',
+  gameDetailsRefreshServers: 'รีเฟรช',
+  gameDetailsBackCatalog: 'กลับ',
+  gameDetailsVersions: 'ประวัติเวอร์ชัน',
+  gameDetailsPlayersOnline: 'คนออนไลน์',
+  friendFollowJoin: 'ตามไปเล่น'
 };

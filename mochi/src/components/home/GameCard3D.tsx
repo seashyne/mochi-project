@@ -20,6 +20,7 @@ export interface GameCard3DProps {
   isSelected?: boolean;
   onHover?: (game: GameSummary) => void;
   onPlay: (game: GameSummary) => void;
+  onInspect?: (game: GameSummary) => void;
 }
 
 export const GameCard3D: React.FC<GameCard3DProps> = ({
@@ -31,7 +32,8 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
   progressPct,
   isSelected = false,
   onHover,
-  onPlay
+  onPlay,
+  onInspect
 }) => {
   const { t } = useI18n();
   const displayPlayers = players || formatCompactCount(game.playCount);
@@ -69,11 +71,18 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
           <span>{displayPlayers}</span>
         </div>
 
-        <div className="absolute bottom-2.5 end-2.5 z-10 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 pointer-events-none">
-          <span className="mochi-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold">
+        <div className="absolute bottom-2.5 end-2.5 z-20 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPlay(game);
+            }}
+            className="mochi-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer"
+          >
             <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>{t.catalog.playNow}</span>
-          </span>
+          </button>
         </div>
 
         {typeof progressPct === 'number' && (
@@ -92,7 +101,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
             <button
               type="button"
               onFocus={() => onHover?.(game)}
-              onClick={() => onPlay(game)}
+              onClick={() => (onInspect ?? onPlay)(game)}
               className="mochi-game-card-trigger truncate transition-colors"
             >
               {game.title}

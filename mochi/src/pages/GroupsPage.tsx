@@ -5,21 +5,23 @@ import { Globe2, Plus, Users } from 'lucide-react';
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { useI18n } from '../i18n/context';
+import { useAuthStore } from '../store/useAuthStore';
 import { useSocialStore } from '../store/useSocialStore';
 
 export const GroupsPage: React.FC = () => {
   const { t } = useI18n();
   const p = t.pages;
+  const token = useAuthStore((state) => state.token);
   const groups = useSocialStore((state) => state.groups);
-  const createGroup = useSocialStore((state) => state.createGroup);
-  const toggleGroup = useSocialStore((state) => state.toggleGroup);
+  const createCloudGroup = useSocialStore((state) => state.createCloudGroup);
+  const toggleCloudGroup = useSocialStore((state) => state.toggleCloudGroup);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
   const handleCreate = (event: React.FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return;
-    createGroup(name, description);
+    void createCloudGroup(name, description, token);
     setName('');
     setDescription('');
   };
@@ -78,7 +80,7 @@ export const GroupsPage: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => toggleGroup(group.id)}
+                onClick={() => void toggleCloudGroup(group.id, token)}
                 className={`inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
                   group.joined ? 'mochi-btn-secondary' : 'mochi-btn-primary'
                 }`}

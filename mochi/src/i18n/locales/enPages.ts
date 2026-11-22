@@ -241,5 +241,16 @@ export const enPages: PagesTranslations = {
   tradeHint: 'Select an item from your inventory and a recipient to send an offer',
   shopTryOn3d: 'Try on in 3D',
   shopClosePreview: 'Close Preview',
-  systemClearHint: 'Reset saved theme, language, and interface preferences on this device.'
+  systemClearHint: 'Reset saved theme, language, and interface preferences on this device.',
+  gameDetailsAbout: 'About',
+  gameDetailsServers: 'Servers',
+  gameDetailsLike: 'Like',
+  gameDetailsDislike: 'Dislike',
+  gameDetailsFavorite: 'Favorite',
+  gameDetailsJoinServer: 'Join Server',
+  gameDetailsRefreshServers: 'Refresh',
+  gameDetailsBackCatalog: 'Back',
+  gameDetailsVersions: 'Version History',
+  gameDetailsPlayersOnline: 'online',
+  friendFollowJoin: 'Join Friend'
 };

@@ -28,6 +28,7 @@ const GroupsPage = React.lazy(() => import('../pages/GroupsPage'));
 const NewsPage = React.lazy(() => import('../pages/NewsPage'));
 const SettingsPage = React.lazy(() => import('../pages/SettingsPage'));
 const MochiPlusPage = React.lazy(() => import('../pages/MochiPlusPage'));
+const GameDetailPage = React.lazy(() => import('./games/GameDetailPage'));
 
 const RouteFallback: React.FC = () => (
   <div className="flex-1 flex items-center justify-center py-24">
@@ -43,9 +44,13 @@ export interface AppContentProps {
   playMapId: string | null;
   currentPlayGame: GameSummary | null;
   catalogSearch: string;
+  detailGame?: GameSummary | null;
   profileLookup?: string | null;
   onClearProfileLookup?: () => void;
-  onPlayGame: (game: GameSummary) => void;
+  onPlayGame: (game: GameSummary, shard?: number) => void;
+  onInspectGame?: (game: GameSummary) => void;
+  onFollowFriend?: (gameId: string, shard?: number | null) => void;
+  onOpenCreator?: (identifier: string) => void;
   onNavigateTab: (tab: MochiNavTab) => void;
   onOpenAuth: (mode: AuthMode) => void;
   onSignOut: () => void;
@@ -67,9 +72,13 @@ export const AppContent: React.FC<AppContentProps> = ({
   playMapId,
   currentPlayGame,
   catalogSearch,
+  detailGame,
   profileLookup,
   onClearProfileLookup,
   onPlayGame,
+  onInspectGame,
+  onFollowFriend,
+  onOpenCreator,
   onNavigateTab,
   onOpenAuth,
   onSignOut,
@@ -146,10 +155,21 @@ export const AppContent: React.FC<AppContentProps> = ({
     }
 
     if (!user) {
+      if (activeTab === 'game' && detailGame) {
+        return (
+          <GameDetailPage
+            game={detailGame}
+            onBack={() => onNavigateTab('catalog')}
+            onPlayGame={onPlayGame}
+            onOpenCreator={onOpenCreator}
+            onRequireAuth={() => onOpenAuth('signin')}
+          />
+        );
+      }
       if (activeTab === 'catalog') {
         return (
           <div className="max-w-7xl mx-auto w-full px-2 sm:px-4 py-4">
-            <GameCatalog games={games} onPlayGame={onPlayGame} initialSearch={catalogSearch} />
+            <GameCatalog games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} initialSearch={catalogSearch} />
           </div>
         );
       }
@@ -176,14 +196,26 @@ export const AppContent: React.FC<AppContentProps> = ({
             onCloseSettings={onCloseGameSettings}
           />
         );
+      case 'game':
+        return detailGame ? (
+          <GameDetailPage
+            game={detailGame}
+            onBack={() => onNavigateTab('catalog')}
+            onPlayGame={onPlayGame}
+            onOpenCreator={onOpenCreator}
+            onRequireAuth={() => onOpenAuth('signin')}
+          />
+        ) : (
+          <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onNavigateTab={onNavigateTab} />
+        );
       case 'catalog':
         return (
           <div className="max-w-7xl mx-auto w-full px-2 sm:px-4 py-4">
-            <GameCatalog games={games} onPlayGame={onPlayGame} initialSearch={catalogSearch} />
+            <GameCatalog games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} initialSearch={catalogSearch} />
           </div>
         );
       case 'friends':
-        return <FriendsPage onOpenMessages={openMessages} />;
+        return <FriendsPage onOpenMessages={openMessages} onFollowFriend={onFollowFriend} />;
       case 'messages':
         return <MessagesPage key={messageFocus || 'inbox'} initialThreadId={messageFocus} />;
       case 'inventory':
@@ -204,7 +236,7 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'home':
       default:
         return (
-          <DashboardHome games={games} onPlayGame={onPlayGame} onNavigateTab={onNavigateTab} />
+          <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onNavigateTab={onNavigateTab} />
         );
     }
   };
