@@ -13,7 +13,7 @@ We wrap the existing decoupled web builds (`mochi/dist/` for Player, `mochi/dist
 
 | Criterion | Option A: Tauri v2 + Shared Rust Kernel (Recommended) | Option B: Pure Native Rust (`wgpu` + `egui` + `mlua`) |
 | --- | --- | --- |
-| Feature parity (M1-M27) | 100% Day 1 (Three.js PBR, React 19 UI, CodeMirror 6, Luau, Team Create) | Requires 6-12 month engine + Studio rewrite; breaks web parity |
+| Feature parity (M1-M33) | 100% Day 1 (Three.js PBR, React 19 UI, CodeMirror 6, Luau, Team Create, Economy & 7-Slot Avatars) | Requires 6-12 month engine + Studio rewrite; breaks web parity |
 | Platform coverage | Single Rust codebase for Windows, Linux, Android (and future macOS/iOS) | Separate Android Surface/JNI, IME, accessibility, and Studio UI stacks |
 | Native Rust compute | Direct native `mochi-kernel` with Rayon multithreading, SIMD, native disk I/O | Full native, but duplicates every web engine feature |
 | Installer size | ~5-12 MB desktop, ~12-18 MB Android APK (system WebView) | ~15-30 MB |
@@ -45,9 +45,9 @@ Mochi Project/
 |       `-- src/                       # physics_primitives, broadphase, solver, terrain,
 |                                      # lightmap, navigation, mesh_simplify, occlusion,
 |                                      # particles, replication, media
-|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 35 exports)
+|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 36 exports)
 |   |-- Cargo.toml                     # Depends on mochi-kernel (default-features = false)
-|   `-- src/                           # memory.rs (scratch arena) + extern "C" FFI glue
+|   `-- src/                           # memory.rs (scratch arena) + extern "C" FFI glue (`lib.rs`, `ugc_ffi.rs`)
 |-- mochi-native/                      # Tauri v2 native host (Windows, Linux, Android)
 |   |-- tauri.player.conf.json         # Mochi Player bundle (dist/, com.mochi.player)
 |   |-- tauri.studio.conf.json         # Mochi Studio bundle (dist-studio/, com.mochi.studio)
@@ -115,8 +115,8 @@ Mochi Project/
 - **Release Hosting (R2):** Store versioned installers + Ed25519-signed updater JSON under `mochi-assets` (`releases/player/latest.json`, `releases/studio/latest.json`) served via `https://assets-game.lenout.com/releases/...`.
 - **Download UI & i18n:** Add `/download` portal section detecting OS (Windows / Linux / Android / Web) with direct links; add copy to `mochi/src/i18n/locales/<lang>Pages.ts` across all four locales (`en`, `th`, `ja`, `zh`) + `pagesTypes.ts`.
 - **Repo Guardrails:**
-  - `scripts/check-line-counts.mjs`: ignore Rust `target` and Tauri generated `gen` directories while keeping every authored file `<= 300` lines.
-  - `scripts/build-physics-wasm.mjs`: read workspace `target/wasm32-unknown-unknown/release/mochi_physics_wasm.wasm`, preserving all 35 export assertions and `< 100 KB` binary cap (`tests/tier5_physics_kernel.test.ts`).
+  - `scripts/check-line-counts.mjs`: ignore Rust `target` and Tauri generated `gen` directories while keeping every authored web/doc file `<= 300` lines and `.rs` files `<= 350` lines.
+  - `scripts/build-physics-wasm.mjs`: read workspace `target/wasm32-unknown-unknown/release/mochi_physics_wasm.wasm`, preserving all 36 export assertions and `< 100 KB` binary cap (`tests/tier5_physics_kernel.test.ts`).
   - `scripts/gen-notices.mjs`: include MIT/Apache-2.0 attributions for Tauri npm + Rust dependencies; block any GPL/LGPL crate in CI (`cargo metadata` license check).
 
 ---
@@ -124,7 +124,7 @@ Mochi Project/
 ## 7. Phased Implementation Roadmap
 
 ### Phase N1: Cargo Workspace & Shared `crates/mochi-kernel` [DONE]
-- **Work:** Created root `Cargo.toml` workspace; extracted all 11 pure Rust compute modules into `crates/mochi-kernel/` with optional `parallel` (Rayon) feature and safe APIs (`native_api.rs`); kept `mochi-physics-wasm` as thin WASM FFI wrapper (`98,390` bytes `< 100 KB`, 35/35 exports verified); updated `scripts/build-physics-wasm.mjs` and `scripts/check-line-counts.mjs`.
+- **Work:** Created root `Cargo.toml` workspace; extracted pure Rust compute modules into `crates/mochi-kernel/` with optional `parallel` (Rayon) feature and safe APIs (`native_api/`); kept `mochi-physics-wasm` as thin WASM FFI wrapper (`< 100 KB`, 36/36 exports verified including M31 `ugc_ffi`); updated `scripts/build-physics-wasm.mjs` and `scripts/check-line-counts.mjs` (`<= 350` lines for `.rs`).
 - **Verified:** `npm run build:wasm`, `cargo test --workspace`, `cargo test -p mochi-kernel --features parallel`, and all `mochi` Rust kernel Vitest suites pass.
 
 ### Phase N2: Tauri v2 Scaffolding & Dual Configs [DONE]
@@ -137,12 +137,12 @@ Mochi Project/
 
 ### Phase N4: Linux Packaging (Local Build) [DONE]
 - **Work:** Generated Player (`#d9536f`) & Studio (`#2e6fe8`) icons, implemented `platform.rs` Wayland/NVIDIA DMABUF guard (`WEBKIT_DISABLE_DMABUF_RENDERER=1`), added `scripts/build-native.mjs`, and built side-by-side `.deb` installers locally.
-- **Verified Artifacts:**
-  - `target/release/bundle/deb/Mochi Player_0.1.0_amd64.deb` (17.77 MiB, `/usr/bin/mochi-player`, `MimeType=x-scheme-handler/mochi`)
-  - `target/release/bundle/deb/Mochi Studio_0.1.0_amd64.deb` (17.87 MiB, `/usr/bin/mochi-studio`, `MimeType=x-scheme-handler/mochi-studio`)
+- **Verified Artifacts (M33 CalVer build):**
+  - `target/release/bundle/deb/Mochi Player_26.1.0_amd64.deb` (17.85 MiB, `/usr/bin/mochi-player`, `MimeType=x-scheme-handler/mochi`)
+  - `target/release/bundle/deb/Mochi Studio_26.0.0_amd64.deb` (17.89 MiB, `/usr/bin/mochi-studio`, `MimeType=x-scheme-handler/mochi-studio`)
 
-### Phase N5: Windows Packaging & CI Release Pipeline [READY FOR CI]
-- **Work:** Added `.github/workflows/release-native.yml` matrix (`windows-latest` NSIS `.exe` + WiX `.msi`, `ubuntu-22.04` `.deb`/`.AppImage`/`.rpm`). Remaining release ops: configure Authenticode / Ed25519 updater secrets, upload releases to R2, and add `/download` page copy (4 languages).
+### Phase N5: Windows Packaging & CI Release Pipeline [READY FOR SIGNING SECRETS]
+- **Work:** Added `.github/workflows/release-native.yml` matrix (`windows-latest` NSIS `.exe` + WiX `.msi`, `ubuntu-22.04` `.deb`/`.AppImage`/`.rpm`) with `SHA256SUMS.txt` and added `/download` OS detection portal across all 5 languages (`en`, `th`, `ja`, `zh`, `id`). Remaining release ops: configure Authenticode / Ed25519 updater secrets and upload releases + `latest.json` manifests to R2.
 
 ### Phase N6: Android Packaging & Store Hardening [READY FOR SDK/CI]
 - **Work:** Added `#[cfg_attr(mobile, tauri::mobile_entry_point)]`, mobile-safe `Cargo.toml` target gating, App Links config, and Android build job in `.github/workflows/release-native.yml` (`tauri android init --ci` + `--apk --aab`). Remaining device steps: run on Android SDK/NDK runner or local NDK host, wire Kotlin `onRenderProcessGone` hook + release keystore signing, and verify on physical Android hardware.

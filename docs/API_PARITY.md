@@ -5,13 +5,13 @@ what works with a different shape, and what does not exist. The point of this
 document is to make the runtime contract finite and verifiable instead of
 something a creator discovers one script at a time.
 
-Everything below was verified against the live runtime (M21-M27 complete):
+Everything below was verified against the live runtime (M21-M33 complete):
 
-- `mochi/src/engine/runtime/luaGlobals.ts` - globals (`world`, `game`, `ui`, `Instance`, `Lighting`, `CollectionService`, `UserInputService`, `network`, `animation`, `agent`, `player`, `players`, `script`)
-- `mochi/src/engine/runtime/luaNodeApi.ts` & `luaWorldApi.ts` - node, camera, and world proxies
+- `mochi/src/engine/runtime/luaGlobals.ts` - globals (`world`, `game`, `ui`, `Instance`, `Lighting`, `CollectionService`, `UserInputService`, `BillingService`/`MarketplaceService`, `DataStoreService`, `MessagingService`, `TeleportService`, `network`, `animation`, `agent`, `player`, `players`, `script`)
+- `mochi/src/engine/runtime/luaNodeApi.ts`, `luaGameplayNodeApi.ts`, `luaBackpackApi.ts` & `luaWorldApi.ts` - node, Tool/Seat/Backpack, camera, and world proxies
 - `mochi/src/engine/runtime/luaPrelude.ts`, `luaPreludeScheduler.ts`, `luaStdlibPrelude.ts`, `luauPreprocessor.ts` - multi-coroutine scheduler, Luau syntax preprocessor, Luau stdlib, `require()`, `game:GetService()`
-- `mochi/src/engine/runtime/luaWorldUiApi.ts` & `luaRemoteApi.ts` - 3D World UI/VFX & remotes
-- `mochi-cloud/src/services/lua/` & `serverLua.ts` - authoritative server Luau sandbox (`OnServerEvent`, `OnServerInvoke`)
+- `mochi/src/engine/runtime/luaWorldUiApi.ts`, `luaRemoteApi.ts` & `luaPlatformApi.ts` - 3D World UI/VFX, remotes, and M30 platform service bridges
+- `mochi-cloud/src/services/lua/` (`luaPlatformServices.ts`) & `serverLua.ts` - authoritative server Luau sandbox (`OnServerEvent`, `OnServerInvoke`, billing/stores/messaging/teleport)
 
 Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **No** absent, **Mochi** platform-specific addition.
 
@@ -19,7 +19,7 @@ Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **N
 
 | Common call | Here | Notes |
 | --- | --- | --- |
-| `Instance.new("Part", parent, props)` | Yes | Accepts `Part`/`Block`, `Sphere`, `Cylinder`, `Wedge`/`Ramp`, `Folder`, `Model`, `SpawnLocation`, `Constraint`, `ParticleEmitter`, `ProximityPrompt`, `BillboardGui`, `SurfaceGui`, `Highlight`, `ModuleScript`, `RemoteEvent`, `RemoteFunction`, `BindableEvent`, and all 2D GUI classes |
+| `Instance.new("Part", parent, props)` | Yes | Accepts `Part`/`Block`, `Sphere`, `Cylinder`, `Wedge`/`Ramp`, `Folder`, `Model`, `SpawnLocation`, `Tool`, `Seat`, `VehicleSeat`, `Constraint`, `ParticleEmitter`, `ProximityPrompt`, `BillboardGui`, `SurfaceGui`, `Highlight`, `ModuleScript`, `RemoteEvent`, `RemoteFunction`, `BindableEvent`, and all 2D GUI classes |
 | `world.createPart({...})` | Mochi | Same result, property names in lower or Pascal case |
 | `part.Parent = x` | Yes | Reparents to a node or service container (`ReplicatedStorage`, `Workspace`, etc.) |
 | `part:Destroy()` / `part.destroy()` | Yes | Removes node, children, colliders, and controllers |
@@ -81,11 +81,15 @@ Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **N
 | `workspace.CurrentCamera` | Yes | `CameraType` (`Enum.CameraType.Custom`/`Scriptable`/`Fixed`, gating `FollowCamera`), `CFrame`, `FieldOfView`, `ViewportSize`, `ScreenPointToRay`/`ViewportPointToRay` |
 | `UserInputService` | Yes | `InputBegan`, `InputChanged` (`MouseMovement`, `MouseWheel`), `InputEnded`, `TouchPinch`, `IsKeyDown`, `GetMouseLocation`, and `gameProcessed` gated by `TextBox`/DOM focus |
 | `RemoteEvent`, `RemoteFunction`, `BindableEvent` | Yes | `FireServer`/`OnClientEvent`, yielding `InvokeServer` <-> server `network.OnServerInvoke`, and cross-VM `BindableEvent:Fire`/`.Event` |
-| `player.Character` & `Humanoid` | Yes | `Character.HumanoidRootPart` (`Position`, `CFrame`, `Velocity`, `:GetPivot()`, `:PivotTo()`), `Character.PrimaryPart`, `Character:GetPivot()`/`:PivotTo()`/`:MoveTo()`, `Humanoid.WalkSpeed`, `JumpPower`, `JumpHeight`, `UseJumpPower`, `Health`, `MaxHealth`, `:MoveTo()`, `:TakeDamage()`, `:Heal()`, `:GetState()`/`:ChangeState()`, `Died`, `HealthChanged`, `MoveToFinished` |
-| `DataStoreService`, `MarketplaceService`, `TeleportService` | No | Server scripts use persistent per-player `player.data` instead of `DataStoreService` |
+| `player.Character` & `Humanoid` | Yes | `Character.HumanoidRootPart` (`Position`, `CFrame`, `Velocity`, `:GetPivot()`, `:PivotTo()`), `Character.PrimaryPart`, `Character:GetPivot()`/`:PivotTo()`/`:MoveTo()`, `Humanoid.WalkSpeed`, `JumpPower`, `JumpHeight`, `UseJumpPower`, `Health`, `MaxHealth`, `Sit`, `:EquipTool()`, `:UnequipTools()`, `:MoveTo()`, `:TakeDamage()`, `:Heal()`, `:GetState()`/`:ChangeState()`, `Died`, `HealthChanged`, `MoveToFinished` |
+| `Tool`, `Backpack`, `leaderstats` | Yes | `Tool` (`.Activated`, `.Deactivated`, `.Equipped`, `.Unequipped`, `Enabled`, `ToolTip`, `GripPos`, `Parent = player.Backpack` / `Character`), `player.Backpack` (hotbar 1-9), `player.leaderstats` synced live to Tab leaderboard |
+| `Seat` & `VehicleSeat` | Yes | `Occupant`, `Disabled`, `:Sit()`, `:GetPropertyChangedSignal()`, `ThrottleFloat`/`Throttle`, `SteerFloat`/`Steer`, `MaxSpeed`, `Torque`, `TurnSpeed` |
+| `BillingService` / `MarketplaceService` | Yes | Mochi Coins GamePasses & Developer Products (`UserOwnsGamePassAsync`, `PromptGamePassPurchase`, `PromptProductPurchase`, server `GetOwnedGamePasses`, `OnProductPurchased`) |
+| `DataStoreService:GetOrderedDataStore` | Yes | Cross-shard sorted leaderboards (`SetAsync`, `IncrementAsync`, `GetSortedAsync`); per-player KV data uses `player.data.{get,set,increment}` |
+| `MessagingService` & `TeleportService` | Yes | `MessagingService` (`SubscribeAsync`, `PublishAsync`), `TeleportService` (`Teleport`, `TeleportAsync`, `TeleportToPrivateServer`, `GetLocalPlayerTeleportData`) |
 
 ## Remaining intentional boundaries
 
-1. **Asset-pipeline features**: `HumanoidDescription` and keyframe animation tracks (`Humanoid:LoadAnimation`) are replaced by Mochi's procedural avatar + animation state machine (`animation.setParameter` / `animation.trigger`).
-2. **Physics & networking authority**: `DataStoreService`, `MarketplaceService`, and `TeleportService` are out of scope; server scripts run inside `mochi-cloud` with per-player `player.data`, allowlisted remote events/invokers, and replicated room state.
+1. **Asset-pipeline features**: Keyframe animation tracks remain complemented by Mochi's procedural avatar + animation state machine (`animation.setParameter` / `animation.trigger`) and M31 emote slots (`emote`).
+2. **Named KV DataStores**: Server scripts use persistent per-player `player.data.{get,set,increment}` for arbitrary player KV state alongside `DataStoreService:GetOrderedDataStore(name)` for global sorted scores, keeping multiplayer room data isolated under `mochi-cloud`.
 3. **Standalone dynamic script execution**: `Instance.new("Script")` is not supported; use `ModuleScript` + `require()` for reusable dynamic code.

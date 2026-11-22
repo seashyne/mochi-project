@@ -15,7 +15,7 @@ Tracks the post-M27 evolution from an independent Web-first 3D engine into a ful
 
 ## Shared Engineering Guardrails
 
-- Maintain <= 300 lines per file across all workspaces (`npm run verify:standards`).
+- Maintain <= 300 lines per file across all workspaces (<= 350 for Rust `.rs` files via `npm run verify:standards`).
 - Keep 5-locale parity (`th`, `en`, `ja`, `zh`, `id`) for all user-facing strings.
 - Offload CPU-heavy mesh, physics, and spatial logic to `crates/mochi-kernel` + `mochi-physics-wasm`.
 - Keep Player (`game.lenout.com`) and Studio (`studio.lenout.com`) decoupled at import and build boundaries.

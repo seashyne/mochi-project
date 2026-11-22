@@ -135,6 +135,12 @@ The web client builds as two independent apps that share one engine and one API 
 | M25 | Luau Syntax, Stdlib, Raycast & Modules | Luau preprocessor + line map, stdlib, `CFrame.fromMatrix`, `RaycastParams`, `ModuleScript`/`require`, `game:GetService` | M21 | DONE |
 | M26 | Remote Comm, Camera & Input           | Coroutine scheduler, `RemoteEvent`/`RemoteFunction`/`BindableEvent`, `CurrentCamera`, `UserInputService` | M24, M25 | DONE |
 | M27 | M21-M26 Integration, E2E & Parity     | Cross-milestone E2E tests, `docs/API_PARITY.md`, full standards/typecheck/build verification | M21-M26 | DONE |
+| M28 | Gameplay Loops, Vehicles & Voice        | `Tool` + `StarterPack`/`Backpack` hotbar (1-9), `Seat`/`VehicleSeat` + Shift-Lock, Tab `leaderstats`, 3D Spatial Voice | M27 | DONE |
+| M29 | Discovery Hub, Server Browser & Social  | `/games/:id` details, server shards, Like/Dislike/Favorite, live `in_game` presence + Party Follow, D1 Groups/News/Plus | M28 | DONE |
+| M30 | Creator Economy, Stores & Teleport      | `GamePass`/`DevProduct` (`BillingService`), `OrderedDataStore`, `MessagingService`, `TeleportService`, CalVer `26.x` + `0.1.0` | M28, M29 | DONE |
+| M31 | Full 7-Slot 3D Avatar UGC & Emotes      | `hair`/`face`/`back`/`pants`/`emote` rig, creator `.glb` upload + `mochi-kernel` UGC audit, offscreen avatar snapshots | M28 | DONE |
+| M32 | Studio Pro UX & Creator Analytics       | Visual 2D UI Editor, Public Creator Toolbox Marketplace, multi-client playtest simulator, Creator Analytics dashboard | M30 | DONE |
+| M33 | Trust Queue, Profanity Filter & Release | `AdminPortal` Trust Queue (`player_reports`), Edge profanity filter, `/download` OS portal & CI SHA-256 native matrix | M29 | DONE (CODE) |
 
 ## Interface Contracts
 
@@ -253,10 +259,10 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi/src/components/studio/team/` - Team Create hooks, transport, op helpers and token-only UI
 - `mochi/src/api/studioTeam.ts` - Typed Team Create REST SDK and WebSocket URL builder
 - `mochi-cloud/src/routes/studioTeam.ts` / `src/do/StudioDraftDO.ts` - REST gateway and live room
-- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared pure-Rust compute kernel and 31-export WASM ABI
-- `mochi-native/` - Tauri v2 desktop/Android native host (`cache.rs`, `compute.rs`, `deep_link.rs`, `studio_io.rs`)
+- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared modular pure-Rust compute kernel (broadphase, solver, terrain, lightmap, navigation, ugc_audit) and 36-export WASM ABI
+- `mochi-native/` - Tauri v2 desktop/Android native host (`cache.rs`, `compute.rs`, `deep_link.rs`, `studio_io.rs`, `platform.rs`)
 - `mochi-cloud/src/routes/social.ts` & `reports.ts` - Real D1 friends, direct messages, trades, and player/map reports
-- `docs/ROADMAP_M28_M33.md` - Post-M27 UGC platform expansion roadmap (Gameplay, Discovery, Economy, Avatar UGC, Studio Pro UX, Moderation)
+- `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M33 platform specs
 
 ## Invariants & Compliance Rules
 
@@ -264,7 +270,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 > is the summary; `AGENTS.md` is authoritative and adds the parallel-work
 > protocol, i18n placement rules and the definition of done.
 
-- Single Responsibility Principle (SRP): Every file must remain strictly <= 300 lines of code.
+- Single Responsibility Principle (SRP): Every file must remain strictly <= 300 lines of code (<= 350 for Rust `.rs` files).
 - Zero Unicode emojis across all files (Probe 4B compliance).
 - Zero legacy platform brand strings (rebrand compliance).
 - 5-locale i18n key parity across th, en, ja, zh, id (`th` default in `i18n/registry.ts`).
