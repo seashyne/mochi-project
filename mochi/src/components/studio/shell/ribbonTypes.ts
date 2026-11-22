@@ -4,7 +4,7 @@ import type { StudioObjectType } from '@/engine/studio/types';
 import type { GizmoMode } from '@/engine/studio/transformGizmo';
 import type { TerrainBrush } from '@/engine/studio/advancedTypes';
 
-export type StudioRibbonTab = 'home' | 'model' | 'terrain' | 'script' | 'animation' | 'publish';
+export type StudioRibbonTab = 'home' | 'model' | 'terrain' | 'script' | 'animation' | 'ui' | 'analytics' | 'publish';
 export type StudioPanelName = 'toolbox' | 'explorer' | 'properties' | 'output';
 
 /** Every dock open: the layout a fresh project and Reset layout start from. */

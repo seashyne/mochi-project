@@ -2,9 +2,10 @@
 // presets, server scripts and model import behind one tab strip.
 
 import React from 'react';
-import { Box, Brush, Code2, Layers, Mountain, UploadCloud } from 'lucide-react';
+import { Box, Brush, Code2, Globe, Layers, Mountain, UploadCloud } from 'lucide-react';
 import { StudioAssetLibraryPanel } from '../assets/StudioAssetLibraryPanel';
 import { StudioObjectPalette } from '../StudioObjectPalette';
+import { StudioPublicToolboxPanel } from '../StudioPublicToolboxPanel';
 import { StudioTerrainTools } from '../StudioTerrainTools';
 import { StudioMaterialLibraryPanel, type MaterialSelection } from '../StudioMaterialLibraryPanel';
 import { StudioServerScriptsPanel } from '../StudioServerScriptsPanel';
@@ -14,7 +15,7 @@ import type { ServerManifestController } from '../useServerManifest';
 import type { ConstraintKind, TerrainBrush } from '@/engine/studio/advancedTypes';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 
-export type StudioToolboxTab = 'assets' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
+export type StudioToolboxTab = 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
 
 export interface StudioToolboxPanelProps {
   tab: StudioToolboxTab;
@@ -35,6 +36,7 @@ export interface StudioToolboxPanelProps {
 
 const TABS: { id: StudioToolboxTab; label: string; icon: React.ReactNode }[] = [
   { id: 'assets', label: 'Assets', icon: <Box className="w-3.5 h-3.5" /> },
+  { id: 'community', label: 'Toolbox', icon: <Globe className="w-3.5 h-3.5" /> },
   { id: 'insert', label: 'Insert', icon: <Layers className="w-3.5 h-3.5" /> },
   { id: 'terrain', label: 'Terrain', icon: <Mountain className="w-3.5 h-3.5" /> },
   { id: 'materials', label: 'Material', icon: <Brush className="w-3.5 h-3.5" /> },
@@ -88,6 +90,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
 
       <div className="flex-1 overflow-y-auto p-1.5">
         {tab === 'assets' && <StudioAssetLibraryPanel token={token} />}
+        {tab === 'community' && <StudioPublicToolboxPanel token={token} onInsertObject={onAddObject} />}
         {tab === 'insert' && <StudioObjectPalette onAddObject={onAddObject} />}
         {tab === 'terrain' && (
           <StudioTerrainTools

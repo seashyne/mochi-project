@@ -170,3 +170,15 @@ export const PublishGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     </RibbonGroup>
   </>
 );
+
+export const UiGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
+  <RibbonGroup label="Interface">
+    <RibbonButton icon={<Layers className="w-4 h-4 text-studio-accent" />} label="Toolbox" onClick={() => a.onOpenToolboxTab('community')} />
+  </RibbonGroup>
+);
+
+export const AnalyticsGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
+  <RibbonGroup label="Live Telemetry">
+    <RibbonButton icon={<Play className="w-4 h-4 text-studio-success" />} label="Playtest" onClick={a.onPlaytest} />
+  </RibbonGroup>
+);

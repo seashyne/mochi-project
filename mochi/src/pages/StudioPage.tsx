@@ -223,7 +223,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
       animation={animation}
       script={{ ...scriptRunner, code: scriptCode, onCodeChange: setScriptCode }}
       publish={{
-        title, slug, versionNumber, description,
+        title, slug, token, versionNumber, description,
         notice: publishNotice, error: publishError, isPublishing, progress: publishProgress,
         onTitleChange: setTitle, onSlugChange: setSlug, onVersionChange: setVersionNumber,
         onDescriptionChange: setDescription, onSubmit: persistence.submitPublish

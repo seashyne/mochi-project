@@ -14,9 +14,11 @@ import type { StudioRibbonTab } from '../../components/studio/shell/ribbonTypes'
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import type { StudioObject } from '../../engine/studio/types';
 import { StudioPlaytestStage, type PlaytestLogLevel } from '../../components/studio/StudioPlaytestStage';
+import { StudioUiEditor } from '../../components/studio/StudioUiEditor';
+import { StudioAnalyticsPanel } from '../../components/studio/StudioAnalyticsPanel';
 import type { StudioScriptRunnerApi } from './useStudioScriptRunner';
 
-export type EditorView = 'builder' | 'script' | 'animation' | 'publish';
+export type EditorView = 'builder' | 'script' | 'animation' | 'ui' | 'analytics' | 'publish';
 
 export const VIEW_BY_TAB: Record<StudioRibbonTab, EditorView> = {
   home: 'builder',
@@ -24,6 +26,8 @@ export const VIEW_BY_TAB: Record<StudioRibbonTab, EditorView> = {
   terrain: 'builder',
   script: 'script',
   animation: 'animation',
+  ui: 'ui',
+  analytics: 'analytics',
   publish: 'publish'
 };
 
@@ -35,6 +39,7 @@ export interface StudioScriptView extends StudioScriptRunnerApi {
 export interface StudioPublishView {
   title: string;
   slug: string;
+  token?: string | null;
   versionNumber: string;
   description: string;
   notice: string | null;
@@ -84,6 +89,14 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({ view, canvas, ob
         onClear={script.clearLogs}
       />
     );
+  }
+
+  if (view === 'ui') {
+    return <StudioUiEditor onApplyLuaUi={(code) => script.onCodeChange(`${script.code}\n\n${code}`)} />;
+  }
+
+  if (view === 'analytics') {
+    return <StudioAnalyticsPanel gameId={publish.slug} token={publish.token ?? null} />;
   }
 
   if (view === 'publish') {

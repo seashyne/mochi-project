@@ -3,12 +3,14 @@
 import React from 'react';
 import type { StudioRibbonActions, StudioRibbonTab } from './ribbonTypes';
 import {
+  AnalyticsGroups,
   AnimationGroups,
   HomeGroups,
   ModelGroups,
   PublishGroups,
   ScriptGroups,
-  TerrainGroups
+  TerrainGroups,
+  UiGroups
 } from './ribbonGroups';
 
 export type { StudioRibbonActions, StudioRibbonTab, StudioPanelName } from './ribbonTypes';
@@ -20,6 +22,8 @@ const TABS: { id: StudioRibbonTab; label: string }[] = [
   { id: 'terrain', label: 'Terrain' },
   { id: 'script', label: 'Script' },
   { id: 'animation', label: 'Animation' },
+  { id: 'ui', label: 'UI Editor' },
+  { id: 'analytics', label: 'Analytics' },
   { id: 'publish', label: 'Publish' }
 ];
 
@@ -29,6 +33,8 @@ const GROUPS: Record<StudioRibbonTab, React.FC<{ a: StudioRibbonActions }>> = {
   terrain: TerrainGroups,
   script: ScriptGroups,
   animation: AnimationGroups,
+  ui: UiGroups,
+  analytics: AnalyticsGroups,
   publish: PublishGroups
 };
 

@@ -12,6 +12,7 @@ import type { StudioObject } from '../../engine/studio/types';
 import { useGameSettingsStore } from '../../store/useGameSettingsStore';
 import { LuaOverlays } from '../player/LuaOverlays';
 import { GameHud } from '../runtime/GameHud';
+import { StudioMultiPlaytest } from './StudioMultiPlaytest';
 
 export type PlaytestLogLevel = 'info' | 'warn' | 'error';
 
@@ -39,6 +40,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
   const [isMuted, setIsMuted] = useState(false);
   const [isStarting, setIsStarting] = useState(true);
   const [runId, setRunId] = useState(0);
+  const [multiCount, setMultiCount] = useState<number>(1);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -107,7 +109,8 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
   }, []);
 
   return (
-    <div className="relative flex-1 min-h-0 bg-studio-bg">
+    <div className="flex-1 flex flex-col min-h-0 bg-studio-bg">
+      <div className="relative flex-1 min-h-0 bg-studio-bg">
       <canvas key={runId} ref={canvasRef} className="w-full h-full block touch-none" />
       {hudState && <GameHud state={hudState} hint="WASD move - Space jump - Shift sprint - Drag to orbit" />}
       <LuaOverlays />
@@ -117,6 +120,17 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           {isStarting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
           {isStarting ? 'Starting' : 'Playing'}
         </span>
+        <select
+          aria-label="Playtest clients"
+          value={multiCount}
+          onChange={(e) => setMultiCount(Number(e.target.value))}
+          className="px-2 py-1 rounded-md bg-studio-panel/90 border border-studio-border text-[10px] font-mono text-studio-text backdrop-blur-md"
+        >
+          <option value={1}>1 Client</option>
+          <option value={2}>2 Clients</option>
+          <option value={3}>3 Clients</option>
+          <option value={4}>4 Clients</option>
+        </select>
         <button
           type="button"
           onClick={onStop}
@@ -158,6 +172,8 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
       </div>
+      </div>
+      {multiCount > 1 && <StudioMultiPlaytest clientCount={multiCount} onLog={(msg) => onLog?.('info', msg)} />}
     </div>
   );
 };
