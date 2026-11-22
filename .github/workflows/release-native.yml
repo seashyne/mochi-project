@@ -119,14 +119,76 @@ jobs:
       - run: npm ci
       - run: npm run build:wasm
       - run: npm run build:player
-      - name: Initialize and build Android Player APK and AAB
+      - name: Initialize, harden LMKD recovery, and build Android Player APK and AAB
         working-directory: mochi-native/src-tauri
         run: |
           npx --yes @tauri-apps/cli@2 android init --ci
+          node ../../scripts/patch-android-recovery.mjs gen/android
           npx --yes @tauri-apps/cli@2 android build --config tauri.player.conf.json --apk --aab
+      - name: Sign Android APK when keystore secrets are configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        shell: bash
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 unset; skipping release APK signing."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/mochi-release.jks
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          shopt -s nullglob
+          for apk in mochi-native/src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk; do
+            "$APKSIGNER" sign --ks /tmp/mochi-release.jks --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" "$apk"
+          done
+          rm -f /tmp/mochi-release.jks
       - uses: actions/upload-artifact@v4
         with:
           name: mochi-player-android
           path: |
             mochi-native/src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
             mochi-native/src-tauri/gen/android/app/build/outputs/bundle/universalRelease/*.aab
+
+  publish-release:
+    needs: [build-desktop, build-android]
+    if: always() && (needs.build-desktop.result == 'success' || needs.build-android.result == 'success')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-staging
+      - name: Generate R2 releases/latest.json manifest and SHA256SUMS
+        run: |
+          node scripts/gen-release-manifest.mjs \
+            --dir release-staging \
+            --out release-staging/latest.json \
+            --sums release-staging/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mochi-release-manifest
+          path: |
+            release-staging/latest.json
+            release-staging/SHA256SUMS.txt
+      - name: Upload binaries and latest.json to Cloudflare R2 (mochi-assets)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "Cloudflare R2 credentials unset; skipping remote R2 upload."
+            exit 0
+          fi
+          npm ci --workspace=mochi-cloud --include-workspace-root=false
+          PLAYER_VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('release-staging/latest.json','utf8')).playerVersion)")
+          find release-staging -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.rpm' -o -name '*.apk' -o -name '*.aab' \) -print0 | while IFS= read -r -d '' f; do
+            npx --yes wrangler r2 object put "mochi-assets/releases/v${PLAYER_VER}/$(basename "$f")" --file "$f" --remote
+          done
+          npx --yes wrangler r2 object put "mochi-assets/releases/v${PLAYER_VER}/SHA256SUMS.txt" --file release-staging/SHA256SUMS.txt --remote
+          npx --yes wrangler r2 object put "mochi-assets/releases/latest.json" --file release-staging/latest.json --content-type application/json --remote

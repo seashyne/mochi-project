@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   bakeLightmapNative,
   buildTerrainMeshNative,
+  checkNativeUpdate,
   clearNativeCache,
   consumePendingDeepLink,
   decodeBase64,
@@ -39,6 +40,7 @@ describe('tauriBridge (Windows, Linux, Android native Rust IPC)', () => {
     expect(await clearNativeCache()).toBe(0);
     expect(await saveStudioFileNative('world.mochi', 'mochi', new Uint8Array([1, 2]))).toBeNull();
     expect(await openStudioFileNative(['mochi'])).toBeNull();
+    expect(await checkNativeUpdate()).toBeNull();
   });
 
   it('round-trips binary payloads through encodeBase64 and decodeBase64', () => {
@@ -87,6 +89,14 @@ describe('tauriBridge (Windows, Linux, Android native Rust IPC)', () => {
           return 'saved.mochi';
         case 'mochi_studio_open_file':
           return { fileName: 'island.mochi', bytesBase64: encodeBase64(new Uint8Array([7, 8])), byteLength: 2 };
+        case 'mochi_check_update':
+          return {
+            currentVersion: '26.1.0',
+            latestVersion: '26.2.0',
+            updateAvailable: true,
+            downloadUrl: 'https://assets-game.lenout.com/releases/v26.2.0/MochiPlayer.AppImage',
+            sha256: 'deadbeef'
+          };
         default:
           throw new Error(`Unexpected cmd: ${cmd}`);
       }
@@ -178,5 +188,9 @@ describe('tauriBridge (Windows, Linux, Android native Rust IPC)', () => {
     );
     expect(terrainGeo?.userData?.quadCount).toBe(6);
     terrainGeo?.dispose();
+
+    const update = await checkNativeUpdate();
+    expect(update?.updateAvailable).toBe(true);
+    expect(update?.latestVersion).toBe('26.2.0');
   });
 });

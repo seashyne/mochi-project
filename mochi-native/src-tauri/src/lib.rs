@@ -6,6 +6,7 @@ mod compute;
 mod deep_link;
 pub mod platform;
 mod studio_io;
+mod updater;
 
 use cache::{mochi_cache_clear, mochi_cache_fetch, mochi_cache_stats, AssetCache};
 use compute::{
@@ -16,6 +17,7 @@ use deep_link::{dispatch_deep_link, mochi_consume_deep_link, DeepLinkState};
 use platform::mochi_platform_info;
 use std::sync::Arc;
 use studio_io::{mochi_studio_open_file, mochi_studio_save_file};
+use updater::mochi_check_update;
 use tauri::Manager;
 use tauri_plugin_deep_link::DeepLinkExt;
 
@@ -79,6 +81,7 @@ pub fn run() {
             mochi_build_terrain_colliders,
             mochi_studio_save_file,
             mochi_studio_open_file,
+            mochi_check_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mochi native client");

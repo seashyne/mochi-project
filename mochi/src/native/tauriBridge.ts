@@ -78,6 +78,14 @@ export interface OpenedStudioFile {
   byteLength: number;
 }
 
+export interface NativeUpdateCheck {
+  currentVersion: string;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  downloadUrl: string | null;
+  sha256: string | null;
+}
+
 interface TauriInternals {
   invoke: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 }
@@ -241,4 +249,8 @@ export async function openStudioFileNative(
     bytes: decodeBase64(res.bytesBase64),
     byteLength: res.byteLength
   };
+}
+
+export async function checkNativeUpdate(): Promise<NativeUpdateCheck | null> {
+  return invokeTauri<NativeUpdateCheck>('mochi_check_update');
 }

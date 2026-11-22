@@ -141,11 +141,11 @@ Mochi Project/
   - `target/release/bundle/deb/Mochi Player_26.1.0_amd64.deb` (17.85 MiB, `/usr/bin/mochi-player`, `MimeType=x-scheme-handler/mochi`)
   - `target/release/bundle/deb/Mochi Studio_26.0.0_amd64.deb` (17.89 MiB, `/usr/bin/mochi-studio`, `MimeType=x-scheme-handler/mochi-studio`)
 
-### Phase N5: Windows Packaging & CI Release Pipeline [READY FOR SIGNING SECRETS]
-- **Work:** Added `.github/workflows/release-native.yml` matrix (`windows-latest` NSIS `.exe` + WiX `.msi`, `ubuntu-22.04` `.deb`/`.AppImage`/`.rpm`) with `SHA256SUMS.txt` and added `/download` OS detection portal across all 5 languages (`en`, `th`, `ja`, `zh`, `id`). Remaining release ops: configure Authenticode / Ed25519 updater secrets and upload releases + `latest.json` manifests to R2.
+### Phase N5: Windows Packaging, R2 Manifest & Updater [READY FOR SIGNING SECRETS]
+- **Work:** Added `.github/workflows/release-native.yml` matrix (`windows-latest` NSIS `.exe` + WiX `.msi`, `ubuntu-22.04` `.deb`/`.AppImage`/`.rpm`) + `publish-release` R2 job, `scripts/gen-release-manifest.mjs` (`releases/latest.json` + SHA-256 checksums), native `mochi-native/src-tauri/src/updater.rs` (`mochi_check_update` allowlisted CalVer checker), and `/download` OS detection portal across all 5 languages (`en`, `th`, `ja`, `zh`, `id`). Remaining release ops: configure Authenticode / Cloudflare API secrets on GitHub Actions.
 
-### Phase N6: Android Packaging & Store Hardening [READY FOR SDK/CI]
-- **Work:** Added `#[cfg_attr(mobile, tauri::mobile_entry_point)]`, mobile-safe `Cargo.toml` target gating, App Links config, and Android build job in `.github/workflows/release-native.yml` (`tauri android init --ci` + `--apk --aab`). Remaining device steps: run on Android SDK/NDK runner or local NDK host, wire Kotlin `onRenderProcessGone` hook + release keystore signing, and verify on physical Android hardware.
+### Phase N6: Android Packaging & Store Hardening [READY FOR DEVICE TEST]
+- **Work:** Added `#[cfg_attr(mobile, tauri::mobile_entry_point)]`, mobile-safe `Cargo.toml` target gating, App Links config, `scripts/patch-android-recovery.mjs` (idempotent `WebViewClient.onRenderProcessGone` LMKD reload hook), and keystore APK signing step in `.github/workflows/release-native.yml`. Remaining device steps: configure Android keystore secrets and verify `.apk` on physical Android hardware.
 
 ---
 
