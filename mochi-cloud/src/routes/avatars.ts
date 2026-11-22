@@ -9,9 +9,10 @@ import {
   updateAvatar
 } from '../services/avatarDb';
 import { findUserById } from '../services/userDb';
-import { getShopItemById, isItemOwned } from '../services/shopDb';
+import { createShopItem, getShopItemById, isItemOwned } from '../services/shopDb';
 import { UpdateAvatarInput, isValidHexColor } from '../models/avatar';
 import { AVATAR_CATALOG, AccessoryKind, isValidAccessoryId } from '../models/avatarCatalog';
+import type { CosmeticSlot } from '../models/shop';
 
 export const avatarsRouter = new Hono<{
   Bindings: MochiEnv;
@@ -79,8 +80,8 @@ avatarsRouter.put('/me', authMiddleware, async (c) => {
       return c.json({ error: `Invalid identifier for ${kind}` }, 400);
     }
 
-    // Allow legacy catalog accessories if valid
-    if ((kind === 'hat' || kind === 'shirt') && isValidAccessoryId(val, kind as AccessoryKind)) {
+    // Allow curated catalog accessories across all 6 wearable slots
+    if (isValidAccessoryId(val, kind as AccessoryKind)) {
       continue;
     }
 
@@ -118,6 +119,52 @@ avatarsRouter.put('/me', authMiddleware, async (c) => {
 
   const updated = await updateAvatar(c.env.DB, user.id, body);
   return c.json({ success: true, avatar: updated }, 200);
+});
+
+const SLOT_MAX_EXTENTS: Record<string, [number, number, number]> = {
+  hat: [1.6, 1.6, 1.6],
+  hair: [1.6, 1.6, 1.6],
+  face: [1.2, 1.0, 1.0],
+  shirt: [2.2, 2.2, 1.8],
+  back: [2.4, 2.4, 2.2],
+  pants: [2.0, 2.2, 1.6]
+};
+
+// POST /api/v1/avatars/ugc - Publish creator UGC 3D accessory (.glb) validated by bounds & triangle budget
+avatarsRouter.post('/ugc', authMiddleware, async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const body = (await c.req.json().catch(() => ({}))) as {
+    slot?: string; name?: string; description?: string; price?: number;
+    assetKey?: string; triangleCount?: number; extents?: [number, number, number];
+  };
+  const slot = (body.slot || '').trim();
+  const limit = SLOT_MAX_EXTENTS[slot];
+  if (!limit) return c.json({ error: 'Invalid wearable slot for UGC mesh' }, 400);
+  if (!body.name?.trim()) return c.json({ error: 'Accessory name is required' }, 400);
+
+  const tris = Math.trunc(Number(body.triangleCount ?? 0));
+  if (!Number.isFinite(tris) || tris < 1 || tris > 2500) {
+    return c.json({ error: 'Triangle count must be between 1 and 2500' }, 400);
+  }
+  const ex = Array.isArray(body.extents) ? body.extents.map(Number) : [0.5, 0.5, 0.5];
+  if (ex.length !== 3 || ex.some((v) => !Number.isFinite(v) || v <= 0) || ex[0] > limit[0] || ex[1] > limit[1] || ex[2] > limit[2]) {
+    return c.json({ error: `Mesh bounds exceed ${slot} anatomical limit (${limit.join('x')}m)` }, 400);
+  }
+
+  const itemId = `ugc_${slot}_${crypto.randomUUID().slice(0, 8)}`;
+  const item = await createShopItem(c.env.DB, {
+    id: itemId,
+    creatorId: user.id,
+    slot: slot as CosmeticSlot,
+    name: body.name.trim().slice(0, 64),
+    description: body.description?.trim().slice(0, 240) || `UGC .glb (${tris} tris)`,
+    price: Math.max(0, Math.trunc(Number(body.price ?? 50))),
+    status: 'approved',
+    assetKey: body.assetKey?.trim() || `${slot}_ugc`,
+    thumbKey: null
+  });
+  return c.json({ success: true, item, audit: { triangles: tris, extents: ex } }, 201);
 });
 
 // GET /api/v1/avatars/:userId - Fetch public 3D avatar by user ID

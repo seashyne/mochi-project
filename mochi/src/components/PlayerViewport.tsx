@@ -19,7 +19,7 @@ import { gamesApi } from '../api/games';
 import { RealtimeRoomClient, readAccessCodeParam, readShardParam } from '../api/rooms';
 import { useAuthStore } from '../store/useAuthStore';
 import { PlayerViewportHud } from './player/PlayerViewportHud';
-import { PlayerPurchaseModal } from './player/PlayerPurchaseModal';
+import { PlayerStageModals } from './player/PlayerPurchaseModal';
 import type { GameLaunchPhase } from './player/GameLaunchOverlay';
 import { useRoomRoster } from './player/useRoomRoster';
 import { mountPlayableWorldSession, MountedWorldHandle, usePlayerGameplayHotkeys } from './player/playWorldLoader';
@@ -94,12 +94,13 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const roster = useRoomRoster(activeRoomClient);
+  const m30 = usePlayerM30Platform({ gameId: activeGame?.id, token, runtimeRef, roomClient: activeRoomClient, onTeleport: onTeleportGame });
   const { voiceRef } = usePlayerM28Controls({
     canvasRef, runtimeRef, controllerRef, followCameraRef, activeRoomClient,
     selfId: roster.selfId, peers: roster.peers, mutedPeerIds: roster.mutedPeerIds,
-    settings, isModalOpen: isSettingsOpen || isChatOpen, onUpdateSettings: updateSettings
+    settings, isModalOpen: isSettingsOpen || isChatOpen, onUpdateSettings: updateSettings,
+    onToggleEmoteWheel: m30.toggleEmoteWheel
   });
-  const m30 = usePlayerM30Platform({ gameId: activeGame?.id, token, runtimeRef, roomClient: activeRoomClient, onTeleport: onTeleportGame });
   const respawnToastRef = useRef(t.pages.respawnSuccessToast);
   respawnToastRef.current = t.pages.respawnSuccessToast;
   usePlayerGameplayHotkeys({
@@ -280,7 +281,11 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
           onOpenReportPeer={(peer) => { setInitialReportTarget({ type: 'player', userId: peer.id, username: peer.username }); openSettings(); }}
           onUpdateSettings={updateSettings} onSetQualityLevel={setQualityLevel} onResetDefaults={resetDefaults}
         />
-        <PlayerPurchaseModal product={m30.promptProduct} buying={m30.buying} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase} />
+        <PlayerStageModals
+          product={m30.promptProduct} buying={m30.buying} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase}
+          isEmoteWheelOpen={m30.isEmoteWheelOpen} activeEmoteId={m30.activeEmoteId}
+          onTriggerEmote={m30.triggerEmote} onCloseEmoteWheel={m30.closeEmoteWheel}
+        />
       </div>
     </section>
   );

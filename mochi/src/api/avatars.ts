@@ -7,6 +7,7 @@ import {
   AvatarApiResponse,
   AvatarCatalogItem,
   AvatarCatalogResponse,
+  AccessoryKind,
   ResolvedAccessories
 } from './types';
 
@@ -60,17 +61,28 @@ export class AvatarsApi {
 
 export const avatarsApi = new AvatarsApi();
 
-// Resolves equipped accessory ids into renderable style and color definitions
+const WEARABLE_SLOTS: { field: keyof Pick<UserAvatar, 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId'>; kind: AccessoryKind }[] = [
+  { field: 'hatId', kind: 'hat' },
+  { field: 'shirtId', kind: 'shirt' },
+  { field: 'hairId', kind: 'hair' },
+  { field: 'faceId', kind: 'face' },
+  { field: 'backId', kind: 'back' },
+  { field: 'pantsId', kind: 'pants' }
+];
+
+// Resolves equipped accessory ids across all 6 wearable slots into renderable definitions
 export function resolveAvatarAccessories(
-  avatar: Pick<UserAvatar, 'hatId' | 'shirtId'> | null | undefined,
+  avatar: Partial<Pick<UserAvatar, 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId'>> | null | undefined,
   catalog: AvatarCatalogItem[]
 ): ResolvedAccessories {
   const resolved: ResolvedAccessories = {};
   if (!avatar) return resolved;
 
-  const hat = catalog.find((item) => item.id === avatar.hatId && item.kind === 'hat');
-  const shirt = catalog.find((item) => item.id === avatar.shirtId && item.kind === 'shirt');
-  if (hat) resolved.hat = { style: hat.style, color: hat.color };
-  if (shirt) resolved.shirt = { style: shirt.style, color: shirt.color };
+  for (const { field, kind } of WEARABLE_SLOTS) {
+    const id = avatar[field];
+    if (!id) continue;
+    const match = catalog.find((item) => item.id === id && item.kind === kind);
+    if (match) resolved[kind] = { style: match.style, color: match.color };
+  }
   return resolved;
 }

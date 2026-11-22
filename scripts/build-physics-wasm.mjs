@@ -84,7 +84,8 @@ const expected = [
   'test_obb_obb',
   'solve_velocity_contacts',
   'filter_transform_deltas',
-  'reconcile_movement_batch'
+  'reconcile_movement_batch',
+  'audit_accessory_mesh'
 ];
 
 const module = await WebAssembly.instantiate(fs.readFileSync(destination), {});

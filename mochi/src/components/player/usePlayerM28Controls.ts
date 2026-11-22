@@ -22,6 +22,7 @@ export interface PlayerM28ControlsOptions {
   settings: GameSettingsValues;
   isModalOpen: boolean;
   onUpdateSettings: (patch: Partial<GameSettingsValues>) => void;
+  onToggleEmoteWheel?: () => void;
 }
 
 export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
@@ -108,6 +109,12 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
 
       if (event.code === 'KeyE' && controller && !runtime.seats.getOccupiedSeatId()) {
         runtime.seats.tryEnterNearbySeat(controller.getPosition(), controller);
+        return;
+      }
+
+      if (event.code === 'KeyB' && !event.repeat && opts.onToggleEmoteWheel) {
+        event.preventDefault();
+        opts.onToggleEmoteWheel();
         return;
       }
 

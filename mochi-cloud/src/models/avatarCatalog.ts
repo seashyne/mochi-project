@@ -1,6 +1,6 @@
-// Curated avatar accessory catalog and identifier validation
+// Curated 7-slot avatar accessory & emote catalog + identifier validation (M31)
 
-export type AccessoryKind = 'hat' | 'shirt';
+export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants' | 'emote';
 
 export interface AvatarCatalogItem {
   id: string;
@@ -22,7 +22,23 @@ export const AVATAR_CATALOG: AvatarCatalogItem[] = [
   { id: 'shirt_hoodie_zip', kind: 'shirt', name: 'Zip Hoodie', style: 'hoodie', color: '#334155' },
   { id: 'shirt_vest_tech', kind: 'shirt', name: 'Tech Vest', style: 'vest', color: '#0ea5e9' },
   { id: 'shirt_tee_plain', kind: 'shirt', name: 'Plain Tee', style: 'tee', color: '#facc15' },
-  { id: 'shirt_jacket_denim', kind: 'shirt', name: 'Denim Jacket', style: 'jacket', color: '#3b82f6' }
+  { id: 'shirt_jacket_denim', kind: 'shirt', name: 'Denim Jacket', style: 'jacket', color: '#3b82f6' },
+  { id: 'hair_spikes', kind: 'hair', name: 'Neon Spikes', style: 'spikes', color: '#0ea5e9' },
+  { id: 'hair_afro', kind: 'hair', name: 'Classic Afro', style: 'afro', color: '#1f2937' },
+  { id: 'hair_ponytail', kind: 'hair', name: 'Action Ponytail', style: 'ponytail', color: '#a855f7' },
+  { id: 'face_visor', kind: 'face', name: 'Cyber Visor', style: 'visor', color: '#38bdf8' },
+  { id: 'face_shades', kind: 'face', name: 'Pixel Shades', style: 'shades', color: '#0f172a' },
+  { id: 'face_smile', kind: 'face', name: 'Star Smile', style: 'smile', color: '#f43f5e' },
+  { id: 'back_wings', kind: 'back', name: 'Holo Wings', style: 'wings', color: '#22d3ee' },
+  { id: 'back_pack', kind: 'back', name: 'Jet Backpack', style: 'pack', color: '#f97316' },
+  { id: 'back_katana', kind: 'back', name: 'Twin Blades', style: 'katana', color: '#e2e8f0' },
+  { id: 'pants_cargo', kind: 'pants', name: 'Tactical Cargo', style: 'cargo', color: '#334155' },
+  { id: 'pants_stripe', kind: 'pants', name: 'Track Stripe', style: 'stripe', color: '#2563eb' },
+  { id: 'pants_shorts', kind: 'pants', name: 'Builder Shorts', style: 'shorts', color: '#0f766e' },
+  { id: 'emote_wave', kind: 'emote', name: 'Friendly Wave', style: 'wave', color: '#38bdf8' },
+  { id: 'emote_dance', kind: 'emote', name: 'Victory Dance', style: 'dance', color: '#a855f7' },
+  { id: 'emote_cheer', kind: 'emote', name: 'Jump Cheer', style: 'cheer', color: '#fbbf24' },
+  { id: 'emote_spin', kind: 'emote', name: '360 Spin', style: 'spin', color: '#34d399' }
 ];
 
 export function getCatalogItem(id: string): AvatarCatalogItem | undefined {

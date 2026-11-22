@@ -5,6 +5,8 @@ import { Crown, Flag, MicOff, Users, Volume2, VolumeX, X } from 'lucide-react';
 import type { PlayerPresence } from '../../api/types';
 import type { HudSnapshot } from '../../engine/runtime';
 import { GameState } from '../../engine/runtime';
+import { buildAvatarSnapshotSvg } from '../../engine/avatar/avatarSnapshot';
+import { useAvatarStore } from '../../store/useAvatarStore';
 import { useI18n } from '../../i18n/context';
 
 const EMPTY_HUD: HudSnapshot = { scores: {}, leaderboard: [], notifications: [] };
@@ -39,6 +41,7 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
   onReportPeer
 }) => {
   const { t } = useI18n();
+  const myAvatar = useAvatarStore((s) => s.avatar);
   const [selectedPeerId, setSelectedPeerId] = useState<string | null>(null);
   const hud = useSyncExternalStore(
     hudState ? hudState.subscribe : subscribeNoop,
@@ -130,6 +133,11 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
                 }`}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
+                  <img
+                    src={buildAvatarSnapshotSvg(peer.username, isSelf ? myAvatar : undefined)}
+                    alt=""
+                    className="w-5 h-5 rounded-md shrink-0 border border-white/15"
+                  />
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${isSpeaking ? 'bg-emerald-300 ring-2 ring-emerald-400/40' : 'bg-emerald-400'}`}
                     aria-hidden="true"

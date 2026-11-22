@@ -1,31 +1,47 @@
-// Maps owned shop items to avatar accessory fields that the runtime can render
+// Maps owned shop items across all 7 slots to avatar fields the 3D runtime renders (M31)
 
 import { AvatarCatalogItem } from '../api/types';
 import { ShopItem } from '../api/shopTypes';
 
-export type AccessoryField = 'hatId' | 'shirtId';
+export type AccessoryField = 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId' | 'emoteIds';
 
 export interface EquippableAccessory {
   field: AccessoryField;
   id: string;
 }
 
+const SLOT_TO_FIELD: Partial<Record<string, AccessoryField>> = {
+  hat: 'hatId',
+  shirt: 'shirtId',
+  hair: 'hairId',
+  face: 'faceId',
+  back: 'backId',
+  pants: 'pantsId',
+  emote: 'emoteIds'
+};
+
 export function resolveEquippable(
   item: ShopItem | undefined,
   catalog: AvatarCatalogItem[]
 ): EquippableAccessory | null {
-  if (!item?.assetKey) return null;
-  const match = catalog.find((entry) => entry.id === item.assetKey);
-  if (!match) return null;
-  if (item.slot === 'hat' && match.kind === 'hat') return { field: 'hatId', id: match.id };
-  if (item.slot === 'shirt' && match.kind === 'shirt') return { field: 'shirtId', id: match.id };
+  const field = item?.slot ? SLOT_TO_FIELD[item.slot] : undefined;
+  if (!item || !field) return null;
+  const key = item.assetKey || item.id;
+  const match = catalog.find((entry) => entry.id === key && entry.kind === item.slot);
+  if (match) return { field, id: match.id };
+  if (item.id.startsWith('ugc_') || item.assetKey?.endsWith('.glb')) {
+    return { field, id: item.id };
+  }
   return null;
 }
 
 export function isEquipped(
-  avatar: { hatId?: string; shirtId?: string } | null,
+  avatar: { hatId?: string; shirtId?: string; hairId?: string; faceId?: string; backId?: string; pantsId?: string; emoteIds?: string[] } | null,
   accessory: EquippableAccessory | null
 ): boolean {
   if (!avatar || !accessory) return false;
+  if (accessory.field === 'emoteIds') {
+    return Array.isArray(avatar.emoteIds) && avatar.emoteIds.includes(accessory.id);
+  }
   return avatar[accessory.field] === accessory.id;
 }

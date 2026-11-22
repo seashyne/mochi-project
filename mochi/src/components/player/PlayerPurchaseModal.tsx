@@ -4,6 +4,33 @@ import React from 'react';
 import { Coins, Sparkles, X } from 'lucide-react';
 import type { GameProduct } from '../../api/platformM30';
 import { useI18n } from '../../i18n/context';
+import { EmoteWheelOverlay } from './EmoteWheelOverlay';
+import { useAvatarStore } from '../../store/useAvatarStore';
+
+export { EmoteWheelOverlay };
+
+export const PlayerStageModals: React.FC<
+  PlayerPurchaseModalProps & {
+    isEmoteWheelOpen: boolean;
+    activeEmoteId: string | null;
+    onTriggerEmote: (id: string) => void;
+    onCloseEmoteWheel: () => void;
+  }
+> = ({ isEmoteWheelOpen, activeEmoteId, onTriggerEmote, onCloseEmoteWheel, ...buyProps }) => {
+  const equippedEmotes = useAvatarStore((s) => s.avatar?.emoteIds);
+  return (
+    <>
+      <PlayerPurchaseModal {...buyProps} />
+      <EmoteWheelOverlay
+        isOpen={isEmoteWheelOpen}
+        equippedEmotes={equippedEmotes}
+        activeEmoteId={activeEmoteId}
+        onTriggerEmote={onTriggerEmote}
+        onClose={onCloseEmoteWheel}
+      />
+    </>
+  );
+};
 
 export interface PlayerPurchaseModalProps {
   product: GameProduct | null;

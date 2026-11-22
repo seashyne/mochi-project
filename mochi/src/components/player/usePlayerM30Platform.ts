@@ -20,6 +20,8 @@ export function usePlayerM30Platform(opts: {
   const teleportDataRef = useRef<unknown>(readPendingTeleportData());
   const [promptProduct, setPromptProduct] = useState<GameProduct | null>(null);
   const [buying, setBuying] = useState(false);
+  const [isEmoteWheelOpen, setIsEmoteWheelOpen] = useState(false);
+  const [activeEmoteId, setActiveEmoteId] = useState<string | null>(null);
 
   const openPurchasePrompt = (productId: string) => {
     if (!gameId) return;
@@ -114,5 +116,11 @@ export function usePlayerM30Platform(opts: {
     }
   };
 
-  return { promptProduct, buying, confirmPurchase, cancelPurchase: () => setPromptProduct(null) };
+  return {
+    promptProduct, buying, confirmPurchase, cancelPurchase: () => setPromptProduct(null),
+    isEmoteWheelOpen, activeEmoteId,
+    toggleEmoteWheel: () => setIsEmoteWheelOpen((prev) => !prev),
+    closeEmoteWheel: () => setIsEmoteWheelOpen(false),
+    triggerEmote: (id: string) => { setActiveEmoteId(id); runtimeRef.current?.state.notify(`Emote: ${id}`, 2); }
+  };
 }

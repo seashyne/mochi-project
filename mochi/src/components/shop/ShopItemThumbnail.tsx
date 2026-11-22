@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { CosmeticSlot } from '../../api/shopTypes';
+import { renderBackSvg, renderEmoteSvg, renderFaceSvg, renderHairSvg, renderPantsSvg } from './ShopSlotSvgs';
 
 export interface ShopItemThumbnailProps {
   itemId: string;
@@ -25,7 +26,23 @@ const KNOWN_VISUALS: Record<string, { style: string; color: string }> = {
   shirt_stripes_racer: { style: 'stripes', color: '#38bdf8' },
   shirt_hoodie_zip: { style: 'hoodie', color: '#64748b' },
   shirt_vest_tech: { style: 'vest', color: '#0ea5e9' },
-  shirt_jacket_denim: { style: 'jacket', color: '#2563eb' }
+  shirt_jacket_denim: { style: 'jacket', color: '#2563eb' },
+  hair_spikes: { style: 'spikes', color: '#0ea5e9' },
+  hair_afro: { style: 'afro', color: '#1f2937' },
+  hair_ponytail: { style: 'ponytail', color: '#a855f7' },
+  face_visor: { style: 'visor', color: '#38bdf8' },
+  face_shades: { style: 'shades', color: '#0f172a' },
+  face_smile: { style: 'smile', color: '#f43f5e' },
+  back_wings: { style: 'wings', color: '#22d3ee' },
+  back_pack: { style: 'pack', color: '#f97316' },
+  back_katana: { style: 'katana', color: '#e2e8f0' },
+  pants_cargo: { style: 'cargo', color: '#334155' },
+  pants_stripe: { style: 'stripe', color: '#2563eb' },
+  pants_shorts: { style: 'shorts', color: '#0f766e' },
+  emote_wave: { style: 'wave', color: '#38bdf8' },
+  emote_dance: { style: 'dance', color: '#a855f7' },
+  emote_cheer: { style: 'cheer', color: '#fbbf24' },
+  emote_spin: { style: 'spin', color: '#34d399' }
 };
 
 function renderHatSvg(style: string, color: string) {
@@ -133,7 +150,13 @@ export const ShopItemThumbnail: React.FC<ShopItemThumbnailProps> = ({
         className={size === 'sm' ? 'w-8 h-8 drop-shadow' : 'w-20 h-20 drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] group-hover:scale-105 transition-transform duration-200'}
       >
         <ellipse cx="50" cy="82" rx="26" ry="5" fill="#000000" opacity="0.28" />
-        {slot === 'hat' ? renderHatSvg(resolvedStyle, resolvedColor) : renderShirtSvg(resolvedStyle, resolvedColor)}
+        {slot === 'hat' ? renderHatSvg(resolvedStyle, resolvedColor)
+          : slot === 'hair' ? renderHairSvg(resolvedStyle, resolvedColor)
+          : slot === 'face' ? renderFaceSvg(resolvedStyle, resolvedColor)
+          : slot === 'back' ? renderBackSvg(resolvedStyle, resolvedColor)
+          : slot === 'pants' ? renderPantsSvg(resolvedStyle, resolvedColor)
+          : slot === 'emote' ? renderEmoteSvg(resolvedColor)
+          : renderShirtSvg(resolvedStyle, resolvedColor)}
       </svg>
     </div>
   );

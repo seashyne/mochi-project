@@ -148,26 +148,34 @@ export function buildHumanoidAvatar(
     rightLeg: rightLegGroup
   };
 
-  const accessorySlots: Record<AccessoryKind, THREE.Group> = { hat: headGroup, shirt: torsoGroup };
-  const equipped: Partial<Record<AccessoryKind, AccessoryInstance>> = {};
+  const accessorySlots: Record<Exclude<AccessoryKind, 'pants'>, THREE.Group> = {
+    hat: headGroup, hair: headGroup, face: headGroup, shirt: torsoGroup, back: torsoGroup
+  };
+  const equipped: Partial<Record<AccessoryKind, AccessoryInstance[]>> = {};
   const equippedKeys: Partial<Record<AccessoryKind, string>> = {};
 
   const setAccessories = (next: ResolvedAccessories) => {
-    for (const kind of Object.keys(accessorySlots) as AccessoryKind[]) {
+    const kinds: AccessoryKind[] = ['hat', 'shirt', 'hair', 'face', 'back', 'pants'];
+    for (const kind of kinds) {
       const desired = next[kind];
       const key = desired ? `${desired.style}:${desired.color}` : '';
       if (equippedKeys[kind] === key) continue;
 
-      const current = equipped[kind];
-      if (current) {
-        current.group.removeFromParent();
-        current.dispose();
-        delete equipped[kind];
-      }
+      equipped[kind]?.forEach((inst) => { inst.group.removeFromParent(); inst.dispose(); });
+      delete equipped[kind];
+
       if (desired) {
-        const created = createAccessoryGroup(kind, desired);
-        accessorySlots[kind].add(created.group);
-        equipped[kind] = created;
+        if (kind === 'pants') {
+          const left = createAccessoryGroup('pants', desired);
+          const right = createAccessoryGroup('pants', desired);
+          leftLegGroup.add(left.group);
+          rightLegGroup.add(right.group);
+          equipped[kind] = [left, right];
+        } else {
+          const created = createAccessoryGroup(kind, desired);
+          accessorySlots[kind].add(created.group);
+          equipped[kind] = [created];
+        }
       }
       equippedKeys[kind] = key;
     }
@@ -210,7 +218,7 @@ export function buildHumanoidAvatar(
       stepAnimation(instance, timeSeconds, state);
     },
     dispose: () => {
-      Object.values(equipped).forEach((accessory) => accessory?.dispose());
+      Object.values(equipped).forEach((list) => list?.forEach((acc) => acc.dispose()));
       headGeom.dispose();
       visorGeom.dispose();
       visorMat.dispose();

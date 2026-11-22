@@ -1,21 +1,18 @@
 // Mochi Avatar Shop Page with Smart Category Filters, 3D Try-On Modal, and Purchase Dialog
 
-import React, { Suspense, useState, useEffect, useCallback, useMemo } from 'react';
-import { ShoppingBag, Search, ChevronDown, RefreshCw, AlertCircle, Coins, Check, Palette, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { ShoppingBag, Search, ChevronDown, RefreshCw, Coins, Check, Palette, Upload } from 'lucide-react';
 import { ShopItem, CosmeticSlot, InventoryItem } from '../../api/shopTypes';
 import { resolveAvatarAccessories } from '../../api/avatars';
 import { shopApi } from '../../api/shop';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useAvatarStore } from '../../store/useAvatarStore';
 import { useI18n } from '../../i18n/context';
-import { DEFAULT_AVATAR_COLORS } from '../../engine/avatar/avatarBuilder';
 import { isEquipped, resolveEquippable } from '../../lib/avatarEquip';
 import { ShopItemCard } from './ShopItemCard';
 import { WalletModal } from './WalletModal';
-
-const AvatarPreviewCanvas = React.lazy(() =>
-  import('../avatar/AvatarPreviewCanvas').then((m) => ({ default: m.AvatarPreviewCanvas }))
-);
+import { UploadUgcModal } from './UploadUgcModal';
+import { ShopActionModals } from './ShopActionModals';
 
 const CATEGORY_KEYS: { id: 'all' | CosmeticSlot; keyName: 'shopCatAll' | 'shopCatHat' | 'shopCatShirt' | 'shopCatPants' | 'shopCatFace' | 'shopCatHair' | 'shopCatBack' | 'shopCatEmote' }[] = [
   { id: 'all', keyName: 'shopCatAll' },
@@ -47,6 +44,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [tryOnItem, setTryOnItem] = useState<ShopItem | null>(null);
   const [selectedBuyItem, setSelectedBuyItem] = useState<ShopItem | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
@@ -90,9 +88,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
   );
 
   const tryOnAccessories = useMemo(() => {
-    const base = { hatId: avatar?.hatId || '', shirtId: avatar?.shirtId || '' };
+    const base: Record<string, string> = {
+      hatId: avatar?.hatId || '', shirtId: avatar?.shirtId || '',
+      hairId: avatar?.hairId || '', faceId: avatar?.faceId || '',
+      backId: avatar?.backId || '', pantsId: avatar?.pantsId || ''
+    };
     const acc = resolveEquippable(tryOnItem ?? undefined, catalog);
-    if (acc) base[acc.field] = acc.id;
+    if (acc && acc.field !== 'emoteIds') base[acc.field] = acc.id;
     return resolveAvatarAccessories(base, catalog);
   }, [avatar, tryOnItem, catalog]);
 
@@ -107,8 +109,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
     const accessory = resolveEquippable(item, catalog);
     if (!accessory) return;
     const equipped = isEquipped(avatar, accessory);
-    const nextId = equipped ? '' : accessory.id;
-    const ok = await saveAvatar(accessory.field === 'hatId' ? { hatId: nextId } : { shirtId: nextId });
+    let patch: Record<string, unknown>;
+    if (accessory.field === 'emoteIds') {
+      const current = avatar?.emoteIds ?? [];
+      patch = { emoteIds: equipped ? current.filter((id) => id !== accessory.id) : [...current.filter((id) => id !== accessory.id), accessory.id].slice(0, 4) };
+    } else {
+      patch = { [accessory.field]: equipped ? '' : accessory.id };
+    }
+    const ok = await saveAvatar(patch);
     if (ok) setPurchaseNotice(`${equipped ? p.unequip : p.equipped}: ${item.name}`);
   };
 
@@ -149,10 +157,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
             </button>
           )}
           {user && (
-            <button type="button" onClick={() => setIsWalletOpen(true)} className="mochi-chip font-mono text-amber-600 dark:text-amber-300 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15 transition-colors">
-              <Coins className="w-4 h-4 text-amber-500" />
-              <span>{p.shopWalletBtn}</span>
-            </button>
+            <>
+              <button type="button" onClick={() => setIsUploadOpen(true)} className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold">
+                <Upload className="w-3.5 h-3.5" /> <span>UGC .glb</span>
+              </button>
+              <button type="button" onClick={() => setIsWalletOpen(true)} className="mochi-chip font-mono text-amber-600 dark:text-amber-300 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15 transition-colors">
+                <Coins className="w-4 h-4 text-amber-500" /> <span>{p.shopWalletBtn}</span>
+              </button>
+            </>
           )}
           <button type="button" onClick={() => void fetchShopData()} title={p.shopRefresh} className="mochi-btn-ghost p-2">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[color:var(--mochi-blue)]' : ''}`} />
@@ -232,67 +244,20 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
         </div>
       )}
 
-      {tryOnItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-          <div className="w-full max-w-md bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] rounded-2xl p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-[color:var(--mochi-text)]">{tryOnItem.name}</h3>
-                <p className="text-xs text-[color:var(--mochi-text-sub)]">{p.shopTryOn3d}</p>
-              </div>
-              <button type="button" onClick={() => setTryOnItem(null)} aria-label={p.shopClosePreview} className="p-1.5 rounded-lg text-[color:var(--mochi-text-sub)] hover:bg-white/10">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="rounded-xl border border-[color:var(--mochi-border)] bg-gradient-to-b from-slate-900 to-[#090b10] overflow-hidden">
-              <Suspense fallback={<div className="h-64 flex items-center justify-center text-xs text-slate-400">3D...</div>}>
-                <AvatarPreviewCanvas colors={avatar || DEFAULT_AVATAR_COLORS} accessories={tryOnAccessories} className="w-full h-64" />
-              </Suspense>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-sm font-bold text-amber-500">
-                {tryOnItem.price === 0 ? p.themeFree : `${tryOnItem.price} MC`}
-              </span>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setTryOnItem(null)} className="mochi-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold">{p.shopClosePreview}</button>
-                {!ownedItemIds.has(tryOnItem.id) && (
-                  <button type="button" onClick={() => { handleBuyClick(tryOnItem); }} className="mochi-btn-primary px-4 py-2 rounded-xl text-xs font-bold">
-                    {tryOnItem.price === 0 ? p.shopGetFree : p.shopBuyBtn}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedBuyItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] rounded-2xl p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-[color:var(--mochi-text)]">{p.shopConfirmTitle}</h3>
-            <p className="text-xs text-[color:var(--mochi-text-sub)]">
-              <span className="font-semibold text-[color:var(--mochi-text)]">{selectedBuyItem.name}</span> —{' '}
-              <span className="font-bold text-amber-600 dark:text-amber-400">
-                {selectedBuyItem.price === 0 ? p.themeFree : `${selectedBuyItem.price} MC`}
-              </span>
-            </p>
-            {purchaseError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{purchaseError}</span>
-              </div>
-            )}
-            <div className="flex gap-2 pt-2">
-              <button type="button" onClick={() => setSelectedBuyItem(null)} className="mochi-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-semibold">{p.cancel}</button>
-              <button type="button" onClick={() => void handleConfirmPurchase()} disabled={isPurchasing} className="mochi-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50">
-                {isPurchasing ? p.shopPurchasing : p.shopConfirmBtn}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ShopActionModals
+        avatar={avatar} tryOnItem={tryOnItem} tryOnAccessories={tryOnAccessories}
+        ownedTryOn={Boolean(tryOnItem && ownedItemIds.has(tryOnItem.id))}
+        selectedBuyItem={selectedBuyItem} isPurchasing={isPurchasing} purchaseError={purchaseError}
+        labels={{
+          tryOn3d: p.shopTryOn3d, closePreview: p.shopClosePreview, free: p.themeFree, getFree: p.shopGetFree,
+          buy: p.shopBuyBtn, confirmTitle: p.shopConfirmTitle, cancel: p.cancel, purchasing: p.shopPurchasing, confirmBtn: p.shopConfirmBtn
+        }}
+        onCloseTryOn={() => setTryOnItem(null)} onBuyFromTryOn={handleBuyClick}
+        onCloseBuy={() => setSelectedBuyItem(null)} onConfirmPurchase={() => void handleConfirmPurchase()}
+      />
 
       <WalletModal isOpen={isWalletOpen} onClose={() => setIsWalletOpen(false)} token={token || undefined} initialBalance={user?.coins ?? 100} />
+      <UploadUgcModal isOpen={isUploadOpen} token={token} onClose={() => setIsUploadOpen(false)} onPublished={() => void fetchShopData()} />
     </div>
   );
 };

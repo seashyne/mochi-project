@@ -5,6 +5,7 @@ import { AlertCircle, Hash, Loader2, MessageSquare, Play, Search, Trash2, UserPl
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { AvatarFrame } from '../components/common/AvatarFrame';
+import { buildAvatarSnapshotSvg } from '../engine/avatar/avatarSnapshot';
 import { PresenceBadge } from '../components/common/PresenceBadge';
 import { useI18n } from '../i18n/context';
 import { useAuthStore } from '../store/useAuthStore';
@@ -158,6 +159,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages, onFoll
                 status={friend.presence}
                 statusTitle={presenceLabel(friend.presence)}
                 innerGradient={friend.innerGradient}
+                snapshotUrl={buildAvatarSnapshotSvg(friend.name)}
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm font-bold text-[color:var(--mochi-text)] truncate">{friend.name}</p>

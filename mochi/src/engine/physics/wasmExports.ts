@@ -183,4 +183,10 @@ export interface WasmPhysicsExports {
     prevPosPtr: number, reportedPosPtr: number, elapsedMsPtr: number,
     count: number, limitsPtr: number, outPosPtr: number, outStatusPtr: number
   ) => number;
+  audit_accessory_mesh: (
+    positionsPtr: number, vertexCount: number,
+    indicesPtr: number, indexCount: number,
+    maxTriangles: number, maxExtentX: number, maxExtentY: number, maxExtentZ: number,
+    outMetricsPtr: number
+  ) => number;
 }

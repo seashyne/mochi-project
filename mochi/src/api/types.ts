@@ -222,11 +222,11 @@ export interface AvatarApiResponse {
   avatar: UserAvatar;
 }
 
-export type AccessoryKind = 'hat' | 'shirt';
+export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants';
 
 export interface AvatarCatalogItem {
   id: string;
-  kind: AccessoryKind;
+  kind: AccessoryKind | 'emote';
   name: string;
   style: string;
   color: string;
@@ -245,4 +245,8 @@ export interface ResolvedAccessory {
 export interface ResolvedAccessories {
   hat?: ResolvedAccessory;
   shirt?: ResolvedAccessory;
+  hair?: ResolvedAccessory;
+  face?: ResolvedAccessory;
+  back?: ResolvedAccessory;
+  pants?: ResolvedAccessory;
 }

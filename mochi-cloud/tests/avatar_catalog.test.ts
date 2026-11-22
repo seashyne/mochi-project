@@ -18,7 +18,9 @@ describe('Mochi Cloud API - Avatar Accessory Catalog', () => {
       expect(new Set(ids).size).toBe(ids.length);
       expect(listCatalogByKind('hat').length).toBeGreaterThan(0);
       expect(listCatalogByKind('shirt').length).toBeGreaterThan(0);
-      expect(listCatalogByKind('hat').length + listCatalogByKind('shirt').length).toBe(ids.length);
+      const total = (['hat', 'shirt', 'hair', 'face', 'back', 'pants', 'emote'] as const)
+        .reduce((acc, k) => acc + listCatalogByKind(k).length, 0);
+      expect(total).toBe(ids.length);
     });
 
     it('resolves a known identifier and returns undefined for unknown ones', () => {

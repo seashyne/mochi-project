@@ -16,6 +16,7 @@ export interface AvatarFrameProps {
   statusTitle?: string;
   shape?: 'circle' | 'rounded';
   innerGradient?: string;
+  snapshotUrl?: string;
   className?: string;
 }
 
@@ -73,6 +74,7 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
   statusTitle,
   shape = 'circle',
   innerGradient = 'from-[#161b26] via-[#111622] to-[#090b10]',
+  snapshotUrl,
   className = ''
 }) => {
   const tierConfig = AVATAR_TIER_STYLES[tier];
@@ -89,9 +91,9 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
         className={`mochi-avatar-frame ${sizeConfig.outer} ${sizeConfig.pad} ${radiusClass} bg-gradient-to-tr ${tierConfig.ring} ${tierConfig.glow} transition-transform duration-200`}
       >
         <div
-          className={`w-full h-full ${innerRadiusClass} bg-gradient-to-b ${innerGradient} flex items-center justify-center font-extrabold tracking-tight text-white border border-white/10 ${sizeConfig.text}`}
+          className={`w-full h-full overflow-hidden ${innerRadiusClass} bg-gradient-to-b ${innerGradient} flex items-center justify-center font-extrabold tracking-tight text-white border border-white/10 ${sizeConfig.text}`}
         >
-          {cleanInitials}
+          {snapshotUrl ? <img src={snapshotUrl} alt="" className="w-full h-full object-cover" /> : cleanInitials}
         </div>
       </div>
 

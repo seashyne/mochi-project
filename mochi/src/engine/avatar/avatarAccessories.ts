@@ -108,6 +108,34 @@ const BACK_STYLES: Record<string, PrimitiveSpec[]> = {
   ]
 };
 
+// Face accessories (attached to head front z = +0.28)
+const FACE_STYLES: Record<string, PrimitiveSpec[]> = {
+  visor: [{ shape: 'box', args: [0.56, 0.18, 0.08], position: [0, 0.05, 0.27] }],
+  shades: [
+    { shape: 'box', args: [0.2, 0.12, 0.06], position: [-0.14, 0.05, 0.28] },
+    { shape: 'box', args: [0.2, 0.12, 0.06], position: [0.14, 0.05, 0.28] },
+    { shape: 'box', args: [0.1, 0.04, 0.05], position: [0, 0.06, 0.28] }
+  ],
+  smile: [
+    { shape: 'torus', args: [0.1, 0.02, 6, 12], position: [0, -0.1, 0.27], rotation: [0, 0, Math.PI] }
+  ]
+};
+
+// Per-leg pants sleeve overlays (mounted onto each leg pivot y = -0.45)
+const PANTS_STYLES: Record<string, PrimitiveSpec[]> = {
+  cargo: [
+    { shape: 'box', args: [0.42, 0.86, 0.42], position: [0, -0.44, 0] },
+    { shape: 'box', args: [0.46, 0.2, 0.22], position: [0, -0.42, 0] }
+  ],
+  stripe: [
+    { shape: 'box', args: [0.41, 0.88, 0.41], position: [0, -0.45, 0] },
+    { shape: 'box', args: [0.43, 0.12, 0.43], position: [0, -0.76, 0] }
+  ],
+  shorts: [
+    { shape: 'box', args: [0.42, 0.46, 0.42], position: [0, -0.24, 0] }
+  ]
+};
+
 export function getSlotPrimitives(slot: CosmeticSlot | string, style: string): PrimitiveSpec[] {
   switch (slot) {
     case 'hat':
@@ -118,6 +146,10 @@ export function getSlotPrimitives(slot: CosmeticSlot | string, style: string): P
       return HAIR_STYLES[style] || HAIR_STYLES.spikes;
     case 'back':
       return BACK_STYLES[style] || BACK_STYLES.wings;
+    case 'face':
+      return FACE_STYLES[style] || FACE_STYLES.visor;
+    case 'pants':
+      return PANTS_STYLES[style] || PANTS_STYLES.cargo;
     default:
       return [];
   }

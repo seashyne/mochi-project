@@ -4,6 +4,8 @@
 // Proprietary and Confidential - Copyright (c) 2026 Mochi Platform
 
 mod memory;
+mod ugc_ffi;
+pub use ugc_ffi::audit_accessory_mesh;
 pub use memory::{
     alloc_f32_buffer, alloc_u8_buffer, free_f32_buffer, free_u8_buffer, scratch_alloc,
     scratch_reset,
