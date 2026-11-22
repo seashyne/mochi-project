@@ -16,13 +16,15 @@ import { applySpawnPoint, createPlayerSession } from '../engine/runtime/playerSe
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
 import { gamesApi } from '../api/games';
-import { RealtimeRoomClient, readShardParam } from '../api/rooms';
+import { RealtimeRoomClient, readAccessCodeParam, readShardParam } from '../api/rooms';
 import { useAuthStore } from '../store/useAuthStore';
 import { PlayerViewportHud } from './player/PlayerViewportHud';
+import { PlayerPurchaseModal } from './player/PlayerPurchaseModal';
 import type { GameLaunchPhase } from './player/GameLaunchOverlay';
 import { useRoomRoster } from './player/useRoomRoster';
 import { mountPlayableWorldSession, MountedWorldHandle, usePlayerGameplayHotkeys } from './player/playWorldLoader';
 import { usePlayerM28Controls } from './player/usePlayerM28Controls';
+import { usePlayerM30Platform } from './player/usePlayerM30Platform';
 import type { ReportTargetType } from '../api/reports';
 import { PlayerPerfSnapshot } from './player/PlayerPerfStatsBar';
 import { applyGameSettingsToSession } from './player/applyGameSettings';
@@ -37,6 +39,7 @@ export interface PlayerViewportProps {
   isSidebarOpen?: boolean;
   onToggleSidebar?: () => void;
   onLeaveGame?: () => void;
+  onTeleportGame?: (target: { targetGameId: string; shard?: number; accessCode?: string }) => void;
   isSettingsOpen?: boolean;
   onOpenSettings?: () => void;
   onCloseSettings?: () => void;
@@ -49,7 +52,8 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
   onLeaveGame,
   isSettingsOpen: controlledSettingsOpen,
   onOpenSettings,
-  onCloseSettings
+  onCloseSettings,
+  onTeleportGame
 }) => {
   const { t } = useI18n();
   const user = useAuthStore((s) => s.user);
@@ -95,6 +99,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
     selfId: roster.selfId, peers: roster.peers, mutedPeerIds: roster.mutedPeerIds,
     settings, isModalOpen: isSettingsOpen || isChatOpen, onUpdateSettings: updateSettings
   });
+  const m30 = usePlayerM30Platform({ gameId: activeGame?.id, token, runtimeRef, roomClient: activeRoomClient, onTeleport: onTeleportGame });
   const respawnToastRef = useRef(t.pages.respawnSuccessToast);
   respawnToastRef.current = t.pages.respawnSuccessToast;
   usePlayerGameplayHotkeys({
@@ -117,7 +122,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
     const input = new InputController();
     const multiplayer = new MultiplayerManager();
     const playerId = user?.id || `player_${Math.random().toString(36).substring(2, 7)}`;
-    const roomClient = new RealtimeRoomClient(roomId, token || undefined, playerId, undefined, true, activeGame?.id, readShardParam());
+    const roomClient = new RealtimeRoomClient(roomId, token || undefined, playerId, undefined, true, activeGame?.id, readShardParam(), readAccessCodeParam());
 
     const playerBody = createPlayerRigidBody(playerId);
     engine.getPhysicsWorld().addBody(playerBody);
@@ -275,6 +280,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
           onOpenReportPeer={(peer) => { setInitialReportTarget({ type: 'player', userId: peer.id, username: peer.username }); openSettings(); }}
           onUpdateSettings={updateSettings} onSetQualityLevel={setQualityLevel} onResetDefaults={resetDefaults}
         />
+        <PlayerPurchaseModal product={m30.promptProduct} buying={m30.buying} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase} />
       </div>
     </section>
   );

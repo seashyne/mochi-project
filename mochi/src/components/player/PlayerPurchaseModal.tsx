@@ -1,0 +1,60 @@
+// Compact glass purchase prompt shown in PlayerViewport when Lua calls PromptPurchase.
+
+import React from 'react';
+import { Coins, Sparkles, X } from 'lucide-react';
+import type { GameProduct } from '../../api/platformM30';
+import { useI18n } from '../../i18n/context';
+
+export interface PlayerPurchaseModalProps {
+  product: GameProduct | null;
+  buying: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export const PlayerPurchaseModal: React.FC<PlayerPurchaseModalProps> = ({
+  product,
+  buying,
+  onConfirm,
+  onCancel
+}) => {
+  const { t } = useI18n();
+  if (!product) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-[#131722] border border-white/15 p-5 shadow-2xl space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-amber-400" />
+            <h3 className="font-bold text-base text-white">{t.pages.shopConfirmTitle}</h3>
+          </div>
+          <button type="button" onClick={onCancel} className="text-slate-400 hover:text-white p-1">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-1">
+          <p className="font-bold text-sm text-white">{product.name}</p>
+          {product.description && <p className="text-xs text-slate-300">{product.description}</p>}
+          <p className="font-mono text-sm font-bold text-amber-300 pt-1">{product.priceCoins} MC</p>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="px-3.5 py-2 rounded-xl bg-white/10 text-xs font-bold text-white">
+            {t.pages.gameDetailsBackCatalog}
+          </button>
+          <button
+            type="button"
+            disabled={buying}
+            onClick={onConfirm}
+            className="mochi-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold"
+          >
+            <Coins className="w-3.5 h-3.5" />
+            <span>{buying ? t.pages.shopPurchasing : t.pages.shopConfirmBtn}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

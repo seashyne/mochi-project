@@ -23,6 +23,9 @@ import { telemetryRouter } from './routes/telemetry';
 import { reportsRouter } from './routes/reports';
 import { socialRouter } from './routes/social';
 import { socialCommunityRouter } from './routes/socialCommunity';
+import { billingRouter } from './routes/billing';
+import { globalStoresRouter } from './routes/globalStores';
+import { teleportRouter } from './routes/teleport';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
 
@@ -49,7 +52,8 @@ app.get('/', (c) => {
   return c.json({
     name: 'mochi-cloud-api',
     description: 'Mochi Project Standalone Cloud Backend API',
-    version: '26.11.22',
+    version: '26.1.0',
+    semver: '0.1.0',
     docs: '/api/v1/health'
   });
 });
@@ -78,6 +82,9 @@ app.route('/api/v1/telemetry', telemetryRouter);
 app.route('/api/v1/reports', reportsRouter);
 app.route('/api/v1/social', socialCommunityRouter);
 app.route('/api/v1/social', socialRouter);
+app.route('/api/v1/billing', billingRouter);
+app.route('/api/v1/stores', globalStoresRouter);
+app.route('/api/v1/teleport', teleportRouter);
 
 // Global 404 handler
 app.notFound((c) => {

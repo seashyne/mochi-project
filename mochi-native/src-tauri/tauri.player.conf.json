@@ -1,6 +1,6 @@
 {
   "productName": "Mochi Player",
-  "version": "26.11.22",
+  "version": "26.1.0",
   "mainBinaryName": "mochi-player",
   "identifier": "com.mochi.game",
   "build": {

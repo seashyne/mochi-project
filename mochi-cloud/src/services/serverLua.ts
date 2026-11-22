@@ -2,6 +2,7 @@
 // WASM), with JS handler fallback, event allowlisting, and replicated state.
 
 import { createLuaSandbox, type LuaSandbox } from './lua/luaSandbox';
+import type { ServerPlatformHost } from './lua/luaPlatformServices';
 import { LuaTable, nativeFn, toJS } from './lua/luaValues';
 
 export interface ServerPlayer {
@@ -18,6 +19,7 @@ export interface ServerLuaCallbacks {
   onStateReplicate: (key: string, value: unknown) => void;
   onPlayerDataGet: (playerId: string, key: string) => unknown;
   onPlayerDataSet: (playerId: string, key: string, value: unknown) => void;
+  platform?: ServerPlatformHost;
 }
 
 export type ServerEventHandler = (player: ServerPlayer, data: Record<string, unknown>) => void;
@@ -45,7 +47,8 @@ export class ServerLuaRuntime {
       onBroadcast: callbacks?.onBroadcast || (() => {}),
       onStateReplicate: callbacks?.onStateReplicate || (() => {}),
       onPlayerDataGet: callbacks?.onPlayerDataGet || (() => null),
-      onPlayerDataSet: callbacks?.onPlayerDataSet || (() => {})
+      onPlayerDataSet: callbacks?.onPlayerDataSet || (() => {}),
+      platform: callbacks?.platform
     };
   }
 
@@ -115,7 +118,8 @@ export class ServerLuaRuntime {
         broadcast: (eventName, data) => this.callbacks.onBroadcast(eventName, data),
         setState: (key, value) => this.setState(key, value),
         getState: (key) => this.replicatedState.get(key) ?? null,
-        playerCount: () => this.players.size
+        playerCount: () => this.players.size,
+        platform: this.callbacks.platform
       },
       this.options
     );

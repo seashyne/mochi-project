@@ -150,11 +150,12 @@ export const App: React.FC = () => {
     window.location.href = resolveStudioExternalUrl(mapId);
   }, []);
 
-  const handleRequestPlay = (game: GameSummary, shard?: number) => {
+  const handleRequestPlay = (game: GameSummary, shard?: number, accessCode?: string) => {
     if (!user) { handleOpenAuth('signin'); return; }
     setActiveGame(game);
-    if (shard !== undefined && typeof window !== 'undefined' && window.history?.pushState) {
-      window.history.pushState({}, '', `${resolvePlayPath(game.id)}?shard=${shard}`);
+    const qs = accessCode ? `?accessCode=${encodeURIComponent(accessCode)}` : shard !== undefined ? `?shard=${shard}` : '';
+    if (qs && typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({}, '', `${resolvePlayPath(game.id)}${qs}`);
       setPlayMapId(game.id);
       setDetailGameId(null);
       setActiveTab('player');
@@ -163,9 +164,9 @@ export const App: React.FC = () => {
     navigateToTab('player', game.id);
   };
   const handleInspectGame = (game: GameSummary) => navigateToTab('game', game.id);
-  const handleFollowFriend = (gameId: string, shard?: number | null) => {
+  const handleFollowFriend = (gameId: string, shard?: number | null, accessCode?: string) => {
     const match = games.find((g) => g.id === gameId || g.slug === gameId) ?? buildMapGameSummary(gameId, user?.id);
-    handleRequestPlay(match, shard ?? undefined);
+    handleRequestPlay(match, shard ?? undefined, accessCode);
   };
   const handleOpenCreator = (identifier: string) => {
     setProfileLookup(identifier);

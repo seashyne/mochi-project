@@ -252,5 +252,16 @@ export const zhPages: PagesTranslations = {
   gameDetailsBackCatalog: '返回',
   gameDetailsVersions: '版本历史',
   gameDetailsPlayersOnline: '人在线',
-  friendFollowJoin: '跟随加入'
+  friendFollowJoin: '跟随加入',
+  gameDetailsStore: '通行证与商店',
+  gameDetailsLeaderboard: '全球排行榜',
+  gamePassesEmpty: '暂未上架通行证或商品。',
+  gamePassOwned: '已拥有',
+  gamePassBuy: '购买',
+  gameCreatePass: '创建通行证 / 商品',
+  privateServersTitle: '私人服务器',
+  createPrivateServer: '创建私人服务器',
+  joinByCodePlaceholder: '输入邀请码 (例如 vip_...)',
+  joinPrivateServer: '加入私人房',
+  leaderboardEmpty: '暂无全球排行榜数据。'
 };

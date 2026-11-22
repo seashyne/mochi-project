@@ -1,6 +1,6 @@
 [package]
 name = "mochi-native"
-version = "26.11.22"
+version = "0.1.0"
 edition = "2021"
 authors = ["Mochi Platform"]
 description = "Mochi Platform Native Rust Client (Windows, Linux, Android)"

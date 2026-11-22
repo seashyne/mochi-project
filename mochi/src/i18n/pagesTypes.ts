@@ -250,4 +250,15 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   gameDetailsVersions: string;
   gameDetailsPlayersOnline: string;
   friendFollowJoin: string;
+  gameDetailsStore: string;
+  gameDetailsLeaderboard: string;
+  gamePassesEmpty: string;
+  gamePassOwned: string;
+  gamePassBuy: string;
+  gameCreatePass: string;
+  privateServersTitle: string;
+  createPrivateServer: string;
+  joinByCodePlaceholder: string;
+  joinPrivateServer: string;
+  leaderboardEmpty: string;
 }

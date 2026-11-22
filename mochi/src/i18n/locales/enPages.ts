@@ -252,5 +252,16 @@ export const enPages: PagesTranslations = {
   gameDetailsBackCatalog: 'Back',
   gameDetailsVersions: 'Version History',
   gameDetailsPlayersOnline: 'online',
-  friendFollowJoin: 'Join Friend'
+  friendFollowJoin: 'Join Friend',
+  gameDetailsStore: 'Passes & Store',
+  gameDetailsLeaderboard: 'Leaderboard',
+  gamePassesEmpty: 'No game passes or products listed yet.',
+  gamePassOwned: 'Owned',
+  gamePassBuy: 'Buy',
+  gameCreatePass: 'Create Pass / Product',
+  privateServersTitle: 'Private Servers',
+  createPrivateServer: 'Create Private Server',
+  joinByCodePlaceholder: 'Enter invite code (e.g. vip_...)',
+  joinPrivateServer: 'Join Private',
+  leaderboardEmpty: 'No global scores recorded yet.'
 };

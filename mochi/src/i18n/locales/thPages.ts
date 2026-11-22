@@ -252,5 +252,16 @@ export const thPages: PagesTranslations = {
   gameDetailsBackCatalog: 'กลับ',
   gameDetailsVersions: 'ประวัติเวอร์ชัน',
   gameDetailsPlayersOnline: 'คนออนไลน์',
-  friendFollowJoin: 'ตามไปเล่น'
+  friendFollowJoin: 'ตามไปเล่น',
+  gameDetailsStore: 'ร้านค้าในเกม',
+  gameDetailsLeaderboard: 'กระดานอันดับโลก',
+  gamePassesEmpty: 'ยังไม่มีพาสหรือไอเทมขายในเกมนี้',
+  gamePassOwned: 'เป็นเจ้าของแล้ว',
+  gamePassBuy: 'ซื้อ',
+  gameCreatePass: 'สร้างพาส / ไอเทม',
+  privateServersTitle: 'เซิร์ฟเวอร์ส่วนตัว',
+  createPrivateServer: 'สร้างเซิร์ฟเวอร์ส่วนตัว',
+  joinByCodePlaceholder: 'กรอกรหัสเชิญ (เช่น vip_...)',
+  joinPrivateServer: 'เข้าห้องส่วนตัว',
+  leaderboardEmpty: 'ยังไม่มีคะแนนอันดับโลก'
 };

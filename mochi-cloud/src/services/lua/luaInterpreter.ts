@@ -9,6 +9,8 @@ import {
   display, expandTail, firstValue, toJS, type LuaFunctionValue, type LuaResult, type LuaValue
 } from './luaValues';
 
+import type { ServerPlatformHost } from './luaPlatformServices';
+
 export interface LuaHostApi {
   print(message: string): void;
   fireClient(playerId: string, eventName: string, data: unknown): void;
@@ -16,6 +18,7 @@ export interface LuaHostApi {
   setState(key: string, value: unknown): void;
   getState(key: string): unknown;
   playerCount(): number;
+  platform?: ServerPlatformHost;
 }
 
 export interface LuaInterpreterOptions {

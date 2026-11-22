@@ -252,5 +252,16 @@ export const idPages: PagesTranslations = {
   gameDetailsBackCatalog: 'Kembali',
   gameDetailsVersions: 'Riwayat Versi',
   gameDetailsPlayersOnline: 'aktif',
-  friendFollowJoin: 'Ikut Main'
+  friendFollowJoin: 'Ikut Main',
+  gameDetailsStore: 'Pass & Toko',
+  gameDetailsLeaderboard: 'Papan Skor',
+  gamePassesEmpty: 'Belum ada pass atau produk game.',
+  gamePassOwned: 'Dimiliki',
+  gamePassBuy: 'Beli',
+  gameCreatePass: 'Buat Pass / Produk',
+  privateServersTitle: 'Server Pribadi',
+  createPrivateServer: 'Buat Server Pribadi',
+  joinByCodePlaceholder: 'Masukkan kode undangan (vip_...)',
+  joinPrivateServer: 'Gabung Privat',
+  leaderboardEmpty: 'Belum ada skor global tercatat.'
 };

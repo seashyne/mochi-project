@@ -11,11 +11,16 @@ import {
   Play,
   RefreshCw,
   Server,
+  ShoppingBag,
   ThumbsDown,
   ThumbsUp,
+  Trophy,
   User,
   Users
 } from 'lucide-react';
+import { GamePassesSection } from './GamePassesSection';
+import { GameLeaderboardSection } from './GameLeaderboardSection';
+import { PrivateServersSection } from './PrivateServersSection';
 import {
   gamesApi,
   type GameEngagementResponse,
@@ -29,7 +34,7 @@ import { formatCompactCount, getCategoryLabel, inferWorldCategory, resolveGameTh
 export interface GameDetailPageProps {
   game: GameSummary;
   onBack: () => void;
-  onPlayGame: (game: GameSummary, shard?: number) => void;
+  onPlayGame: (game: GameSummary, shard?: number, accessCode?: string) => void;
   onOpenCreator?: (creatorName: string) => void;
   onRequireAuth?: () => void;
 }
@@ -44,7 +49,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
   const { t } = useI18n();
   const p = t.pages;
   const token = useAuthStore((s) => s.token);
-  const [tab, setTab] = useState<'about' | 'servers'>('about');
+  const [tab, setTab] = useState<'about' | 'servers' | 'store' | 'leaderboard'>('about');
   const [versions, setVersions] = useState<GameVersion[]>([]);
   const [engagement, setEngagement] = useState<GameEngagementResponse>({
     gameId: game.id,
@@ -204,10 +209,18 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
       </section>
 
       {/* About / Servers Switcher */}
-      <div className="flex items-center gap-2 border-b border-[color:var(--mochi-border)] pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--mochi-border)] pb-2">
         <button type="button" onClick={() => setTab('about')} data-active={tab === 'about'} className="mochi-tab inline-flex items-center gap-1.5">
           <Layers className="w-3.5 h-3.5" />
           <span>{p.gameDetailsAbout}</span>
+        </button>
+        <button type="button" onClick={() => setTab('store')} data-active={tab === 'store'} className="mochi-tab inline-flex items-center gap-1.5">
+          <ShoppingBag className="w-3.5 h-3.5" />
+          <span>{p.gameDetailsStore}</span>
+        </button>
+        <button type="button" onClick={() => setTab('leaderboard')} data-active={tab === 'leaderboard'} className="mochi-tab inline-flex items-center gap-1.5">
+          <Trophy className="w-3.5 h-3.5" />
+          <span>{p.gameDetailsLeaderboard}</span>
         </button>
         <button type="button" onClick={() => setTab('servers')} data-active={tab === 'servers'} className="mochi-tab inline-flex items-center gap-1.5">
           <Server className="w-3.5 h-3.5" />
@@ -215,7 +228,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
         </button>
       </div>
 
-      {tab === 'about' ? (
+      {tab === 'about' && (
         <div className="mochi-card-soft space-y-4">
           <p className="text-sm text-[color:var(--mochi-text)] whitespace-pre-wrap">
             {game.description || t.catalog.defaultDesc}
@@ -242,7 +255,11 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
             </div>
           )}
         </div>
-      ) : (
+      )}
+
+      {tab === 'store' && <GamePassesSection game={game} onRequireAuth={onRequireAuth} />}
+      {tab === 'leaderboard' && <GameLeaderboardSection gameId={game.id} />}
+      {tab === 'servers' && (
         <div className="space-y-3">
           <div className="flex justify-end">
             <button type="button" onClick={() => void loadServers()} className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold">
@@ -255,9 +272,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
               <div key={srv.roomId} className="mochi-card-soft flex items-center justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-extrabold text-[color:var(--mochi-text)]">
-                      Server #{srv.shard}
-                    </span>
+                    <span className="font-mono text-xs font-extrabold text-[color:var(--mochi-text)]">Server #{srv.shard}</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-bold">
                       {srv.activePlayers} / {srv.capacity} {p.gameDetailsPlayersOnline}
                     </span>
@@ -268,16 +283,13 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onPlayGame(game, srv.shard)}
-                  className="mochi-btn-primary px-4 py-2 rounded-xl text-xs font-bold shrink-0"
-                >
+                <button type="button" onClick={() => onPlayGame(game, srv.shard)} className="mochi-btn-primary px-4 py-2 rounded-xl text-xs font-bold shrink-0">
                   {p.gameDetailsJoinServer}
                 </button>
               </div>
             ))}
           </div>
+          <PrivateServersSection game={game} onJoinPrivateServer={(g, code) => onPlayGame(g, undefined, code)} onRequireAuth={onRequireAuth} />
         </div>
       )}
     </div>

@@ -15,6 +15,7 @@ import { RuntimeUserInputService } from './userInputService';
 import { isGuiClass } from '../gui/guiTypes';
 import { createGuiInstance } from './luaGuiApi';
 import { createReactApi } from './luaReactApi';
+import { createClientPlatformServices } from './luaPlatformApi';
 import { resolveLuaClass } from './nodeFactory';
 import { LiveNode } from './liveNode';
 import { parseColor, readProp, toVec3 } from './types';
@@ -235,6 +236,7 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
     GetPlayers: () => [playerApi],
     LocalPlayer: playerApi
   };
+  const m30 = createClientPlatformServices(() => deps.platformBridge);
   return {
     script: {
       Name: 'Script',
@@ -247,6 +249,11 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
     Lighting: lightingApi,
     CollectionService: collectionApi,
     UserInputService: inputApi,
+    BillingService: m30.billingService,
+    MarketplaceService: m30.billingService,
+    DataStoreService: m30.dataStoreService,
+    MessagingService: m30.messagingService,
+    TeleportService: m30.teleportService,
     ...buildServiceHostGlobals(
       deps,
       { resolveNode: nodeFromLuaValue, wrapNode: (n) => createLuaNode(n, deps) },
@@ -255,7 +262,12 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
         Players: playersApi,
         Lighting: lightingApi,
         CollectionService: collectionApi,
-        UserInputService: inputApi
+        UserInputService: inputApi,
+        BillingService: m30.billingService,
+        MarketplaceService: m30.billingService,
+        DataStoreService: m30.dataStoreService,
+        MessagingService: m30.messagingService,
+        TeleportService: m30.teleportService
       }
     ),
     /** Epoch seconds for os.time(); the session clock is world.getTime(). */

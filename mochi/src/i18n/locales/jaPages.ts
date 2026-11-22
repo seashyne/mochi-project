@@ -252,5 +252,16 @@ export const jaPages: PagesTranslations = {
   gameDetailsBackCatalog: '戻る',
   gameDetailsVersions: 'バージョン履歴',
   gameDetailsPlayersOnline: 'オンライン',
-  friendFollowJoin: '合流する'
+  friendFollowJoin: '合流する',
+  gameDetailsStore: 'パス＆ストア',
+  gameDetailsLeaderboard: 'ランキング',
+  gamePassesEmpty: 'パスやアイテムはまだありません。',
+  gamePassOwned: '所有済み',
+  gamePassBuy: '購入',
+  gameCreatePass: 'パス / 商品を作成',
+  privateServersTitle: 'プライベートサーバー',
+  createPrivateServer: 'サーバーを作成',
+  joinByCodePlaceholder: '招待コードを入力 (vip_...)',
+  joinPrivateServer: '専用サーバーに参加',
+  leaderboardEmpty: 'グローバル記録はまだありません。'
 };

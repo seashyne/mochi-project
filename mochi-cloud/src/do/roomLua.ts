@@ -2,6 +2,7 @@
 // focused on session and interest management.
 
 import { ServerLuaRuntime } from '../services/serverLua';
+import type { ServerPlatformHost } from '../services/lua/luaPlatformServices';
 import { RoomEvent } from '../types/api';
 
 export interface RoomLuaChannels {
@@ -10,6 +11,7 @@ export interface RoomLuaChannels {
   replicateState: (key: string, value: unknown) => void;
   getPlayerData?: (playerId: string, key: string) => unknown;
   setPlayerData?: (playerId: string, key: string, value: unknown) => void;
+  platform?: ServerPlatformHost;
 }
 
 export function createRoomLuaRuntime(channels: RoomLuaChannels): ServerLuaRuntime {
@@ -19,7 +21,8 @@ export function createRoomLuaRuntime(channels: RoomLuaChannels): ServerLuaRuntim
     onBroadcast: (eventName, data) => channels.broadcastEvent(eventName, data),
     onStateReplicate: (key, value) => channels.replicateState(key, value),
     onPlayerDataGet: (playerId, key) => channels.getPlayerData?.(playerId, key) ?? null,
-    onPlayerDataSet: (playerId, key, value) => channels.setPlayerData?.(playerId, key, value)
+    onPlayerDataSet: (playerId, key, value) => channels.setPlayerData?.(playerId, key, value),
+    platform: channels.platform
   });
 }
 

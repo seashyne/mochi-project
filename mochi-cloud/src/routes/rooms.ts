@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { MochiEnv, AppVariables } from '../types/env';
 import { authMiddleware } from '../middleware/auth';
 import { DEFAULT_ROOM_CAPACITY, pickRoomShard, shardRoomId } from '../services/roomShards';
+import { buildPrivateRoomId, findPrivateServerByCode } from '../services/teleportService';
 
 const MAX_SERVER_SCRIPT_BYTES = 128 * 1024;
 
@@ -36,11 +37,16 @@ roomsRouter.get('/:id/ws', async (c) => {
   // that already carries a shard suffix is used as-is, otherwise fill in order.
   const baseRoomId = roomId.toLowerCase().trim();
   const requestedShard = c.req.query('shard');
+  const accessCode = c.req.query('accessCode')?.trim();
 
   let targetRoomId: string;
   let shardIndex: number | null = null;
 
-  if (requestedShard !== undefined && /^\d+$/.test(requestedShard)) {
+  if (accessCode) {
+    const priv = await findPrivateServerByCode(c.env.DB, accessCode);
+    if (!priv) return c.json({ error: 'Invalid or expired private server access code' }, 403);
+    targetRoomId = buildPrivateRoomId(baseRoomId, accessCode);
+  } else if (requestedShard !== undefined && /^\d+$/.test(requestedShard)) {
     shardIndex = Number(requestedShard);
     targetRoomId = shardRoomId(baseRoomId.split('#')[0], shardIndex);
   } else if (baseRoomId.includes('#')) {

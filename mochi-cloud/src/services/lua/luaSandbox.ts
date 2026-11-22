@@ -20,6 +20,7 @@ import {
 } from './luaValues';
 import { LuaRandom, formatLuaString } from './luaStdlib';
 import { installLuauStdlib } from './luaLuauStdlib';
+import { installServerPlatformServices } from './luaPlatformServices';
 
 function native(name: string, fn: (args: LuaValue[]) => LuaResult) {
   return { kind: 'native' as const, name, fn };
@@ -267,6 +268,7 @@ export function createLuaSandbox(host: LuaHostApi, options: LuaInterpreterOption
   room.set('onPlayerRemoving', lifecycle('PlayerRemoving', 'room.onPlayerRemoving'));
   room.set('playerCount', native('room.playerCount', () => host.playerCount()));
   interpreter.setGlobal('room', room);
+  installServerPlatformServices(interpreter, host.platform ?? {});
 
   return {
     interpreter,

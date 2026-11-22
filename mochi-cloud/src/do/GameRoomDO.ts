@@ -5,9 +5,9 @@ import { RoomRateLimiter } from '../services/roomRateLimiter';
 import { createRoomLuaRuntime, replicateEvent, scriptRpcEvent } from './roomLua';
 import { DEFAULT_INTEREST_RADIUS, encodePlayerStateFrame, withinInterest } from './roomBinary';
 import { handleRoomHttp } from './roomHttp';
-import { ensureRoomScript, fetchRoomSpawnPoints } from './roomScriptBundle';
 import type { SpawnPoint } from './roomMovement';
 import { RoomPlayerData } from './roomPlayerData';
+import { createRoomPlatformHost, prepareGameRoomState, type RoomPlatformBridge } from './roomPlatformBridge';
 import { broadcastFromPlayer, broadcastToSessions, sendToSession, socketForPlayer } from './roomBroadcast';
 import { handleRoomMessage, type RoomMessageContext, type RoomSession } from './roomMessages';
 import { createRoomGuards, releasePlayerGuards } from './roomGuards';
@@ -23,6 +23,7 @@ export class GameRoomDO {
   private readonly guards = createRoomGuards();
   private luaRuntime: ServerLuaRuntime;
   private playerData: RoomPlayerData | null = null;
+  private platform: RoomPlatformBridge | null = null;
   private gameId: string | null = null;
   private scriptVersionId: string | null = null;
   private scriptLoaded = false;
@@ -43,7 +44,11 @@ export class GameRoomDO {
       setPlayerData: (playerId, key, value) => {
         this.playerData?.set(playerId, key, value);
         this.scheduleFlushAlarm();
-      }
+      },
+      platform: createRoomPlatformHost(
+        () => this.platform,
+        (pid, ev, data) => this.sendToPlayer(pid, scriptRpcEvent(ev, data))
+      )
     });
     this.messageContext = {
       players: this.players,
@@ -121,7 +126,10 @@ export class GameRoomDO {
     options: { playerId: string; username: string; binary: boolean; gameId: string }
   ): Promise<void> {
     await this.prepareRoom(options.gameId);
-    await this.playerData?.load(options.playerId);
+    await Promise.all([
+      this.playerData?.load(options.playerId),
+      this.platform?.loadPlayerEntitlements(options.playerId)
+    ]);
     this.handleSession(ws, options.playerId, options.username, options.binary);
   }
 
@@ -139,33 +147,16 @@ export class GameRoomDO {
     await this.playerData?.flushAll();
   }
 
-  // Loads the published server script and the per-player data store for a game.
   private async prepareRoom(gameId: string): Promise<void> {
-    if (!gameId) return;
-
-    if (gameId !== this.gameId) {
-      this.gameId = gameId;
-      this.scriptLoaded = false;
-      this.scriptVersionId = null;
-      const result = await ensureRoomScript(this.env, this.state.storage, this.luaRuntime, gameId);
-      this.scriptLoaded = result.status === 'loaded' || result.status === 'cached';
-      this.scriptVersionId = result.versionId ?? null;
-      if (result.status === 'error') {
-        console.warn(`Server script failed to load for ${gameId}: ${result.error}`);
-      }
-      const spawns = await fetchRoomSpawnPoints(this.env, this.state.storage, gameId);
-      this.spawnPoints.splice(0, this.spawnPoints.length, ...spawns);
-    }
-
-    if (!this.playerData) {
-      this.playerData = new RoomPlayerData(this.env.DB, gameId, (task) => {
-        try {
-          this.state.waitUntil(task);
-        } catch {
-          void task;
-        }
-      });
-    }
+    if (!gameId || (gameId === this.gameId && this.playerData && this.platform)) return;
+    this.gameId = gameId;
+    const loaded = await prepareGameRoomState(
+      this.env, this.state, this.luaRuntime, gameId, this.shard, this.spawnPoints, this.playerData
+    );
+    this.scriptLoaded = loaded.scriptLoaded;
+    this.scriptVersionId = loaded.scriptVersionId;
+    this.playerData = loaded.playerData;
+    this.platform = loaded.platform;
   }
 
   // Establish and track WebSocket connection session
@@ -270,6 +261,7 @@ export class GameRoomDO {
     this.sessions.delete(ws);
     this.players.delete(session.playerId);
     this.luaRuntime.removePlayer(session.playerId);
+    this.platform?.dropPlayer(session.playerId);
     this.rateLimiter.release(session.playerId);
     releasePlayerGuards(this.guards, session.playerId);
 

@@ -83,6 +83,7 @@ export interface RuntimeApiDeps {
   /** Shared Seat/VehicleSeat runtime and active player CharacterPhysicsController. */
   seats?: import('./seatRuntime').SeatRuntime;
   controller?: import('../physics').CharacterPhysicsController;
+  platformBridge?: import('./luaPlatformApi').PlatformBridgeCallbacks;
 }
 
 /** Maps a Lua userdata proxy back to the node it represents. */

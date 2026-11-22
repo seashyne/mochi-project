@@ -47,9 +47,9 @@ export interface AppContentProps {
   detailGame?: GameSummary | null;
   profileLookup?: string | null;
   onClearProfileLookup?: () => void;
-  onPlayGame: (game: GameSummary, shard?: number) => void;
+  onPlayGame: (game: GameSummary, shard?: number, accessCode?: string) => void;
   onInspectGame?: (game: GameSummary) => void;
-  onFollowFriend?: (gameId: string, shard?: number | null) => void;
+  onFollowFriend?: (gameId: string, shard?: number | null, accessCode?: string) => void;
   onOpenCreator?: (identifier: string) => void;
   onNavigateTab: (tab: MochiNavTab) => void;
   onOpenAuth: (mode: AuthMode) => void;
@@ -191,6 +191,7 @@ export const AppContent: React.FC<AppContentProps> = ({
             isSidebarOpen={isPlayerMenuOpen}
             onToggleSidebar={onTogglePlayerMenu}
             onLeaveGame={onLeaveGame ?? (() => onNavigateTab('home'))}
+            onTeleportGame={(t) => onFollowFriend?.(t.targetGameId, t.shard ?? null, t.accessCode)}
             isSettingsOpen={isGameSettingsOpen}
             onOpenSettings={onOpenGameSettings}
             onCloseSettings={onCloseGameSettings}

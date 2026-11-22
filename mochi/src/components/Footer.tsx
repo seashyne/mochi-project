@@ -80,7 +80,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateLegal }) => {
               {t.pages.creditsTitle}
             </a>
             <span aria-hidden="true">·</span>
-            <span className="font-mono">v{MOCHI_VERSIONS.web.version}</span>
+            <span className="font-mono">v{MOCHI_VERSIONS.web.version} ({MOCHI_VERSIONS.web.semver})</span>
           </div>
         </div>
       </div>

@@ -27,6 +27,7 @@ import { SeatRuntime } from './seatRuntime';
 import type { SceneEnvironment } from '../environment/SceneEnvironment';
 import type { EnvironmentState } from '../environment/environmentTypes';
 import type { PostProcessingPipeline } from '../rendering/PostProcessingPipeline';
+import type { PlatformBridgeCallbacks } from './luaPlatformApi';
 
 export class GameRuntime {
   readonly state = new GameState();
@@ -147,17 +148,16 @@ export class GameRuntime {
     this.deps.animation = bridge ?? undefined;
   }
 
-  /** Binds the Lua `Lighting` service to a live SceneEnvironment & PostProcessingPipeline. */
+  setPlatformBridge(bridge: PlatformBridgeCallbacks | null): void {
+    this.deps.platformBridge = bridge ?? undefined;
+  }
+
   setLightingBridge(
     environment: SceneEnvironment | null,
     pipeline?: PostProcessingPipeline | null,
     state?: EnvironmentState
   ): void {
-    this.deps.lightingApi = createLightingApi({
-      environment,
-      pipeline,
-      state: state ?? environment?.getState() ?? this.options.environmentState
-    });
+    this.deps.lightingApi = createLightingApi({ environment, pipeline, state: state ?? environment?.getState() ?? this.options.environmentState });
   }
 
   /** Connects the active viewport camera and dimensions for 3D World UI and CurrentCamera. */

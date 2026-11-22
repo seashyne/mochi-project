@@ -11,7 +11,8 @@ export function getRoomWebSocketUrl(
   customBaseUrl?: string,
   binary?: boolean,
   gameId?: string,
-  shard?: number
+  shard?: number,
+  accessCode?: string
 ): string {
   const base = (customBaseUrl || resolveDefaultApiUrl()).trim().replace(/\/+$/, '');
   const isSecure = base.startsWith('https:');
@@ -37,6 +38,9 @@ export function getRoomWebSocketUrl(
   if (shard !== undefined) {
     searchParams.set('shard', String(shard));
   }
+  if (accessCode && accessCode.trim()) {
+    searchParams.set('accessCode', accessCode.trim());
+  }
 
   const query = searchParams.toString();
   return `${wsProto}//${host}/api/v1/rooms/${cleanRoomId}/ws${query ? `?${query}` : ''}`;
@@ -50,6 +54,13 @@ export function readShardParam(search?: string): number | undefined {
   const value = new URLSearchParams(raw).get('shard');
   if (!value || !/^\d+$/.test(value)) return undefined;
   return Number(value);
+}
+
+/** Reads a reserved private server code from a query string (`?accessCode=vip_...`). */
+export function readAccessCodeParam(search?: string): string | undefined {
+  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+  const value = new URLSearchParams(raw).get('accessCode')?.trim();
+  return value ? value : undefined;
 }
 
 /** Builds a shareable link that drops a friend into the same room instance. */
@@ -72,7 +83,8 @@ export class RealtimeRoomClient {
     private baseUrl?: string,
     private binary?: boolean,
     private gameId?: string,
-    private shard?: number
+    private shard?: number,
+    private accessCode?: string
   ) {}
 
   public connect(): Promise<void> {
@@ -84,7 +96,8 @@ export class RealtimeRoomClient {
         this.baseUrl,
         this.binary,
         this.gameId,
-        this.shard
+        this.shard,
+        this.accessCode
       );
       try {
         this.socket = new WebSocket(url);
