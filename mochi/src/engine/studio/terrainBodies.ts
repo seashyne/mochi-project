@@ -1,27 +1,22 @@
 // Static collider approximation for voxel terrain. Equal-height cells are merged
-// into rectangles, so a flat field costs one box per row instead of 4096 boxes.
+// into rectangles, so a flat field costs one box instead of 4096 boxes.
+// Uses the Rust WASM kernel when available with a pure TypeScript reference fallback.
 
 import { RigidBody } from '../physics';
 import type { StudioObject } from './types';
 import { decodeTerrainGrid, TerrainGrid } from './terrainCodec';
+import { buildTerrainCollidersWasm, type TerrainRect } from './terrainWasm';
 
 export const MAX_TERRAIN_BODIES = 512;
-
-interface Rect {
-  x0: number;
-  x1: number;
-  z0: number;
-  z1: number;
-  height: number;
-}
+export type { TerrainRect };
 
 function quantize(value: number, step: number): number {
   return step <= 1 ? value : Math.max(0, Math.round(value / step) * step);
 }
 
-function buildRects(grid: TerrainGrid, step: number): Rect[] {
-  const rects: Rect[] = [];
-  const active = new Map<string, Rect>();
+function buildRects(grid: TerrainGrid, step: number): TerrainRect[] {
+  const rects: TerrainRect[] = [];
+  const active = new Map<string, TerrainRect>();
 
   for (let z = 0; z < grid.depth; z++) {
     const seen = new Set<string>();
@@ -36,7 +31,7 @@ function buildRects(grid: TerrainGrid, step: number): Rect[] {
         const existing = active.get(key);
         if (existing) existing.z1 = z + 1;
         else {
-          const rect: Rect = { x0: x, x1, z0: z, z1: z + 1, height: h };
+          const rect: TerrainRect = { x0: x, x1, z0: z, z1: z + 1, height: h };
           active.set(key, rect);
           rects.push(rect);
         }
@@ -50,22 +45,36 @@ function buildRects(grid: TerrainGrid, step: number): Rect[] {
   return rects;
 }
 
+/** Pure TypeScript reference collider rectangle builder (fallback & parity target). */
+export function buildTerrainRectsTypeScript(
+  grid: TerrainGrid,
+  maxBodies = MAX_TERRAIN_BODIES
+): TerrainRect[] {
+  let rects = buildRects(grid, 1);
+  for (const step of [2, 4, 8]) {
+    if (rects.length <= maxBodies) break;
+    rects = buildRects(grid, step);
+  }
+  return rects.slice(0, maxBodies);
+}
+
 /**
  * Terrain has no single collider shape, so it contributes a set of static boxes.
  * Rotation is intentionally not applied (a rotated voxel grid would need OBB
  * per rect); scale and position are honoured so editor and runtime agree.
  */
-export function buildTerrainBodies(obj: StudioObject): RigidBody[] {
+export function buildTerrainBodies(
+  obj: StudioObject,
+  options?: { useKernel?: boolean }
+): RigidBody[] {
   if (!obj.terrain) return [];
   const grid = decodeTerrainGrid(obj.terrain);
   if (!grid) return [];
 
-  let rects = buildRects(grid, 1);
-  for (const step of [2, 4, 8]) {
-    if (rects.length <= MAX_TERRAIN_BODIES) break;
-    rects = buildRects(grid, step);
-  }
-  rects = rects.slice(0, MAX_TERRAIN_BODIES);
+  const rects =
+    options?.useKernel !== false
+      ? (buildTerrainCollidersWasm(grid, MAX_TERRAIN_BODIES) ?? buildTerrainRectsTypeScript(grid, MAX_TERRAIN_BODIES))
+      : buildTerrainRectsTypeScript(grid, MAX_TERRAIN_BODIES);
 
   const sx = Math.max(0.05, obj.scale?.x ?? 1);
   const sy = Math.max(0.05, obj.scale?.y ?? 1);

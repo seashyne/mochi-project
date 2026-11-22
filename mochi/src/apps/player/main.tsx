@@ -8,10 +8,13 @@ import { registerServiceWorker } from '../../pwa/registerServiceWorker';
 import '../../index.css';
 import '../../styles/fonts.css';
 import '../../theme-soft.css';
+import '../../styles/theme-presets.css';
 import '../../styles/studio-theme.css';
 import '../../styles/landing.css';
 import '../../styles/landing-grid.css';
 import '../../styles/game-cards.css';
+import '../../styles/player-fullscreen.css';
+import '../../styles/player-dialog.css';
 import '../../styles/auth.css';
 
 const rootElement = document.getElementById('root');

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { isTauri } from '../native/tauriBridge';
 
 export const INSTALL_DISMISS_KEY = 'mochi_install_dismiss_until';
 export const INSTALL_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -43,7 +44,9 @@ export function useInstallPrompt() {
     try {
       dismissed = isInstallDismissed(localStorage.getItem(INSTALL_DISMISS_KEY));
     } catch { /* Storage can be disabled in private browsing. */ }
-    suppressed.current = Boolean(standalone || dismissed || Capacitor.isNativePlatform() || !window.isSecureContext);
+    suppressed.current = Boolean(
+      standalone || dismissed || isTauri() || Capacitor.isNativePlatform() || !window.isSecureContext
+    );
 
     const onPrompt = (event: Event) => {
       event.preventDefault();

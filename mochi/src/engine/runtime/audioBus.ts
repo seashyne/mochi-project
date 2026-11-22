@@ -14,7 +14,10 @@ import { createRecipes, type Recipe } from './audioRecipes';
 import { decodeSampleFromUrl, resolveAccessAssetUrl } from './audioSamples';
 import { createSampleLibrary } from './sampleLibrary';
 
-export type AudioBusName = 'sfx' | 'music';
+export type AudioBusName = 'sfx' | 'music' | 'ambient' | 'ui';
+
+const ALL_BUSES: AudioBusName[] = ['sfx', 'music', 'ambient', 'ui'];
+const UI_RECIPES = new Set(['click', 'ui_pop']);
 
 export interface PlayOptions {
   position?: RuntimeVec3;
@@ -28,12 +31,14 @@ export class AudioBus {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private buses: Partial<Record<AudioBusName, GainNode>> = {};
-  private readonly busLevels: Record<AudioBusName, number> = { sfx: 1, music: 1 };
-  private readonly busMuted: Record<AudioBusName, boolean> = { sfx: false, music: false };
+  private readonly busLevels: Record<AudioBusName, number> = { sfx: 1, music: 1, ambient: 1, ui: 1 };
+  private readonly busMuted: Record<AudioBusName, boolean> = { sfx: false, music: false, ambient: false, ui: false };
+  private spatialEnabled = true;
   private noiseBuffer: AudioBuffer | null = null;
   private listener: SpatialListener = { x: 0, y: 0, z: 0, yaw: 0 };
   private volume = 0.65;
   private muted = false;
+  private sinkId = 'default';
   private readonly recipes: Record<string, Recipe> = createRecipes();
   /** Sink for the recipe being rendered right now: a panner, or the bus itself. */
   private output: AudioNode | null = null;
@@ -61,57 +66,70 @@ export class AudioBus {
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
       this.buses = {};
-      for (const name of ['sfx', 'music'] as AudioBusName[]) {
+      for (const name of ALL_BUSES) {
         const busGain = this.ctx.createGain();
         busGain.gain.value = this.busMuted[name] ? 0 : this.busLevels[name];
         busGain.connect(this.master);
         this.buses[name] = busGain;
       }
       this.noiseBuffer = this.createNoiseBuffer(this.ctx);
+      if (this.sinkId && this.sinkId !== 'default') {
+        void this.applySinkId(this.sinkId);
+      }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
+  async setOutputDevice(deviceId: string): Promise<boolean> {
+    this.sinkId = deviceId || 'default';
+    return this.applySinkId(this.sinkId);
+  }
+
+  private async applySinkId(deviceId: string): Promise<boolean> {
+    const target = this.ctx as (AudioContext & { setSinkId?: (id: string) => Promise<void> }) | null;
+    if (!target || typeof target.setSinkId !== 'function') return false;
+    try {
+      await target.setSinkId(deviceId === 'default' ? '' : deviceId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  playTestTone(bus: AudioBusName = 'sfx'): void {
+    const map: Record<AudioBusName, string> = {
+      sfx: 'coin_pickup', music: 'victory', ambient: 'swoosh', ui: 'ui_pop'
+    };
+    this.play(map[bus], { bus, volume: 0.7 });
+  }
+  isMuted(): boolean { return this.muted; }
+  isBusMuted(bus: AudioBusName): boolean { return this.busMuted[bus]; }
+  busVolume(bus: AudioBusName): number { return this.busLevels[bus]; }
+  setSpatialEnabled(enabled: boolean): void { this.spatialEnabled = Boolean(enabled); }
+  isSpatialEnabled(): boolean { return this.spatialEnabled; }
   setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.master) this.master.gain.value = muted ? 0 : this.volume;
   }
-
-  isMuted(): boolean {
-    return this.muted;
-  }
-
   setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
     if (this.master && !this.muted) this.master.gain.value = this.volume;
   }
-
-  /** Listener position, and the yaw that decides left from right. */
   setListener(position: RuntimeVec3, yaw = this.listener.yaw): void {
     this.listener = { x: position.x, y: position.y, z: position.z, yaw };
   }
-
-  /** Per-bus level, 0..1. Music and effects are mixed independently. */
   setBusVolume(bus: AudioBusName, volume: number): void {
     this.busLevels[bus] = Math.max(0, Math.min(1, volume));
     this.applyBusGain(bus);
   }
-
   setBusMuted(bus: AudioBusName, muted: boolean): void {
     this.busMuted[bus] = Boolean(muted);
     this.applyBusGain(bus);
   }
-
-  busVolume(bus: AudioBusName): number {
-    return this.busLevels[bus];
-  }
-
   private applyBusGain(bus: AudioBusName): void {
     const node = this.buses[bus];
-    if (!node) return;
-    node.gain.value = this.busMuted[bus] ? 0 : this.busLevels[bus];
+    if (node) node.gain.value = this.busMuted[bus] ? 0 : this.busLevels[bus];
   }
-
   private busNode(bus: AudioBusName): AudioNode | null {
     return this.buses[bus] ?? this.master;
   }
@@ -132,7 +150,7 @@ export class AudioBus {
     let pan = 0;
     let ratio = 1;
 
-    if (options.position) {
+    if (options.position && this.spatialEnabled) {
       if (distance3d(this.listener, options.position) >= MAX_AUDIBLE_DISTANCE) return null;
       const spatial = spatialFor(this.listener, options.position, options.velocity);
       gain *= spatial.gain;
@@ -145,7 +163,11 @@ export class AudioBus {
 
   /** Plays a named effect, attenuated, panned and pitch-shifted by its position. */
   play(name: string, options: PlayOptions = {}): void {
-    const prepared = this.prepare(options);
+    const key = String(name ?? '')
+      .toLowerCase()
+      .replace(/[\s-]/g, '_');
+    const resolvedOptions: PlayOptions = options.bus ? options : { ...options, bus: UI_RECIPES.has(key) ? 'ui' : 'sfx' };
+    const prepared = this.prepare(resolvedOptions);
     if (!prepared) return;
 
     const gain = prepared.gain;
@@ -153,9 +175,6 @@ export class AudioBus {
     this.detuneCents = ratioToCents(prepared.ratio);
 
     try {
-      const key = String(name ?? '')
-        .toLowerCase()
-        .replace(/[\s-]/g, '_');
       const recipe = this.recipes[key];
       const level = Math.max(0.02, Math.min(1, gain));
       if (recipe) {
@@ -272,12 +291,8 @@ export class AudioBus {
   }
 
   private createNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    const length = Math.floor(ctx.sampleRate * 0.4);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i += 1) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / length);
-    }
-    return buffer;
+    const len = Math.floor(ctx.sampleRate * 0.4); const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0); for (let i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    return buf;
   }
 }

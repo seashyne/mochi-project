@@ -3,7 +3,7 @@
 
 import { defaultReactLuaStore } from '../lua/reactLuaBridge';
 import { defaultGuiStore } from '../gui/guiStore';
-import { PhysicsWorld, RigidBody, TriggerEvent } from '../physics';
+import { PhysicsWorld, TriggerEvent } from '../physics';
 import { StudioObject } from '../studio/types';
 import { AudioBus } from './audioBus';
 import { GameState } from './gameState';
@@ -13,20 +13,27 @@ import { createRuntimeAgents, type RuntimeAgents } from './runtimeAgents';
 import { RuntimeWorld } from './objectRegistry';
 import { PLAYER_BODY_ID, PlaytestPlayer } from './playtestPlayer';
 import { createPlaytestScene, PlaytestSceneBundle } from './playtestScene';
+import { STARTER_ENVIRONMENT, type EnvironmentState } from '../environment/environmentTypes';
+import { createLightingApi } from './luaLightingApi';
 import { ScriptContext } from './scriptContext';
-import { SessionConsole, parseLuaErrorLine } from './sessionConsole';
+import { SessionConsole } from './sessionConsole';
+import { createSessionIo, mapNodeErrorLine } from './gameRuntimeHelpers';
 import { handlePlayerTrigger } from './touchRules';
 import { DEFAULT_PLAYER_SPAWN, RuntimeLogSink, RuntimeVec3 } from './types';
+import { collectSpawnPoints, resolveSpawnPoint } from '../scene/spawnResolver';
+import { respawnCharacterAtWorldSpawn } from './respawnPlayer';
+import { applySettingsToEngine, type EngineSettingsValues } from './applyEngineSettings';
+import { addPlaytestFloorBody, runAdHocPlaytestCode } from './playtestHelpers';
 import { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
+import { WorldUiRuntime } from './worldUiRuntime';
 
 export interface PlaytestRuntimeOptions {
   canvas: HTMLCanvasElement;
   objects: StudioObject[];
   title?: string;
+  environment?: EnvironmentState;
   onLog?: RuntimeLogSink;
 }
-
-const FLOOR_ID = 'runtime_floor';
 
 export class PlaytestRuntime {
   readonly state = new GameState();
@@ -47,6 +54,7 @@ export class PlaytestRuntime {
   private spawnPoint: RuntimeVec3 = { ...DEFAULT_PLAYER_SPAWN };
   private deps: RuntimeApiDeps | null = null;
   private features: AdvancedFeatureRuntime | null = null;
+  private worldUi: WorldUiRuntime | null = null;
   private navigation: ReturnType<typeof createRuntimeNavigation> | null = null;
   private agents: RuntimeAgents | null = null;
 
@@ -63,26 +71,15 @@ export class PlaytestRuntime {
 
   /** Executes ad-hoc Lua in the running playtest session. */
   async executeCode(code: string): Promise<void> {
-    const trimmed = code?.trim();
-    const world = this.world;
-    const deps = this.deps;
-    if (!trimmed || !world || !deps || !this.running) return;
-    const id = 'live_Command';
-    let node = world.get(id);
-    if (!node) {
-      node = world.adopt({
-        id, name: 'Command', type: 'model',
-        position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 1, y: 1, z: 1 }, color: '#94a3b8', luaScript: trimmed
-      }, null, null);
-      node.dynamic = true;
-    }
-    node.def.luaScript = trimmed;
-    this.consoleSession.registerScript('Command', trimmed);
-    this.contexts.filter((ctx) => ctx.node.id === id).forEach((ctx) => ctx.dispose());
-    const context = new ScriptContext({ node, code: trimmed, deps });
-    this.contexts.push(context);
-    await context.start();
+    if (!this.world || !this.deps || !this.running || !this.bundle) return;
+    await runAdHocPlaytestCode({
+      code,
+      world: this.world,
+      deps: this.deps,
+      consoleSession: this.consoleSession,
+      contexts: this.contexts,
+      environment: this.bundle.environment
+    });
   }
 
   async start(): Promise<void> {
@@ -96,32 +93,27 @@ export class PlaytestRuntime {
     defaultGuiStore.reset();
     this.state.reset();
 
-    const bundle = createPlaytestScene(canvas);
+    const envState = this.options.environment ?? STARTER_ENVIRONMENT;
+    const bundle = createPlaytestScene(canvas, envState);
     this.bundle = bundle;
     const world = new RuntimeWorld(bundle.scene, this.physics, (node, error) => {
       const message = error instanceof Error ? error.message : String(error);
       this.logSink('error', `Runtime error: ${message}`, node.name, {
         code: node.def.luaScript,
-        line: parseLuaErrorLine(message)
+        line: mapNodeErrorLine(node, message)
       });
     });
     this.world = world;
 
-    this.physics.addBody(
-      new RigidBody({
-        id: FLOOR_ID,
-        type: 'static',
-        position: { x: 0, y: -0.5, z: 0 },
-        shape: { type: 'box', halfExtents: { x: 45, y: 0.5, z: 45 } }
-      })
-    );
+    addPlaytestFloorBody(this.physics);
 
-    const spawnObject = objects.find((obj) => obj.type === 'spawn');
-    this.spawnPoint = spawnObject ? { ...spawnObject.position } : { ...DEFAULT_PLAYER_SPAWN };
+    const spawns = collectSpawnPoints(objects);
+    this.spawnPoint = spawns.length > 0 ? resolveSpawnPoint(spawns) : { ...DEFAULT_PLAYER_SPAWN };
     objects.forEach((obj) => world.spawn(obj));
     world.relinkParents();
     this.features = new AdvancedFeatureRuntime(bundle.scene, this.physics);
     this.features.mount(objects);
+    this.worldUi = new WorldUiRuntime(world, this.physics);
 
     const player = new PlaytestPlayer(this.physics, bundle.scene, this.spawnPoint);
     this.player = player;
@@ -139,28 +131,27 @@ export class PlaytestRuntime {
       { staticBodies: () => [{ position: player.getPosition(), radius: 0.5 }] }
     );
     this.agents.setObjects(objects);
+    const io = createSessionIo();
+    io.camera.bind({
+      getCamera: () => bundle.camera,
+      getSize: () => ({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 500 }),
+      followCamera: bundle.followCamera
+    });
     const deps: RuntimeApiDeps = {
-      world,
-      player,
-      audio: this.audio,
-      state: this.state,
-      log: this.logSink,
+      world, player, audio: this.audio, state: this.state, log: this.logSink,
       setSpawnPoint: (position: RuntimeVec3) => player.setSpawnPoint(position),
       getSpawnPoint: () => player.getSpawnPoint(),
-      getTime: () => this.simTime,
-      navigation,
-      agents: this.agents
+      getTime: () => this.simTime, navigation, agents: this.agents, camera: io.camera, inputService: io.inputService
     };
-    // One shared proxy: `script.parent.onTouch` and `players.LocalPlayer` must agree.
     deps.playerApi = createPlayerApi(deps);
+    deps.lightingApi = createLightingApi({ environment: bundle.environment, state: envState, pipeline: bundle.pipeline });
     this.deps = deps;
 
-    const scripted = world.getAll().filter((node) => Boolean(node.def.luaScript?.trim()));
+    const scripted = world.getAll().filter((n) => n.type !== 'module_script' && Boolean(n.def.luaScript?.trim()));
     scripted.forEach((node) => {
-      this.consoleSession.registerScript(node.name, node.def.luaScript!.trim());
-      this.contexts.push(
-        new ScriptContext({ node, code: node.def.luaScript!.trim(), deps })
-      );
+      const code = node.def.luaScript!.trim();
+      this.consoleSession.registerScript(node.name, code);
+      this.contexts.push(new ScriptContext({ node, code, deps, state: this.bundle!.environment.getState() }));
     });
     await Promise.all(this.contexts.map((context) => context.start()));
 
@@ -174,6 +165,34 @@ export class PlaytestRuntime {
   async restart(): Promise<void> {
     this.teardown();
     await this.start();
+  }
+
+  /** Respawns the character cleanly at a Studio SpawnLocation without tearing down Lua/WebGL. */
+  respawn(notifyMessage = 'Respawned at SpawnLocation'): void {
+    if (!this.world || !this.player || !this.bundle) return;
+    respawnCharacterAtWorldSpawn({
+      world: this.world,
+      controller: this.player.controller,
+      followCamera: this.bundle.followCamera,
+      player: this.player,
+      audio: this.audio,
+      state: this.state,
+      fallbackSpawn: this.spawnPoint,
+      notifyMessage,
+      onSyncVisual: (pos) => this.player?.mesh.position.set(pos.x, pos.y, pos.z)
+    });
+  }
+
+  /** Applies shared Player/Studio user settings (audio buses, spatial audio, camera, graphics). */
+  applySettings(settings: EngineSettingsValues): void {
+    if (!this.bundle) return;
+    applySettingsToEngine(settings, {
+      renderer: this.bundle.renderer,
+      camera: this.bundle.camera,
+      pipeline: this.bundle.pipeline,
+      followCamera: this.bundle.followCamera,
+      audio: this.audio
+    });
   }
 
   toggleMute(): boolean {
@@ -194,20 +213,16 @@ export class PlaytestRuntime {
     this.running = false;
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
-    this.detachTriggers?.();
-    this.detachTriggers = null;
-    this.detachControls?.();
-    this.detachControls = null;
-    this.contexts.forEach((context) => context.dispose());
-    this.contexts.length = 0;
-    this.navigation?.stop();
-    this.agents?.stopAll();
-    this.navigation = null;
-    this.agents = null;
-    this.player?.dispose();
-    this.player = null;
-    this.features?.dispose();
-    this.features = null;
+    this.detachTriggers?.(); this.detachTriggers = null;
+    this.detachControls?.(); this.detachControls = null;
+    this.contexts.forEach((c) => c.dispose()); this.contexts.length = 0;
+    this.navigation?.stop(); this.navigation = null;
+    this.agents?.stopAll(); this.agents = null;
+    this.player?.dispose(); this.player = null;
+    this.features?.dispose(); this.features = null;
+    this.worldUi?.dispose(); this.worldUi = null;
+    this.deps?.inputService?.dispose();
+    this.deps?.camera?.bind(null);
     this.world?.clear();
     this.world = null;
     this.physics.clear();
@@ -252,7 +267,11 @@ export class PlaytestRuntime {
     // Yaw comes from the follow camera, so panning matches what the player sees.
     this.audio.setListener(position, bundle.followCamera.getYaw());
     bundle.followCamera.update(bundle.camera, dt);
-    bundle.renderer.render(bundle.scene, bundle.camera);
+    this.worldUi?.update({
+      dt, camera: bundle.camera, playerPosition: position, playerApi: this.deps?.playerApi,
+      viewportWidth: this.options.canvas.clientWidth || 800, viewportHeight: this.options.canvas.clientHeight || 500, playerBodyId: PLAYER_BODY_ID
+    });
+    bundle.pipeline.render();
   };
 
   private handleTrigger = (event: TriggerEvent): void => {

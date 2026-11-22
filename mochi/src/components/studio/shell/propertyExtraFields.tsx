@@ -2,7 +2,40 @@
 // colour swatch palette and the inline Lua editor. Split out of
 // propertyControls.tsx so both files stay small.
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+
+export const BufferedTextField: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+  className: string;
+}> = ({ value, onChange, className }) => {
+  const [draft, setDraft] = useState(value);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) setDraft(value);
+  }, [value, focused]);
+
+  return (
+    <input
+      value={focused ? draft : value}
+      onFocus={() => {
+        setDraft(value);
+        setFocused(true);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        setDraft(value);
+      }}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        onChange(next);
+      }}
+      className={className}
+    />
+  );
+};
 
 export const SwatchField: React.FC<{
   value: string;

@@ -6,9 +6,10 @@ import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics'
 import { FollowCamera } from '../camera/followCamera';
 import { MultiplayerManager } from '../multiplayerManager';
 import { GameRuntime } from './gameRuntime';
+import { EnvironmentState } from '../environment/environmentTypes';
 import { SessionConsole } from './sessionConsole';
 import { RuntimeLogSink, RuntimeNetworkAdapter, RuntimePlayerHandle, WorldOp } from './types';
-
+//...
 export interface PlayerSessionOptions {
   scene: THREE.Scene;
   physics: PhysicsWorld;
@@ -17,6 +18,7 @@ export interface PlayerSessionOptions {
   body: RigidBody;
   playerId: string;
   playerName: string;
+  environmentState: EnvironmentState;
   log?: RuntimeLogSink;
   consoleSession?: SessionConsole;
 }
@@ -39,7 +41,8 @@ export function createPlayerHandle(
   controller: CharacterPhysicsController,
   body: RigidBody,
   id: string,
-  name: string
+  name: string,
+  multiplayer?: Pick<MultiplayerManager, 'notifyRespawn'> | null
 ): RuntimePlayerHandle {
   const health = { value: 100 };
   return {
@@ -52,10 +55,17 @@ export function createPlayerHandle(
     },
     setVelocity: (x, y, z) => body.setVelocity(x, y, z),
     applyImpulse: (x, y, z) => body.applyImpulse({ x, y, z }),
-    respawn: () => controller.respawn(),
+    respawn: () => {
+      controller.respawn();
+      multiplayer?.notifyRespawn(controller.getPosition(), controller.getFacingAngle());
+      health.value = 100;
+    },
     damage: (amount) => {
       health.value = Math.max(0, health.value - amount);
-      if (health.value <= 0) controller.respawn();
+      if (health.value <= 0) {
+        controller.respawn();
+        multiplayer?.notifyRespawn(controller.getPosition(), controller.getFacingAngle());
+      }
     },
     heal: (amount) => {
       health.value = Math.min(100, health.value + amount);
@@ -72,7 +82,24 @@ export function createPlayerHandle(
 export function createMultiplayerNetwork(multiplayer: MultiplayerManager): RuntimeNetworkAdapter & { dispose: () => void } {
   const replicated = new Map<string, unknown>();
   const listeners = new Map<string, Set<(data: unknown) => void>>();
+  const pendingInvokes = new Map<
+    string,
+    { resolve: (value: unknown) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }
+  >();
+  let invokeSeq = 0;
+
   const emit = (event: string, data: unknown) => {
+    if (event === '__mochi_invoke_reply' && data && typeof data === 'object') {
+      const reply = data as { id?: string; ok?: boolean; value?: unknown; error?: string };
+      const pending = reply.id ? pendingInvokes.get(reply.id) : undefined;
+      if (pending && reply.id) {
+        clearTimeout(pending.timer);
+        pendingInvokes.delete(reply.id);
+        if (reply.ok) pending.resolve(reply.value);
+        else pending.reject(new Error(reply.error || 'RemoteFunction invocation failed'));
+      }
+      return;
+    }
     listeners.get(event)?.forEach((handler) => handler(data));
   };
 
@@ -84,6 +111,17 @@ export function createMultiplayerNetwork(multiplayer: MultiplayerManager): Runti
 
   return {
     fireServer: (event, data) => multiplayer.sendScriptRpc(event, data),
+    invokeServer: (event, data) =>
+      new Promise((resolve, reject) => {
+        invokeSeq += 1;
+        const id = `rpc_${Date.now().toString(36)}_${invokeSeq}`;
+        const timer = setTimeout(() => {
+          pendingInvokes.delete(id);
+          reject(new Error(`RemoteFunction "${event}" timed out`));
+        }, 10_000);
+        pendingInvokes.set(id, { resolve, reject, timer });
+        multiplayer.sendScriptRpc(event, { __mochi_invoke_id: id, payload: data });
+      }),
     onClientEvent: (event, handler) => {
       const set = listeners.get(event) ?? new Set<(data: unknown) => void>();
       listeners.set(event, set);
@@ -100,6 +138,11 @@ export function createMultiplayerNetwork(multiplayer: MultiplayerManager): Runti
     dispose: () => {
       unsubscribeRpc();
       unsubscribeState();
+      for (const pending of pendingInvokes.values()) {
+        clearTimeout(pending.timer);
+        pending.reject(new Error('Session disposed'));
+      }
+      pendingInvokes.clear();
       listeners.clear();
       replicated.clear();
     }
@@ -107,7 +150,13 @@ export function createMultiplayerNetwork(multiplayer: MultiplayerManager): Runti
 }
 
 export function createPlayerSession(options: PlayerSessionOptions): PlayerSession {
-  const player = createPlayerHandle(options.controller, options.body, options.playerId, options.playerName);
+  const player = createPlayerHandle(
+    options.controller,
+    options.body,
+    options.playerId,
+    options.playerName,
+    options.multiplayer
+  );
   const network = createMultiplayerNetwork(options.multiplayer);
 
   // When the room overrules a position, snap the local body to its verdict.
@@ -121,6 +170,7 @@ export function createPlayerSession(options: PlayerSessionOptions): PlayerSessio
     physics: options.physics,
     player,
     playerBodyId: options.playerId,
+    environmentState: options.environmentState,
     log: options.log ?? defaultLog,
     consoleSession: options.consoleSession,
     network
@@ -140,13 +190,19 @@ export function createPlayerSession(options: PlayerSessionOptions): PlayerSessio
 export function applySpawnPoint(
   controller: CharacterPhysicsController,
   followCamera: FollowCamera,
-  point: { x: number; y: number; z: number } | null
+  point: { x: number; y: number; z: number } | null,
+  multiplayer?: Pick<MultiplayerManager, 'notifyRespawn'> | null
 ): void {
   if (!point) return;
   controller.setSpawnPoint(point);
   controller.respawn();
-  followCamera.setTarget(point);
+  controller.setFacingAngle(0);
+  const landed = controller.getPosition();
+  followCamera.theta = 0;
+  followCamera.phi = Math.PI / 4;
+  followCamera.setTarget(landed);
   followCamera.teleportToTarget();
+  multiplayer?.notifyRespawn(landed, 0);
 }
 
 /** Picks the script a world should run: chunked manifest first, then inline fields. */

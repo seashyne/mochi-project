@@ -1,8 +1,7 @@
 // Shared session core for a running game: adopts the world that is already in the
 // scene, runs per-object Lua scripts, dispatches touch triggers and owns HUD/audio.
 
-import * as THREE from 'three';
-import { PhysicsWorld, TriggerEvent } from '../physics';
+import { TriggerEvent } from '../physics';
 import { SceneBinding } from '../scene/sceneBindings';
 import { StudioObject } from '../studio/types';
 import { AudioBus } from './audioBus';
@@ -16,22 +15,16 @@ import { createReplicationBridge, type ReplicationBridge } from '../multiplayer/
 import { LiveNode } from './liveNode';
 import { RuntimeWorld } from './objectRegistry';
 import { ScriptContext } from './scriptContext';
-import { SessionConsole, parseLuaErrorLine } from './sessionConsole';
+import { SessionConsole } from './sessionConsole';
 import { handlePlayerTrigger, TouchContext } from './touchRules';
-import { RuntimeLogSink, RuntimeNetworkAdapter, RuntimePlayerHandle, RuntimeVec3 } from './types';
-
-export interface GameRuntimeOptions {
-  scene: THREE.Scene;
-  physics: PhysicsWorld;
-  player: RuntimePlayerHandle;
-  /** Physics body id of the local player, used to filter trigger events. */
-  playerBodyId: string;
-  log?: RuntimeLogSink;
-  /** Shared terminal store; when supplied the host owns its lifecycle. */
-  consoleSession?: SessionConsole;
-  spawnPoint?: RuntimeVec3;
-  network?: RuntimeNetworkAdapter;
-}
+import { RuntimeLogSink, RuntimeVec3 } from './types';
+import { GameRuntimeOptions } from './gameRuntimeTypes';
+import { adoptSyntheticScriptNode, createSessionIo, mapNodeErrorLine, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
+import { createLightingApi } from './luaLightingApi';
+import { WorldUiRuntime } from './worldUiRuntime';
+import type { SceneEnvironment } from '../environment/SceneEnvironment';
+import type { EnvironmentState } from '../environment/environmentTypes';
+import type { PostProcessingPipeline } from '../rendering/PostProcessingPipeline';
 
 export class GameRuntime {
   readonly state = new GameState();
@@ -39,8 +32,10 @@ export class GameRuntime {
   readonly consoleSession: SessionConsole;
   private readonly ownsConsole: boolean;
   readonly world: RuntimeWorld;
+  readonly worldUi: WorldUiRuntime;
 
   private readonly options: GameRuntimeOptions;
+  private viewportSource: ViewportProjectionSource | null = null;
   private readonly contexts = new Map<string, ScriptContext>();
   private readonly pendingScripts = new Set<Promise<void>>();
   private readonly deps: RuntimeApiDeps;
@@ -76,7 +71,7 @@ export class GameRuntime {
         const message = error instanceof Error ? error.message : String(error);
         this.logSink('error', `Runtime error: ${message}`, node.name, {
           code: node.def.luaScript,
-          line: parseLuaErrorLine(message)
+          line: mapNodeErrorLine(node, message)
         });
       },
       {
@@ -109,22 +104,24 @@ export class GameRuntime {
       () => this.navigation.grid(),
       { staticBodies: () => [{ position: options.player.getPosition(), radius: 0.5 }] }
     );
+    const io = createSessionIo();
     this.deps = {
       world: this.world,
       player: options.player,
       audio: this.audio,
       state: this.state,
       log: this.logSink,
-      setSpawnPoint: (position) => {
-        this.spawnPoint = position;
-      },
+      setSpawnPoint: (position) => { this.spawnPoint = position; },
       getSpawnPoint: () => this.spawnPoint,
       getTime: () => this.elapsed,
       network: options.network,
       navigation: this.navigation,
-      agents: this.agents
+      agents: this.agents,
+      camera: io.camera,
+      inputService: io.inputService
     };
     this.deps.playerApi = createPlayerApi(this.deps);
+    this.deps.lightingApi = createLightingApi({ state: options.environmentState });
     this.touch = {
       world: this.world,
       physics: options.physics,
@@ -134,6 +131,7 @@ export class GameRuntime {
       audio: this.audio
     };
     this.detachTrigger = options.physics.onTrigger(this.handleTrigger);
+    this.worldUi = new WorldUiRuntime(this.world, options.physics);
     this.detachWorldOps = this.relay.attach();
     this.detachTransformDelta =
       this.replication && network?.onTransformDelta
@@ -153,6 +151,25 @@ export class GameRuntime {
     this.deps.animation = bridge ?? undefined;
   }
 
+  /** Binds the Lua `Lighting` service to a live SceneEnvironment & PostProcessingPipeline. */
+  setLightingBridge(
+    environment: SceneEnvironment | null,
+    pipeline?: PostProcessingPipeline | null,
+    state?: EnvironmentState
+  ): void {
+    this.deps.lightingApi = createLightingApi({
+      environment,
+      pipeline,
+      state: state ?? environment?.getState() ?? this.options.environmentState
+    });
+  }
+
+  /** Connects the active viewport camera and dimensions for 3D World UI and CurrentCamera. */
+  setViewportCamera(source: ViewportProjectionSource | null): void {
+    this.viewportSource = source;
+    this.deps.camera?.bind(source);
+  }
+
   /** Adopts newly resident objects and drops ones that left the world. */
   sync(objects: StudioObject[], bindings: Map<string, SceneBinding>): void {
     if (this.disposed) return;
@@ -162,7 +179,7 @@ export class GameRuntime {
       if (this.world.get(def.id)) continue;
       const binding = bindings.get(def.id);
       const node = this.world.adopt(def, binding?.mesh ?? null, binding?.body ?? null);
-      if (def.luaScript?.trim()) void this.startScript(node);
+      if (def.type !== 'module_script' && def.luaScript?.trim()) void this.startScript(node);
     }
     this.navigation.setObjects(objects);
     this.agents.setObjects(objects);
@@ -187,16 +204,7 @@ export class GameRuntime {
     const trimmed = code?.trim();
     if (!trimmed || this.disposed) return;
     const id = `live_${source.replace(/\W/g, '') || 'command'}`;
-    let node = this.world.get(id);
-    if (!node) {
-      node = this.world.adopt({
-        id, name: source, type: 'model',
-        position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 1, y: 1, z: 1 }, color: '#94a3b8', luaScript: trimmed
-      }, null, null);
-      node.dynamic = true;
-    }
-    node.def.luaScript = trimmed;
+    const node = adoptSyntheticScriptNode(this.world, id, source, trimmed);
     this.disposeContext(id);
     this.consoleSession.registerScript(source, trimmed);
     await this.startScript(node);
@@ -205,21 +213,7 @@ export class GameRuntime {
   /** Runs the world-level manifest script against a synthetic node. */
   runWorldScript(code: string, name = 'World'): void {
     if (!code.trim() || this.world.get('world_script')) return;
-    const node = this.world.adopt(
-      {
-        id: 'world_script',
-        name,
-        type: 'model',
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 1, y: 1, z: 1 },
-        color: '#94a3b8',
-        luaScript: code
-      },
-      null,
-      null
-    );
-    node.dynamic = true;
+    const node = adoptSyntheticScriptNode(this.world, 'world_script', name, code);
     void this.startScript(node);
   }
 
@@ -244,6 +238,7 @@ export class GameRuntime {
       node.dispatchUpdate(dt);
       if (node.def.type === 'coin' && node.visible) node.def.rotation.y += dt * 2.2;
     }
+    tickGameWorldUi(this.worldUi, this.viewportSource, dt, this.options.player.getPosition(), this.deps.playerApi, this.options.playerBodyId);
   }
 
   toggleMute(): boolean {
@@ -262,6 +257,9 @@ export class GameRuntime {
     this.detachTransformDelta?.();
     this.contexts.forEach((context) => context.dispose());
     this.contexts.clear();
+    this.deps.inputService?.dispose();
+    this.deps.camera?.bind(null);
+    this.worldUi.dispose();
     this.world.clear();
     this.audio.dispose();
     this.state.dispose();
@@ -279,7 +277,7 @@ export class GameRuntime {
     const code = node.def.luaScript?.trim();
     if (!code) return Promise.resolve();
     this.consoleSession.registerScript(node.name, code);
-    const context = new ScriptContext({ node, code, deps: this.deps });
+    const context = new ScriptContext({ node, code, deps: this.deps, state: this.options.environmentState });
     this.contexts.set(node.id, context);
     const pending = context.start().finally(() => {
       this.pendingScripts.delete(pending);

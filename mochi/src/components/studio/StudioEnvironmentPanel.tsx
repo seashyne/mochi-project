@@ -157,6 +157,50 @@ export const StudioEnvironmentPanel: React.FC<StudioEnvironmentPanelProps> = ({
           step={0.05}
           onChange={(ambientIntensity) => onChange({ ambientIntensity })}
         />
+        <SliderRow
+          label="Brightness"
+          value={environment.brightness}
+          min={0}
+          max={2}
+          step={0.05}
+          onChange={(brightness) => onChange({ brightness })}
+        />
+        <SliderRow
+          label="Diffuse Scale"
+          value={environment.diffuseScale}
+          min={0}
+          max={2}
+          step={0.05}
+          onChange={(diffuseScale) => onChange({ diffuseScale })}
+        />
+        <SliderRow
+          label="Specular Scale"
+          value={environment.specularScale}
+          min={0}
+          max={2}
+          step={0.05}
+          onChange={(specularScale) => onChange({ specularScale })}
+        />
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <label className="flex items-center justify-between gap-1 text-[10px] font-mono text-studio-muted">
+            <span>Ambient</span>
+            <input
+              type="color"
+              value={environment.ambientColor}
+              onChange={(e) => onChange({ ambientColor: e.target.value })}
+              className="w-6 h-5 rounded border border-studio-border bg-studio-card cursor-pointer"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-1 text-[10px] font-mono text-studio-muted">
+            <span>Outdoor</span>
+            <input
+              type="color"
+              value={environment.outdoorAmbientColor}
+              onChange={(e) => onChange({ outdoorAmbientColor: e.target.value })}
+              className="w-6 h-5 rounded border border-studio-border bg-studio-card cursor-pointer"
+            />
+          </label>
+        </div>
       </div>
 
       <div className="pt-1 border-t border-studio-border space-y-2">

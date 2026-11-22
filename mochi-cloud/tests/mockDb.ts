@@ -6,14 +6,10 @@ import {
   handleAdminMockMutation
 } from './mockDbAdmin';
 import {
-  ShopMockCols,
-  StoredWallet,
-  StoredCoinLedger,
-  StoredShopItem,
-  StoredInventory,
-  handleShopMockSelect,
-  handleShopMockMutation
+  ShopMockCols, StoredWallet, StoredCoinLedger, StoredShopItem, StoredInventory,
+  handleShopMockSelect, handleShopMockMutation
 } from './mockDbShop';
+import { StoredPlayerReport, handleReportsMockSelect, handleReportsMockMutation } from './mockDbReports';
 
 export interface StoredUser {
   id: string;
@@ -104,6 +100,7 @@ export function createMockDb(): D1Database {
     shopItems: new Map<string, StoredShopItem>(),
     inventory: new Map<string, StoredInventory>()
   };
+  const reportRows: StoredPlayerReport[] = [];
 
   return {
     prepare(query: string) {
@@ -169,9 +166,10 @@ export function createMockDb(): D1Database {
           }
 
           const shopSelected = handleShopMockSelect<T>(q, boundParams, shopCols);
-          if (shopSelected !== null) {
-            return makeD1Result<T>(shopSelected);
-          }
+          if (shopSelected !== null) return makeD1Result<T>(shopSelected);
+
+          const reportSelected = handleReportsMockSelect<T>(q, boundParams, reportRows);
+          if (reportSelected !== null) return makeD1Result<T>(reportSelected);
 
           if (q.includes('FROM game_versions WHERE game_id = ?')) {
             const list = Array.from(versions.values()).filter((v) => v.game_id === String(boundParams[0]));
@@ -188,7 +186,11 @@ export function createMockDb(): D1Database {
         async run<T = Record<string, unknown>>(): Promise<D1Result<T>> {
           const q = query.trim();
 
-          if (handleAdminMockMutation(q, boundParams, adminCols) || handleShopMockMutation(q, boundParams, shopCols)) {
+          if (
+            handleAdminMockMutation(q, boundParams, adminCols) ||
+            handleShopMockMutation(q, boundParams, shopCols) ||
+            handleReportsMockMutation(q, boundParams, reportRows)
+          ) {
             return makeD1Result<T>([]);
           }
 
@@ -230,6 +232,10 @@ export function createMockDb(): D1Database {
             const [passwordHash, updatedAt, id] = boundParams as [string, string, string];
             const u = users.get(id);
             if (u) { u.password_hash = passwordHash; u.updated_at = updatedAt; }
+          } else if (q.startsWith('UPDATE users SET coins = ?')) {
+            const [coins, updatedAt, id] = boundParams as [number, string, string];
+            const u = users.get(id);
+            if (u) { u.coins = Number(coins); u.updated_at = updatedAt; }
           } else if (q.startsWith('INSERT INTO users')) {
             const [id, numeric_id, username, email, password_hash, display_name, role] = boundParams as [string, number, string, string, string, string, string];
             const is11 = boundParams.length === 11;

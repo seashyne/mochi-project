@@ -1,6 +1,6 @@
-// localStorage persistence helpers for the local-first social layer
+// Social state persistence helpers — cleanly starts empty with zero seeded mock conversations
 
-import { ChatThread, PersistedSocial } from './socialTypes';
+import { PersistedSocial } from './socialTypes';
 
 export const SOCIAL_STORAGE_KEY = 'mochi_social_v1';
 
@@ -22,25 +22,6 @@ export function nowIso(): string {
   return new Date().toISOString();
 }
 
-function seedThreads(): ChatThread[] {
-  return [
-    {
-      id: 'thread_system',
-      name: 'Mochi Team',
-      unread: 1,
-      messages: [
-        {
-          id: 'msg_welcome',
-          author: 'Mochi Team',
-          body: 'ยินดีต้อนรับ! ข้อความนี้ถูกเก็บไว้ในเครื่องของคุณ เพิ่มเพื่อนแล้วเริ่มสนทนาได้เลย',
-          at: '2026-11-10T00:00:00.000Z',
-          self: false
-        }
-      ]
-    }
-  ];
-}
-
 function readStorage(): Storage | null {
   try {
     if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
@@ -54,7 +35,7 @@ function readStorage(): Storage | null {
 export function loadPersistedSocial(): PersistedSocial {
   const fallback: PersistedSocial = {
     friends: [],
-    threads: seedThreads(),
+    threads: [],
     groups: [],
     offers: [],
     readNoticeIds: [],
@@ -66,9 +47,12 @@ export function loadPersistedSocial(): PersistedSocial {
     const raw = storage.getItem(SOCIAL_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PersistedSocial>;
+    const rawThreads = Array.isArray(parsed.threads) ? parsed.threads : [];
+    // Purge legacy seeded system welcome thread if cached from an earlier build
+    const threads = rawThreads.filter((t) => t && t.id !== 'thread_system');
     return {
       friends: Array.isArray(parsed.friends) ? parsed.friends : [],
-      threads: Array.isArray(parsed.threads) && parsed.threads.length > 0 ? parsed.threads : fallback.threads,
+      threads,
       groups: Array.isArray(parsed.groups) ? parsed.groups : [],
       offers: Array.isArray(parsed.offers) ? parsed.offers : [],
       readNoticeIds: Array.isArray(parsed.readNoticeIds) ? parsed.readNoticeIds : [],

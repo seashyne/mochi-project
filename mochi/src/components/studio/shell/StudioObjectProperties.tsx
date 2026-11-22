@@ -3,7 +3,9 @@
 
 import React from 'react';
 import { OBJECT_TYPE_DEFAULTS, type StudioMaterial, type StudioObject } from '@/engine/studio/types';
+import { getStudioService } from '@/engine/studio/services';
 import { PropertyGroupsView, type PropertyGroupDef } from './propertyControls';
+import { buildWorldUiPropertyGroups } from './worldUiPropertySchema';
 
 const MATERIAL_OPTIONS: { value: StudioMaterial; label: string }[] = [
   { value: 'plastic', label: 'Plastic' },
@@ -59,7 +61,12 @@ export function buildObjectPropertyGroups(
         {
           key: 'parent',
           label: 'Parent',
-          control: { type: 'readonly', value: object.parentId ? object.parentId : 'Workspace' }
+          control: {
+            type: 'readonly',
+            value: object.parentId
+              ? object.parentId
+              : getStudioService(object.serviceId ?? 'workspace')?.name ?? 'Workspace'
+          }
         }
       ]
     },
@@ -130,6 +137,27 @@ export function buildObjectPropertyGroups(
             type: 'readonly',
             value: object.materialTexture || (object.textureAccessId ? 'Uploaded texture' : 'None')
           }
+        },
+        {
+          key: 'transparency',
+          label: 'Transparency',
+          control: {
+            type: 'slider',
+            value: object.transparency ?? 0,
+            min: 0,
+            max: 1,
+            step: 0.05,
+            onChange: (transparency) => set({ transparency })
+          }
+        },
+        {
+          key: 'castShadow',
+          label: 'CastShadow',
+          control: {
+            type: 'toggle',
+            value: object.castShadow !== false,
+            onChange: (castShadow) => set({ castShadow })
+          }
         }
       ]
     },
@@ -153,9 +181,42 @@ export function buildObjectPropertyGroups(
             value: object.canCollide !== false,
             onChange: (canCollide) => set({ canCollide })
           }
+        },
+        {
+          key: 'canQuery',
+          label: 'CanQuery',
+          control: {
+            type: 'toggle',
+            value: object.canQuery !== false,
+            onChange: (canQuery) => set({ canQuery })
+          }
+        },
+        {
+          key: 'tags',
+          label: 'Tags',
+          control: {
+            type: 'text',
+            value: object.tags ? object.tags.join(', ') : '',
+            onChange: (tags) =>
+              set({ tags: tags.split(',').map((s) => s.trim()).filter((s) => s.length > 0) })
+          }
+        },
+        {
+          key: 'attributes',
+          label: 'Attributes',
+          control: {
+            type: 'text',
+            value: object.attributes ? JSON.stringify(object.attributes) : '{}',
+            onChange: (attr) => {
+              try {
+                set({ attributes: JSON.parse(attr) });
+              } catch (e) {}
+            }
+          }
         }
       ]
     },
+    ...buildWorldUiPropertyGroups(object, set),
     {
       title: 'Script',
       rows: [

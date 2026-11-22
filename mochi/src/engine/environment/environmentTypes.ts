@@ -33,6 +33,11 @@ export interface EnvironmentState {
   fogEnabled: boolean;
   fogColor: string;
   fogDensity: number;
+  ambientColor: string;
+  outdoorAmbientColor: string;
+  brightness: number;
+  diffuseScale: number;
+  specularScale: number;
 }
 
 export const DEFAULT_SKYBOX_ID: SkyboxPresetId = 'day_clear';
@@ -46,7 +51,12 @@ export const STARTER_ENVIRONMENT: EnvironmentState = {
   ambientIntensity: 0.65,
   fogEnabled: false,
   fogColor: '#a8c0d8',
-  fogDensity: 0.0025
+  fogDensity: 0.0025,
+  ambientColor: '#ffffff',
+  outdoorAmbientColor: '#ffffff',
+  brightness: 1,
+  diffuseScale: 1,
+  specularScale: 1
 };
 
 const MIN_EXPOSURE = 0.1;
@@ -54,6 +64,10 @@ const MAX_EXPOSURE = 4;
 const MIN_SUN_ELEVATION = -10;
 const MAX_SUN_ELEVATION = 90;
 const MAX_FOG_DENSITY = 0.2;
+const MIN_BRIGHTNESS = 0;
+const MAX_BRIGHTNESS = 2;
+const MIN_SCALE = 0;
+const MAX_SCALE = 2;
 
 export function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
   const num = typeof value === 'number' ? value : Number(value);
@@ -92,6 +106,11 @@ export function normalizeEnvironmentState(
     ambientIntensity: clampNumber(raw.ambientIntensity, 0, 3, STARTER_ENVIRONMENT.ambientIntensity),
     fogEnabled: raw.fogEnabled === true,
     fogColor: normalizeHexColor(raw.fogColor, STARTER_ENVIRONMENT.fogColor),
-    fogDensity: clampNumber(raw.fogDensity, 0, MAX_FOG_DENSITY, STARTER_ENVIRONMENT.fogDensity)
+    fogDensity: clampNumber(raw.fogDensity, 0, MAX_FOG_DENSITY, STARTER_ENVIRONMENT.fogDensity),
+    ambientColor: normalizeHexColor(raw.ambientColor, STARTER_ENVIRONMENT.ambientColor),
+    outdoorAmbientColor: normalizeHexColor(raw.outdoorAmbientColor, STARTER_ENVIRONMENT.outdoorAmbientColor),
+    brightness: clampNumber(raw.brightness, MIN_BRIGHTNESS, MAX_BRIGHTNESS, STARTER_ENVIRONMENT.brightness),
+    diffuseScale: clampNumber(raw.diffuseScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.diffuseScale),
+    specularScale: clampNumber(raw.specularScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.specularScale)
   };
 }

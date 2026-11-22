@@ -52,6 +52,8 @@ export interface RigidBodyOptions {
   material?: Partial<PhysicsMaterial>;
   linearDamping?: number;
   isTrigger?: boolean;
+  /** When false, raycasts ignore this body even when it collides physically. Default true. */
+  canQuery?: boolean;
   userData?: Record<string, unknown>;
 }
 

@@ -1,4 +1,4 @@
-// Advanced authoring contracts: voxel terrain, physics constraints, particle emitters.
+// Advanced authoring contracts: voxel terrain, physics constraints, particle emitters, world UI.
 // Kept separate from types.ts so each module stays within the SRP line ceiling.
 
 export type TerrainMaterialId =
@@ -112,6 +112,82 @@ export const DEFAULT_PARTICLE: ParticleDef = {
   enabled: true
 };
 
+export type SurfaceFace = 'Front' | 'Back' | 'Left' | 'Right' | 'Top' | 'Bottom';
+export type HighlightDepthMode = 'AlwaysOnTop' | 'Occluded';
+
+export interface ProximityPromptDef {
+  enabled: boolean;
+  objectText: string;
+  actionText: string;
+  maxDistance: number;
+  holdDuration: number;
+  keyboardKeyCode: string;
+  requiresLineOfSight: boolean;
+}
+
+export const DEFAULT_PROXIMITY_PROMPT: ProximityPromptDef = {
+  enabled: true,
+  objectText: 'Object',
+  actionText: 'Interact',
+  maxDistance: 10,
+  holdDuration: 0,
+  keyboardKeyCode: 'KeyE',
+  requiresLineOfSight: false
+};
+
+export interface BillboardGuiDef {
+  enabled: boolean;
+  size: [number, number];
+  studsOffset: [number, number, number];
+  maxDistance: number;
+  alwaysOnTop: boolean;
+  text?: string;
+}
+
+export const DEFAULT_BILLBOARD_GUI: BillboardGuiDef = {
+  enabled: true,
+  size: [200, 50],
+  studsOffset: [0, 2, 0],
+  maxDistance: 100,
+  alwaysOnTop: true
+};
+
+export interface SurfaceGuiDef {
+  enabled: boolean;
+  face: SurfaceFace;
+  canvasSize: [number, number];
+  pixelsPerStud: number;
+  text?: string;
+  backgroundColor?: string;
+  textColor?: string;
+}
+
+export const DEFAULT_SURFACE_GUI: SurfaceGuiDef = {
+  enabled: true,
+  face: 'Front',
+  canvasSize: [500, 500],
+  pixelsPerStud: 50
+};
+
+export interface HighlightDef {
+  enabled: boolean;
+  fillColor: string;
+  outlineColor: string;
+  fillTransparency: number;
+  outlineTransparency: number;
+  depthMode: HighlightDepthMode;
+  adorneeId?: string;
+}
+
+export const DEFAULT_HIGHLIGHT: HighlightDef = {
+  enabled: true,
+  fillColor: '#ff0000',
+  outlineColor: '#ffffff',
+  fillTransparency: 0.5,
+  outlineTransparency: 0,
+  depthMode: 'AlwaysOnTop'
+};
+
 export function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
   const num = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
   return Math.min(max, Math.max(min, num));
@@ -157,3 +233,67 @@ export function normalizeParticle(raw: unknown): ParticleDef {
     enabled: rec.enabled !== false
   };
 }
+
+const VALID_FACES = new Set<SurfaceFace>(['Front', 'Back', 'Left', 'Right', 'Top', 'Bottom']);
+
+export function normalizeProximityPrompt(raw: unknown): ProximityPromptDef {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_PROXIMITY_PROMPT };
+  const rec = raw as Record<string, unknown>;
+  return {
+    enabled: rec.enabled !== false,
+    objectText: typeof rec.objectText === 'string' ? rec.objectText.slice(0, 64) : DEFAULT_PROXIMITY_PROMPT.objectText,
+    actionText: typeof rec.actionText === 'string' ? rec.actionText.slice(0, 64) : DEFAULT_PROXIMITY_PROMPT.actionText,
+    maxDistance: clampNumber(rec.maxDistance, 0, 100, DEFAULT_PROXIMITY_PROMPT.maxDistance),
+    holdDuration: clampNumber(rec.holdDuration, 0, 10, DEFAULT_PROXIMITY_PROMPT.holdDuration),
+    keyboardKeyCode: typeof rec.keyboardKeyCode === 'string' && rec.keyboardKeyCode.trim()
+      ? rec.keyboardKeyCode.trim().slice(0, 24)
+      : DEFAULT_PROXIMITY_PROMPT.keyboardKeyCode,
+    requiresLineOfSight: rec.requiresLineOfSight === true
+  };
+}
+
+export function normalizeBillboardGui(raw: unknown): BillboardGuiDef {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_BILLBOARD_GUI };
+  const rec = raw as Record<string, unknown>;
+  const size = Array.isArray(rec.size) ? rec.size as [number, number] : DEFAULT_BILLBOARD_GUI.size;
+  const offset = Array.isArray(rec.studsOffset) ? rec.studsOffset as [number, number, number] : DEFAULT_BILLBOARD_GUI.studsOffset;
+  return {
+    enabled: rec.enabled !== false,
+    size: [clampNumber(size[0], 0, 2000, 200), clampNumber(size[1], 0, 2000, 50)],
+    studsOffset: [clampNumber(offset[0], -100, 100, 0), clampNumber(offset[1], -100, 100, 0), clampNumber(offset[2], -100, 100, 0)],
+    maxDistance: clampNumber(rec.maxDistance, 1, 1000, DEFAULT_BILLBOARD_GUI.maxDistance),
+    alwaysOnTop: rec.alwaysOnTop !== false,
+    ...(typeof rec.text === 'string' ? { text: rec.text.slice(0, 256) } : {})
+  };
+}
+
+export function normalizeSurfaceGui(raw: unknown): SurfaceGuiDef {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_SURFACE_GUI };
+  const rec = raw as Record<string, unknown>;
+  const size = Array.isArray(rec.canvasSize) ? rec.canvasSize as [number, number] : DEFAULT_SURFACE_GUI.canvasSize;
+  const face = VALID_FACES.has(rec.face as SurfaceFace) ? (rec.face as SurfaceFace) : DEFAULT_SURFACE_GUI.face;
+  return {
+    enabled: rec.enabled !== false,
+    face,
+    canvasSize: [clampNumber(size[0], 16, 2048, 500), clampNumber(size[1], 16, 2048, 500)],
+    pixelsPerStud: clampNumber(rec.pixelsPerStud, 1, 500, DEFAULT_SURFACE_GUI.pixelsPerStud),
+    ...(typeof rec.text === 'string' ? { text: rec.text.slice(0, 512) } : {}),
+    ...(typeof rec.backgroundColor === 'string' ? { backgroundColor: rec.backgroundColor } : {}),
+    ...(typeof rec.textColor === 'string' ? { textColor: rec.textColor } : {})
+  };
+}
+
+export function normalizeHighlight(raw: unknown): HighlightDef {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_HIGHLIGHT };
+  const rec = raw as Record<string, unknown>;
+  return {
+    enabled: rec.enabled !== false,
+    fillColor: typeof rec.fillColor === 'string' ? rec.fillColor : DEFAULT_HIGHLIGHT.fillColor,
+    outlineColor: typeof rec.outlineColor === 'string' ? rec.outlineColor : DEFAULT_HIGHLIGHT.outlineColor,
+    fillTransparency: clampNumber(rec.fillTransparency, 0, 1, DEFAULT_HIGHLIGHT.fillTransparency),
+    outlineTransparency: clampNumber(rec.outlineTransparency, 0, 1, DEFAULT_HIGHLIGHT.outlineTransparency),
+    depthMode: rec.depthMode === 'Occluded' ? 'Occluded' : 'AlwaysOnTop',
+    ...(typeof rec.adorneeId === 'string' && rec.adorneeId.trim() ? { adorneeId: rec.adorneeId.trim() } : {})
+  };
+}
+

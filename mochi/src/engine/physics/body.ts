@@ -21,6 +21,7 @@ export class RigidBody {
   public material: PhysicsMaterial;
   public linearDamping: number;
   public isTrigger: boolean;
+  public canQuery: boolean;
   public userData: Record<string, unknown>;
   /** Euler XYZ radians. Only box colliders use it for narrowphase orientation. */
   public rotation: PhysicsVec3;
@@ -45,6 +46,7 @@ export class RigidBody {
     this.force = { x: 0, y: 0, z: 0 };
     this.shape = options.shape;
     this.isTrigger = Boolean(options.isTrigger);
+    this.canQuery = options.canQuery !== false;
     this.userData = options.userData ? { ...options.userData } : {};
 
     // Static and kinematic bodies have 0 inverse mass (infinite effective mass)

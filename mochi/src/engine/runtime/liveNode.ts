@@ -35,6 +35,8 @@ export class LiveNode {
   luaProxy: Record<string, unknown> | null = null;
   /** Routes handler failures to the session console instead of only the browser log. */
   onError: ((error: unknown) => void) | null = null;
+  /** Prelude line offset of the script attached to this node, for callback error line mapping. */
+  scriptLineOffset = 0;
   /** Optional model pivot override (`WorldPivot`) and part pivot offset (`PivotOffset`). */
   worldPivot: NodeTransform | null = null;
   pivotOffset: NodeTransform | null = null;

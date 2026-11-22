@@ -19,6 +19,15 @@ export function guiNodeFromLuaValue(value: unknown): string | undefined {
   return proxyOwner.get(value as object);
 }
 
+/** Registers a 3D world UI proxy (BillboardGui/SurfaceGui) as a parent host in GuiTreeStore. */
+export function registerExternalGuiHost(proxy: object, guiNodeId: string): void {
+  proxyOwner.set(proxy, guiNodeId);
+}
+
+export function unregisterExternalGuiHost(proxy: object): void {
+  proxyOwner.delete(proxy);
+}
+
 /** The canonical property names `Instance.new(class, parent, props)` accepts. */
 export const GUI_PROPERTY_NAMES = [
   'Name',
@@ -64,7 +73,20 @@ export const GUI_PROPERTY_NAMES = [
   'ScrollingDirection',
   'ScrollingEnabled',
   'MinTextSize',
-  'MaxTextSize'
+  'MaxTextSize',
+  'PlaceholderText',
+  'PlaceholderColor3',
+  'ClearTextOnFocus',
+  'TextEditable',
+  'Color',
+  'Transparency',
+  'StrokeColor3',
+  'StrokeTransparency',
+  'Thickness',
+  'ColorSequence',
+  'TransparencySequence',
+  'Rotation',
+  'GroupTransparency'
 ] as const;
 
 export function createGuiProxy(store: GuiTreeStore, node: GuiNode): Record<string, unknown> {
@@ -112,15 +134,43 @@ export function createGuiProxy(store: GuiTreeStore, node: GuiNode): Record<strin
   // The tree is built before the call, so waiting is a lookup that cannot block.
   proxy.WaitForChild = proxy.FindFirstChild;
 
-  // Both names are the same event. The store owns the handler set, so the overlay can
-  // fire it without knowing anything about Lua.
-  const connectClick = (...args: unknown[]) => {
-    const handler = [...args].reverse().find((value) => typeof value === 'function');
-    if (typeof handler !== 'function') return { Disconnect: () => undefined };
-    return { Disconnect: store.onClick(node.id, handler as () => void) };
+  const makeSignal = (eventName: string) => {
+    const connect = (...args: unknown[]) => {
+      const handler = [...args].reverse().find((value) => typeof value === 'function');
+      if (typeof handler !== 'function') return { Disconnect: () => undefined };
+      return { Disconnect: store.on(node.id, eventName, handler as (...a: unknown[]) => void) };
+    };
+    return { Connect: connect, connect };
   };
-  proxy.MouseButton1Click = { Connect: connectClick };
-  proxy.Activated = { Connect: connectClick };
+
+  proxy.MouseButton1Click = makeSignal('Click');
+  proxy.Activated = makeSignal('Click');
+  proxy.MouseButton1Down = makeSignal('MouseButton1Down');
+  proxy.MouseButton1Up = makeSignal('MouseButton1Up');
+  proxy.InputBegan = makeSignal('InputBegan');
+  proxy.InputChanged = makeSignal('InputChanged');
+  proxy.InputEnded = makeSignal('InputEnded');
+  proxy.MouseEnter = makeSignal('MouseEnter');
+  proxy.MouseLeave = makeSignal('MouseLeave');
+  proxy.FocusLost = makeSignal('FocusLost');
+  proxy.Focused = makeSignal('Focused');
+  proxy.Changed = makeSignal('Changed');
+  proxy.GetPropertyChangedSignal = (...args: unknown[]) => {
+    const propName = String(args.length > 1 && args[0] === proxy ? args[1] : args[0] ?? '');
+    return makeSignal(`Change:${propName}`);
+  };
+  proxy.CaptureFocus = () => {
+    store.setFocused(node.id);
+    store.fire(node.id, 'Focused');
+  };
+  proxy.ReleaseFocus = (...args: unknown[]) => {
+    const submitted = Boolean(args.length > 1 && args[0] === proxy ? args[1] : args[0]);
+    if (store.getFocusedId() === node.id) {
+      store.setFocused(null);
+      store.fire(node.id, 'FocusLost', submitted);
+    }
+  };
+  proxy.IsFocused = () => store.getFocusedId() === node.id;
 
   return proxy;
 }

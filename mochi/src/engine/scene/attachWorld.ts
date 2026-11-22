@@ -18,12 +18,20 @@ import type { AnimationBridge } from '../runtime/luaNodeApi';
 import { validateClip, type MochiAnimationClip } from '../animation/clip';
 import type { MochiManifestV2 } from '../package/manifestV2';
 import { SceneEnvironment } from '../environment/SceneEnvironment';
-import { normalizeEnvironmentState, STARTER_ENVIRONMENT } from '../environment/environmentTypes';
+import {
+  normalizeEnvironmentState,
+  STARTER_ENVIRONMENT,
+  type EnvironmentState
+} from '../environment/environmentTypes';
 import { isValidSkyboxId } from '../environment/skyboxPresets';
 
 export interface WorldAttachment {
   scriptCode?: string;
   immediateSpawn?: StudioVec3;
+  /** Resolved scene environment state from the manifest (or starter defaults). */
+  environmentState: EnvironmentState;
+  /** Live environment controller when a WebGL renderer was provided. */
+  environment: SceneEnvironment | null;
   /** Objects currently resident in the scene (chunked worlds grow/shrink over time). */
   getObjects: () => StudioObject[];
   /** Mesh/collider pairs already in the scene, so the runtime can adopt them. */
@@ -114,10 +122,11 @@ export function attachWorld(
   // environment has to come and go with the world. Only built when a renderer is
   // supplied - PMREM needs one, and a headless caller has nothing to light.
   const renderer = options.renderer;
-  const environment = renderer ? new SceneEnvironment(scene) : null;
+  const environmentState = resolveWorldEnvironment(rawManifest, chunked);
+  const environment = renderer ? new SceneEnvironment(scene, environmentState) : null;
   if (environment && renderer) {
     void environment
-      .apply(resolveWorldEnvironment(rawManifest, chunked), renderer, {
+      .apply(environmentState, renderer, {
         onError: (error) => console.warn('Environment failed to load', error)
       })
       .catch(() => {});
@@ -163,6 +172,8 @@ export function attachWorld(
     return {
       ...animationControls,
       animationBridge,
+      environmentState,
+      environment,
       getObjects: () => result.objects,
       getBindings: () => result.bindings,
       ready: result.ready.then(() => result.spawnPoint),
@@ -199,6 +210,8 @@ export function attachWorld(
   return {
     ...animationControls,
     animationBridge,
+    environmentState,
+    environment,
     scriptCode: chunked.scriptCode,
     immediateSpawn: chunked.spawn,
     getObjects: () => loaded?.objects ?? [],

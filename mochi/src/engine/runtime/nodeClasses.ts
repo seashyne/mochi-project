@@ -28,8 +28,17 @@ const CLASSES: Record<StudioObjectType, string[]> = {
   terrain: ['Terrain', 'BasePart', 'PVInstance', 'Instance'],
   agent: MODEL,
   model: MODEL,
+  folder: ['Folder', 'Instance'],
   constraint: ['Constraint', 'Instance'],
-  particle: ['ParticleEmitter', 'Instance']
+  particle: ['ParticleEmitter', 'Instance'],
+  proximity_prompt: ['ProximityPrompt', 'Instance'],
+  billboard_gui: ['BillboardGui', 'Instance'],
+  surface_gui: ['SurfaceGui', 'Instance'],
+  highlight: ['Highlight', 'Instance'],
+  module_script: ['ModuleScript', 'LuaSourceContainer', 'Instance'],
+  remote_event: ['RemoteEvent', 'Instance'],
+  remote_function: ['RemoteFunction', 'Instance'],
+  bindable_event: ['BindableEvent', 'Instance']
 };
 
 function normalize(name: string): string {

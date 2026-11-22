@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { PhysicsWorld } from '../physics';
 import { StudioObject } from '../studio/types';
 import { GameRuntime } from './gameRuntime';
+import { STARTER_ENVIRONMENT } from '../environment/environmentTypes';
 import { SessionConsole } from './sessionConsole';
 import { RuntimePlayerHandle, RuntimeVec3 } from './types';
 
@@ -51,11 +52,13 @@ export class StudioScriptRunner {
   async run(code: string, objects: StudioObject[]): Promise<ScriptRunSummary> {
     const started = performance.now();
     this.reset();
+//...
     const runtime = new GameRuntime({
       scene: new THREE.Scene(),
       physics: new PhysicsWorld(),
       player: new StubPlayer(),
       playerBodyId: 'studio_player',
+      environmentState: STARTER_ENVIRONMENT,
       consoleSession: this.consoleSession
     });
     this.runtime = runtime;

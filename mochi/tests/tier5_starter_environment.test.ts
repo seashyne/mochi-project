@@ -115,7 +115,7 @@ describe('Tier 5: Starter Environment Hardening', () => {
       const hostile = JSON.parse('{"__proto__": {"polluted": true}, "skyboxId": "sunset"}');
       const state = normalizeEnvironmentState(hostile, isValid);
       expect(Object.keys(state).sort()).toEqual(
-        ['ambientIntensity', 'exposure', 'fogColor', 'fogDensity', 'fogEnabled', 'skyboxId', 'sunAzimuth', 'sunElevation']
+        ['ambientColor', 'ambientIntensity', 'brightness', 'diffuseScale', 'exposure', 'fogColor', 'fogDensity', 'fogEnabled', 'outdoorAmbientColor', 'skyboxId', 'specularScale', 'sunAzimuth', 'sunElevation']
       );
       expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     });

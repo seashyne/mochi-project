@@ -32,9 +32,11 @@ export class SceneEnvironment {
   private environmentTexture: THREE.Texture | null = null;
   private requestId = 0;
   private disposed = false;
+  private state: EnvironmentState;
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, state: EnvironmentState) {
     this.scene = scene;
+    this.state = state;
     this.sun = new THREE.DirectionalLight('#ffffff', 2);
     this.sun.name = 'EnvironmentSun';
     this.sun.castShadow = true;
@@ -42,6 +44,10 @@ export class SceneEnvironment {
     this.ambient.name = 'EnvironmentAmbient';
     this.scene.add(this.sun);
     this.scene.add(this.ambient);
+  }
+
+  getState(): EnvironmentState {
+    return this.state;
   }
 
   getSun(): THREE.DirectionalLight {
@@ -54,12 +60,14 @@ export class SceneEnvironment {
 
   // Lighting-only update: cheap enough to call on every inspector slider move.
   applyLighting(state: EnvironmentState): void {
+    this.state = state;
     const preset = getSkyboxPreset(state.skyboxId);
     this.sun.color.set(preset.sunColor);
-    this.sun.intensity = preset.sunIntensity;
+    this.sun.intensity = preset.sunIntensity * state.brightness;
     this.sun.position.copy(sunDirection(state.sunAzimuth, state.sunElevation).multiplyScalar(60));
-    this.ambient.color.set(preset.fogColor);
-    this.ambient.intensity = state.ambientIntensity;
+    this.ambient.color.set(state.ambientColor);
+    this.ambient.groundColor.set(state.outdoorAmbientColor);
+    this.ambient.intensity = state.ambientIntensity * state.brightness;
 
     if (state.fogEnabled) {
       this.scene.fog = new THREE.FogExp2(state.fogColor, state.fogDensity);
@@ -98,7 +106,8 @@ export class SceneEnvironment {
 
       this.scene.background = texture;
       this.scene.environment = target.texture;
-      this.scene.backgroundIntensity = state.exposure;
+      this.scene.backgroundIntensity = state.exposure * state.diffuseScale;
+      this.scene.environmentIntensity = state.exposure * state.specularScale;
     } catch (error) {
       options.onError?.(error as Error);
     }

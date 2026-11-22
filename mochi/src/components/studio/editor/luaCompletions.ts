@@ -2,6 +2,7 @@
 
 import { Completion, CompletionContext, CompletionResult, autocompletion } from '@codemirror/autocomplete';
 import { Extension } from '@codemirror/state';
+import { M21_M26_GLOBALS, M21_M26_NODE_MEMBERS, M21_M26_SERVICE_MEMBERS } from './luaCompletionCatalog';
 import { getSnippetCompletions } from './luaSnippets';
 
 export const MOCHI_GLOBALS: Completion[] = [
@@ -23,12 +24,13 @@ export const MOCHI_GLOBALS: Completion[] = [
   { label: 'NumberSequence', type: 'class', detail: 'NumberSequence.new(...)', info: 'Ordered 0..1 keypoint sequence of numeric values.', boost: 6 },
   { label: 'NumberSequenceKeypoint', type: 'class', detail: 'NumberSequenceKeypoint.new(t, v, [env])', info: 'Single keypoint on a NumberSequence.', boost: 5 },
   { label: 'ColorSequence', type: 'class', detail: 'ColorSequence.new(...)', info: 'Ordered 0..1 keypoint sequence of Color3 values.', boost: 6 },
-  { label: 'ColorSequenceKeypoint', type: 'class', detail: 'ColorSequenceKeypoint.new(t, color)', info: 'Single keypoint on a ColorSequence.', boost: 5 }
+  { label: 'ColorSequenceKeypoint', type: 'class', detail: 'ColorSequenceKeypoint.new(t, color)', info: 'Single keypoint on a ColorSequence.', boost: 5 },
+  ...M21_M26_GLOBALS
 ];
 
 export const LUA_KEYWORDS: Completion[] = [
   'local', 'function', 'if', 'then', 'else', 'elseif', 'end', 'for', 'in', 'do',
-  'while', 'repeat', 'until', 'return', 'break', 'true', 'false', 'nil', 'and', 'or', 'not'
+  'while', 'repeat', 'until', 'return', 'break', 'continue', 'true', 'false', 'nil', 'and', 'or', 'not'
 ].map((kw) => ({ label: kw, type: 'keyword', boost: 1 }));
 
 export const LUA_BUILTINS: Completion[] = [
@@ -57,7 +59,8 @@ export const MEMBER_COMPLETIONS: Record<string, Completion[]> = {
   CFrame: [
     { label: 'new', type: 'method', detail: '(x, y, z) -> CFrame', info: 'Constructs coordinate frame.' },
     { label: 'Angles', type: 'method', detail: '(rx, ry, rz) -> CFrame', info: 'Constructs rotation from Euler angles (in radians).' },
-    { label: 'lookAt', type: 'method', detail: '(at, target, [up]) -> CFrame', info: 'Creates frame at position facing target.' }
+    { label: 'lookAt', type: 'method', detail: '(at, target, [up]) -> CFrame', info: 'Creates frame at position facing target.' },
+    { label: 'fromMatrix', type: 'method', detail: '(pos, vX, vY, [vZ]) -> CFrame', info: 'Constructs CFrame from position and orthonormal basis vectors.' }
   ],
   task: [
     { label: 'wait', type: 'method', detail: '(seconds) -> number', info: 'Suspends coroutine execution for duration.' },
@@ -110,8 +113,10 @@ export const MEMBER_COMPLETIONS: Record<string, Completion[]> = {
     { label: 'PivotTo', type: 'method', detail: '(cframe)', info: 'Moves this part or model subtree rigidly to the target pivot CFrame.' },
     { label: 'WorldPivot', type: 'property', detail: 'CFrame', info: 'Model pivot CFrame used when PrimaryPart is unset.' },
     { label: 'PrimaryPart', type: 'property', detail: 'Node', info: 'Reference part controlling a Model pivot.' },
-    { label: 'rotateY', type: 'method', detail: '(degrees)', info: 'Rotates node around Y axis in degrees.' }
+    { label: 'rotateY', type: 'method', detail: '(degrees)', info: 'Rotates node around Y axis in degrees.' },
+    ...M21_M26_NODE_MEMBERS
   ],
+  ...M21_M26_SERVICE_MEMBERS,
   TweenService: [
     { label: 'Create', type: 'method', detail: '(instance, tweenInfo, goals) -> Tween', info: 'Creates tween animation for object properties.' },
     { label: 'SmoothDamp', type: 'method', detail: '(cur, target, vel, st, ms, dt)', info: 'Critically damped spring smooth follower.' }
@@ -151,14 +156,14 @@ export function mochiLuaCompletionSource(context: CompletionContext): Completion
     const from = context.pos - prefix.length;
 
     if (isColon) {
-      if (['Touched', 'TouchEnded'].includes(target)) {
+      if (['Touched', 'TouchEnded', 'Triggered'].includes(target)) {
         return { from, options: MEMBER_COMPLETIONS.touchSignal };
       }
-      if (['Changed', 'Completed', 'onUpdate'].includes(target)) {
+      if (['Changed', 'Completed', 'onUpdate', 'InputBegan', 'InputEnded', 'InputChanged', 'OnClientEvent', 'Event'].includes(target)) {
         return { from, options: MEMBER_COMPLETIONS.signal };
       }
-      if (target === 'TweenService') {
-        return { from, options: MEMBER_COMPLETIONS.TweenService };
+      if (target === 'TweenService' || target === 'CollectionService' || target === 'UserInputService' || target === 'game' || target === 'workspace' || target === 'world' || target === 'CurrentCamera') {
+        return { from, options: MEMBER_COMPLETIONS[target] };
       }
       return {
         from,

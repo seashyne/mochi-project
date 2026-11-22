@@ -150,6 +150,14 @@ describe('Auth Recovery & Gameplay Routes', () => {
     }, env);
     expect(coinRes.status).toBe(200);
     const coinJson = (await coinRes.json()) as { coins: number };
-    expect(coinJson.coins).toBeGreaterThanOrEqual(25);
+    expect(coinJson.coins).toBe(125);
+
+    const walletRes = await app.request('/api/v1/shop/wallet', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${userToken}` }
+    }, env);
+    expect(walletRes.status).toBe(200);
+    const walletJson = (await walletRes.json()) as { wallet: { balance: number } };
+    expect(walletJson.wallet.balance).toBe(125);
   });
 });

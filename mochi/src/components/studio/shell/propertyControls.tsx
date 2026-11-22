@@ -5,7 +5,7 @@ import React from 'react';
 import type { SkyboxPresetId } from '@/engine/environment/environmentTypes';
 import { SKYBOX_PRESETS } from '@/engine/environment/skyboxPresets';
 import { resolveAssetBase } from '@/config/assets';
-import { CodeField, SwatchField } from './propertyExtraFields';
+import { BufferedTextField, CodeField, SwatchField } from './propertyExtraFields';
 
 export type PropertyControl =
   | { type: 'number'; value: number; onChange: (value: number) => void; step?: number; min?: number; max?: number; suffix?: string }
@@ -199,13 +199,7 @@ export const PropertyControlView: React.FC<{ control: PropertyControl }> = ({ co
         </select>
       );
     case 'text':
-      return (
-        <input
-          value={control.value}
-          onChange={(event) => control.onChange(event.target.value)}
-          className={inputClass}
-        />
-      );
+      return <BufferedTextField value={control.value} onChange={control.onChange} className={inputClass} />;
     case 'swatches':
       return <SwatchField value={control.value} onChange={control.onChange} presets={control.presets} />;
     case 'code':

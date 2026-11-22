@@ -19,6 +19,7 @@ import {
   type LuaValue
 } from './luaValues';
 import { LuaRandom, formatLuaString } from './luaStdlib';
+import { installLuauStdlib } from './luaLuauStdlib';
 
 function native(name: string, fn: (args: LuaValue[]) => LuaResult) {
   return { kind: 'native' as const, name, fn };
@@ -199,6 +200,7 @@ export function createLuaSandbox(host: LuaHostApi, options: LuaInterpreterOption
     return null;
   }));
   interpreter.setGlobal('table', tableLib);
+  installLuauStdlib(interpreter, mathTable, stringTable, tableLib);
 
   // `os` is intentionally not exposed (it is a Node host global); scripts get
   // just the two clock readings they actually need.
@@ -213,6 +215,15 @@ export function createLuaSandbox(host: LuaHostApi, options: LuaInterpreterOption
       throw new LuaRuntimeError('network.OnServerEvent expects a function');
     }
     interpreter.addHandler(eventName, handler);
+    return null;
+  }));
+  network.set('OnServerInvoke', native('network.OnServerInvoke', (args) => {
+    const name = asString(args[0] ?? null, 'invoke name');
+    const handler = args[1];
+    if (!handler || typeof handler !== 'object' || !('kind' in handler) || handler.kind !== 'lua') {
+      throw new LuaRuntimeError('network.OnServerInvoke expects a function');
+    }
+    interpreter.invokers.add(name, handler);
     return null;
   }));
   network.set('FireClient', native('network.FireClient', (args) => {

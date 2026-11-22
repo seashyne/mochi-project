@@ -1,7 +1,7 @@
 // Studio 3D World Builder type definitions and object schemas
 // Defines placed 3D primitives, gizmo transform coordinates, and script associations
 
-import type { ConstraintDef, ParticleDef, TerrainData } from './advancedTypes';
+import type { ConstraintDef, ParticleDef, TerrainData, ProximityPromptDef, BillboardGuiDef, SurfaceGuiDef, HighlightDef } from './advancedTypes';
 
 export type StudioObjectType =
   | 'block'
@@ -17,7 +17,17 @@ export type StudioObjectType =
   | 'model'
   | 'terrain'
   | 'constraint'
-  | 'particle';
+  | 'particle'
+  | 'folder'
+  | 'proximity_prompt'
+  | 'billboard_gui'
+  | 'surface_gui'
+  | 'highlight'
+  | 'module_script'
+  | 'remote_event'
+  | 'remote_function'
+  | 'bindable_event';
+
 
 export type StudioMaterial = 'plastic' | 'neon' | 'metal' | 'glass' | 'wood';
 
@@ -42,6 +52,7 @@ export interface StudioObject {
   anchored?: boolean; // Default true: frozen in space against gravity
   canCollide?: boolean; // Default true: solid barrier vs pass-through trigger
   parentId?: string | null;
+  serviceId?: import('./services').StudioServiceId;
   luaScript?: string;
   assetUrl?: string; // Content-addressed GLB/GLTF URL for model objects
   assetKey?: string;
@@ -51,6 +62,17 @@ export interface StudioObject {
   terrain?: TerrainData; // Voxel heightfield, RLE encoded (see terrainCodec.ts)
   constraint?: ConstraintDef; // Joint linking two other object ids
   particle?: ParticleDef; // Emitter settings
+  proximityPrompt?: ProximityPromptDef;
+  billboardGui?: BillboardGuiDef;
+  surfaceGui?: SurfaceGuiDef;
+  highlight?: HighlightDef;
+  transparency?: number;
+  canQuery?: boolean;
+  castShadow?: boolean;
+  neutral?: boolean;
+  spawnZone?: string;
+  attributes?: Record<string, string | number | boolean>;
+  tags?: string[];
 }
 
 export interface StudioSceneSnapshot {
@@ -152,5 +174,56 @@ export const OBJECT_TYPE_DEFAULTS: Record<
     defaultColor: '#ffb347',
     defaultScale: { x: 1, y: 1, z: 1 },
     defaultScript: '-- Point emitter; configure rate and lifetime'
+  },
+  folder: {
+    label: 'Folder',
+    defaultColor: '#fef08a',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- Grouping container'
+  },
+  proximity_prompt: {
+    label: 'Proximity Prompt',
+    defaultColor: '#e11d48',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- Interaction prompt'
+  },
+  billboard_gui: {
+    label: 'Billboard GUI',
+    defaultColor: '#eab308',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- Screen-facing GUI'
+  },
+  surface_gui: {
+    label: 'Surface GUI',
+    defaultColor: '#3b82f6',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- Part-surface GUI'
+  },
+  highlight: {
+    label: 'Highlight',
+    defaultColor: '#8b5cf6',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- Visual effect'
+  },
+  module_script: {
+    label: 'ModuleScript',
+    defaultColor: '#60a5fa',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: 'local module = {}\nreturn module'
+  },
+  remote_event: {
+    label: 'RemoteEvent',
+    defaultColor: '#f59e0b',
+    defaultScale: { x: 1, y: 1, z: 1 }
+  },
+  remote_function: {
+    label: 'RemoteFunction',
+    defaultColor: '#ec4899',
+    defaultScale: { x: 1, y: 1, z: 1 }
+  },
+  bindable_event: {
+    label: 'BindableEvent',
+    defaultColor: '#14b8a6',
+    defaultScale: { x: 1, y: 1, z: 1 }
   }
 };

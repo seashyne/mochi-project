@@ -19,6 +19,7 @@ import {
 } from '../gui/guiEnums';
 import type { GuiNode } from '../gui/guiTypes';
 import type { GuiTreeStore } from '../gui/guiStore';
+import { serializeColorSequence, serializeTransparencySequence } from '../gui/guiSequenceCss';
 import { toUdim, toUdim2, toVector2 } from '../gui/guiValues';
 import { defineAlias } from './luaProxyUtils';
 import { parseColor } from './types';
@@ -176,4 +177,54 @@ export function attachGuiProperties(proxy: Record<string, unknown>, store: GuiTr
     imageScaleType: toImageScaleType(value, node.imageScaleType)
   }));
 
+  bind(proxy, store, node, ['PlaceholderText'], () => node.placeholderText, (value) => ({
+    placeholderText: String(value ?? '')
+  }));
+  bind(proxy, store, node, ['PlaceholderColor3'], () => node.placeholderColor, (value) => ({
+    placeholderColor: parseColor(value, node.placeholderColor)
+  }));
+  bind(proxy, store, node, ['ClearTextOnFocus'], () => node.clearTextOnFocus, (value) => ({
+    clearTextOnFocus: Boolean(value)
+  }));
+  bind(proxy, store, node, ['TextEditable'], () => node.textEditable, (value) => ({
+    textEditable: Boolean(value)
+  }));
+  bind(proxy, store, node, ['StrokeColor3'], () => node.strokeColor, (value) => ({
+    strokeColor: parseColor(value, node.strokeColor)
+  }));
+  bind(proxy, store, node, ['StrokeTransparency'], () => node.strokeTransparency, (value) => ({
+    strokeTransparency: clamp(Number(value), 0, 1, node.strokeTransparency)
+  }));
+  bind(proxy, store, node, ['Thickness'], () => node.thickness, (value) => ({
+    thickness: clamp(Number(value), 0, 100, node.thickness)
+  }));
+  bind(proxy, store, node, ['ColorSequence'], () => node.colorSequence, (value) => ({
+    colorSequence: serializeColorSequence(value)
+  }));
+  bind(proxy, store, node, ['TransparencySequence'], () => node.transparencySequence, (value) => ({
+    transparencySequence: serializeTransparencySequence(value)
+  }));
+  bind(proxy, store, node, ['Rotation'], () => node.rotation, (value) => ({
+    rotation: Number.isFinite(Number(value)) ? Number(value) : node.rotation
+  }));
+  bind(proxy, store, node, ['GroupTransparency'], () => node.groupTransparency, (value) => ({
+    groupTransparency: clamp(Number(value), 0, 1, node.groupTransparency)
+  }));
+
+  // Standard `Color` and `Transparency` aliases on UIStroke & UIGradient.
+  if (node.className === 'UIStroke') {
+    bind(proxy, store, node, ['Color'], () => node.strokeColor, (value) => ({
+      strokeColor: parseColor(value, node.strokeColor)
+    }));
+    bind(proxy, store, node, ['Transparency'], () => node.strokeTransparency, (value) => ({
+      strokeTransparency: clamp(Number(value), 0, 1, node.strokeTransparency)
+    }));
+  } else if (node.className === 'UIGradient') {
+    bind(proxy, store, node, ['Color'], () => node.colorSequence, (value) => ({
+      colorSequence: serializeColorSequence(value)
+    }));
+    bind(proxy, store, node, ['Transparency'], () => node.transparencySequence, (value) => ({
+      transparencySequence: serializeTransparencySequence(value)
+    }));
+  }
 }

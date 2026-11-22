@@ -1,9 +1,10 @@
-// Accessory picker grid for equippable hats and shirts from the cloud catalog
+// Visual accessory picker grid for equippable hats and shirts with custom cosmetic vector icons
 
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Ban, Check } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import { AccessoryKind, AvatarCatalogItem } from '../../api/types';
+import { ShopItemThumbnail } from '../shop/ShopItemThumbnail';
 
 export interface AvatarCatalogPickerProps {
   kind: AccessoryKind;
@@ -24,23 +25,23 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
 
   return (
     <div className="space-y-2" data-testid={`avatar-catalog-${kind}`}>
-      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        {heading}
-      </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="text-xs font-bold text-slate-600 dark:text-slate-300">{heading}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => onSelect('')}
           aria-pressed={selectedId === ''}
-          className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold transition-colors ${
+          className={`flex items-center gap-2 p-2 rounded-xl border text-start text-xs font-semibold transition-all ${
             selectedId === ''
-              ? 'border-[#00a2ff]/50 bg-[#00a2ff]/10 text-[#00a2ff]'
-              : 'border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]'
+              ? 'border-[#00a2ff]/60 bg-[#00a2ff]/12 text-[#0284c7] dark:text-[#38bdf8] shadow-sm'
+              : 'border-slate-200 dark:border-white/[0.08] bg-slate-100/50 dark:bg-white/[0.02] text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.05]'
           }`}
         >
-          <span className="w-4 h-4 rounded-md border border-dashed border-slate-400 dark:border-slate-500 shrink-0" />
-          <span className="truncate">{t.avatarEditor.none}</span>
-          {selectedId === '' && <Check className="w-3.5 h-3.5 ml-auto shrink-0" />}
+          <span className="w-8 h-8 rounded-lg border border-dashed border-slate-400/60 dark:border-slate-500/60 flex items-center justify-center shrink-0">
+            <Ban className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+          </span>
+          <span className="truncate flex-1">{t.avatarEditor.none}</span>
+          {selectedId === '' && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
         </button>
 
         {options.map((item) => {
@@ -52,18 +53,24 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
               onClick={() => onSelect(item.id)}
               aria-pressed={isSelected}
               title={item.name}
-              className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold transition-colors ${
+              className={`flex items-center gap-2 p-2 rounded-xl border text-start text-xs font-semibold transition-all ${
                 isSelected
-                  ? 'border-[#00a2ff]/50 bg-[#00a2ff]/10 text-[#00a2ff]'
-                  : 'border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]'
+                  ? 'border-[#00a2ff]/60 bg-[#00a2ff]/12 text-[#0284c7] dark:text-[#38bdf8] shadow-sm'
+                  : 'border-slate-200 dark:border-white/[0.08] bg-slate-100/50 dark:bg-white/[0.02] text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.05]'
               }`}
             >
-              <span
-                className="w-4 h-4 rounded-md border border-slate-300 dark:border-white/[0.15] shrink-0"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="truncate">{item.name}</span>
-              {isSelected && <Check className="w-3.5 h-3.5 ml-auto shrink-0" />}
+              <span className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-[#0c111d]/70 overflow-hidden shrink-0">
+                <ShopItemThumbnail
+                  itemId={item.id}
+                  slot={item.kind}
+                  name={item.name}
+                  style={item.style}
+                  color={item.color}
+                  size="sm"
+                />
+              </span>
+              <span className="truncate flex-1">{item.name}</span>
+              {isSelected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
             </button>
           );
         })}

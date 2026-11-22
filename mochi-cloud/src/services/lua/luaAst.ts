@@ -12,7 +12,8 @@ export type LuaExpr =
   | { type: 'binary'; op: string; left: LuaExpr; right: LuaExpr }
   | { type: 'unary'; op: string; operand: LuaExpr }
   | { type: 'table'; fields: Array<{ key: LuaExpr | null; value: LuaExpr }> }
-  | { type: 'function'; params: string[]; body: LuaStmt[] };
+  | { type: 'function'; params: string[]; body: LuaStmt[] }
+  | { type: 'ifExpr'; branches: Array<{ cond: LuaExpr; value: LuaExpr }>; fallback: LuaExpr };
 
 export interface LuaIfBranch {
   cond: LuaExpr | null;
@@ -39,6 +40,7 @@ export type LuaStmt =
   | { type: 'localFunction'; name: string; params: string[]; body: LuaStmt[] }
   | { type: 'return'; values: LuaExpr[] }
   | { type: 'break' }
+  | { type: 'continue' }
   | { type: 'do'; body: LuaStmt[] };
 
 export interface LuaChunk {

@@ -1,7 +1,7 @@
 // Studio editor shell: title bar, ribbon, dockable workspace layout, and status bar.
 // Slots allow host pages to supply tool components without chrome coupling.
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StudioMenuBar, type StudioMenuActions } from './StudioMenuBar';
 import {
   StudioRibbon,
@@ -48,6 +48,7 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
   output,
   status
 }) => {
+  const [resetSignal, setResetSignal] = useState(0);
   const slots = useMemo<StudioPanelSlots>(
     () => ({
       toolbox,
@@ -59,18 +60,29 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
     [toolbox, viewport, explorer, properties, output]
   );
 
+  const wrappedMenuActions = useMemo<StudioMenuActions>(
+    () => ({
+      ...menuActions,
+      onResetPanels: () => {
+        menuActions.onResetPanels?.();
+        setResetSignal((prev) => prev + 1);
+      }
+    }),
+    [menuActions]
+  );
+
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-studio-bg text-studio-text font-sans select-none">
       <StudioMenuBar
         documentName={documentName}
         isDirty={isDirty}
-        actions={menuActions}
+        actions={wrappedMenuActions}
         teamAccessory={teamAccessory}
         onCollaborate={onCollaborate}
       />
       <StudioRibbon activeTab={ribbonTab} onTab={onRibbonTab} actions={ribbonActions} />
 
-      <StudioDockContainer slots={slots} panels={panels} />
+      <StudioDockContainer slots={slots} panels={panels} resetSignal={resetSignal} />
 
       <StudioStatusBar {...status} />
     </div>

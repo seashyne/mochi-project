@@ -1,24 +1,57 @@
-// The GUI tree: nodes, parenting, property writes and click handlers.
-//
-// One store holds the whole tree for a session, the way the HUD store holds its cards,
-// because a script's GUI outlives the script that built it: a screen created in one
-// context is still on screen when that context is disposed.
-//
-// Property writes compare before notifying. A script that sets `Position` every frame
-// is normal, and re-rendering the overlay for a value that did not change would burn a
-// frame budget on nothing.
+// The GUI tree: nodes, parenting, property writes, focus tracking, child ordering,
+// and per-event dispatch (Click, InputBegan/Changed/Ended, FocusLost, Changed).
 
 import { guiDefaults, isButtonClass, isDecorationClass, type GuiClass, type GuiNode } from './guiTypes';
 
 type ClickHandler = () => void;
+type EventHandler = (...args: unknown[]) => void;
+
+const FIELD_TO_LUA_PROP: Partial<Record<keyof GuiNode, string>> = {
+  name: 'Name',
+  position: 'Position',
+  size: 'Size',
+  anchor: 'AnchorPoint',
+  background: 'BackgroundColor3',
+  backgroundTransparency: 'BackgroundTransparency',
+  borderSize: 'BorderSizePixel',
+  visible: 'Visible',
+  zIndex: 'ZIndex',
+  text: 'Text',
+  textColor: 'TextColor3',
+  textSize: 'TextSize',
+  textScaled: 'TextScaled',
+  textWrapped: 'TextWrapped',
+  richText: 'RichText',
+  font: 'Font',
+  image: 'Image',
+  imageColor: 'ImageColor3',
+  canvasSize: 'CanvasSize',
+  canvasPosition: 'CanvasPosition',
+  placeholderText: 'PlaceholderText',
+  clearTextOnFocus: 'ClearTextOnFocus',
+  textEditable: 'TextEditable',
+  strokeColor: 'Color',
+  strokeTransparency: 'Transparency',
+  thickness: 'Thickness',
+  colorSequence: 'Color',
+  transparencySequence: 'Transparency',
+  rotation: 'Rotation',
+  groupTransparency: 'GroupTransparency'
+};
+
+const POINTER_EVENTS = new Set([
+  'Click', 'InputBegan', 'InputChanged', 'InputEnded',
+  'MouseEnter', 'MouseLeave', 'MouseButton1Down', 'MouseButton1Up'
+]);
 
 export class GuiTreeStore {
   private nodes = new Map<string, GuiNode>();
-  private clicks = new Map<string, Set<ClickHandler>>();
+  private events = new Map<string, Map<string, Set<EventHandler>>>();
   private listeners = new Set<() => void>();
   private nextId = 1;
   private revision = 0;
   private rootId = '';
+  private focusedNodeId: string | null = null;
 
   constructor() {
     this.reset();
@@ -43,9 +76,6 @@ export class GuiTreeStore {
     const node: GuiNode = {
       ...guiDefaults(className, label),
       id: `gui_${this.nextId}`,
-      // Unparented, exactly like the source API: a node that was never parented is
-      // not drawn. Auto-attaching would show a frame the script only built as a
-      // template and has not placed yet.
       parentId: null
     };
     this.nextId += 1;
@@ -54,28 +84,30 @@ export class GuiTreeStore {
     return node;
   }
 
-  /** Applies a patch, notifying only when a value actually changed. */
+  /** Applies a patch, notifying and firing Changed / Change:<Prop> signals only on real diffs. */
   update(id: string, patch: Partial<GuiNode>): void {
     const node = this.nodes.get(id);
     if (!node) return;
-    let changed = false;
+    const changedKeys: (keyof GuiNode)[] = [];
     for (const key of Object.keys(patch) as (keyof GuiNode)[]) {
       const next = patch[key];
       if (next === undefined) continue;
       if (node[key] === next) continue;
-      // Object values are rebuilt by the reader on every write, so compare by shape.
       if (typeof next === 'object' && JSON.stringify(node[key]) === JSON.stringify(next)) continue;
       (node as unknown as Record<string, unknown>)[key] = next;
-      changed = true;
+      changedKeys.push(key);
     }
-    if (changed) this.notify();
+    if (changedKeys.length === 0) return;
+    this.notify();
+    for (const key of changedKeys) {
+      const luaProp = FIELD_TO_LUA_PROP[key];
+      if (!luaProp) continue;
+      this.fireRaw(id, 'Changed', luaProp);
+      this.fireRaw(id, `Change:${luaProp}`, node[key]);
+    }
   }
 
-  /**
-   * Reparents a node; `null` detaches it, which is what `gui.Parent = nil` means - the
-   * node stops being drawn. A node cannot become its own ancestor: the check walks up
-   * from the new parent, because a cycle here would make the renderer recurse forever.
-   */
+  /** Reparents a node; `null` detaches it. Prevents ancestor cycles. */
   setParent(id: string, parentId: string | null): void {
     const node = this.nodes.get(id);
     if (!node || id === this.rootId) return;
@@ -88,7 +120,11 @@ export class GuiTreeStore {
     }
     if (!this.nodes.has(parentId) || parentId === id) return;
 
-    for (let cursor: GuiNode | undefined = this.nodes.get(parentId); cursor; cursor = cursor.parentId ? this.nodes.get(cursor.parentId) : undefined) {
+    for (
+      let cursor: GuiNode | undefined = this.nodes.get(parentId);
+      cursor;
+      cursor = cursor.parentId ? this.nodes.get(cursor.parentId) : undefined
+    ) {
       if (cursor.id === id) return;
     }
     if (node.parentId === parentId) return;
@@ -96,16 +132,36 @@ export class GuiTreeStore {
     this.notify();
   }
 
-  /** Removes a node and everything under it; the handlers go with them. */
-  destroy(id: string): void {
-    if (id === this.rootId || !this.nodes.has(id)) return;
-    for (const child of this.childrenOf(id)) this.destroy(child.id);
-    this.nodes.delete(id);
-    this.clicks.delete(id);
+  /** Reorders direct children of `parentId` to match `orderedIds` (for keyed React reconciliation). */
+  reorderChildren(parentId: string, orderedIds: string[]): void {
+    if (orderedIds.length <= 1) return;
+    const current = this.childrenOf(parentId).map((child) => child.id);
+    const orderedSet = new Set(orderedIds);
+    const desired = [
+      ...orderedIds.filter((id) => this.nodes.get(id)?.parentId === parentId),
+      ...current.filter((id) => !orderedSet.has(id))
+    ];
+    if (desired.length === current.length && desired.every((id, idx) => id === current[idx])) return;
+
+    for (const id of desired) {
+      const entry = this.nodes.get(id);
+      if (!entry) continue;
+      this.nodes.delete(id);
+      this.nodes.set(id, entry);
+    }
     this.notify();
   }
 
-  /** The first child of a class. This is how a decoration node is found. */
+  /** Removes a node and everything under it; handlers and focus go with them. */
+  destroy(id: string): void {
+    if (id === this.rootId || !this.nodes.has(id)) return;
+    for (const child of this.childrenOf(id)) this.destroy(child.id);
+    if (this.focusedNodeId === id) this.focusedNodeId = null;
+    this.nodes.delete(id);
+    this.events.delete(id);
+    this.notify();
+  }
+
   childOfClass(parentId: string, className: GuiClass): GuiNode | undefined {
     for (const node of this.nodes.values()) {
       if (node.parentId === parentId && node.className === className) return node;
@@ -115,18 +171,12 @@ export class GuiTreeStore {
 
   childrenOf(parentId: string): GuiNode[] {
     const children: GuiNode[] = [];
-    // Insertion order is creation order, so the array is stable between renders.
     for (const node of this.nodes.values()) {
       if (node.parentId === parentId) children.push(node);
     }
     return children;
   }
 
-  /**
-   * The children a layout draws, in the order it draws them. `SortOrder` decides:
-   * `LayoutOrder` sorts by the number a script set, `Name` alphabetically. Both are
-   * stable, so equal keys keep creation order rather than shuffling between renders.
-   */
   arrangedChildrenOf(parentId: string): GuiNode[] {
     const children = this.childrenOf(parentId).filter((node) => !isDecorationClass(node.className));
     const layout = this.childOfClass(parentId, 'UIListLayout') ?? this.childOfClass(parentId, 'UIGridLayout');
@@ -135,34 +185,85 @@ export class GuiTreeStore {
     return [...children].sort((a, b) => a.layoutOrder - b.layoutOrder);
   }
 
-  /** The ScreenGuis to render. A ScreenGui parented elsewhere still renders. */
   roots(): GuiNode[] {
     return this.childrenOf(this.rootId);
   }
 
-  onClick(id: string, handler: ClickHandler): () => void {
-    const set = this.clicks.get(id) ?? new Set<ClickHandler>();
-    set.add(handler);
-    this.clicks.set(id, set);
+  setFocused(id: string | null): void {
+    const next = id && this.nodes.has(id) ? id : null;
+    if (this.focusedNodeId === next) return;
+    this.focusedNodeId = next;
+    this.notify();
+  }
+
+  getFocusedId(): string | null {
+    return this.focusedNodeId;
+  }
+
+  isTextInputFocused(): boolean {
+    if (!this.focusedNodeId) return false;
+    const node = this.nodes.get(this.focusedNodeId);
+    return Boolean(node && node.visible && node.className === 'TextBox');
+  }
+
+  hasPointerListeners(nodeId: string): boolean {
+    const nodeEvents = this.events.get(nodeId);
+    if (!nodeEvents) return false;
+    for (const name of nodeEvents.keys()) {
+      if (POINTER_EVENTS.has(name)) return true;
+    }
+    return false;
+  }
+
+  on(nodeId: string, eventName: string, handler: EventHandler): () => void {
+    let nodeEvents = this.events.get(nodeId);
+    if (!nodeEvents) {
+      nodeEvents = new Map<string, Set<EventHandler>>();
+      this.events.set(nodeId, nodeEvents);
+    }
+    let handlers = nodeEvents.get(eventName);
+    if (!handlers) {
+      handlers = new Set<EventHandler>();
+      nodeEvents.set(eventName, handlers);
+    }
+    handlers.add(handler);
     return () => {
-      const current = this.clicks.get(id);
-      if (!current) return;
-      current.delete(handler);
-      if (current.size === 0) this.clicks.delete(id);
+      const map = this.events.get(nodeId);
+      if (!map) return;
+      const set = map.get(eventName);
+      if (!set) return;
+      set.delete(handler);
+      if (set.size === 0) map.delete(eventName);
+      if (map.size === 0) this.events.delete(nodeId);
     };
+  }
+
+  fire(nodeId: string, eventName: string, ...args: unknown[]): void {
+    const node = this.nodes.get(nodeId);
+    if (!node || !node.visible) return;
+    this.fireRaw(nodeId, eventName, ...args);
+  }
+
+  private fireRaw(nodeId: string, eventName: string, ...args: unknown[]): void {
+    const handlers = this.events.get(nodeId)?.get(eventName);
+    if (!handlers) return;
+    for (const handler of [...handlers]) {
+      try {
+        handler(...args);
+      } catch (error) {
+        console.error(`GUI ${eventName} handler failed:`, error);
+      }
+    }
+  }
+
+  onClick(id: string, handler: ClickHandler): () => void {
+    return this.on(id, 'Click', handler);
   }
 
   fireClick(id: string): void {
     const node = this.nodes.get(id);
-    if (!node || !node.visible || !isButtonClass(node.className)) return;
-    // Copied first: a handler may destroy the button it was called from.
-    for (const handler of [...(this.clicks.get(id) ?? [])]) {
-      try {
-        handler();
-      } catch (error) {
-        console.error('GUI click handler failed:', error);
-      }
-    }
+    if (!node || !isButtonClass(node.className)) return;
+    this.fire(id, 'Click');
   }
 
   subscribe(listener: () => void): () => void {
@@ -170,12 +271,10 @@ export class GuiTreeStore {
     return () => this.listeners.delete(listener);
   }
 
-  /** Drops everything and rebuilds the PlayerGui root. Called when a session ends. */
   reset(): void {
     this.nodes.clear();
-    this.clicks.clear();
-    // `nextId` deliberately keeps counting. Lua proxies are cached per node id, and a
-    // reused id would hand a script the previous session's proxy for a dead node.
+    this.events.clear();
+    this.focusedNodeId = null;
     const root: GuiNode = {
       ...guiDefaults('PlayerGui', 'PlayerGui'),
       id: 'gui_root',

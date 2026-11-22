@@ -23,6 +23,7 @@ export interface SettingsPageProps {
   onClearLookup?: () => void;
   onSignOut?: () => void;
   onOpenProfile?: () => void;
+  onOpenThemeStore?: () => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -32,7 +33,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onSelectGame,
   onClearLookup,
   onSignOut,
-  onOpenProfile
+  onOpenProfile,
+  onOpenThemeStore
 }) => {
   const { t } = useI18n();
   const p = t.pages;
@@ -116,7 +118,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             />
           )}
 
-          {activeSection === 'preferences' && <SettingsAppearanceSection mode="preferences" />}
+          {activeSection === 'preferences' && (
+            <SettingsAppearanceSection mode="preferences" onOpenThemeStore={onOpenThemeStore} />
+          )}
 
           {activeSection === 'system' && <SettingsAppearanceSection mode="system" />}
         </div>

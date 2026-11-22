@@ -90,7 +90,7 @@ export const ModelGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     <RibbonDivider />
     <RibbonGroup label="Advanced">
       <RibbonButton icon={<Mountain className="w-4 h-4 studio-type-terrain" />} label="Terrain" onClick={() => a.onAddObject('terrain')} />
-      <RibbonButton icon={<Link2 className="w-4 h-4 studio-type-constraint" />} label="Joint" disabled={!a.hasSelection} onClick={a.onGroup} title="Group the selection before adding a joint" />
+      <RibbonButton icon={<Link2 className="w-4 h-4 studio-type-constraint" />} label="Joint" onClick={() => a.onAddObject('constraint')} title="Insert a physics joint constraint" />
       <RibbonButton icon={<Sparkles className="w-4 h-4 studio-type-particle" />} label="Emitter" onClick={() => a.onAddObject('particle')} />
     </RibbonGroup>
     <RibbonDivider />
@@ -142,7 +142,7 @@ export const TerrainGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
 export const ScriptGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
     <RibbonGroup label="Editor">
-      <RibbonButton icon={<Code2 className="w-4 h-4" />} label="Open Lua" onClick={() => a.onOpenToolboxTab('script')} />
+      <RibbonButton icon={<Code2 className="w-4 h-4" />} label="Open Lua" onClick={() => a.onOpenToolboxTab('scripts')} />
       <RibbonButton icon={<Play className="w-4 h-4 text-studio-success" />} label="Run" onClick={a.onRunScript} />
     </RibbonGroup>
     <RibbonDivider />
@@ -154,7 +154,7 @@ export const ScriptGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
 
 export const AnimationGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <RibbonGroup label="Clips">
-    <RibbonButton icon={<Clapperboard className="w-4 h-4" />} label="Timeline" onClick={() => a.onOpenToolboxTab('script')} />
+    <RibbonButton icon={<Clapperboard className="w-4 h-4" />} label="Timeline" onClick={() => a.onOpenToolboxTab('insert')} />
   </RibbonGroup>
 );
 

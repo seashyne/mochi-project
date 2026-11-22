@@ -8,10 +8,12 @@
 import React from 'react';
 import { LuaUIOverlay } from './LuaUIOverlay';
 import { GuiTreeOverlay } from './GuiTreeOverlay';
+import { WorldUiOverlay } from './WorldUiOverlay';
 
 export const LuaOverlays: React.FC = () => (
   <>
     <GuiTreeOverlay />
+    <WorldUiOverlay />
     <LuaUIOverlay />
   </>
 );

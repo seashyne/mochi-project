@@ -1,0 +1,42 @@
+{
+  "productName": "Mochi Studio",
+  "mainBinaryName": "mochi-studio",
+  "identifier": "com.mochi.studio",
+  "build": {
+    "frontendDist": "../../mochi/dist-studio",
+    "devUrl": "http://localhost:5174"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Mochi Studio",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "category": "DeveloperTool",
+    "shortDescription": "Mochi 3D world and Luau scripting studio",
+    "longDescription": "Create, lightmap-bake, script, and publish 3D multiplayer worlds for the Mochi platform with native multithreaded Rust tooling.",
+    "icon": [
+      "icons/studio/32x32.png",
+      "icons/studio/128x128.png",
+      "icons/studio/128x128@2x.png",
+      "icons/studio/icon.ico",
+      "icons/studio/icon.png"
+    ]
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["mochi-studio"]
+      }
+    }
+  }
+}

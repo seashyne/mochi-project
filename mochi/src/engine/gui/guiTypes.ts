@@ -42,7 +42,11 @@ export const GUI_CLASSES = [
   'UIListLayout',
   'UIGridLayout',
   'UIAspectRatioConstraint',
-  'UITextSizeConstraint'
+  'UITextSizeConstraint',
+  'TextBox',
+  'UIStroke',
+  'UIGradient',
+  'CanvasGroup'
 ] as const;
 export type GuiClass = (typeof GUI_CLASSES)[number] | 'PlayerGui';
 
@@ -54,7 +58,9 @@ export const DECORATION_CLASSES = [
   'UIListLayout',
   'UIGridLayout',
   'UIAspectRatioConstraint',
-  'UITextSizeConstraint'
+  'UITextSizeConstraint',
+  'UIStroke',
+  'UIGradient'
 ] as const;
 
 export function isDecorationClass(className: GuiClass): boolean {
@@ -72,6 +78,14 @@ export function isButtonClass(className: GuiClass): boolean {
 
 export function isTextClass(className: GuiClass): boolean {
   return className === 'TextLabel' || className === 'TextButton';
+}
+
+export function isTextBoxClass(className: GuiClass): boolean {
+  return className === 'TextBox';
+}
+
+export function isCanvasGroupClass(className: GuiClass): boolean {
+  return className === 'CanvasGroup';
 }
 
 export function isImageClass(className: GuiClass): boolean {
@@ -154,6 +168,25 @@ export interface GuiNode {
   canvasPosition: Vector2;
   scrollingDirection: ScrollingDirectionName;
   scrollingEnabled: boolean;
+
+  // TextBox
+  placeholderText: string;
+  placeholderColor: string;
+  clearTextOnFocus: boolean;
+  textEditable: boolean;
+
+  // UIStroke
+  strokeColor: string;
+  strokeTransparency: number;
+  thickness: number;
+
+  // UIGradient
+  colorSequence: string;
+  transparencySequence: string;
+  rotation: number;
+
+  // CanvasGroup
+  groupTransparency: number;
 }
 
 export type GuiNodeInit = Omit<GuiNode, 'id' | 'parentId'>;
@@ -206,7 +239,18 @@ const SHARED: Omit<GuiNodeInit, 'className' | 'name'> = {
   scrollingDirection: 'Y',
   scrollingEnabled: true,
   minTextSize: 1,
-  maxTextSize: 100
+  maxTextSize: 100,
+  placeholderText: '',
+  placeholderColor: '#a0a0ab',
+  clearTextOnFocus: true,
+  textEditable: true,
+  strokeColor: '#000000',
+  strokeTransparency: 0,
+  thickness: 1,
+  colorSequence: '',
+  transparencySequence: '',
+  rotation: 0,
+  groupTransparency: 0
 };
 
 /** Defaults per class. A frame is a visible box, text starts empty and centred. */
@@ -233,6 +277,12 @@ export function guiDefaults(className: GuiClass, name: string): GuiNodeInit {
   }
   if (isImageClass(className)) {
     return { ...SHARED, className, name, background: '#000000', backgroundTransparency: 1 };
+  }
+  if (className === 'TextBox') {
+    return { ...SHARED, className, name, background: '#ffffff', backgroundTransparency: 0, textColor: '#000000' };
+  }
+  if (className === 'CanvasGroup') {
+    return { ...SHARED, className, name, backgroundTransparency: 1, clipsDescendants: false };
   }
   // Frame, TextLabel and TextButton share one shape; a button differs only in that it
   // accepts clicks, which the store decides from the class name.

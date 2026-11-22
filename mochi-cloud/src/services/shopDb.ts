@@ -13,6 +13,7 @@ import { debitCoins, creditCoins, getOrCreateWallet } from './walletDb';
 
 export interface ListShopOptions {
   slot?: CosmeticSlot | string;
+  includeThemes?: boolean;
   status?: string;
   query?: string;
   sort?: 'popular' | 'newest' | 'price_asc' | 'price_desc';
@@ -29,6 +30,10 @@ export async function listShopItems(db: D1Database, options: ListShopOptions = {
   if (options.slot) {
     sql += ' AND slot = ?';
     bindings.push(options.slot);
+  } else if (!options.includeThemes) {
+    // Keep platform UI themes isolated to Theme Store (?slot=theme) so they do not mix with avatar gear.
+    sql += ' AND slot != ?';
+    bindings.push('theme');
   }
 
   if (options.query && options.query.trim().length > 0) {

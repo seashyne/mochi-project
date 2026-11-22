@@ -1,36 +1,28 @@
-// Local-first social graph: friends, message threads, groups, trade offers, and notice read state.
-// Everything persists to localStorage so the social pages keep working between sessions.
+// Cloud-backed social graph store: real D1 friendships, direct messages, trades, groups, and announcements.
 
 import { create } from 'zustand';
-import {
-  PersistedSocial,
-  SocialTier,
-  TradeStatus
-} from './socialTypes';
-import {
-  clearPersistedSocial,
-  loadPersistedSocial,
-  newSocialId,
-  nowIso,
-  persistSocial,
-  SOCIAL_GRADIENTS
-} from './socialPersistence';
+import { authApi } from '../api/auth';
+import { socialApi, type CloudFriend, type CloudTradeOffer } from '../api/social';
+import { ChatThread, PersistedSocial, SocialFriend, SocialTier, TradeOffer, TradeStatus } from './socialTypes';
+import { clearPersistedSocial, loadPersistedSocial, newSocialId, nowIso, persistSocial, SOCIAL_GRADIENTS } from './socialPersistence';
 
-export type {
-  ChatMessage,
-  ChatThread,
-  SocialFriend,
-  SocialGroup,
-  SocialPresence,
-  SocialTier,
-  TradeOffer,
-  TradeStatus
-} from './socialTypes';
+export type { ChatMessage, ChatThread, SocialFriend, SocialGroup, SocialPresence, SocialTier, TradeOffer, TradeStatus } from './socialTypes';
 
 export interface SocialState extends PersistedSocial {
+  isSyncing: boolean;
+  syncFromCloud: (token?: string | null) => Promise<void>;
+  clearCloudSession: () => void;
+  addCloudFriend: (identifier: string, token: string) => Promise<{ ok: boolean; error?: string }>;
+  removeCloudFriend: (id: string, token?: string | null) => Promise<void>;
+  openPeerConversation: (identifier: string) => Promise<{ id: string | null; error?: string }>;
+  sendCloudMessage: (threadId: string, body: string, token: string) => Promise<boolean>;
+  markThreadReadCloud: (threadId: string, token?: string | null) => Promise<void>;
+  createCloudOffer: (payload: { itemId: string; recipientIdentifier: string; note?: string }, token: string) => Promise<{ ok: boolean; error?: string }>;
+  acceptCloudOffer: (id: string, token: string) => Promise<{ ok: boolean; error?: string }>;
+  cancelCloudOffer: (id: string, token: string) => Promise<void>;
   addFriend: (name: string) => boolean;
   removeFriend: (id: string) => void;
-  ensureThread: (name: string) => string;
+  ensureThread: (nameOrId: string) => string;
   sendMessage: (threadId: string, body: string) => void;
   markThreadRead: (threadId: string) => void;
   createGroup: (name: string, description: string) => void;
@@ -43,14 +35,32 @@ export interface SocialState extends PersistedSocial {
   resetSocial: () => void;
 }
 
+function tierFor(role: string, key: string): { tier: SocialTier; innerGradient: string } {
+  const index = key.length % SOCIAL_GRADIENTS.length;
+  const tier: SocialTier = role === 'admin' ? 'gold' : role === 'creator' ? 'cyber' : index === 1 ? 'silver' : 'bronze';
+  return { tier, innerGradient: SOCIAL_GRADIENTS[index] };
+}
+
+function mapFriend(f: CloudFriend): SocialFriend {
+  const style = tierFor(f.role, f.username);
+  return {
+    id: f.id, name: f.displayName || f.username, username: f.username, numericId: f.numericId,
+    presence: 'online', tier: style.tier, innerGradient: style.innerGradient, addedAt: f.addedAt
+  };
+}
+
+function mapOffer(o: CloudTradeOffer): TradeOffer {
+  return {
+    id: o.id, itemId: o.itemId, itemName: o.itemName, slot: o.slot, senderId: o.senderId, senderName: o.senderName,
+    recipientId: o.recipientId, recipientName: o.recipientName, toName: o.isIncoming ? o.senderName : o.recipientName,
+    note: o.note, status: o.status, isIncoming: o.isIncoming, at: o.at
+  };
+}
+
 function toPersisted(state: SocialState): PersistedSocial {
   return {
-    friends: state.friends,
-    threads: state.threads,
-    groups: state.groups,
-    offers: state.offers,
-    readNoticeIds: state.readNoticeIds,
-    isPlusMember: state.isPlusMember
+    friends: state.friends, threads: state.threads, groups: state.groups,
+    offers: state.offers, readNoticeIds: state.readNoticeIds, isPlusMember: state.isPlusMember
   };
 }
 
@@ -64,125 +74,168 @@ export const useSocialStore = create<SocialState>((set, get) => {
 
   return {
     ...initial,
+    isSyncing: false,
 
-    addFriend: (name: string) => {
-      const clean = name.trim();
+    syncFromCloud: async (token) => {
+      if (!token) return;
+      set({ isSyncing: true });
+      try {
+        const [friends, threads, offers] = await Promise.all([
+          socialApi.listFriends(token),
+          socialApi.listMessages(token),
+          socialApi.listTrades(token)
+        ]);
+        commit({ friends: friends.map(mapFriend), threads, offers: offers.map(mapOffer) });
+      } catch {
+        // Retain current state when API is temporarily unreachable
+      } finally {
+        set({ isSyncing: false });
+      }
+    },
+
+    clearCloudSession: () => {
+      clearPersistedSocial();
+      set({ friends: [], threads: [], offers: [], isSyncing: false });
+    },
+
+    addCloudFriend: async (identifier, token) => {
+      try {
+        const added = await socialApi.addFriend(identifier, token);
+        const mapped = mapFriend(added);
+        commit({ friends: [mapped, ...get().friends.filter((f) => f.id !== mapped.id)] });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Failed to add friend' };
+      }
+    },
+
+    removeCloudFriend: async (id, token) => {
+      commit({ friends: get().friends.filter((f) => f.id !== id) });
+      if (token) {
+        try { await socialApi.removeFriend(id, token); } catch { /* Best effort */ }
+      }
+    },
+
+    openPeerConversation: async (identifier) => {
+      const clean = identifier.trim().replace(/^[@#]/, '');
+      if (!clean) return { id: null };
+      const existing = get().threads.find(
+        (t) => t.id === clean || t.peerId === clean || t.username?.toLowerCase() === clean.toLowerCase() || t.name.toLowerCase() === clean.toLowerCase()
+      );
+      if (existing) return { id: existing.id };
+      const fromFriend = get().friends.find(
+        (f) => f.id === clean || f.username?.toLowerCase() === clean.toLowerCase() || String(f.numericId || '') === clean
+      );
+      if (fromFriend) {
+        const next: ChatThread = {
+          id: fromFriend.id, peerId: fromFriend.id, name: fromFriend.name,
+          username: fromFriend.username, numericId: fromFriend.numericId, messages: [], unread: 0
+        };
+        commit({ threads: [next, ...get().threads] });
+        return { id: next.id };
+      }
+      try {
+        const res = await authApi.getProfile(clean);
+        const u = res.user;
+        const next: ChatThread = {
+          id: u.id, peerId: u.id, name: u.displayName || u.username,
+          username: u.username, numericId: u.numericId, messages: [], unread: 0
+        };
+        commit({ threads: [next, ...get().threads.filter((t) => t.id !== next.id)] });
+        return { id: next.id };
+      } catch (err) {
+        return { id: null, error: err instanceof Error ? err.message : 'Player not found' };
+      }
+    },
+
+    sendCloudMessage: async (threadId, body, token) => {
+      const clean = body.trim();
       if (!clean) return false;
-      const exists = get().friends.some((f) => f.name.toLowerCase() === clean.toLowerCase());
-      if (exists) return false;
-      const index = clean.length % SOCIAL_GRADIENTS.length;
-      const tier: SocialTier = index === 0 ? 'cyber' : index === 1 ? 'silver' : index === 2 ? 'gold' : 'bronze';
-      commit({
-        friends: [
-          {
-            id: newSocialId('friend'),
-            name: clean,
-            presence: 'online',
-            tier,
-            innerGradient: SOCIAL_GRADIENTS[index],
-            addedAt: nowIso()
-          },
-          ...get().friends
-        ]
-      });
+      const thread = get().threads.find((t) => t.id === threadId);
+      const targetKey = thread?.peerId || thread?.username || thread?.name || threadId;
+      try {
+        const res = await socialApi.sendMessage(
+          thread?.peerId ? { recipientId: thread.peerId, body: clean } : { identifier: targetKey, body: clean },
+          token
+        );
+        const updated = get().threads.some((t) => t.id === threadId || t.id === res.peer.id)
+          ? get().threads.map((t) =>
+              t.id === threadId || t.id === res.peer.id
+                ? { ...t, id: res.peer.id, peerId: res.peer.id, name: res.peer.name, username: res.peer.username, numericId: res.peer.numericId, messages: [...t.messages, res.message] }
+                : t
+            )
+          : [{ id: res.peer.id, peerId: res.peer.id, name: res.peer.name, username: res.peer.username, numericId: res.peer.numericId, unread: 0, messages: [res.message] }, ...get().threads];
+        commit({ threads: updated });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    markThreadReadCloud: async (threadId, token) => {
+      commit({ threads: get().threads.map((t) => (t.id === threadId ? { ...t, unread: 0 } : t)) });
+      if (token) {
+        try { await socialApi.markMessagesRead(threadId, token); } catch { /* ignore */ }
+      }
+    },
+
+    createCloudOffer: async (payload, token) => {
+      try {
+        const created = await socialApi.createTradeOffer(payload, token);
+        commit({ offers: [mapOffer(created), ...get().offers] });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Trade offer failed' };
+      }
+    },
+
+    acceptCloudOffer: async (id, token) => {
+      try {
+        await socialApi.acceptTradeOffer(id, token);
+        commit({ offers: get().offers.map((o) => (o.id === id ? { ...o, status: 'completed' } : o)) });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Accept failed' };
+      }
+    },
+
+    cancelCloudOffer: async (id, token) => {
+      try {
+        await socialApi.cancelTradeOffer(id, token);
+        commit({ offers: get().offers.map((o) => (o.id === id ? { ...o, status: 'cancelled' } : o)) });
+      } catch { /* ignore */ }
+    },
+
+    addFriend: (name) => {
+      const clean = name.trim();
+      if (!clean || get().friends.some((f) => f.name.toLowerCase() === clean.toLowerCase())) return false;
+      const style = tierFor('user', clean);
+      commit({ friends: [{ id: newSocialId('friend'), name: clean, presence: 'online', ...style, addedAt: nowIso() }, ...get().friends] });
       return true;
     },
-
-    removeFriend: (id: string) => {
-      commit({ friends: get().friends.filter((f) => f.id !== id) });
-    },
-
-    ensureThread: (name: string) => {
-      const clean = name.trim();
-      const existing = get().threads.find((t) => t.name.toLowerCase() === clean.toLowerCase());
+    removeFriend: (id) => commit({ friends: get().friends.filter((f) => f.id !== id) }),
+    ensureThread: (nameOrId) => {
+      const clean = nameOrId.trim();
+      const existing = get().threads.find((t) => t.id === clean || t.peerId === clean || t.name.toLowerCase() === clean.toLowerCase());
       if (existing) return existing.id;
-      const id = newSocialId('thread');
-      commit({
-        threads: [{ id, name: clean || 'New conversation', messages: [], unread: 0 }, ...get().threads]
-      });
+      const friend = get().friends.find((f) => f.id === clean || f.name.toLowerCase() === clean.toLowerCase() || f.username?.toLowerCase() === clean.toLowerCase());
+      const id = friend?.id || newSocialId('thread');
+      commit({ threads: [{ id, peerId: friend?.id, name: friend?.name || clean || 'Chat', username: friend?.username, numericId: friend?.numericId, messages: [], unread: 0 }, ...get().threads] });
       return id;
     },
-
-    sendMessage: (threadId: string, body: string) => {
+    sendMessage: (threadId, body) => {
       const clean = body.trim();
       if (!clean) return;
-      commit({
-        threads: get().threads.map((thread) =>
-          thread.id === threadId
-            ? {
-                ...thread,
-                messages: [
-                  ...thread.messages,
-                  { id: newSocialId('msg'), author: 'You', body: clean, at: nowIso(), self: true }
-                ]
-              }
-            : thread
-        )
-      });
+      commit({ threads: get().threads.map((t) => (t.id === threadId ? { ...t, messages: [...t.messages, { id: newSocialId('msg'), author: 'You', body: clean, at: nowIso(), self: true }] } : t)) });
     },
-
-    markThreadRead: (threadId: string) => {
-      commit({
-        threads: get().threads.map((thread) =>
-          thread.id === threadId ? { ...thread, unread: 0 } : thread
-        )
-      });
-    },
-
-    createGroup: (name: string, description: string) => {
-      const clean = name.trim();
-      if (!clean) return;
-      commit({
-        groups: [
-          { id: newSocialId('group'), name: clean, description: description.trim(), members: 1, joined: true },
-          ...get().groups
-        ]
-      });
-    },
-
-    toggleGroup: (id: string) => {
-      commit({
-        groups: get().groups.map((group) =>
-          group.id === id
-            ? {
-                ...group,
-                joined: !group.joined,
-                members: Math.max(0, group.members + (group.joined ? -1 : 1))
-              }
-            : group
-        )
-      });
-    },
-
-    createOffer: (itemId: string, itemName: string, toName: string, note: string) => {
-      commit({
-        offers: [
-          { id: newSocialId('offer'), itemId, itemName, toName, note: note.trim(), status: 'open', at: nowIso() },
-          ...get().offers
-        ]
-      });
-    },
-
-    setOfferStatus: (id: string, status: TradeStatus) => {
-      commit({ offers: get().offers.map((offer) => (offer.id === id ? { ...offer, status } : offer)) });
-    },
-
-    markNoticeRead: (id: string) => {
-      if (get().readNoticeIds.includes(id)) return;
-      commit({ readNoticeIds: [...get().readNoticeIds, id] });
-    },
-
-    markAllNoticesRead: (ids: string[]) => {
-      commit({ readNoticeIds: Array.from(new Set([...get().readNoticeIds, ...ids])) });
-    },
-
-    setPlusMember: (value: boolean) => {
-      commit({ isPlusMember: value });
-    },
-
-    resetSocial: () => {
-      clearPersistedSocial();
-      set({ ...loadPersistedSocial() });
-    }
+    markThreadRead: (threadId) => commit({ threads: get().threads.map((t) => (t.id === threadId ? { ...t, unread: 0 } : t)) }),
+    createGroup: (name, description) => { if (name.trim()) commit({ groups: [{ id: newSocialId('group'), name: name.trim(), description: description.trim(), members: 1, joined: true }, ...get().groups] }); },
+    toggleGroup: (id) => commit({ groups: get().groups.map((g) => (g.id === id ? { ...g, joined: !g.joined, members: Math.max(0, g.members + (g.joined ? -1 : 1)) } : g)) }),
+    createOffer: (itemId, itemName, toName, note) => commit({ offers: [{ id: newSocialId('offer'), itemId, itemName, toName, note: note.trim(), status: 'open', at: nowIso() }, ...get().offers] }),
+    setOfferStatus: (id, status) => commit({ offers: get().offers.map((o) => (o.id === id ? { ...o, status } : o)) }),
+    markNoticeRead: (id) => { if (!get().readNoticeIds.includes(id)) commit({ readNoticeIds: [...get().readNoticeIds, id] }); },
+    markAllNoticesRead: (ids) => commit({ readNoticeIds: Array.from(new Set([...get().readNoticeIds, ...ids])) }),
+    setPlusMember: (value) => commit({ isPlusMember: value }),
+    resetSocial: () => { clearPersistedSocial(); set({ ...loadPersistedSocial() }); }
   };
 });

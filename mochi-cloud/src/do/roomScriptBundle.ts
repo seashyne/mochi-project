@@ -148,6 +148,71 @@ export async function ensureRoomScript(
   return applyBundle(runtime, bundle, 'loaded');
 }
 
+export function extractSpawnPointsFromManifest(manifestJson: string): Array<{ x: number; y: number; z: number }> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(manifestJson);
+  } catch {
+    return [];
+  }
+  if (!parsed || typeof parsed !== 'object') return [];
+  const root = parsed as { objects?: unknown[]; spawn?: { x?: number; y?: number; z?: number } };
+  const objects = Array.isArray(root.objects) ? root.objects : [];
+  const spawns: Array<{ x: number; y: number; z: number }> = [];
+  for (const item of objects) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as {
+      type?: unknown;
+      position?: { x?: number; y?: number; z?: number };
+      scale?: { y?: number };
+    };
+    if (obj.type !== 'spawn' || !obj.position) continue;
+    const scaleY = typeof obj.scale?.y === 'number' ? Math.abs(obj.scale.y) : 0.4;
+    spawns.push({
+      x: typeof obj.position.x === 'number' ? obj.position.x : 0,
+      y: (typeof obj.position.y === 'number' ? obj.position.y : 0) + scaleY / 2 + 1.0,
+      z: typeof obj.position.z === 'number' ? obj.position.z : 0
+    });
+  }
+  if (spawns.length === 0 && root.spawn && typeof root.spawn.x === 'number') {
+    spawns.push({
+      x: root.spawn.x,
+      y: typeof root.spawn.y === 'number' ? root.spawn.y : 1.5,
+      z: typeof root.spawn.z === 'number' ? root.spawn.z : 0
+    });
+  }
+  return spawns;
+}
+
+export async function fetchRoomSpawnPoints(
+  env: MochiEnv,
+  storage: BundleStorage,
+  gameId: string
+): Promise<Array<{ x: number; y: number; z: number }>> {
+  if (!env.DB || !gameId) return [];
+  try {
+    const versionId = await fetchCurrentVersionId(env, gameId);
+    if (!versionId) return [];
+    const key = `spawn_points:${gameId}`;
+    if (storage && typeof storage.get === 'function') {
+      const cached = await storage.get<{ versionId: string; spawns: Array<{ x: number; y: number; z: number }> }>(key);
+      if (cached && cached.versionId === versionId && Array.isArray(cached.spawns)) {
+        return cached.spawns;
+      }
+    }
+    const row = await env.DB.prepare(
+      `SELECT manifest_json FROM game_versions WHERE id = ?`
+    ).bind(versionId).first<{ manifest_json: string }>();
+    const spawns = row?.manifest_json ? extractSpawnPointsFromManifest(row.manifest_json) : [];
+    if (storage && typeof storage.put === 'function') {
+      await storage.put(key, { versionId, spawns });
+    }
+    return spawns;
+  } catch {
+    return [];
+  }
+}
+
 async function applyBundle(
   runtime: ServerLuaRuntime,
   bundle: RoomScriptBundle,

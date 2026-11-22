@@ -11,6 +11,7 @@ import { StudioAnimationGraphPanel } from '../../components/studio/StudioAnimati
 import { StudioPublishForm } from '../../components/studio/StudioPublishForm';
 import type { StudioAnimationsApi } from '../../components/studio/useStudioAnimations';
 import type { StudioRibbonTab } from '../../components/studio/shell/ribbonTypes';
+import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import type { StudioObject } from '../../engine/studio/types';
 import { StudioPlaytestStage, type PlaytestLogLevel } from '../../components/studio/StudioPlaytestStage';
 import type { StudioScriptRunnerApi } from './useStudioScriptRunner';
@@ -50,6 +51,7 @@ export interface StudioPublishView {
 export interface StudioPlayView {
   objects: StudioObject[];
   title: string;
+  environment?: EnvironmentState;
   onStop: () => void;
   onLog: (level: PlaytestLogLevel, message: string) => void;
 }

@@ -63,6 +63,8 @@ export type WorldOp =
 export interface RuntimeNetworkAdapter {
   fireServer(event: string, data?: unknown): void;
   onClientEvent(event: string, handler: (data: unknown) => void): () => void;
+  /** Request-response RPC for RemoteFunction:InvokeServer(). */
+  invokeServer?(event: string, data?: unknown): Promise<unknown>;
   getState?(key: string): unknown;
   sendWorldOp?(op: WorldOp): void;
   onWorldOp?(handler: (op: WorldOp) => void): () => void;
@@ -84,6 +86,13 @@ export interface NodeSpawnSpec {
   material?: StudioObject['material'];
   anchored?: boolean;
   canCollide?: boolean;
+  canQuery?: boolean;
+  castShadow?: boolean;
+  transparency?: number;
+  neutral?: boolean;
+  spawnZone?: string;
+  attributes?: Record<string, string | number | boolean>;
+  tags?: string[];
   parentId?: string | null;
   script?: string;
 }

@@ -168,20 +168,26 @@ which only wins when a scene holds many distinct props on one material. Mochi
 has no such scene today, and merging would break per-object editing in Studio.
 Revisit only if a real map shows a draw-call problem that instancing cannot fix.
 
-### 4. Lightmap baking — `src/framework/lightmapper/` (8 files)
+### 4. Lightmap baking — DONE, written in-house in Rust WASM (no code copied)
 
-**Take:** the bake loop and the UV2 atlas packing.
+The original plan was to port PlayCanvas `src/framework/lightmapper/` (8 files).
+Inspection showed that PlayCanvas's lightmapper is tightly coupled to its own
+`GraphicsDevice`, render targets, forward shader chunks, and scene graph nodes.
+Instead of writing a heavy renderer adapter, the UV2 atlas packer and the
+hemisphere-AO + directional sun shadow baker were implemented directly inside the
+Rust WASM kernel (`mochi-physics-wasm/src/lightmap.rs`) with a bit-compatible
+TypeScript fallback:
 
-**Why:** static terrain and props currently re-light every frame. Baking moves
-that cost to author time, which fits the Studio-first model.
-
-**Target:** `mochi/src/engine/vendor/playcanvas/lightmapper/`
-
-**Parity test:** visual, plus a numeric check that atlas utilisation stays above
-the current baseline. Needs a fixture scene.
-
-**Risk:** medium-high. Depends on their renderer abstractions; likely the largest
-adapter of the four.
+- `mochi-physics-wasm/src/lightmap.rs` — `pack_lightmap_atlas` (height-sorted
+  shelf bin-packer with configurable gutter padding) and `bake_lightmap`
+  (raytraced directional sun shadow + deterministic Fibonacci hemisphere ambient
+  occlusion against scene AABBs, plus 1-texel seam dilation).
+- `mochi/src/engine/rendering/lightmapBaker.ts` & `lightmapBakerTs.ts` — WASM
+  bridge, pure TypeScript reference fallback, `THREE.DataTexture` packaging,
+  atlas utilisation reporting, and `chartRectToUv2` half-texel inset mapping.
+- `mochi/tests/rust_kernel_r5_lightmap_solver.test.ts` — parity and utilisation
+  tests proving Rust and TypeScript agree texel-for-texel and that atlas
+  utilisation stays high with zero seam bleed.
 
 ### 5. Gaussian splatting — `src/scene/gsplat/` (16 files), optional
 

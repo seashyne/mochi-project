@@ -30,6 +30,10 @@ export class FollowCamera {
   public smoothSpeed: number;
   public sensitivity: number;
   public heightOffset: number;
+  public invertX = false;
+  public invertY = false;
+  /** Disabled while Lua sets Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable. */
+  public enabled = true;
 
   private isInitialized = false;
 
@@ -66,8 +70,11 @@ export class FollowCamera {
   }
 
   public orbit(deltaX: number, deltaY: number): void {
-    this.theta += deltaX * this.sensitivity;
-    this.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.phi + deltaY * this.sensitivity));
+    if (!this.enabled) return;
+    const dx = this.invertX ? -deltaX : deltaX;
+    const dy = this.invertY ? -deltaY : deltaY;
+    this.theta += dx * this.sensitivity;
+    this.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.phi + dy * this.sensitivity));
   }
 
   public zoom(deltaZoom: number): void {
@@ -107,6 +114,7 @@ export class FollowCamera {
   }
 
   public update(camera: THREE.PerspectiveCamera, dt: number): void {
+    if (!this.enabled) return;
     const centerY = this.target.y + this.heightOffset;
     const sinPhi = Math.sin(this.phi);
     const cosPhi = Math.cos(this.phi);

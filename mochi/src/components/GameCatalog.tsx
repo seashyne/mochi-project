@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
 import { PresenceBadge } from './common/PresenceBadge';
 import { GameCard3D } from './home/GameCard3D';
-import { getCategoryLabel, inferWorldCategory, type WorldCategory } from './home/gameThumbHelpers';
+import { deduplicateGames, getCategoryLabel, inferWorldCategory, type WorldCategory } from './home/gameThumbHelpers';
 
 export interface GameCatalogProps {
   games: GameSummary[];
@@ -42,7 +42,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, ini
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const matched = games.filter((game) => {
+    const matched = deduplicateGames(games).filter((game) => {
       if (!matchesCategory(game, selectedCategory)) return false;
       if (!q) return true;
       return (
@@ -174,13 +174,13 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, ini
       ) : (
         <div className="mochi-discover-grid">
           {filteredGames.map((game, index) => {
-            const genreLabel = inferWorldCategory(game);
+            const genreLabel = getCategoryLabel(inferWorldCategory(game), t.pages);
             return (
               <GameCard3D
                 key={game.id}
                 game={game}
                 index={index}
-                tag={`${genreLabel.toUpperCase()} // 3D`}
+                tag={genreLabel}
                 onPlay={onPlayGame}
               />
             );

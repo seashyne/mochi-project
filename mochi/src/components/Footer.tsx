@@ -29,7 +29,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateLegal }) => {
   const L = t.legal;
 
   return (
-    <footer className="border-t border-slate-200 dark:border-white/[0.08] bg-white/95 dark:bg-[#090b10]/95 backdrop-blur-md px-6 py-8 text-xs text-slate-600 dark:text-slate-400 transition-colors">
+    <footer className="mochi-theme-footer border-t backdrop-blur-md px-6 py-8 text-xs transition-colors">
       <div className="max-w-7xl mx-auto">
         <nav
           aria-label={L.footerChooseLanguage}

@@ -1,6 +1,6 @@
 // Shop, Wallet, Ledger, and Inventory Domain Models and Row Mappers
 
-export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'emote';
+export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'emote' | 'theme';
 
 export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
   'hat',
@@ -9,7 +9,8 @@ export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
   'face',
   'hair',
   'back',
-  'emote'
+  'emote',
+  'theme'
 ] as const;
 
 export type ShopItemStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'delisted';

@@ -104,7 +104,7 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
     const renderer = sceneEngine.getRenderer();
     const scene = sceneEngine.getScene();
     if (renderer && scene) {
-      const environmentController = new SceneEnvironment(scene);
+      const environmentController = new SceneEnvironment(scene, latestEnvironment.current);
       environmentRef.current = environmentController;
       void environmentController.apply(latestEnvironment.current, renderer, { assetBase: resolveAssetBase() });
     }

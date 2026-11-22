@@ -38,7 +38,8 @@ function boxBody(obj: StudioObject, id: string, isTrigger: boolean): RigidBody {
     position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
     rotation: obj.rotation,
     shape: { type: 'box', halfExtents: halfExtents(obj) },
-    isTrigger
+    isTrigger,
+    canQuery: obj.canQuery !== false
   });
 }
 
@@ -58,7 +59,8 @@ export function createObjectBody(obj: StudioObject): RigidBody | null {
         type: 'static',
         position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
         shape: { type: 'sphere', radius: Math.max(0.2, Math.abs(obj.scale.x) / 2) },
-        isTrigger: true
+        isTrigger: true,
+        canQuery: obj.canQuery !== false
       });
     default:
       return null;

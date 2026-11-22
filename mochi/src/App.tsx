@@ -8,6 +8,7 @@ import { AppContent } from './components/AppContent';
 import { Footer } from './components/Footer';
 import { AuthModal, AuthMode } from './components/AuthModal';
 import { useAvatarStore } from './store/useAvatarStore';
+import { useSocialStore } from './store/useSocialStore';
 import { gamesApi } from './api/games';
 import { GameSummary, UserProfile } from './api/types';
 import { INITIAL_GAMES, mergePublishedCatalog } from './api/catalogDefaults';
@@ -27,7 +28,7 @@ import { AppLoadingScreen } from './apps/shared/AppLoadingScreen';
 
 export const App: React.FC = () => {
   const installPrompt = useInstallPrompt();
-  const { user, isInitialized, logout } = useAppBootstrap();
+  const { user, token, isInitialized, logout } = useAppBootstrap();
 
   const [activeTab, setActiveTab] = useState<MochiNavTab>(() => {
     if (typeof window === 'undefined') return 'home';
@@ -46,6 +47,8 @@ export const App: React.FC = () => {
       | null
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isPlayerMenuOpen, setIsPlayerMenuOpen] = useState(false);
+  const [isGameSettingsOpen, setIsGameSettingsOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [profileLookup, setProfileLookup] = useState<string | null>(() =>
@@ -81,6 +84,8 @@ export const App: React.FC = () => {
     }
     setPlayMapId(nextTab === 'player' ? mapId || null : null);
     if (nextTab !== 'profile') setProfileLookup(null);
+    setIsPlayerMenuOpen(false);
+    setIsGameSettingsOpen(false);
     setLegalKind(null);
     setActiveTab(nextTab);
   }, [openStudioApp]);
@@ -98,6 +103,10 @@ export const App: React.FC = () => {
 
   useEffect(() => { void refreshPublishedGames(); }, [refreshPublishedGames]);
   useEffect(() => { void useAvatarStore.getState().load(); }, [user?.id]);
+  useEffect(() => {
+    if (user?.id && token) void useSocialStore.getState().syncFromCloud(token);
+    else useSocialStore.getState().clearCloudSession();
+  }, [user?.id, token]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -193,40 +202,50 @@ export const App: React.FC = () => {
   if (isCreditsView) return <CreditsPage />;
   if (legalKind) {
     return (
-      <div className="min-h-screen min-h-[100dvh] bg-slate-50 dark:bg-[#090b10] text-slate-900 dark:text-[#ffffff] flex flex-col font-sans transition-colors">
-        <main className="flex-1 flex flex-col min-w-0">
-          <LegalPage kind={legalKind} />
-        </main>
+      <div className="min-h-screen min-h-[100dvh] bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] flex flex-col font-sans transition-colors">
+        <main className="flex-1 flex flex-col min-w-0"><LegalPage kind={legalKind} /></main>
         <Footer onNavigateLegal={navigateToLegal} />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen min-h-[100dvh] bg-slate-50 dark:bg-[#090b10] text-slate-900 dark:text-[#ffffff] flex flex-col font-sans transition-colors">
-      <MochiNavbar
-        user={user}
-        activeTab={activeTab}
-        onOpenAuth={() => handleOpenAuth('signin')}
-        onOpenProfile={handleOpenProfile}
-        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-        onNavigateTab={(tab) => {
-          if (tab === 'studio') {
-            if (!user) { handleOpenAuth('signin'); return; }
-            openStudioApp();
-            return;
-          }
-          if (tab === 'player' && !user) { handleOpenAuth('signin'); return; }
-          navigateToTab(tab);
-        }}
-        onSearch={(query) => { setCatalogSearch(query); navigateToTab('catalog'); }}
-      />
+  const isPlayerMode = activeTab === 'player' && Boolean(user);
+  const isAppShell = Boolean(user);
+  const shellClass = isPlayerMode
+    ? 'h-screen h-[100dvh] overflow-hidden bg-[#090b10] text-white flex flex-col font-sans relative'
+    : `${isAppShell ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen min-h-[100dvh]'} bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] flex flex-col font-sans transition-colors`;
 
-      <div className="flex-1 flex min-w-0">
+  return (
+    <div className={shellClass}>
+      {!isPlayerMode && (
+        <MochiNavbar
+          user={user}
+          activeTab={activeTab}
+          onOpenAuth={() => handleOpenAuth('signin')}
+          onOpenProfile={handleOpenProfile}
+          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+          onNavigateTab={(tab) => {
+            if (tab === 'studio') {
+              if (!user) { handleOpenAuth('signin'); return; }
+              openStudioApp();
+              return;
+            }
+            if (tab === 'player' && !user) { handleOpenAuth('signin'); return; }
+            navigateToTab(tab);
+          }}
+          onSearch={(query) => { setCatalogSearch(query); navigateToTab('catalog'); }}
+        />
+      )}
+
+      <div className={isAppShell ? 'flex-1 flex min-w-0 min-h-0 overflow-hidden relative' : 'flex-1 flex min-w-0'}>
         {user && (
           <Sidebar
             user={user}
-            isOpen={isSidebarOpen}
+            overlay={isPlayerMode}
+            isOpen={isPlayerMode ? isPlayerMenuOpen : isSidebarOpen}
+            onClose={isPlayerMode ? () => setIsPlayerMenuOpen(false) : undefined}
+            onOpenGameSettings={isPlayerMode ? () => setIsGameSettingsOpen(true) : undefined}
+            onLeaveGame={isPlayerMode ? () => navigateToTab('home') : undefined}
             activeSection={activeTab}
             onSelectSection={(sec) => {
               if (sec === 'studio') { openStudioApp(); return; }
@@ -237,7 +256,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className="flex-1 flex flex-col min-w-0">
+        <main className={isPlayerMode ? 'flex-1 flex flex-col min-w-0 h-full overflow-hidden relative' : isAppShell ? 'flex-1 flex flex-col min-w-0 h-full overflow-y-auto' : 'flex-1 flex flex-col min-w-0'}>
           <AppContent
             activeTab={activeTab}
             user={user}
@@ -254,12 +273,18 @@ export const App: React.FC = () => {
             onSignOut={() => { logout(); navigateToTab('home'); }}
             onOpenProfile={handleOpenProfile}
             onCatalogChanged={() => void refreshPublishedGames()}
+            isPlayerMenuOpen={isPlayerMenuOpen}
+            onTogglePlayerMenu={() => setIsPlayerMenuOpen((open) => !open)}
+            onLeaveGame={() => navigateToTab('home')}
+            isGameSettingsOpen={isGameSettingsOpen}
+            onOpenGameSettings={() => setIsGameSettingsOpen(true)}
+            onCloseGameSettings={() => setIsGameSettingsOpen(false)}
           />
         </main>
       </div>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={handleCloseAuth} onSuccess={handleAuthSuccess} initialMode={authMode} />
-      <Footer onNavigateLegal={navigateToLegal} />
+      {!isAppShell && <Footer onNavigateLegal={navigateToLegal} />}
       <InstallPrompt
         {...installPrompt}
         hidden={activeTab === 'player' || isAuthModalOpen}

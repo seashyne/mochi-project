@@ -13,6 +13,7 @@ import { StudioExplorerActions } from './StudioExplorerActions';
 import { StudioExplorerRow, type ExplorerRowActions } from './StudioExplorerRow';
 import { StudioExplorerServiceRow } from './StudioExplorerServiceRow';
 import { StudioExplorerContextMenu } from './StudioExplorerContextMenu';
+import { StudioExplorerServiceMenu } from './StudioExplorerServiceMenu';
 
 export interface StudioExplorerPanelProps {
   objects: StudioObject[];
@@ -22,7 +23,7 @@ export interface StudioExplorerPanelProps {
   onSelectObject: (id: string) => void;
   onToggleObjectSelect?: (id: string) => void;
   onSelectService: (id: StudioServiceId) => void;
-  onAddObject?: (type: StudioObjectType) => void;
+  onAddObject?: (type: StudioObjectType, preset?: Partial<StudioObject>) => void;
   onDeleteObject?: (id: string) => void;
   onDeleteSelection?: () => void;
   onDuplicateObject?: (id: string) => void;
@@ -35,7 +36,10 @@ export interface StudioExplorerPanelProps {
   onCopyObject?: (id: string) => void;
   onPasteObjects?: () => void;
   clipboardCount?: number;
-  onReparent?: (id: string, parentId: string | null) => void;
+  onReparent?: (id: string, parentId: string | null, serviceId?: StudioServiceId) => void;
+  onSelectObjects?: (ids: string[]) => void;
+  onAddServerScript?: () => void;
+  onAddRemoteEvent?: () => void;
 }
 
 const rowBase =
@@ -53,31 +57,16 @@ export function isDescendant(objects: StudioObject[], candidate: string, ancesto
 }
 
 export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
-  objects,
-  selectedId,
-  selectedIds,
-  selectedService,
-  onSelectObject,
-  onToggleObjectSelect,
-  onSelectService,
-  onAddObject,
-  onDeleteObject,
-  onDeleteSelection,
-  onDuplicateObject,
-  onDuplicateSelection,
-  onGroupSelected,
-  onUngroupSelected,
-  onRenameObject,
-  onFocusObject,
-  onCutObject,
-  onCopyObject,
-  onPasteObjects,
-  clipboardCount = 0,
-  onReparent
+  objects, selectedId, selectedIds, selectedService, onSelectObject, onToggleObjectSelect,
+  onSelectService, onAddObject, onDeleteObject, onDeleteSelection, onDuplicateObject,
+  onDuplicateSelection, onGroupSelected, onUngroupSelected, onRenameObject, onFocusObject,
+  onCutObject, onCopyObject, onPasteObjects, clipboardCount = 0, onReparent,
+  onSelectObjects, onAddServerScript, onAddRemoteEvent
 }) => {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [serviceMenu, setServiceMenu] = useState<{ serviceId: StudioServiceId; x: number; y: number } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
 
@@ -131,11 +120,13 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedId]);
 
-  const reparent = (id: string, parentId: string | null) => {
+  const reparent = (id: string, parentId: string | null, serviceId?: StudioServiceId) => {
     if (!onReparent || id === parentId) return;
     // Dropping a part into its own descendant would build a cycle.
     if (parentId && isDescendant(objects, parentId, id)) return;
-    onReparent(id, parentId);
+    const parentObj = parentId ? objects.find((o) => o.id === parentId) : null;
+    const targetService = serviceId ?? parentObj?.serviceId;
+    onReparent(id, parentId, targetService);
   };
 
   const actions: ExplorerRowActions = {
@@ -144,6 +135,7 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
     onContextMenu: (id, event) => {
       event.preventDefault();
       onSelectObject(id);
+      setServiceMenu(null);
       setMenu({ id, x: event.clientX, y: event.clientY });
     },
     onStartRename: startRename,
@@ -182,7 +174,8 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
       childServices('lighting').find((node) => node.id === id);
     if (!service) return null;
     const nested = childServices(service.id);
-    const holdsObjects = service.id === 'workspace';
+    const serviceObjects = rootObjects.filter((obj) => (obj.serviceId ?? 'workspace') === service.id);
+    const holdsObjects = service.id === 'workspace' || serviceObjects.length > 0;
     const isCollapsed = Boolean(collapsed[service.id]);
 
     return (
@@ -195,13 +188,19 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
           expandable={nested.length > 0 || holdsObjects}
           isCollapsed={isCollapsed}
           isSelected={selectedService === service.id}
-          objectCount={holdsObjects ? rootObjects.length : nested.length}
+          objectCount={serviceObjects.length > 0 ? serviceObjects.length : nested.length}
           rowClass={rowBase}
           onSelect={() => onSelectService(service.id)}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            onSelectService(service.id);
+            setMenu(null);
+            setServiceMenu({ serviceId: service.id, x: event.clientX, y: event.clientY });
+          }}
           onToggleCollapse={() => toggle(service.id)}
-          onDropPart={holdsObjects && onReparent ? (partId) => reparent(partId, null) : undefined}
+          onDropPart={onReparent ? (partId) => reparent(partId, null, service.id) : undefined}
         />
-        {!isCollapsed && holdsObjects && rootObjects.map((obj) => renderObject(obj, depth + 1))}
+        {!isCollapsed && serviceObjects.map((obj) => renderObject(obj, depth + 1))}
         {!isCollapsed && nested.map((child) => renderService(child.id, depth + 1))}
       </React.Fragment>
     );
@@ -253,9 +252,34 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
             onFocus={(id) => onFocusObject?.(id)}
             onGroup={onGroupSelected}
             onUngroup={onUngroupSelected}
+            onInsertChild={onAddObject ? (parentId, type) => {
+              const parentObj = objects.find((o) => o.id === parentId);
+              setCollapsed((prev) => ({ ...prev, [parentId]: false }));
+              onAddObject(type, { parentId, serviceId: parentObj?.serviceId ?? 'workspace' });
+            } : undefined}
           />
         );
       })()}
+      {serviceMenu && (
+        <StudioExplorerServiceMenu
+          serviceId={serviceMenu.serviceId}
+          x={serviceMenu.x}
+          y={serviceMenu.y}
+          isCollapsed={Boolean(collapsed[serviceMenu.serviceId])}
+          childCount={rootObjects.filter((o) => (o.serviceId ?? 'workspace') === serviceMenu.serviceId).length}
+          canPaste={clipboardCount > 0}
+          onClose={() => setServiceMenu(null)}
+          onToggleCollapse={() => toggle(serviceMenu.serviceId)}
+          onInsertObject={(type, sid) => {
+            setCollapsed((prev) => ({ ...prev, [sid]: false }));
+            onAddObject?.(type, { parentId: null, serviceId: sid });
+          }}
+          onPasteInto={onPasteObjects ? () => onPasteObjects() : undefined}
+          onSelectChildren={onSelectObjects ? (sid) => onSelectObjects(objects.filter((o) => (o.serviceId ?? 'workspace') === sid).map((o) => o.id)) : undefined}
+          onAddServerScript={onAddServerScript}
+          onAddRemoteEvent={onAddRemoteEvent}
+        />
+      )}
     </div>
   );
 };

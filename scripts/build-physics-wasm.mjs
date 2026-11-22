@@ -9,7 +9,14 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const crateDir = path.join(root, 'mochi-physics-wasm');
-const artifact = path.join(
+const workspaceArtifact = path.join(
+  root,
+  'target',
+  'wasm32-unknown-unknown',
+  'release',
+  'mochi_physics_wasm.wasm'
+);
+const crateArtifact = path.join(
   crateDir,
   'target',
   'wasm32-unknown-unknown',
@@ -24,13 +31,14 @@ if (!fs.existsSync(path.join(crateDir, 'Cargo.toml'))) {
 }
 
 console.log('Building mochi-physics-wasm (release, wasm32-unknown-unknown)...');
-execFileSync('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown'], {
-  cwd: crateDir,
+execFileSync('cargo', ['build', '-p', 'mochi-physics-wasm', '--release', '--target', 'wasm32-unknown-unknown'], {
+  cwd: root,
   stdio: 'inherit'
 });
 
+const artifact = fs.existsSync(workspaceArtifact) ? workspaceArtifact : crateArtifact;
 if (!fs.existsSync(artifact)) {
-  console.error(`Build produced no artifact at ${artifact}`);
+  console.error(`Build produced no artifact at ${workspaceArtifact} or ${crateArtifact}`);
   process.exit(1);
 }
 
@@ -57,7 +65,26 @@ const expected = [
   'simplify_mesh',
   'rasterize_occluders',
   'test_occlusion',
-  'scan_json_array'
+  'scan_json_array',
+  'alloc_u8_buffer',
+  'free_u8_buffer',
+  'scratch_alloc',
+  'scratch_reset',
+  'build_terrain_mesh',
+  'build_terrain_colliders',
+  'bp_create',
+  'bp_destroy',
+  'bp_sync_all',
+  'bp_update_dirty',
+  'bp_pairs',
+  'bp_raycast_batch',
+  'step_particles',
+  'pack_lightmap_atlas',
+  'bake_lightmap',
+  'test_obb_obb',
+  'solve_velocity_contacts',
+  'filter_transform_deltas',
+  'reconcile_movement_batch'
 ];
 
 const module = await WebAssembly.instantiate(fs.readFileSync(destination), {});

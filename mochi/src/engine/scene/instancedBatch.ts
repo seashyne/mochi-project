@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { StudioObject } from '../studio/types';
-import { createRuntimeMaterial, surfaceKey } from './runtimeMaterial';
+import { createRuntimeMaterial, isTransparentSurface, surfaceKey } from './runtimeMaterial';
 
 export type InstanceKind =
   | 'box'
@@ -165,29 +165,37 @@ export function buildInstancedBatch(
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.computeBoundingSphere();
+  const transparent = isTransparentSurface(objects[0]);
+  const castShadow = config.castShadow && objects[0].castShadow !== false;
   mesh.name = batchName(kind, variant);
-  mesh.userData = { instanced: true, kind, variant, count: objects.length };
-  mesh.castShadow = config.castShadow;
+  mesh.userData = { instanced: true, kind, variant, count: objects.length, transparent };
+  mesh.castShadow = castShadow;
   mesh.receiveShadow = config.receiveShadow;
+  mesh.renderOrder = transparent ? 1 : 0;
   return mesh;
 }
 
 export function createInstancedBatches(objects: StudioObject[]): THREE.InstancedMesh[] {
-  const groups = new Map<string, { kind: InstanceKind; variant?: string; items: StudioObject[] }>();
+  const groups = new Map<string, { kind: InstanceKind; variant?: string; transparent: boolean; items: StudioObject[] }>();
 
   for (const obj of objects) {
+    const transparent = isTransparentSurface(obj);
+    const shadowFlag = obj.castShadow === false ? '0' : '1';
     for (const target of batchTargetsFor(obj)) {
-      const key = `${target.kind}:${target.variant ?? ''}:${surfaceKey(obj)}`;
+      const key = `${target.kind}:${target.variant ?? ''}:${surfaceKey(obj)}:s${shadowFlag}`;
       const group = groups.get(key);
       if (group) group.items.push(obj);
-      else groups.set(key, { ...target, items: [obj] });
+      else groups.set(key, { ...target, transparent, items: [obj] });
     }
   }
 
-  const batches: THREE.InstancedMesh[] = [];
-  groups.forEach(({ kind, variant, items }) => {
+  const opaqueBatches: THREE.InstancedMesh[] = [];
+  const transparentBatches: THREE.InstancedMesh[] = [];
+  groups.forEach(({ kind, variant, transparent, items }) => {
     const batch = buildInstancedBatch(items, kind, variant);
-    if (batch) batches.push(batch);
+    if (!batch) return;
+    if (transparent) transparentBatches.push(batch);
+    else opaqueBatches.push(batch);
   });
-  return batches;
+  return [...opaqueBatches, ...transparentBatches];
 }

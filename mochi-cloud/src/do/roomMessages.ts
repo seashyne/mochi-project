@@ -6,7 +6,7 @@ import type { PlayerPresence, RoomEvent } from '../types/api';
 import type { ServerLuaRuntime } from '../services/serverLua';
 import type { RoomRateLimiter } from '../services/roomRateLimiter';
 import { parseTransformDelta } from './transformDelta';
-import { validateMovement } from './roomMovement';
+import { resolveAuthorizedRespawn, validateMovement, type SpawnPoint } from './roomMovement';
 import type { OwnershipTable } from './roomOwnership';
 import type { SpawnBudget } from './worldOpValidation';
 import { validateWorldOp } from './worldOpValidation';
@@ -31,6 +31,8 @@ export interface RoomMessageContext {
   spawnBudget: SpawnBudget;
   scoreGuard: ScoreGuard;
   interest: InterestIndex;
+  /** Authored SpawnLocation coordinates resolved for the room's published game. */
+  spawnPoints?: SpawnPoint[];
   /** Sends one event to one player, used for per-observer delivery. */
   sendToPlayer: (playerId: string, event: RoomEvent) => void;
   nextTick(): number;
@@ -70,6 +72,31 @@ export function handleRoomMessage(
 
         context.broadcastPlayerState(session.playerId, current);
 
+        if (!verdict.accepted) {
+          context.sendTo(session.ws, {
+            type: 'player_state',
+            senderId: 'server',
+            timestamp: now,
+            data: { ...current, id: session.playerId, corrected: verdict.reason }
+          });
+        }
+      }
+      break;
+    }
+
+    case 'player_respawn': {
+      const data = event.data as Partial<PlayerPresence> | undefined;
+      const current = context.players.get(session.playerId);
+      if (current) {
+        const now = Date.now();
+        const verdict = resolveAuthorizedRespawn(context.spawnPoints, data);
+        session.lastMoveAt = now;
+        current.x = verdict.x;
+        current.y = verdict.y;
+        current.z = verdict.z;
+        context.interest.update(session.playerId, verdict.x, verdict.z);
+        if (typeof data?.rotation === 'number') current.rotation = data.rotation;
+        context.broadcastPlayerState(session.playerId, current);
         if (!verdict.accepted) {
           context.sendTo(session.ws, {
             type: 'player_state',

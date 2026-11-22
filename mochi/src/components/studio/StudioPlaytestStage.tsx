@@ -5,9 +5,11 @@
 // the same console the creator already watches.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Square, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { Play, RotateCcw, Square, Volume2, VolumeX, Loader2, LocateFixed } from 'lucide-react';
 import { GameState, PlaytestRuntime, SessionConsole } from '../../engine/runtime';
+import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import type { StudioObject } from '../../engine/studio/types';
+import { useGameSettingsStore } from '../../store/useGameSettingsStore';
 import { LuaOverlays } from '../player/LuaOverlays';
 import { GameHud } from '../runtime/GameHud';
 
@@ -16,17 +18,21 @@ export type PlaytestLogLevel = 'info' | 'warn' | 'error';
 export interface StudioPlaytestStageProps {
   objects: StudioObject[];
   title: string;
+  environment?: EnvironmentState;
   onStop: () => void;
   onLog?: (level: PlaytestLogLevel, message: string) => void;
 }
 
 const LEVEL_MAP: Record<string, PlaytestLogLevel> = { error: 'error', warn: 'warn', info: 'info', success: 'info' };
 
-export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ objects, title, onStop, onLog }) => {
+export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ objects, title, environment, onStop, onLog }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runtimeRef = useRef<PlaytestRuntime | null>(null);
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
+  const environmentRef = useRef(environment);
+  environmentRef.current = environment;
+  const settings = useGameSettingsStore();
 
   const [hudState, setHudState] = useState<GameState | null>(null);
   const [session, setSession] = useState<SessionConsole | null>(null);
@@ -40,7 +46,12 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
 
     setIsMuted(false);
     setIsStarting(true);
-    const runtime = new PlaytestRuntime({ canvas, objects: objectsRef.current, title });
+    const runtime = new PlaytestRuntime({
+      canvas,
+      objects: objectsRef.current,
+      title,
+      environment: environmentRef.current
+    });
     runtimeRef.current = runtime;
     setHudState(runtime.state);
     setSession(runtime.consoleSession);
@@ -49,7 +60,10 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
     runtime
       .start()
       .then(() => {
-        if (!cancelled) setIsStarting(false);
+        if (!cancelled) {
+          runtime.applySettings(useGameSettingsStore.getState());
+          setIsStarting(false);
+        }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -81,7 +95,12 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
     return session.subscribe(forward);
   }, [session, onLog]);
 
+  useEffect(() => {
+    runtimeRef.current?.applySettings(settings);
+  }, [settings]);
+
   const restart = useCallback(() => setRunId((value) => value + 1), []);
+  const respawnPlayer = useCallback(() => runtimeRef.current?.respawn(), []);
   const toggleMute = useCallback(() => {
     const runtime = runtimeRef.current;
     if (runtime) setIsMuted(runtime.toggleMute());
@@ -119,6 +138,15 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-colors backdrop-blur-md"
         >
           {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={respawnPlayer}
+          title="Respawn at SpawnLocation"
+          aria-label="Respawn character"
+          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-colors backdrop-blur-md"
+        >
+          <LocateFixed className="w-3.5 h-3.5" />
         </button>
         <button
           type="button"

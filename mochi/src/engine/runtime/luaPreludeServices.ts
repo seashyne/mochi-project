@@ -4,13 +4,10 @@
 // string, not code. The tween half lives in `luaPreludeTween.ts`.
 
 import { TWEEN_PRELUDE } from './luaPreludeTween';
+import { EnvironmentState } from '../environment/environmentTypes';
 
-export const SERVICES_PRELUDE = `-- Services. Only the part of the service layer that is really a per-frame event.
---
--- Heartbeat and RenderStepped fire once per frame with the frame delta, which is
--- exactly what the node update handler already does, so they alias it. They cannot be
--- a spawned loop: task.spawn schedules a timer on the main thread, where task.wait
--- cannot yield, so a loop written that way would spin forever and freeze the session.
+export function getServicesPrelude(_state?: EnvironmentState): string {
+  return `-- Services.
 RunService = RunService or {}
 RunService.IsClient = true
 RunService.IsServer = false
@@ -20,6 +17,10 @@ if script ~= nil and script.onUpdate ~= nil then
   RunService.RenderStepped = script.onUpdate
 end
 
+Lighting = Lighting or {}
+
+CollectionService = CollectionService or {}
 
 ${TWEEN_PRELUDE}
 `;
+}

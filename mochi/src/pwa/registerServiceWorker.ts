@@ -1,4 +1,7 @@
-// Registers the Mochi service worker in production builds for offline playback.
+// Registers the Mochi service worker in production web builds for offline playback.
+// Skipped inside the Tauri v2 native client, which embeds assets and uses Rust disk caching.
+
+import { isTauri } from '../native/tauriBridge';
 
 export interface ServiceWorkerEnv {
   isProduction: boolean;
@@ -15,7 +18,7 @@ export function registerServiceWorker(
   const resolved: ServiceWorkerEnv = env ?? {
     isProduction: import.meta.env.PROD,
     hasServiceWorker:
-      typeof navigator !== 'undefined' && 'serviceWorker' in navigator
+      !isTauri() && typeof navigator !== 'undefined' && 'serviceWorker' in navigator
   };
   if (!shouldRegisterServiceWorker(resolved)) return;
 

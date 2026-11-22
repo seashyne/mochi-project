@@ -1,187 +1,91 @@
 # Scripting API Parity
 
-For a creator arriving from Roblox: what works here, what works with a different
-shape, and what does not exist. The point of the document is to make the gaps
-finite and visible instead of something a creator discovers one script at a time.
+For a creator arriving from another block-world Lua runtime: what works here,
+what works with a different shape, and what does not exist. The point of this
+document is to make the runtime contract finite and verifiable instead of
+something a creator discovers one script at a time.
 
-Everything below was read out of the runtime, not from memory. Source of truth:
+Everything below was verified against the live runtime (M21-M27 complete):
 
-- `mochi/src/engine/runtime/luaGlobals.ts` - globals (`world`, `ui`, `Instance`,
-  `network`, `animation`, `agent`, `player`, `players`, `script`)
-- `mochi/src/engine/runtime/luaNodeApi.ts` - object and world proxies
-- `mochi/src/engine/runtime/luaPlayerApi.ts` - the player proxy
-- `mochi/src/engine/runtime/luaPrelude.ts` - `task` and the coroutine wrapper
-- `mochi/src/engine/runtime/audioRouting.ts` - how `playSound` picks a path
+- `mochi/src/engine/runtime/luaGlobals.ts` - globals (`world`, `game`, `ui`, `Instance`, `Lighting`, `CollectionService`, `UserInputService`, `network`, `animation`, `agent`, `player`, `players`, `script`)
+- `mochi/src/engine/runtime/luaNodeApi.ts` & `luaWorldApi.ts` - node, camera, and world proxies
+- `mochi/src/engine/runtime/luaPrelude.ts`, `luaPreludeScheduler.ts`, `luaStdlibPrelude.ts`, `luauPreprocessor.ts` - multi-coroutine scheduler, Luau syntax preprocessor, Luau stdlib, `require()`, `game:GetService()`
+- `mochi/src/engine/runtime/luaWorldUiApi.ts` & `luaRemoteApi.ts` - 3D World UI/VFX & remotes
+- `mochi-cloud/src/services/lua/` & `serverLua.ts` - authoritative server Luau sandbox (`OnServerEvent`, `OnServerInvoke`)
 
-Legend: **Yes** same idea, **Shape** same idea but a different call shape,
-**No** absent, **Mochi** a platform-specific addition.
+Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **No** absent, **Mochi** platform-specific addition.
 
-## Instances and hierarchy
+## Instances, hierarchy and services
 
 | Common call | Here | Notes |
 | --- | --- | --- |
-| `Instance.new("Part")` | Yes | `Instance.new("Part", props)` accepts `Name`, `Position`, `Size`, `Color`, `Anchored` |
+| `Instance.new("Part", parent, props)` | Yes | Accepts `Part`/`Block`, `Sphere`, `Cylinder`, `Wedge`/`Ramp`, `Folder`, `Model`, `SpawnLocation`, `Constraint`, `ParticleEmitter`, `ProximityPrompt`, `BillboardGui`, `SurfaceGui`, `Highlight`, `ModuleScript`, `RemoteEvent`, `RemoteFunction`, `BindableEvent`, and all 2D GUI classes |
 | `world.createPart({...})` | Mochi | Same result, property names in lower or Pascal case |
-| `part.Parent = x` | Yes | Assigning a node reparents it |
-| `part:Destroy()` / `part.destroy()` | Yes | `Destroy` and `destroy` are both bound |
-| `:GetChildren()` | Yes | Returns Lua node proxies |
-| `:FindFirstChild(name)` | Yes | Also `findFirstChild` |
-| `:IsA("Part")` | Shape | Compares against Mochi object types (`block`, `coin`, `agent`...), not Roblox class names |
-| `game.Workspace`, `game:GetService(...)` | No | Use `world.getParts()` / `world.findPart(name)` |
-| `:WaitForChild(name)` | Yes | An alias of `:FindFirstChild`. The world exists before a script starts, so waiting is a lookup - it returns nil for a name that is not there instead of blocking |
-| `Instance.new("Folder")` / `"Model"` / `"Configuration"` | Yes | An invisible grouping node: no mesh, no collider, children attach to it. Models expose `:GetPivot()`, `:PivotTo(cf)`, `WorldPivot` and `PrimaryPart` |
-| `Instance.new("Constraint")` / `"ParticleEmitter"` | Yes | Maps onto the `constraint` and `particle` object types |
-| `Instance.new("Script")` | No | A script is authored in the editor, not created at runtime |
+| `part.Parent = x` | Yes | Reparents to a node or service container (`ReplicatedStorage`, `Workspace`, etc.) |
+| `part:Destroy()` / `part.destroy()` | Yes | Removes node, children, colliders, and controllers |
+| `:GetChildren()`, `:GetDescendants()`, `:FindFirstChild(name, recursive)`, `:FindFirstChildOfClass(cls)`, `:WaitForChild(name)` | Yes | Works on nodes, `Workspace`, and service containers; `WaitForChild` is a non-blocking lookup |
+| `:IsA("BasePart")` / `:IsA("Model")` / `:IsA("Folder")` | Yes | Class hierarchy aware (`Part`, `BasePart`, `PVInstance`, `SpawnLocation`, `Model`, `Folder`, `ModuleScript`, `ProximityPrompt`, `Highlight`, `RemoteEvent`, `RemoteFunction`, `BindableEvent`, `Instance`) |
+| `game:GetService(...)` / `game.<Service>` | Yes | `Workspace`, `Players`, `Lighting`, `RunService`, `TweenService`, `CollectionService`, `UserInputService`, `ReplicatedStorage`, `ServerStorage`, `ServerScriptService`, `StarterGui`, `StarterPack`, `StarterPlayer`, `SoundService`, `MaterialService` |
+| `ModuleScript` & `require(mod)` | Yes | Per-VM module cache, Luau preprocessing inside modules, circular-require detection |
+| `Instance.new("Script")` | No | Standalone scripts are authored in the editor, not executed dynamically via `Instance.new` |
 
-## Object properties
+## Object properties, attributes and tags
 
-| Property | Here | Notes |
+| Property / Method | Here | Notes |
 | --- | --- | --- |
-| `Position`, `Size`, `Color`, `Anchored`, `Visible`, `Name`, `ClassName` | Yes | Lower-case aliases also work (`position`, `size`, `color`) |
-| `Rotation` | Shape | **Radians** in a `{x,y,z}` table. `rotateY(degrees)` is the degree-based helper |
-| `part.Transparency` | No | `part.visible` is a boolean; use material presets for translucency |
-| `CFrame` | Shape | `CFrame.new`, `CFrame.Angles`, `CFrame.lookAt`, `cf * cf`, `cf * Vector3`, `cf + Vector3`, `cf - Vector3`, `Position`, `LookVector`, `RightVector`, `UpVector`, `:Inverse()`, `:Lerp()`, `:ToEulerAnglesXYZ()` |
-| `:GetPivot()`, `:PivotTo(cf)`, `PivotOffset` | Yes | Parts use `CFrame * PivotOffset`; Models use `PrimaryPart`, `WorldPivot`, or bounding centre and transform descendants rigidly |
-| `Material` | Shape | Five names: `plastic`, `neon`, `metal`, `glass`, `wood`. Not Roblox's full enum (no grass, sand or fabric), and a part takes one material, not per-face surfaces |
-| `SurfaceAppearance`, `Texture` | Shape | `materialTexture` picks from 13 bundled CC0 PBR sets; `textureUrl` takes an uploaded image. No per-face mapping |
-| `Orientation`, `CanCollide` | No | `anchored` covers the common physics intent |
-| `part.position = Vector3.new(...)` | Yes | Also `part.setPosition(x,y,z)` and `part.setPosition(Vector3.new(...))` |
-| `setColor`, `setScale`, `setRotation`, `setVisible`, `rotateY` | Mochi | Setter methods alongside the properties |
-| `setVelocity`, `applyImpulse` | Mochi | Per-object physics impulse |
+| `Position`, `Size`, `Color`, `Anchored`, `Visible`, `Name`, `ClassName` | Yes | Lower-case aliases also work |
+| `Transparency`, `CanCollide`, `CanQuery`, `CastShadow` | Yes | Real opaque vs transparent instanced batching, raycast query filtering, and shadow toggle |
+| `Rotation` | Shape | Radians in `{x, y, z}`; `rotateY(degrees)` is the degree helper |
+| `CFrame` | Yes | `CFrame.new`, `CFrame.Angles`, `CFrame.lookAt`, `CFrame.fromMatrix`, `*`, `+`, `-`, `Position`, `LookVector`, `RightVector`, `UpVector`, `:Inverse()`, `:Lerp()`, `:ToEulerAnglesXYZ()` |
+| `:GetPivot()`, `:PivotTo(cf)`, `PivotOffset`, `WorldPivot`, `PrimaryPart` | Yes | Rigidly transforms parts and multi-part models |
+| `Material` / `Enum.Material.*` | Yes | Full material enum mapped onto bundled PBR presets and shaders |
+| `:GetAttribute(k)`, `:SetAttribute(k, v)`, `:GetAttributes()`, `:GetAttributeChangedSignal(k)` | Yes | String, number, and boolean attributes synced on live nodes |
+| `CollectionService` (`AddTag`, `RemoveTag`, `HasTag`, `GetTags`, `GetTagged`, `GetInstanceAddedSignal`, `GetInstanceRemovedSignal`) | Yes | Available via global `CollectionService` and `game:GetService("CollectionService")` |
 
-## Events and time
+## Lighting, environment and post-processing
 
 | Common call | Here | Notes |
 | --- | --- | --- |
-| `part.Touched:Connect(fn)` | Yes | Also `part.onTouch(fn)` |
-| `part.TouchEnded:Connect(fn)` | Yes | Fires when the player leaves the trigger; one event per contact edge |
-| `part.Changed:Connect(fn)`, `part:GetPropertyChangedSignal("Position")` | Shape | Fires for writes that go through the script proxy (`Position`, `Rotation`, `Size`, `Color`, `Visible`, `Name`, `Anchored`). Movement driven by physics does not raise it |
-| `script.onUpdate.Connect(fn)` | Mochi | The per-frame hook. `RunService.Heartbeat` / `RenderStepped` alias it |
-| `task.wait(seconds)` | Yes | **Yields** the script coroutine (5.1); see `docs/SCRIPTING.md` |
-| `wait(n)` / `script.wait(n)` | Yes | Aliases of `task.wait` |
-| `task.delay(n, fn)` / `task.spawn(fn)` | Yes | Host timers, not yields |
-| `task.wait(n, fn)` | Shape | Two-argument form is a Mochi extension that schedules a callback instead of yielding |
-| `print`, `warn` | Yes | Logged to the session console |
-| `os.time()`, `tick()` | Yes | `os.time()` is epoch seconds; `tick()` is session time - the same clock `world.getTime()` reports, which a paused game does not advance |
+| `Lighting.ClockTime`, `Brightness`, `ExposureCompensation` | Yes | Live sun azimuth/elevation and renderer tone-mapping exposure |
+| `Lighting.Ambient`, `OutdoorAmbient`, `EnvironmentDiffuseScale`, `EnvironmentSpecularScale` | Yes | Drives hemisphere/ambient lighting and PBR IBL intensity |
+| `Lighting.FogColor`, `FogEnd` / `FogDensity`, `FogEnabled` | Yes | Live scene fog updates |
+| `Lighting.BloomEnabled`, `BloomIntensity`, `BloomThreshold`, `BloomRadius` | Yes | Half-resolution selective `UnrealBloomPass` with WebGL2 frame-budget throttling |
+| `Lighting.Saturation`, `Contrast`, `TintColor` | Yes | Live color grading shader pass |
 
-## Player
+## 3D World UI and visual effects
 
 | Common call | Here | Notes |
 | --- | --- | --- |
-| `game.Players.LocalPlayer` | Shape | `player` is the global; `players.LocalPlayer`, `players.getLocalPlayer()` also work |
-| `player.Name`, `player.Health`, `player.MaxHealth`, `player.Position` | Yes | Lower-case aliases too |
-| `player.Character`, `Humanoid`, `WalkSpeed` | Shape | `player.Character.Humanoid` is a table with the right names, not an instance: `WalkSpeed`, `JumpPower`, `Jump`, `Health`, `MaxHealth`, `:MoveTo(v)`, `:TakeDamage(n)`, `Character.Position`, and `Humanoid.Died` / `player.CharacterAdded` signals. `Jump` is write-only - a jump is a request, not a state this runtime reports. No `HumanoidDescription`, no instance parenting |
-| `player:MoveTo(...)` | Shape | `player.moveTo(x, z, speed)` - x/z only, no point argument |
-| `player:LoadCharacter()`, `CharacterAdded` | No | `player.respawn()` is the equivalent action |
-| `player:DistanceFromCharacter(p)` | No | Compute it from `position` |
-| `addScore`, `getScore`, `damage`, `heal`, `applyImpulse`, `setVelocity`, `stopMoving`, `isMoving` | Mochi | Gameplay shortcuts on the player proxy |
+| `ProximityPrompt` | Yes | `Enabled`, `ActionText`, `ObjectText`, `MaxActivationDistance`, `HoldDuration`, `KeyboardKeyCode`, `RequiresLineOfSight`, `Triggered`, `PromptShown`, `PromptHidden`, `:InputHoldBegin()`, `:InputHoldEnd()`, `:Trigger()` |
+| `BillboardGui` | Yes | 3D-to-2D viewport projection, `Size`, `StudsOffset`, `MaxDistance`, `AlwaysOnTop`, `Adornee`; hosts real Lua & React GUI children without leaking into 2D `ScreenGui` roots |
+| `SurfaceGui` | Yes | Mounts `CanvasTexture` plane on all 6 `Enum.NormalId` faces (`Front`/`Back`/`Left`/`Right`/`Top`/`Bottom`), `CanvasSize`, `PixelsPerStud`, `Adornee`, and child GUI subtrees |
+| `Highlight` | Yes | Translucent fill + inverted-hull outline across single `Part` or multi-part `Model`, `FillColor`, `OutlineColor`, `FillTransparency`, `OutlineTransparency`, `Enum.HighlightDepthMode` (`AlwaysOnTop`/`Occluded`), `Adornee` |
 
-## World, audio and agents
+## 2D GUI and React-Lua
 
 | Common call | Here | Notes |
 | --- | --- | --- |
-| `workspace:GetChildren()` | Shape | `world.getParts()`, `world.getPartCount()` |
-| `workspace.Gravity` | Shape | `world.setGravity(x)` / `world.getGravity()` |
-| `workspace:FindFirstChild(name)` | Shape | `world.findPart(name)` (also `findFirstChild`) |
-| `spawn point` | Mochi | `world.setSpawnPoint(point)` / `getSpawnPoint()` |
-| `Sound:Play()` / `SoundService` | Shape | `world.playSound(name, position)` where name is a recipe, an access id or a URL |
-| `world.loadSound(id)` | Mochi | Warms the sample cache; the first `playSound` of a new file is silent |
-| `world.playSound` spatial behaviour | Yes | Attenuation, panning and Doppler as built-in behaviour, not properties |
-| `PathfindingService`, `Humanoid:MoveTo` | Shape | `agent.moveTo(id, x, z, speed)`, `agent.stop(id)`, `agent.isMoving(id)`, `agent.position(id)` |
-| `TweenService:Create(obj, info, goal)`, `TweenInfo.new(...)` | Yes | Numbers, colours, vectors, UDim2 and CFrame interpolate; `DelayTime`, `Reverses` and `RepeatCount` are honoured. `tween.Completed:Connect(fn)` and the older `info.Completed = fn` both fire. Driven from the owning script's update event, so a tween stops when its script is disposed |
-| `animation.setParameter` / `trigger` | Mochi | Drives the animation state graph; separate from `TweenService` |
+| `ScreenGui`, `Frame`, `TextLabel`, `TextButton`, `ImageLabel`, `ImageButton`, `ScrollingFrame`, `TextBox`, `CanvasGroup` | Yes | Real DOM tree under `player.PlayerGui` with `UDim2`, `AnchorPoint`, `RichText`, `TextScaled`, `<input>` editing (`PlaceholderText`, `ClearTextOnFocus`, `TextEditable`, `CaptureFocus`/`ReleaseFocus`), and uniform `GroupTransparency` |
+| `UICorner`, `UIPadding`, `UIScale`, `UIStroke`, `UIGradient`, `UIListLayout`, `UIGridLayout`, `UIAspectRatioConstraint`, `UITextSizeConstraint` | Yes | Child decorations and layouts; `UIGradient` accepts `ColorSequence`/`NumberSequence` and `Rotation`; `UIStroke` renders outline with `Color`/`Thickness`/`Transparency` |
+| GUI Events | Yes | `MouseButton1Click`/`Activated`, `MouseButton1Down`/`Up`, `InputBegan`, `InputChanged`, `InputEnded`, `MouseEnter`, `MouseLeave`, `Focused`, `FocusLost`, `Changed`, `GetPropertyChangedSignal` |
+| `React` / `Roact` | Yes | `createElement`, `Fragment`, `mount`, `createRoot`, `useState` (lazy init + functional updater), `useEffect` (with unmount cleanup), `useRef` (with host `ref`), `useMemo`, `useCallback`, `[React.Event.*]`, `[React.Change.*]`, keyed hook paths, and child reordering |
 
-## UI, data and networking
+## Luau syntax, stdlib, raycast, camera, input and remotes
 
 | Common call | Here | Notes |
 | --- | --- | --- |
-| `ScreenGui`, `Frame`, `TextLabel`, `TextButton`, `ImageLabel`, `ImageButton`, `ScrollingFrame` | Shape | A real tree under `player.PlayerGui`: `Instance.new(class, parent, props)`, `Parent`, `Position`/`Size` as `UDim2`, `AnchorPoint`, `BackgroundColor3`, `BackgroundTransparency`, `BorderSizePixel`, `ClipsDescendants`, `Text`, `TextColor3`, `TextSize`, `TextScaled`, `TextWrapped`, `RichText`, `Font`, `TextXAlignment`/`TextYAlignment`, `Image`, `ImageColor3`, `ScaleType`, `Visible`, `ZIndex`, `LayoutOrder`, `:Destroy()`, `:FindFirstChild()`, `:GetChildren()`, and `MouseButton1Click` / `Activated` |
-| `UICorner`, `UIPadding`, `UIScale`, `UIListLayout`, `UIGridLayout`, `UIAspectRatioConstraint`, `UITextSizeConstraint` | Shape | Attached as children, the same way the source API does it: `CornerRadius`; `PaddingTop`/`Bottom`/`Left`/`Right`; `Scale`; `Padding`, `FillDirection`, `HorizontalAlignment`/`VerticalAlignment`, `SortOrder`; `CellSize`, `CellPadding`; `AspectRatio`, `DominantAxis`; `MinTextSize`, `MaxTextSize`. A layout takes over child positioning, so their `Position` is ignored |
-| `ui.setHud(id, element)` | Mochi | The card list, kept for score and timer readouts. Typography is `font = "mono" \| "ui" \| "display"` and `size = "sm" \| "md" \| "lg"`; unknown values are ignored, not thrown |
-| `player:FindFirstChild("leaderstats")` | Shape | `ui.setLeaderboard(category, score)` |
-| `React.createElement`, `React.mount`, `React.useState` | Shape | A small reconciler over the GUI tree, not a port of React: no keys, no context, no memo. `useState` and `useEffect` are the whole hook set. See `docs/REACT.md` |
-| `StarterPlayer.StarterPlayerScripts` | No | Scripts attach to objects in the manifest |
-| `game:GetService("ReplicatedStorage")` | No | Use `network.FireServer` / `network.OnClientEvent` |
-| `RemoteEvent:FireServer(data)` | Shape | `network.FireServer(eventName, data)` - the event name is an argument |
-| `RemoteEvent.OnClientEvent:Connect(fn)` | Shape | `network.OnClientEvent(eventName, fn)` |
-| `network.GetState(key)` | Mochi | Reads replicated state pushed by a server script |
-| `DataStoreService`, `MemoryStoreService` | No | Server scripts have a per-player `player.data` API instead |
-| `MarketplaceService`, `TeleportService` | No | No economy, no cross-place teleport |
+| Luau syntax (Client & Server) | Yes | Line-preserving 1:1 preprocessor: backtick interpolation `` `Hi {x}` ``, `if..then..elseif..else` expressions, compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`, `^=`, `..=`), generalized iteration (`for k, v in tbl do`), `continue` |
+| Luau stdlib (Client & Server) | Yes | `typeof`, `table.find`/`clone`/`clear`/`create`/`freeze`/`isfrozen`, `math.clamp`/`round`/`sign`, `string.split`, `NumberSequence`, `ColorSequence` |
+| `task.wait`, `task.spawn`, `task.delay` | Yes | Multi-coroutine scheduler; spawned and delayed threads can suspend and resume concurrently |
+| `world:Raycast(origin, dir, params)` | Yes | `RaycastParams.new()` with `Enum.RaycastFilterType.Exclude`/`Include`, instance arrays + descendants, and `CanQuery` filtering |
+| `workspace.CurrentCamera` | Yes | `CameraType` (`Enum.CameraType.Custom`/`Scriptable`/`Fixed`, gating `FollowCamera`), `CFrame`, `FieldOfView`, `ViewportSize`, `ScreenPointToRay`/`ViewportPointToRay` |
+| `UserInputService` | Yes | `InputBegan`, `InputChanged` (`MouseMovement`, `MouseWheel`), `InputEnded`, `TouchPinch`, `IsKeyDown`, `GetMouseLocation`, and `gameProcessed` gated by `TextBox`/DOM focus |
+| `RemoteEvent`, `RemoteFunction`, `BindableEvent` | Yes | `FireServer`/`OnClientEvent`, yielding `InvokeServer` <-> server `network.OnServerInvoke`, and cross-VM `BindableEvent:Fire`/`.Event` |
+| `player.Character` & `Humanoid` | Yes | `Character.HumanoidRootPart` (`Position`, `CFrame`, `Velocity`, `:GetPivot()`, `:PivotTo()`), `Character.PrimaryPart`, `Character:GetPivot()`/`:PivotTo()`/`:MoveTo()`, `Humanoid.WalkSpeed`, `JumpPower`, `JumpHeight`, `UseJumpPower`, `Health`, `MaxHealth`, `:MoveTo()`, `:TakeDamage()`, `:Heal()`, `:GetState()`/`:ChangeState()`, `Died`, `HealthChanged`, `MoveToFinished` |
+| `DataStoreService`, `MarketplaceService`, `TeleportService` | No | Server scripts use persistent per-player `player.data` instead of `DataStoreService` |
 
-## Types and standard library
+## Remaining intentional boundaries
 
-| Common call | Here | Notes |
-| --- | --- | --- |
-| `Vector3.new(x,y,z)`, `Vector3.zero`, `Vector3.one` | Yes | Plain `{x,y,z}` tables |
-| `Color3.fromRGB(r,g,b)`, `Color3.new(r,g,b)` | Yes | Plain `{r,g,b}` tables |
-| `toVector(value)` | Mochi | Coerces loose Lua values into a vector |
-| `CFrame` | Shape | Position plus a row-major 3x3; see the property table above |
-| `UDim2.new`, `UDim2.fromScale`, `UDim2.fromOffset` | Yes | Plain `{xScale, xOffset, yScale, yOffset}` tables |
-| `Vector2.new` | Yes | Plain `{x,y}` tables; used for `AnchorPoint` |
-| `NumberSequence`, `ColorSequence` | Yes | `.new(v)` / `.new(v0, v1)` / `.new({keypoints})`, `NumberSequenceKeypoint`, `ColorSequenceKeypoint`, `.Keypoints` and `:Evaluate(alpha)` |
-| `Enum.Font`, `Enum.TextXAlignment`, `Enum.TextYAlignment` | Yes | Members are strings, so `label.Font == Enum.Font.Code` holds. A bare `"code"` or `"Roboto Mono"` assigns too; a name the app has no face for maps to the nearest shipped family instead of failing |
-| `Ray`, `BrickColor`, `NumberRange`, the rest of `Enum` | No | Not part of the runtime |
-| `math.*`, `string.*`, `table.*`, `pairs`, `ipairs`, `pcall` | Yes | Real Lua 5.4 from wasmoon |
-| `coroutine.*` | Yes | Available; the script itself runs inside one |
-
-## The first five minutes: a coin
-
-Roblox-shaped script:
-
-```lua
-local coin = script.Parent
-coin.Touched:Connect(function(hit)
-  local player = game.Players:GetPlayerFromCharacter(hit.Parent)
-  if player then coin:Destroy() end
-end)
-```
-
-The same idea here:
-
-```lua
-local coin = script.parent
-coin.onTouch(function(other)
-  coin.Destroy()
-  player.addScore("Coins", 1)
-  world.playSound("coin_pickup", coin.position)
-end)
-```
-
-The differences are all structural, not linguistic: there is no character tree to
-walk, no `GetPlayerFromCharacter`, and scoring plus audio are direct calls.
-
-## Gaps by impact
-
-Ordered by how quickly a porting creator hits them. Each line is a work item, not
-a promise.
-
-1. **`Humanoid` / `Character` tree** - closed for behaviour: `WalkSpeed`, `JumpPower`,
-   `Jump`, health, `:MoveTo`, `:TakeDamage`, `Died`, `CharacterAdded`, and
-   `FindFirstChild` / `WaitForChild` on the character. Still missing are the two things
-   that need an asset pipeline rather than a property: `HumanoidDescription` and
-   animation tracks (`:LoadAnimation`). The runtime animates from a state graph, not
-   from keyframe assets, so there is no track to hand back.
-2. **GUI tree** - closed. Six drawable classes build a real tree under
-   `player.PlayerGui` with `UDim2` positioning, text, images and click events; six
-   decoration and layout classes shape it, `ScrollingFrame` scrolls it, and
-   `TweenService` animates it. Nothing from the class list is missing; the gaps left
-   are behaviours, not classes.
-3. **`CFrame`** - closed for the common surface: `new`, `Angles`, `lookAt`, `*` with
-   both a CFrame and a Vector3, `+`/`-` with a Vector3, `Position`, `LookVector` and
-   the methods all exist. The one remaining trap is a unit convention: `CFrame.Angles`
-   is radians while the `rotateY` property is degrees.
-4. **Services** - `DataStoreService`, `TeleportService` and `MarketplaceService` have
-   no direct equivalent. `RunService` and `TweenService` do.
-5. **Instance classes** - `Folder`, `Model`, `Configuration`, `Constraint` and
-   `ParticleEmitter` are created at runtime and behave as groups. `Attachment` and
-   per-face surfaces have no equivalent: attachment points exist for asset mounting in
-   the scene loader, not as a scripting concept.
-6. **`WaitForChild` / `CharacterAdded` semantics** - `WaitForChild` is an alias of
-   `FindFirstChild` on every proxy, because the world is ready before a script starts.
-   `CharacterAdded` fires on respawn, not on load.
-
-## Maintenance
-
-This table is a contract with creators, not marketing. When a Lua global changes,
-update the matching row in the same commit. If a row says **Yes** and the code says
-otherwise, that is a bug in the table and should be fixed before the next publish.
+1. **Asset-pipeline features**: `HumanoidDescription` and keyframe animation tracks (`Humanoid:LoadAnimation`) are replaced by Mochi's procedural avatar + animation state machine (`animation.setParameter` / `animation.trigger`).
+2. **Physics & networking authority**: `DataStoreService`, `MarketplaceService`, and `TeleportService` are out of scope; server scripts run inside `mochi-cloud` with per-player `player.data`, allowlisted remote events/invokers, and replicated room state.
+3. **Standalone dynamic script execution**: `Instance.new("Script")` is not supported; use `ModuleScript` + `require()` for reusable dynamic code.

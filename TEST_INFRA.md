@@ -89,6 +89,7 @@ Simulates realistic end-to-end creator and player journeys:
 
 | File Path | Target Scope | Max Lines | Compliance Status |
 |---|---|---|---|
+| mochi/tests/e2e/character_showcase.test.ts | Tier 1: Character Showcase Rig & Locomotion | <= 300 | Validated |
 | mochi/tests/e2e_experience_hub.test.ts | Tier 1 & Tier 2: Hub, Templates, Drafts, Dark Tokens, Social | <= 300 | Validated |
 | mochi/tests/e2e_map_routing.test.ts | Tier 1 & Tier 2 Routing, Tier 3 Combinations, Tier 4 Scenarios | <= 300 | Validated |
 

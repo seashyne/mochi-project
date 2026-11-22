@@ -23,14 +23,28 @@ Reproduce with `npm run benchmark:kernel` (2026-11-13).
 | `bake_nav_grid`, 512x512, no boxes | 1.72 ms | 0.06 ms | clear + fill only | isolates the region pass |
 | `decompose_navmesh`, 256x256 | 0.53 ms | 1.36 ms | 2.6x faster | per bake, once per world change |
 | `orca_solve`, 32 bodies | 0.01 ms | 0.03 ms | 2.3x faster | per tick with 32 NPCs |
+| `build_terrain_mesh` exposed, 64x64 | 1.46 ms | 5.30 ms | 3.6x faster | per sculpt stroke |
+| `build_terrain_mesh` greedy, 64x64 | 0.34 ms | 1.51 ms | 4.4x faster | greedy 2D merge, cuts tris 50-99.9% |
+| `build_terrain_colliders`, 64x64 | 0.03 ms | 0.24 ms | 8.9x faster | zero-HashMap two-pointer scanline |
+| `bp_pairs + step`, 1000s + 30d | 0.02 ms | 0.08 ms | 3.7x faster | persistent static/dynamic spatial grid |
+| `bp_raycast_batch`, 30 rays / 1030b | 0.02 ms | 0.29 ms | 19x faster | single-call probes & LoS with 3D DDA |
+| `step_particles`, 2000 active | 0.01 ms | 0.02 ms | 2.1x faster | zero-copy SoA per frame |
+| `bake_lightmap`, 64x64, 12 AO rays | 4.83 ms | 62.42 ms | 12.9x faster | author-time AO + sun shadow bake |
+| `solve_velocity_contacts`, 64m x 4p | 0.01 ms | 0.02 ms | 2.9x faster | 4 velocity passes per substep |
+| `filter_transform_deltas`, 256 objs | 0.02 ms | 0.03 ms | 1.4x faster | 10 Hz delta quantize & filter |
+| `reconcile_movement_batch`, 128 steps | 0.004 ms | 0.007 ms | 1.8x faster | movement authority envelope |
 
 ## What earns its keep
 
-`simplify_mesh`, `resolve_overlaps` and `scan_json_array` are genuine wins of 2-4x,
-and all three share a shape: **one call does O(n) or worse work over a whole buffer**.
-That is the case the boundary cannot spoil. `decompose_navmesh` (2.6x) and
-`orca_solve` (2.3x) were added to this table after 3.6 and 3.7 shipped, and they fit
-the same shape: a full-grid scan, and an O(n^2) pair pass.
+`simplify_mesh`, `resolve_overlaps`, `scan_json_array`, `decompose_navmesh`,
+`orca_solve`, and the R1-R6 persistent-arena additions (`build_terrain_mesh`,
+`build_terrain_colliders`, `bp_pairs`, `bp_raycast_batch`, `step_particles`,
+`bake_lightmap`, `solve_velocity_contacts`, `filter_transform_deltas`,
+`reconcile_movement_batch`) are
+all genuine wins of 1.4x to 19x, and every one shares the same architecture:
+**one call does O(n) or worse bulk work over flat SoA/typed buffers, with static
+scene state persisted inside WASM memory and a zero-churn 16-byte-aligned scratch
+arena instead of per-call heap alloc/free**.
 
 ## What is level
 

@@ -8,9 +8,10 @@ import { useI18n } from '../../i18n/context';
 
 export interface RoomInviteChipProps {
   roomClient: RealtimeRoomClient | null;
+  className?: string;
 }
 
-export function RoomInviteChip({ roomClient }: RoomInviteChipProps) {
+export function RoomInviteChip({ roomClient, className = 'top-3 end-3' }: RoomInviteChipProps) {
   const { t } = useI18n();
   const [shard, setShard] = useState<number | null>(readShardParam() ?? null);
   const [copied, setCopied] = useState(false);
@@ -38,15 +39,15 @@ export function RoomInviteChip({ roomClient }: RoomInviteChipProps) {
   };
 
   return (
-    <div className="absolute top-3 end-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#090b10]/85 backdrop-blur-md border border-white/[0.08] text-[11px] font-mono text-slate-300">
-      <Users className="w-3.5 h-3.5 text-[#38bdf8]" />
+    <div className={`absolute ${className} flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#090b10]/85 backdrop-blur-md border border-white/[0.08] text-[11px] font-mono text-slate-300`}>
+      <Users className="w-3.5 h-3.5 mochi-hud-accent-text" />
       <span>{t.player.roomShard} #{shard}</span>
       <button
         type="button"
         onClick={copyInvite}
         title={copied ? t.player.inviteCopied : t.player.copyInvite}
         aria-label={copied ? t.player.inviteCopied : t.player.copyInvite}
-        className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-white/10 hover:border-[#38bdf8]/60 hover:text-[#38bdf8] transition-colors"
+        className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-white/10 hover:border-white/30 hover:text-white transition-colors"
       >
         {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
         <span>{copied ? t.player.inviteCopied : t.player.copyInvite}</span>

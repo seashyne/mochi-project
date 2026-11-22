@@ -6,6 +6,8 @@
 // same transform. Quantisation happens before the change test, so a value that is
 // below the wire resolution is not "changed" and does not cost bandwidth.
 
+import { filterTransformDeltasWasm } from './wasmReplication';
+
 export interface TransformSample {
   id: string;
   x: number;
@@ -41,6 +43,8 @@ export interface ReplicationOptions {
   positionStep?: number;
   /** Wire resolution for yaw, in radians. Defaults to 0.0017 (about 0.1 degrees). */
   rotationStep?: number;
+  /** Set false to force the pure TypeScript quantiser (tests & benchmarks). */
+  useKernel?: boolean;
 }
 
 export interface ApplyResult {
@@ -53,7 +57,8 @@ const DEFAULTS: Required<ReplicationOptions> = {
   positionEpsilon: 0.01,
   rotationEpsilon: 0.02,
   positionStep: 0.01,
-  rotationStep: 0.0017
+  rotationStep: 0.0017,
+  useKernel: true
 };
 
 const quantise = (value: number, step: number): number =>
@@ -101,29 +106,44 @@ export class ReplicationChannel {
    * when nothing moved, so an idle peer sends no packets at all.
    */
   publish(tick: number, samples: TransformSample[], owner: string): DeltaPayload | null {
-    const entries: DeltaEntry[] = [];
     const present = new Set<string>();
+    const writable: TransformSample[] = [];
 
     for (const sample of samples) {
       const sampleOwner = sample.owner ?? owner;
       if (!this.canWrite(sample.id, sampleOwner) || sampleOwner !== owner) continue;
       present.add(sample.id);
-
-      const next: DeltaEntry = {
-        id: sample.id,
-        x: quantise(sample.x, this.options.positionStep),
-        y: quantise(sample.y, this.options.positionStep),
-        z: quantise(sample.z, this.options.positionStep),
-        ry: quantise(sample.ry, this.options.rotationStep)
-      };
-
-      const previous = this.shadow.get(sample.id);
-      // Publishing claims authority, so a peer's later delta for this object is
-      // refused instead of fighting frame after frame.
       if (!this.authority.has(sample.id)) this.authority.set(sample.id, owner);
-      if (!previous || this.changed(previous, next)) {
-        entries.push(next);
-        this.shadow.set(sample.id, next);
+      writable.push(sample);
+    }
+
+    let entries: DeltaEntry[] | null = null;
+    if (this.options.useKernel && writable.length >= 16) {
+      entries = filterTransformDeltasWasm(
+        writable,
+        this.shadow,
+        this.options.positionStep,
+        this.options.rotationStep,
+        this.options.positionEpsilon,
+        this.options.rotationEpsilon
+      );
+    }
+
+    if (!entries) {
+      entries = [];
+      for (const sample of writable) {
+        const next: DeltaEntry = {
+          id: sample.id,
+          x: quantise(sample.x, this.options.positionStep),
+          y: quantise(sample.y, this.options.positionStep),
+          z: quantise(sample.z, this.options.positionStep),
+          ry: quantise(sample.ry, this.options.rotationStep)
+        };
+        const previous = this.shadow.get(sample.id);
+        if (!previous || this.changed(previous, next)) {
+          entries.push(next);
+          this.shadow.set(sample.id, next);
+        }
       }
     }
 

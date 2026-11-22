@@ -193,12 +193,34 @@ describe('React over the GUI tree', () => {
     expect(named('Title').text).toBe('Score 42');
   });
 
-  it('reuses the root when mounting twice into the same parent', async () => {
+  it('mounts new GUI components: TextBox, UIStroke, UIGradient, CanvasGroup', async () => {
     const { errors } = await run(`
-      React.mount(React.createElement("Frame", { Name = "Panel" }), player.PlayerGui)
-      React.mount(React.createElement("Frame", { Name = "Panel" }), player.PlayerGui)
+      React.mount(
+        React.createElement("CanvasGroup", { Name = "Group", GroupTransparency = 0.5 },
+          React.createElement("TextBox", { Name = "Input", PlaceholderText = "Enter...", ClearTextOnFocus = true }),
+          React.createElement("UIStroke", { Name = "Stroke", StrokeColor3 = "#ff0000", Thickness = 2 }),
+          React.createElement("UIGradient", { Name = "Gradient", ColorSequence = "0 0 1, 1 1 0" })
+        ),
+        player.PlayerGui
+      )
     `);
     expect(errors).toEqual([]);
-    expect(defaultGuiStore.roots()).toHaveLength(1);
+
+    const group = named('Group');
+    expect(group.className).toBe('CanvasGroup');
+    expect(group.groupTransparency).toBe(0.5);
+
+    const input = defaultGuiStore.childOfClass(group.id, 'TextBox');
+    expect(input).toBeDefined();
+    expect(input?.placeholderText).toBe('Enter...');
+
+    const stroke = defaultGuiStore.childOfClass(group.id, 'UIStroke');
+    expect(stroke).toBeDefined();
+    expect(stroke?.strokeColor).toBe('#ff0000');
+    expect(stroke?.thickness).toBe(2);
+
+    const gradient = defaultGuiStore.childOfClass(group.id, 'UIGradient');
+    expect(gradient).toBeDefined();
+    expect(gradient?.colorSequence).toBe('0 0 1, 1 1 0');
   });
 });

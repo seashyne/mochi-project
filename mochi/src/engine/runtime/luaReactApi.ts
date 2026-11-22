@@ -1,14 +1,19 @@
 // The private half of the React surface: `__mochi_*` primitives.
 //
-// The public table (`React.createElement`, `React.useState`, ...) is defined in Lua by
-// `luaPreludeReact.ts`, because `useState` has to return two values and a JS function
-// can only return one. These are the functions that need to cross the boundary; the
-// shape a script sees is assembled on the other side.
-//
-// A mount is keyed by its parent node, so mounting twice into the same container
-// re-renders the existing root instead of stacking a second tree on top of it.
+// The public table (`React.createElement`, `React.useState`, `React.useRef`,
+// `React.useMemo`, `React.useCallback`, `React.Fragment`, `React.Event`, `React.Change`)
+// is defined in Lua by `luaPreludeReact.ts`.
 
-import { ReactRoot, hookSlot, registerEffect, setHookSlot, type VNode } from '../gui/reactLua';
+import {
+  bumpHookSlot,
+  getHookSlot,
+  hookSlot,
+  ReactRoot,
+  registerEffect,
+  setHookSlot,
+  setHookSlotSilent,
+  type VNode
+} from '../gui/reactLua';
 import { defaultGuiStore, type GuiTreeStore } from '../gui/guiStore';
 import { guiNodeFromLuaValue } from './luaGuiApi';
 import { readProp } from './types';
@@ -34,7 +39,10 @@ export function createReactApi(store: GuiTreeStore = defaultGuiStore): Record<st
     }),
 
     __mochi_hook: (initial: unknown) => hookSlot(initial),
+    __mochi_hook_get: (slot: unknown) => getHookSlot(String(slot ?? '')),
     __mochi_hook_set: (slot: unknown, value: unknown) => setHookSlot(String(slot ?? ''), value),
+    __mochi_hook_silent: (slot: unknown, value: unknown) => setHookSlotSilent(String(slot ?? ''), value),
+    __mochi_hook_bump: (slot: unknown) => bumpHookSlot(String(slot ?? '')),
     __mochi_effect: (effect: unknown, deps: unknown) => registerEffect(effect, deps),
 
     __mochi_mount: (element: unknown, parent: unknown) => {

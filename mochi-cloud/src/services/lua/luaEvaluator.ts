@@ -63,6 +63,14 @@ export function evaluate(host: EvaluatorHost, expr: LuaExpr, env: Environment): 
       return evaluateBinary(host, expr.op, expr.left, expr.right, env);
     case 'unary':
       return evaluateUnary(host, expr.op, expr.operand, env);
+    case 'ifExpr': {
+      for (const branch of expr.branches) {
+        if (host.truthy(firstValue(evaluate(host, branch.cond, env)))) {
+          return evaluate(host, branch.value, env);
+        }
+      }
+      return evaluate(host, expr.fallback, env);
+    }
     case 'table': {
       const table = new LuaTable();
       let arrayIndex = 1;

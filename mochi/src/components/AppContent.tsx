@@ -8,6 +8,8 @@ import { LandingHero } from './LandingHero';
 import { DashboardHome } from './DashboardHome';
 import { GameCatalog } from './GameCatalog';
 import { AdminForbidden } from './admin/AdminForbidden';
+import { GameLaunchOverlay } from './player/GameLaunchOverlay';
+import { ThemePreviewBanner } from './theme/ThemePreviewBanner';
 import { useSocialStore } from '../store/useSocialStore';
 import { canAccessAdminPortal } from '../api/admin';
 import { AuthMode } from './AuthModal';
@@ -17,6 +19,7 @@ import { GameSummary, UserProfile } from '../api/types';
 const PlayerViewport = React.lazy(() => import('./PlayerViewport'));
 const AdminPortal = React.lazy(() => import('./admin/AdminPortal'));
 const ShopPage = React.lazy(() => import('./shop/ShopPage').then((m) => ({ default: m.ShopPage })));
+const ThemeStorePage = React.lazy(() => import('../pages/ThemeStorePage'));
 const FriendsPage = React.lazy(() => import('../pages/FriendsPage'));
 const MessagesPage = React.lazy(() => import('../pages/MessagesPage'));
 const InventoryPage = React.lazy(() => import('../pages/InventoryPage'));
@@ -48,6 +51,12 @@ export interface AppContentProps {
   onSignOut: () => void;
   onOpenProfile?: () => void;
   onCatalogChanged?: () => void;
+  isPlayerMenuOpen?: boolean;
+  onTogglePlayerMenu?: () => void;
+  onLeaveGame?: () => void;
+  isGameSettingsOpen?: boolean;
+  onOpenGameSettings?: () => void;
+  onCloseGameSettings?: () => void;
 }
 
 export const AppContent: React.FC<AppContentProps> = ({
@@ -65,7 +74,13 @@ export const AppContent: React.FC<AppContentProps> = ({
   onOpenAuth,
   onSignOut,
   onOpenProfile,
-  onCatalogChanged
+  onCatalogChanged,
+  isPlayerMenuOpen = false,
+  onTogglePlayerMenu,
+  onLeaveGame,
+  isGameSettingsOpen = false,
+  onOpenGameSettings,
+  onCloseGameSettings
 }) => {
   const [messageFocus, setMessageFocus] = useState<string | null>(null);
 
@@ -90,7 +105,16 @@ export const AppContent: React.FC<AppContentProps> = ({
     }
 
     if (activeTab === 'shop') {
-      return <ShopPage onOpenAuth={() => onOpenAuth('signin')} />;
+      return (
+        <ShopPage
+          onOpenAuth={() => onOpenAuth('signin')}
+          onOpenThemeStore={() => onNavigateTab('themes')}
+        />
+      );
+    }
+
+    if (activeTab === 'themes') {
+      return <ThemeStorePage onOpenAuth={() => onOpenAuth('signin')} />;
     }
 
     if (activeTab === 'profile') {
@@ -103,6 +127,7 @@ export const AppContent: React.FC<AppContentProps> = ({
           onClearLookup={onClearProfileLookup}
           onSignOut={onSignOut}
           onOpenProfile={onOpenProfile}
+          onOpenThemeStore={() => onNavigateTab('themes')}
         />
       );
     }
@@ -115,6 +140,7 @@ export const AppContent: React.FC<AppContentProps> = ({
           onSelectGame={onPlayGame}
           onSignOut={onSignOut}
           onOpenProfile={onOpenProfile}
+          onOpenThemeStore={() => onNavigateTab('themes')}
         />
       );
     }
@@ -139,7 +165,17 @@ export const AppContent: React.FC<AppContentProps> = ({
 
     switch (activeTab) {
       case 'player':
-        return <PlayerViewport activeGame={playMapId ? currentPlayGame : activeGame} />;
+        return (
+          <PlayerViewport
+            activeGame={playMapId ? currentPlayGame : activeGame}
+            isSidebarOpen={isPlayerMenuOpen}
+            onToggleSidebar={onTogglePlayerMenu}
+            onLeaveGame={onLeaveGame ?? (() => onNavigateTab('home'))}
+            isSettingsOpen={isGameSettingsOpen}
+            onOpenSettings={onOpenGameSettings}
+            onCloseSettings={onCloseGameSettings}
+          />
+        );
       case 'catalog':
         return (
           <div className="max-w-7xl mx-auto w-full px-2 sm:px-4 py-4">
@@ -173,7 +209,29 @@ export const AppContent: React.FC<AppContentProps> = ({
     }
   };
 
-  return <Suspense fallback={<RouteFallback />}>{renderRoute()}</Suspense>;
+  const suspenseFallback =
+    activeTab === 'player' && Boolean(user) ? (
+      <section className="mochi-player-shell">
+        <GameLaunchOverlay
+          game={playMapId ? currentPlayGame : activeGame}
+          phase="loading"
+          isMenuOpen={isPlayerMenuOpen}
+          onToggleMenu={onTogglePlayerMenu}
+          onLeaveGame={onLeaveGame ?? (() => onNavigateTab('home'))}
+        />
+      </section>
+    ) : (
+      <RouteFallback />
+    );
+
+  return (
+    <>
+      <Suspense fallback={suspenseFallback}>{renderRoute()}</Suspense>
+      {activeTab !== 'player' && (
+        <ThemePreviewBanner onOpenThemeStore={() => onNavigateTab('themes')} />
+      )}
+    </>
+  );
 };
 
 export default AppContent;

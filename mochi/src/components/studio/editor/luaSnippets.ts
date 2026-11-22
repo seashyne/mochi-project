@@ -170,8 +170,117 @@ end)`
   }
 ];
 
+export const EXTENDED_SNIPPETS: MochiSnippet[] = [
+  {
+    id: 'proximity_interact',
+    label: 'proximity_interact',
+    detail: 'ProximityPrompt + Highlight Interaction Snippet',
+    documentation: 'Attaches a 3D ProximityPrompt and Highlight to a part or model and handles Triggered.',
+    template: `-- ProximityPrompt + Highlight interaction
+local target = script.Parent
+local highlight = Instance.new("Highlight", target, {
+  FillColor = Color3.fromRGB(255, 210, 80),
+  OutlineColor = Color3.fromRGB(255, 255, 255)
+})
+local prompt = Instance.new("ProximityPrompt", target, {
+  ActionText = "\${1:Interact}",
+  ObjectText = "\${2:Ancient Chest}",
+  HoldDuration = \${3:0.5},
+  MaxActivationDistance = \${4:12}
+})
+
+prompt.Triggered:Connect(function(triggerPlayer)
+  highlight.Enabled = false
+  ui.showNotification(\`Opened by {triggerPlayer.name}!\`, 2.5)
+end)`,
+    rawCode: `-- ProximityPrompt + Highlight interaction
+local target = script.Parent
+local highlight = Instance.new("Highlight", target, {
+  FillColor = Color3.fromRGB(255, 210, 80),
+  OutlineColor = Color3.fromRGB(255, 255, 255)
+})
+local prompt = Instance.new("ProximityPrompt", target, {
+  ActionText = "Interact",
+  ObjectText = "Ancient Chest",
+  HoldDuration = 0.5,
+  MaxActivationDistance = 12
+})
+
+prompt.Triggered:Connect(function(triggerPlayer)
+  highlight.Enabled = false
+  ui.showNotification(\`Opened by {triggerPlayer.name}!\`, 2.5)
+end)`
+  },
+  {
+    id: 'react_hud_counter',
+    label: 'react_hud_counter',
+    detail: 'React-Lua 2D HUD Counter Snippet',
+    documentation: 'Mounts a stateful React-Lua ScreenGui HUD with UIStroke and an interactive button.',
+    template: `-- React-Lua 2D HUD Counter
+local screen = Instance.new("ScreenGui", player.PlayerGui, { Name = "\${1:GameHud}" })
+
+local function HudApp()
+  local count, setCount = React.useState(\${2:0})
+  return React.createElement("Frame", {
+    Size = UDim2.fromOffset(220, 72),
+    Position = UDim2.fromOffset(20, 20),
+    BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+  }, {
+    Corner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 10) }),
+    Stroke = React.createElement("UIStroke", { Thickness = 2, Color = Color3.fromRGB(99, 102, 241) }),
+    Button = React.createElement("TextButton", {
+      Size = UDim2.fromScale(1, 1),
+      Text = \`Score: {count} (Click +1)\`,
+      [React.Event.Activated] = function()
+        setCount(function(prev) return prev + 1 end)
+      end
+    })
+  })
+end
+
+local root = React.createRoot(screen)
+root:render(React.createElement(HudApp))`,
+    rawCode: `-- React-Lua 2D HUD Counter
+local screen = Instance.new("ScreenGui", player.PlayerGui, { Name = "GameHud" })
+
+local function HudApp()
+  local count, setCount = React.useState(0)
+  return React.createElement("Frame", {
+    Size = UDim2.fromOffset(220, 72),
+    Position = UDim2.fromOffset(20, 20),
+    BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+  }, {
+    Corner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 10) }),
+    Stroke = React.createElement("UIStroke", { Thickness = 2, Color = Color3.fromRGB(99, 102, 241) }),
+    Button = React.createElement("TextButton", {
+      Size = UDim2.fromScale(1, 1),
+      Text = \`Score: {count} (Click +1)\`,
+      [React.Event.Activated] = function()
+        setCount(function(prev) return prev + 1 end)
+      end
+    })
+  })
+end
+
+local root = React.createRoot(screen)
+root:render(React.createElement(HudApp))`
+  }
+];
+
 export function getSnippetCompletions(): Completion[] {
   return BUILTIN_SNIPPETS.map((snippet) =>
+    snippetCompletion(snippet.template, {
+      label: snippet.label,
+      detail: snippet.detail,
+      info: snippet.documentation,
+      type: 'snippet',
+      boost: 15
+    })
+  );
+}
+
+export function getExtendedSnippetCompletions(): Completion[] {
+  return [...BUILTIN_SNIPPETS, ...EXTENDED_SNIPPETS].map((snippet) =>
     snippetCompletion(snippet.template, {
       label: snippet.label,
       detail: snippet.detail,

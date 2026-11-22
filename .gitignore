@@ -18,7 +18,9 @@ dist.bak-*
 dist-studio.bak-*
 build/
 .tmp/
+target/
 mochi-physics-wasm/target/
+mochi-native/src-tauri/gen/
 
 # Agent scratch state
 .agents/

@@ -24,7 +24,7 @@ export interface StudioDocumentApi {
   cutObjects: (ids: string[]) => void;
   pasteObjects: () => string[];
   transformMany: (updates: TransformUpdate[]) => void;
-  addObject: (type: StudioObjectType, preset?: StudioObject) => string;
+  addObject: (type: StudioObjectType, preset?: Partial<StudioObject>) => string;
   updateObject: (id: string, updates: Partial<StudioObject>, options?: CommitOptions) => void;
   transformObject: (id: string, transform: { position: StudioVec3; rotation: StudioVec3; scale: StudioVec3 }) => void;
   deleteObjects: (ids: string[]) => void;
@@ -92,10 +92,10 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
     sceneEngine.selectObjects(kept);
   }, [revision, sceneEngine]);
 
-  const addObject = useCallback((type: StudioObjectType, preset?: StudioObject): string => {
+  const addObject = useCallback((type: StudioObjectType, preset?: Partial<StudioObject>): string => {
     const def = OBJECT_TYPE_DEFAULTS[type];
     const newId = preset?.id ?? nextObjectId(type);
-    const newObj: StudioObject = preset ?? {
+    const baseObj: StudioObject = {
       id: newId,
       name: `${type.charAt(0).toUpperCase() + type.slice(1)}_${objectsRef.current.length + 1}`,
       type,
@@ -115,6 +115,7 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
       ...(type === 'constraint' ? { constraint: { ...DEFAULT_CONSTRAINT } } : {}),
       ...(type === 'particle' ? { particle: { ...DEFAULT_PARTICLE } } : {})
     };
+    const newObj: StudioObject = preset ? { ...baseObj, ...preset, id: newId } : baseObj;
     commit((prev) => [...prev, newObj]);
     sceneEngine.addObject(newObj);
     setSelectedIds([newId]);

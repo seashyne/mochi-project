@@ -237,17 +237,16 @@ guessing.
 
 ## 12. Launch blocker: binding the asset hosts
 
-**Status: BLOCKED on account access, not on code.** The repository side is done -
-`mochi-cloud/wrangler.jsonc` declares `PUBLIC_ASSETS_URL`, `ACCESS_ASSETS_URL` and
-`custom_domain` routes for both, and `npm run verify:assets` refuses to pass when
-that configuration drifts. But a declared host is not a live one.
+**Status: DONE (bound and verified live on 2026-11-19).** Both custom domains are
+attached to `mochi-cloud-api`, and `npm run verify:assets -- --live` passes against
+production.
 
-Measured on 2026-11-13:
+Measured on 2026-11-19:
 
 ```
 api-game.lenout.com        -> 200
-assets-game.lenout.com     -> 000   (no answer)
-access-game.lenout.com     -> 000   (no answer)
+assets-game.lenout.com     -> 404   (worker attached & answering)
+access-game.lenout.com     -> 404   (worker attached & answering)
 ```
 
 Every public asset URL currently resolves to a hostname that answers nothing. The

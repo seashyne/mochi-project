@@ -187,6 +187,7 @@ export type RoomEventType =
   | 'join'
   | 'leave'
   | 'player_state'
+  | 'player_respawn'
   | 'chat'
   | 'room_state'
   | 'player_joined'

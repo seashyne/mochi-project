@@ -2,8 +2,10 @@
 // world in sync, and answers the lookups scripts do (`world.findPart`, `Instance.new`).
 
 import * as THREE from 'three';
-import { PhysicsVec3, PhysicsWorld, RigidBody } from '../physics';
+import { PhysicsVec3, PhysicsWorld, RaycastOptions, RigidBody } from '../physics';
 import { StudioObject } from '../studio/types';
+import { collectSpawnPoints, resolveSpawnPoint, type SpawnPointEntry } from '../scene/spawnResolver';
+import { CollectionService } from './collectionService';
 import { LiveNode } from './liveNode';
 import { buildLiveNode, buildNodeDef } from './nodeFactory';
 import { NodeSpawnSpec, RuntimeVec3 } from './types';
@@ -14,6 +16,7 @@ export interface RuntimeWorldHooks {
 }
 
 export class RuntimeWorld {
+  readonly collectionService = new CollectionService();
   private readonly nodes = new Map<string, LiveNode>();
   private readonly bodyIndex = new Map<string, LiveNode>();
   private sequence = 0;
@@ -34,6 +37,7 @@ export class RuntimeWorld {
     if (node.body) this.physics.addBody(node.body);
     this.nodes.set(node.id, node);
     if (node.body) this.bodyIndex.set(node.body.id, node);
+    this.collectionService.syncObject(def);
     if (def.parentId) this.linkToParent(node, def.parentId);
     this.hooks.onNodeCreated?.(node);
     return node;
@@ -49,6 +53,7 @@ export class RuntimeWorld {
     this.bindErrorHook(node);
     this.nodes.set(node.id, node);
     if (body) this.bodyIndex.set(body.id, node);
+    this.collectionService.syncObject(def);
     if (def.parentId) this.linkToParent(node, def.parentId);
     return node;
   }
@@ -72,11 +77,13 @@ export class RuntimeWorld {
     origin: PhysicsVec3,
     direction: PhysicsVec3,
     maxDistance: number,
-    ignoreBodyId?: string | null
+    ignoreOrOptions?: string | RaycastOptions | null
   ) {
-    const hit = this.physics.raycast(origin, direction, maxDistance, {
-      ignoreBodyId: ignoreBodyId ?? null
-    });
+    const options: RaycastOptions =
+      typeof ignoreOrOptions === 'string' || ignoreOrOptions === null || ignoreOrOptions === undefined
+        ? { ignoreBodyId: ignoreOrOptions ?? null }
+        : ignoreOrOptions;
+    const hit = this.physics.raycast(origin, direction, maxDistance, options);
     return {
       hit: hit.hit,
       point: hit.point,
@@ -84,6 +91,14 @@ export class RuntimeWorld {
       distance: hit.distance,
       node: hit.bodyId ? this.getByBodyId(hit.bodyId) : undefined
     };
+  }
+
+  getSpawnPoints(): SpawnPointEntry[] {
+    return collectSpawnPoints(this.getAll().map((n) => n.def));
+  }
+
+  resolveSpawnPoint(zone?: string | null, rng?: () => number): RuntimeVec3 {
+    return resolveSpawnPoint(this.getSpawnPoints(), { zone, rng });
   }
 
   /** Resolves the node that owns a physics body id (trigger dispatch). */
@@ -140,6 +155,7 @@ export class RuntimeWorld {
     if (!node) return false;
     for (const child of [...node.children]) this.destroy(child.id);
     this.nodes.delete(id);
+    this.collectionService.removeObject(id);
     if (node.body) {
       this.physics.removeBody(node.body.id);
       this.bodyIndex.delete(node.body.id);
@@ -182,6 +198,7 @@ export class RuntimeWorld {
     }
     this.nodes.clear();
     this.bodyIndex.clear();
+    this.collectionService.clear();
   }
 
   private bindErrorHook(node: LiveNode): void {

@@ -76,7 +76,7 @@ describe('Challenger M4: StudioObjectProperties Empirical Verification', () => {
     const objPhysicsOff = createSampleObject({ anchored: false, canCollide: false });
     const html = renderToString(<StudioObjectProperties object={objPhysicsOff} onUpdate={vi.fn()} />);
     expect(html.split('aria-checked="false"').length - 1).toBe(2);
-    expect(html).not.toContain('aria-checked="true"');
+    expect(html.split('aria-checked="true"').length - 1).toBe(2);
   });
 
   it('shows the type label and default parent for a freshly inserted part', () => {

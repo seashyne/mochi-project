@@ -95,6 +95,13 @@ The web client builds as two independent apps that share one engine and one API 
 | 51 | Real-Time Lua Diagnostics & Jump-to-Line  | Real-time syntax validation via wasmoon compile check, @codemirror/lint markers, and jump-to-line error navigation | M19       | Survey 2       |
 | 52 | Script Editor Automated Vitest Suite      | Comprehensive unit tests covering syntax checker, diagnostics navigation, engine completions, snippets, and SSR rendering | M19       | Survey 2       |
 | 53 | Customizable Workspace Layout System      | Binary split tree layout engine, dockable & resizable panels, tabbed grouping, visual dock overlay, draggable splitters, and persistence | M20       | Survey 1, 2, 3 |
+| 54 | Core Part Properties, Hierarchy & Spawn   | `transparency`, `canQuery`, `castShadow`, distinct `folder` vs `model`, multi-SpawnLocation (`neutral`/zone), Attributes, `CollectionService`, `ROADMAP_M21_M26.md` | M21 | Request R1, R2 |
+| 55 | Lighting, Environment & Post-Processing   | `ambientColor`, `outdoorAmbientColor`, `brightness`, `diffuseScale`, `specularScale`, selective bloom + color grading, Playtest env sync, Lua `Lighting` | M22 | Request R3 |
+| 56 | 3D World UI, Interaction & VFX            | `ProximityPrompt` (`.Triggered`), `BillboardGui`, `SurfaceGui`, and depth-aware `Highlight` | M23 | Request R4 |
+| 57 | 2D GUI & React Engine Upgrade             | `TextBox`, `UIStroke`, `UIGradient`, `CanvasGroup`, GUI input events, React keys/`Fragment`/hooks/`[React.Event.*]`/`[React.Change.*]` | M24 | Request R5 |
+| 58 | Luau Syntax, Stdlib, Raycast & Modules    | Line-preserving Luau preprocessor, `onNodeError` lineOffset fix, stdlib, `CFrame.fromMatrix`, `RaycastParams`, `ModuleScript`/`require`, `game:GetService` | M25 | Request R6 |
+| 59 | Remote Comm, Coroutines, Camera & Input   | Multi-coroutine scheduler, `RemoteEvent`/`RemoteFunction`/`BindableEvent`, `Workspace.CurrentCamera`, and `UserInputService` | M26 | Request R7 |
+| 60 | M21-M26 Integration, E2E & Parity         | Cross-milestone E2E tests, `docs/API_PARITY.md` update, full `typecheck`/`verify:standards`/`test`/builds verification | M27 | Request R1, R8 |
 
 ## Milestones
 
@@ -121,6 +128,13 @@ The web client builds as two independent apps that share one engine and one API 
 | M18 | Studio Shell & Property Grid          | Shell chrome extraction, declarative property schema, legacy panel removal, and shell test coverage                | M17          | DONE        |
 | M19 | Modern Lua Scripting Experience       | CodeMirror 6 editor, Mochi engine autocomplete, game snippets, real-time syntax checking, and jump-to-line navigation | M18          | DONE        |
 | M20 | Customizable Workspace Layout System  | Binary split tree layout engine, dockable & resizable panels, tabbed grouping, visual dock overlay, draggable splitters, and persistence | M18 | DONE        |
+| M21 | Part Props, Hierarchy, Spawn & Tags   | `transparency`, `canQuery`, `castShadow`, `folder` vs `model`, multi-spawn, Attributes, `CollectionService`, `ROADMAP_M21_M26.md` | M20 | DONE |
+| M22 | Lighting, Env & Post-Processing       | `ambientColor`/`outdoorAmbientColor`/`brightness`/`diffuseScale`/`specularScale`, selective bloom/grading, Lua `Lighting` | M21 | DONE |
+| M23 | 3D World UI, Interaction & VFX        | `ProximityPrompt`, `BillboardGui`, `SurfaceGui`, `Highlight` | M21, M22, M24 | DONE |
+| M24 | 2D GUI & React Engine Upgrade         | `TextBox`, `UIStroke`, `UIGradient`, `CanvasGroup`, GUI input events, React keys/`Fragment`/hooks/`Event`/`Change` | M20 | DONE |
+| M25 | Luau Syntax, Stdlib, Raycast & Modules | Luau preprocessor + line map, stdlib, `CFrame.fromMatrix`, `RaycastParams`, `ModuleScript`/`require`, `game:GetService` | M21 | DONE |
+| M26 | Remote Comm, Camera & Input           | Coroutine scheduler, `RemoteEvent`/`RemoteFunction`/`BindableEvent`, `CurrentCamera`, `UserInputService` | M24, M25 | DONE |
+| M27 | M21-M26 Integration, E2E & Parity     | Cross-milestone E2E tests, `docs/API_PARITY.md`, full standards/typecheck/build verification | M21-M26 | DONE |
 
 ## Interface Contracts
 
@@ -194,6 +208,16 @@ The web client builds as two independent apps that share one engine and one API 
 - Particle emitters are pooled `THREE.Points`; `AdvancedFeatureRuntime` mounts them in playtest and published play, driven by `WorldAttachment.tick(dt)` on the fixed physics tick.
 - `StudioScene.setTerrainBrush()` switches left-drag from camera orbit to sculpting; `setTerrainEditCallback()` reports each brush stroke to the document.
 
+## M21-M26 Cross-Milestone Contracts
+
+Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `docs/API_PARITY.md`). Key shared boundaries:
+- **M21 Part/Hierarchy/Spawn**: `StudioObject` adds `transparency` (0..1), `canQuery`, `castShadow`, `attributes`, `tags`, `neutral`/`spawnZone`, and distinct `folder` (`StudioObjectType`), all whitelisted in `sanitizeStudioObject` and `worldOpSerialize`. `PhysicsWorld.raycast` skips `body.canQuery === false`. `RuntimeWorld` owns `CollectionService` tag index and `selectSpawnPoint` resolver; `luaServiceRegistry` lets M22-M26 register Lua services cleanly.
+- **M22 Lighting/Post-Processing**: `EnvironmentState` extends with `ambientColor`, `outdoorAmbientColor`, `brightness`, `diffuseScale`, `specularScale`, bloom & color grading fields; shared `PostProcessingPipeline` (`EffectComposer` + `UnrealBloomPass` + color grading `ShaderPass` + single `OutputPass` tone map) feeds `RuntimeEngine`, `StudioScene`, and `PlaytestRuntime`; Lua `Lighting` service binds to `SceneEnvironment`.
+- **M23 World UI/VFX**: `ProximityPrompt` (`.Triggered`, LoS via `PhysicsWorld.raycast`), `BillboardGui`, `SurfaceGui` (`CanvasTexture` on `NormalId`), and `Highlight` (`DepthMode` `AlwaysOnTop`/`Occluded` inverted-hull/overlay) attach via `RuntimeWorld` / `AdvancedFeatureRuntime` and project via `LuaOverlays`.
+- **M24 2D GUI & React**: `GuiTreeStore` adds `TextBox` (exporting focus state for M26 `gameProcessed`), `UIStroke`, `UIGradient`, `CanvasGroup`, generic input signals, and `reorderChildren`; `ReactRoot` adds `Fragment`, child array flattening, keyed reconciliation + keyed hook paths, `useRef`/`useMemo`/`useCallback`, and `[React.Event.*]`/`[React.Change.*]` tagged keys.
+- **M25 Luau & Modules**: Line-preserving `preprocessLuau()` runs before `ScriptContext`, `luaSyntaxChecker`, and `mochi-cloud` Lua; `onNodeError` subtracts `lineOffset`; `RaycastParams.new()` passes `canQuery`/filter lists to `PhysicsWorld.raycast`; `ModuleScript`/`require()` caches per-VM; `game:GetService(name)` resolves via `luaServiceRegistry`.
+- **M26 Remotes, Camera & Input**: `ScriptContext` supports multi-coroutine yield/resume for `RemoteFunction:InvokeServer` and `task.spawn`; `RemoteEvent`/`RemoteFunction`/`BindableEvent` bridge client `RemoteEventBus`/`playerSession` and `GameRoomDO`; `Workspace.CurrentCamera` (`Custom`/`Scriptable`) gates `FollowCamera`; `UserInputService` emits `InputBegan`/`InputChanged`/`InputEnded`/`MouseWheel`/`TouchPinch` with `gameProcessed`.
+
 ## Code Layout
 
 - `mochi/src/routes/studioRouting.ts` - Studio & Play URL route parsing and link generation
@@ -229,6 +253,10 @@ The web client builds as two independent apps that share one engine and one API 
 - `mochi/src/components/studio/team/` - Team Create hooks, transport, op helpers and token-only UI
 - `mochi/src/api/studioTeam.ts` - Typed Team Create REST SDK and WebSocket URL builder
 - `mochi-cloud/src/routes/studioTeam.ts` / `src/do/StudioDraftDO.ts` - REST gateway and live room
+- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared pure-Rust compute kernel and 31-export WASM ABI
+- `mochi-native/` - Tauri v2 desktop/Android native host (`cache.rs`, `compute.rs`, `deep_link.rs`, `studio_io.rs`)
+- `mochi-cloud/src/routes/social.ts` & `reports.ts` - Real D1 friends, direct messages, trades, and player/map reports
+- `docs/ROADMAP_M28_M33.md` - Post-M27 UGC platform expansion roadmap (Gameplay, Discovery, Economy, Avatar UGC, Studio Pro UX, Moderation)
 
 ## Invariants & Compliance Rules
 
@@ -239,5 +267,5 @@ The web client builds as two independent apps that share one engine and one API 
 - Single Responsibility Principle (SRP): Every file must remain strictly <= 300 lines of code.
 - Zero Unicode emojis across all files (Probe 4B compliance).
 - Zero legacy platform brand strings (rebrand compliance).
-- 4-locale i18n key parity across en, th, ja, zh.
+- 5-locale i18n key parity across th, en, ja, zh, id (`th` default in `i18n/registry.ts`).
 - Studio UI colours must come exclusively from CSS design tokens (`--studio-*-rgb` / `studio-*` utilities); raw palette utilities are forbidden.

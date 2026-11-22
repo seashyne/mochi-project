@@ -32,6 +32,7 @@ import { decomposeWalkable } from '../src/engine/navigation/navMesh';
 import { decomposeNavMeshWasm } from '../src/engine/navigation/wasmDecompose';
 import { solveOrca, type OrcaBody } from '../src/engine/navigation/orca';
 import { solveOrcaWasm } from '../src/engine/navigation/wasmOrca';
+import { runR2R4Benchmarks } from './kernel_benchmark_r2_r4';
 
 interface Row {
   name: string;
@@ -235,6 +236,10 @@ describe('kernel versus TypeScript', () => {
     const kernelMs = timeMs(() => solveOrcaWasm(bodies, { timeHorizon: 1.2, timeStep: 1 / 60 }), 300);
     const typescriptMs = timeMs(() => solveOrca(bodies, { timeHorizon: 1.2, timeStep: 1 / 60 }), 300);
     record('orca_solve (32 bodies)', kernelMs, typescriptMs, 'per tick with 32 NPCs');
+  });
+
+  it('R2-R4 terrain, broadphase, batched raycast, and particles', () => {
+    runR2R4Benchmarks(timeMs, record);
   });
 
   it('prints the table', () => {

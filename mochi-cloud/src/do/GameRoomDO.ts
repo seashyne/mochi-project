@@ -5,7 +5,8 @@ import { RoomRateLimiter } from '../services/roomRateLimiter';
 import { createRoomLuaRuntime, replicateEvent, scriptRpcEvent } from './roomLua';
 import { DEFAULT_INTEREST_RADIUS, encodePlayerStateFrame, withinInterest } from './roomBinary';
 import { handleRoomHttp } from './roomHttp';
-import { ensureRoomScript } from './roomScriptBundle';
+import { ensureRoomScript, fetchRoomSpawnPoints } from './roomScriptBundle';
+import type { SpawnPoint } from './roomMovement';
 import { RoomPlayerData } from './roomPlayerData';
 import { broadcastFromPlayer, broadcastToSessions, sendToSession, socketForPlayer } from './roomBroadcast';
 import { handleRoomMessage, type RoomMessageContext, type RoomSession } from './roomMessages';
@@ -26,6 +27,7 @@ export class GameRoomDO {
   private scriptVersionId: string | null = null;
   private scriptLoaded = false;
   private shard: number | null = null;
+  private spawnPoints: SpawnPoint[] = [];
   private messageContext: RoomMessageContext;
 
   constructor(state: DurableObjectState, env: MochiEnv) {
@@ -51,6 +53,7 @@ export class GameRoomDO {
       spawnBudget: this.guards.spawnBudget,
       scoreGuard: this.guards.scoreGuard,
       interest: this.guards.interest,
+      spawnPoints: this.spawnPoints,
       sendToPlayer: (playerId, event) => this.sendToPlayer(playerId, event),
       nextTick: () => ++this.tick,
       broadcast: (event) => this.broadcast(event),
@@ -150,6 +153,8 @@ export class GameRoomDO {
       if (result.status === 'error') {
         console.warn(`Server script failed to load for ${gameId}: ${result.error}`);
       }
+      const spawns = await fetchRoomSpawnPoints(this.env, this.state.storage, gameId);
+      this.spawnPoints.splice(0, this.spawnPoints.length, ...spawns);
     }
 
     if (!this.playerData) {
@@ -170,12 +175,13 @@ export class GameRoomDO {
     const session: RoomSession = { playerId, username, binary, ws };
     this.sessions.set(ws, session);
 
+    const initial = this.spawnPoints[0];
     const presence: PlayerPresence = {
       id: playerId,
       username,
-      x: 0,
-      y: 0,
-      z: 0,
+      x: initial?.x ?? 0,
+      y: initial?.y ?? 0,
+      z: initial?.z ?? 0,
       rotation: 0,
       joinedAt: Date.now()
     };

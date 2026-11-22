@@ -68,11 +68,11 @@ describe('material aliases', () => {
     // The prelude hard-codes the names so a typo is a nil index rather than a silent
     // no-op; this is the guard that the two lists cannot drift apart.
     const source = fs.readFileSync(
-      path.resolve(__dirname, '../src/engine/runtime/luaPrelude.ts'),
+      path.resolve(__dirname, '../src/engine/runtime/luaMaterialEnum.ts'),
       'utf8'
     );
     const start = source.indexOf('Enum.Material = {');
-    const block = source.slice(start, source.indexOf('${PRELUDE_MARKER}', start));
+    const block = source.slice(start, source.indexOf('}', start));
     const names = [...block.matchAll(/^\s+([A-Za-z]+) = "/gm)].map((match) => match[1]);
     expect(names.sort()).toEqual([...MATERIAL_ALIAS_NAMES].sort());
   });

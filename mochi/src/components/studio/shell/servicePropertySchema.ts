@@ -103,6 +103,60 @@ export function buildServicePropertyGroups(
               step: 0.05,
               onChange: (exposure) => change({ exposure })
             }
+          },
+          {
+            key: 'ambientColor',
+            label: 'AmbientColor',
+            control: {
+              type: 'color',
+              value: environment.ambientColor,
+              onChange: (ambientColor) => change({ ambientColor })
+            }
+          },
+          {
+            key: 'outdoorAmbientColor',
+            label: 'OutdoorAmbientColor',
+            control: {
+              type: 'color',
+              value: environment.outdoorAmbientColor,
+              onChange: (outdoorAmbientColor) => change({ outdoorAmbientColor })
+            }
+          },
+          {
+            key: 'brightness',
+            label: 'Brightness',
+            control: {
+              type: 'slider',
+              value: environment.brightness,
+              min: 0,
+              max: 2,
+              step: 0.05,
+              onChange: (brightness) => change({ brightness })
+            }
+          },
+          {
+            key: 'diffuseScale',
+            label: 'EnvironmentDiffuseScale',
+            control: {
+              type: 'slider',
+              value: environment.diffuseScale,
+              min: 0,
+              max: 2,
+              step: 0.05,
+              onChange: (diffuseScale) => change({ diffuseScale })
+            }
+          },
+          {
+            key: 'specularScale',
+            label: 'EnvironmentSpecularScale',
+            control: {
+              type: 'slider',
+              value: environment.specularScale,
+              min: 0,
+              max: 2,
+              step: 0.05,
+              onChange: (specularScale) => change({ specularScale })
+            }
           }
         ]
       },

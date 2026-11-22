@@ -80,6 +80,9 @@ function parseSimpleExpression(stream: TokenStream): LuaExpr {
       const body = parseFunctionBody(stream);
       return { type: 'function', params, body };
     }
+    if (token.value === 'if') {
+      return parseIfExpression(stream);
+    }
   }
   if (stream.check('{')) return parseTable(stream);
   return parsePrefixExpression(stream);
@@ -105,6 +108,22 @@ export function parseParamList(stream: TokenStream): string[] {
   }
   stream.expect(')');
   return params;
+}
+
+function parseIfExpression(stream: TokenStream): LuaExpr {
+  stream.expect('if');
+  const branches: Array<{ cond: LuaExpr; value: LuaExpr }> = [];
+  const cond = parseExpression(stream);
+  stream.expect('then');
+  branches.push({ cond, value: parseExpression(stream) });
+  while (stream.match('elseif')) {
+    const nextCond = parseExpression(stream);
+    stream.expect('then');
+    branches.push({ cond: nextCond, value: parseExpression(stream) });
+  }
+  stream.expect('else');
+  const fallback = parseExpression(stream);
+  return { type: 'ifExpr', branches, fallback };
 }
 
 function parseTable(stream: TokenStream): LuaExpr {

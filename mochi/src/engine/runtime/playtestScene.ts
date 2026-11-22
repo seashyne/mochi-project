@@ -2,6 +2,9 @@
 
 import * as THREE from 'three';
 import { FollowCamera } from '../camera/followCamera';
+import { EnvironmentState } from '../environment/environmentTypes';
+import { SceneEnvironment } from '../environment/SceneEnvironment';
+import { PostProcessingPipeline } from '../rendering/PostProcessingPipeline';
 
 export interface PlaytestSceneBundle {
   canvas: HTMLCanvasElement;
@@ -9,6 +12,8 @@ export interface PlaytestSceneBundle {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   followCamera: FollowCamera;
+  environment: SceneEnvironment;
+  pipeline: PostProcessingPipeline;
   resize: () => void;
   attachControls: () => () => void;
   dispose: () => void;
@@ -18,7 +23,7 @@ export interface PlaytestSceneBundle {
 // ground reads as empty space in a small viewport.
 const SKY = 0x161e2e;
 
-export function createPlaytestScene(canvas: HTMLCanvasElement): PlaytestSceneBundle {
+export function createPlaytestScene(canvas: HTMLCanvasElement, state: EnvironmentState): PlaytestSceneBundle {
   const width = canvas.clientWidth || 800;
   const height = canvas.clientHeight || 450;
 
@@ -30,16 +35,13 @@ export function createPlaytestScene(canvas: HTMLCanvasElement): PlaytestSceneBun
   scene.background = new THREE.Color(SKY);
   scene.fog = new THREE.Fog(SKY, 70, 190);
 
+  const environment = new SceneEnvironment(scene, state);
+  environment.applyLighting(state);
+
   const camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 400);
   camera.position.set(0, 9, 15);
 
-  scene.add(new THREE.HemisphereLight(0xbfdbfe, 0x334155, 1.55));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.7);
-  sun.position.set(14, 22, 10);
-  scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x38bdf8, 0.7);
-  rim.position.set(-12, 8, -14);
-  scene.add(rim);
+  const pipeline = new PostProcessingPipeline(renderer, scene, camera);
 
   const grid = new THREE.GridHelper(80, 80, 0x6366f1, 0x334155);
   // Sit just above the plate top so the two coplanar surfaces never z-fight.
@@ -54,6 +56,7 @@ export function createPlaytestScene(canvas: HTMLCanvasElement): PlaytestSceneBun
     camera.aspect = nextWidth / nextHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(nextWidth, nextHeight, false);
+    pipeline.setSize(nextWidth, nextHeight);
   };
 
   // The modal animates in, so the first measured size can be stale.
@@ -105,9 +108,11 @@ export function createPlaytestScene(canvas: HTMLCanvasElement): PlaytestSceneBun
 
   const dispose = () => {
     observer?.disconnect();
+    pipeline.dispose();
     renderer.dispose();
     scene.clear();
+    environment.dispose();
   };
 
-  return { canvas, renderer, scene, camera, followCamera, resize, attachControls, dispose };
+  return { canvas, renderer, scene, camera, followCamera, environment, pipeline, resize, attachControls, dispose };
 }

@@ -7,6 +7,7 @@ import { findUserByEmail, findUserById, createUser } from '../services/db';
 import { createOtpRecord, verifyOtpCode, checkResendCooldown } from '../services/otpService';
 import { sendTransactionalEmail } from '../services/emailService';
 import { hashPassword, signToken, authMiddleware } from '../middleware/auth';
+import { creditCoins } from '../services/walletDb';
 
 export const authRecoveryRouter = new Hono<{
   Bindings: MochiEnv;
@@ -241,11 +242,6 @@ authRecoveryRouter.post('/coins/add', authMiddleware, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { amount?: number };
   const amount = Math.max(1, Math.min(1000, Number(body.amount) || 10));
 
-  await c.env.DB
-    .prepare('UPDATE users SET coins = coins + ?, updated_at = ? WHERE id = ?')
-    .bind(amount, new Date().toISOString(), user.id)
-    .run();
-
-  const row = await c.env.DB.prepare('SELECT coins FROM users WHERE id = ?').bind(user.id).first<{ coins: number }>();
-  return c.json({ success: true, coins: row?.coins ?? 100 }, 200);
+  const { wallet } = await creditCoins(c.env.DB, user.id, amount, 'Gameplay Coin Reward');
+  return c.json({ success: true, coins: wallet.balance }, 200);
 });

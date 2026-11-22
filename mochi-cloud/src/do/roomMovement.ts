@@ -113,3 +113,44 @@ export function validateMovement(
 
   return { accepted: true, x: nx, y: ny, z: nz };
 }
+
+export interface SpawnPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+const RESPAWN_TOLERANCE = 8;
+
+/**
+ * Validates a client respawn request against the room's authored SpawnLocations
+ * so legitimate respawns bypass delta speed limits without enabling teleports.
+ */
+export function resolveAuthorizedRespawn(
+  spawns: readonly SpawnPoint[] | undefined,
+  requested?: Point
+): MovementResult {
+  const pool = spawns && spawns.length > 0 ? spawns : [];
+  const rx = finite(requested?.x);
+  const ry = finite(requested?.y);
+  const rz = finite(requested?.z);
+
+  if (pool.length > 0) {
+    if (rx !== null && ry !== null && rz !== null) {
+      const matched = pool.some(
+        (s) => Math.hypot(rx - s.x, rz - s.z) <= RESPAWN_TOLERANCE && Math.abs(ry - s.y) <= RESPAWN_TOLERANCE
+      );
+      if (matched) return { accepted: true, x: rx, y: ry, z: rz };
+      return { accepted: false, x: pool[0].x, y: pool[0].y, z: pool[0].z, reason: 'teleport' };
+    }
+    return { accepted: true, x: pool[0].x, y: pool[0].y, z: pool[0].z };
+  }
+
+  if (
+    rx !== null && ry !== null && rz !== null &&
+    Math.abs(rx) <= 500 && Math.abs(rz) <= 500 && ry >= -50 && ry <= 250
+  ) {
+    return { accepted: true, x: rx, y: ry, z: rz };
+  }
+  return { accepted: false, x: 0, y: 1.5, z: 0, reason: 'teleport' };
+}

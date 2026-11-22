@@ -5,8 +5,8 @@ import type { LuaChunk, LuaExpr, LuaStmt } from './luaAst';
 import { evaluate, evaluateBinary, evaluateUnary, type EvaluatorHost } from './luaEvaluator';
 import { LuaRegistry } from './luaRegistry';
 import {
-  BreakSignal, Environment, LuaRuntimeError, LuaTable, MultiValue, ReturnSignal,
-  display, expandTail, firstValue, type LuaFunctionValue, type LuaResult, type LuaValue
+  BreakSignal, ContinueSignal, Environment, LuaRuntimeError, LuaTable, MultiValue, ReturnSignal,
+  display, expandTail, firstValue, toJS, type LuaFunctionValue, type LuaResult, type LuaValue
 } from './luaValues';
 
 export interface LuaHostApi {
@@ -29,6 +29,8 @@ const DEFAULT_MAX_DEPTH = 48;
 export class LuaInterpreter implements EvaluatorHost {
   public readonly globals = new Environment();
   private readonly events = new LuaRegistry();
+  /** Request-response invokers (`network.OnServerInvoke`). */
+  public readonly invokers = new LuaRegistry();
   /** Lifecycle callbacks (join/leave); never reachable from client RPCs. */
   public readonly lifecycle = new LuaRegistry();
   private steps = 0;
@@ -67,6 +69,19 @@ export class LuaInterpreter implements EvaluatorHost {
     const table = playerTable ?? (LuaTable.fromJS(player) as LuaTable);
     this.callFunction(fn, [table, LuaTable.fromJS(data)]);
     return true;
+  }
+
+  public invokeServerHandler(
+    name: string,
+    player: unknown,
+    data: unknown,
+    playerTable?: LuaTable
+  ): { handled: boolean; value: unknown } {
+    const fn = this.invokers.get(name);
+    if (!fn) return { handled: false, value: null };
+    const table = playerTable ?? (LuaTable.fromJS(player) as LuaTable);
+    const result = this.callFunction(fn, [table, LuaTable.fromJS(data)]);
+    return { handled: true, value: toJS(firstValue(result)) };
   }
 
   // --- EvaluatorHost -------------------------------------------------------
@@ -178,6 +193,8 @@ export class LuaInterpreter implements EvaluatorHost {
         throw new ReturnSignal(expandTail(statement.values.map((expr) => evaluate(this, expr, env))));
       case 'break':
         throw new BreakSignal();
+      case 'continue':
+        throw new ContinueSignal();
       case 'do':
         this.execBlock(statement.body, new Environment(env));
         return;
@@ -189,24 +206,16 @@ export class LuaInterpreter implements EvaluatorHost {
   private execWhile(statement: Extract<LuaStmt, { type: 'while' }>, env: Environment): void {
     while (this.truthy(firstValue(evaluate(this, statement.cond, env)))) {
       this.tick();
-      try {
-        this.execBlock(statement.body, new Environment(env));
-      } catch (err) {
-        if (err instanceof BreakSignal) return;
-        throw err;
-      }
+      try { this.execBlock(statement.body, new Environment(env)); }
+      catch (err) { if (err instanceof BreakSignal) return; if (err instanceof ContinueSignal) continue; throw err; }
     }
   }
 
   private execRepeat(statement: Extract<LuaStmt, { type: 'repeat' }>, env: Environment): void {
     for (;;) {
       this.tick();
-      try {
-        this.execBlock(statement.body, new Environment(env));
-      } catch (err) {
-        if (err instanceof BreakSignal) return;
-        throw err;
-      }
+      try { this.execBlock(statement.body, new Environment(env)); }
+      catch (err) { if (err instanceof BreakSignal) return; if (!(err instanceof ContinueSignal)) throw err; }
       if (this.truthy(firstValue(evaluate(this, statement.cond, env)))) return;
     }
   }
@@ -221,12 +230,8 @@ export class LuaInterpreter implements EvaluatorHost {
       this.tick();
       const scope = new Environment(env);
       scope.declare(statement.name, i);
-      try {
-        this.execBlock(statement.body, scope);
-      } catch (err) {
-        if (err instanceof BreakSignal) return;
-        throw err;
-      }
+      try { this.execBlock(statement.body, scope); }
+      catch (err) { if (err instanceof BreakSignal) return; if (err instanceof ContinueSignal) continue; throw err; }
     }
   }
 
@@ -239,12 +244,8 @@ export class LuaInterpreter implements EvaluatorHost {
       const scope = new Environment(env);
       scope.declare(statement.names[0], key);
       if (statement.names[1]) scope.declare(statement.names[1], iterable.get(key));
-      try {
-        this.execBlock(statement.body, scope);
-      } catch (err) {
-        if (err instanceof BreakSignal) return;
-        throw err;
-      }
+      try { this.execBlock(statement.body, scope); }
+      catch (err) { if (err instanceof BreakSignal) return; if (err instanceof ContinueSignal) continue; throw err; }
     }
   }
 

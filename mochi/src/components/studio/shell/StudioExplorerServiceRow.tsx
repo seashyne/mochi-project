@@ -51,6 +51,7 @@ export interface StudioExplorerServiceRowProps {
   rowClass: string;
   onSelect: () => void;
   onToggleCollapse: () => void;
+  onContextMenu: (event: React.MouseEvent) => void;
   /** Dropping a part on Workspace moves it back to the root. */
   onDropPart?: (partId: string) => void;
 }
@@ -67,6 +68,7 @@ export const StudioExplorerServiceRow: React.FC<StudioExplorerServiceRowProps> =
   rowClass,
   onSelect,
   onToggleCollapse,
+  onContextMenu,
   onDropPart
 }) => {
   const [isDropTarget, setIsDropTarget] = useState(false);
@@ -75,6 +77,7 @@ export const StudioExplorerServiceRow: React.FC<StudioExplorerServiceRowProps> =
   return (
     <div
       onClick={onSelect}
+      onContextMenu={onContextMenu}
       data-service-id={serviceId}
       onDragOver={(event) => {
         if (!onDropPart) return;

@@ -17,8 +17,8 @@ const KEYWORDS = new Set([
   'until', 'while'
 ]);
 
-const THREE_CHAR_SYMBOLS = ['...'];
-const TWO_CHAR_SYMBOLS = ['==', '~=', '<=', '>=', '..', '::'];
+const THREE_CHAR_SYMBOLS = ['...', '..='];
+const TWO_CHAR_SYMBOLS = ['==', '~=', '<=', '>=', '..', '::', '+=', '-=', '*=', '/=', '%=', '^='];
 const ONE_CHAR_SYMBOLS = new Set('+-*/%^#=<>(){}[];:,.');
 
 export class LuaSyntaxError extends Error {

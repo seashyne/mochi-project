@@ -71,6 +71,7 @@ export function expandTail(results: LuaResult[]): LuaValue[] {
 
 export class LuaTable {
   private readonly entries = new Map<string | number, LuaValue>();
+  private frozen = false;
 
   public get(key: string | number): LuaValue {
     const value = this.entries.get(key);
@@ -78,11 +79,24 @@ export class LuaTable {
   }
 
   public set(key: string | number, value: LuaValue): void {
+    if (this.frozen) throw new LuaRuntimeError('attempt to modify a readonly table');
     if (value === null) {
       this.entries.delete(key);
       return;
     }
     this.entries.set(key, value);
+  }
+
+  public freeze(): this { this.frozen = true; return this; }
+  public isFrozen(): boolean { return this.frozen; }
+  public clear(): void {
+    if (this.frozen) throw new LuaRuntimeError('attempt to modify a readonly table');
+    this.entries.clear();
+  }
+  public clone(): LuaTable {
+    const copy = new LuaTable();
+    for (const [k, v] of this.entries) copy.set(k, v);
+    return copy;
   }
 
   public keys(): Array<string | number> {
@@ -182,3 +196,4 @@ export class ReturnSignal {
 }
 
 export class BreakSignal {}
+export class ContinueSignal {}

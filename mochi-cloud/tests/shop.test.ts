@@ -254,4 +254,45 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     );
     expect(legacyRes.status).toBe(200);
   });
+
+  it('lists and purchases slot=theme packs while excluding them from default avatar shop listing', async () => {
+    await createShopItem(env.DB, {
+      id: 'hat_test_beanie', creatorId, slot: 'hat',
+      name: 'Starter Beanie', description: 'Beanie for avatar', price: 25, status: 'approved'
+    });
+    await createShopItem(env.DB, {
+      id: 'theme_cyber_neon', creatorId, slot: 'theme',
+      name: 'Cyber Neon', description: 'Cyber UI palette', price: 45, status: 'approved'
+    });
+
+    const avatarAllRes = await app.request('/api/v1/shop/items', { method: 'GET' }, env);
+    expect(avatarAllRes.status).toBe(200);
+    const avatarAll = (await avatarAllRes.json()) as { items: { id: string; slot: string }[] };
+    expect(avatarAll.items.some((i) => i.id === 'hat_test_beanie')).toBe(true);
+    expect(avatarAll.items.some((i) => i.slot === 'theme')).toBe(false);
+
+    const themesRes = await app.request('/api/v1/shop/items?slot=theme', { method: 'GET' }, env);
+    expect(themesRes.status).toBe(200);
+    const themesData = (await themesRes.json()) as { items: { id: string; slot: string }[] };
+    expect(themesData.items).toHaveLength(1);
+    expect(themesData.items[0].id).toBe('theme_cyber_neon');
+
+    const buyThemeRes = await app.request(
+      '/api/v1/shop/items/theme_cyber_neon/buy',
+      { method: 'POST', headers: { Authorization: `Bearer ${buyerToken}` } },
+      env
+    );
+    expect(buyThemeRes.status).toBe(200);
+    const buyData = (await buyThemeRes.json()) as { balance: number; inventoryItem: { itemId: string } };
+    expect(buyData.balance).toBe(55);
+    expect(buyData.inventoryItem.itemId).toBe('theme_cyber_neon');
+
+    const invRes = await app.request(
+      '/api/v1/shop/inventory',
+      { method: 'GET', headers: { Authorization: `Bearer ${buyerToken}` } },
+      env
+    );
+    const invData = (await invRes.json()) as { inventory: { itemId: string; item?: { slot: string } }[] };
+    expect(invData.inventory.some((e) => e.itemId === 'theme_cyber_neon' && e.item?.slot === 'theme')).toBe(true);
+  });
 });

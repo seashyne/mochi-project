@@ -62,8 +62,6 @@ export const MochiPlusPage: React.FC = () => {
           </div>
         ))}
       </div>
-
-      <p className="mochi-meta">{p.localOnly}</p>
     </div>
   );
 };

@@ -18,6 +18,8 @@ export interface StudioShortcutsOptions {
   onCut?: (ids: string[]) => void;
   onPaste?: () => void;
   onFocus?: () => void;
+  onSave?: () => void;
+  onPlaytest?: () => void;
 }
 
 export function useStudioShortcuts({
@@ -34,7 +36,9 @@ export function useStudioShortcuts({
   onCopy,
   onCut,
   onPaste,
-  onFocus
+  onFocus,
+  onSave,
+  onPlaytest
 }: StudioShortcutsOptions): void {
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
@@ -89,6 +93,12 @@ export function useStudioShortcuts({
         if (selectedId && onToggleAnchor) {
           onToggleAnchor(selectedId);
         }
+      } else if (isCtrl && key === 's') {
+        e.preventDefault();
+        onSave?.();
+      } else if (e.key === 'F5') {
+        e.preventDefault();
+        onPlaytest?.();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         if (ids.length > 0 && onDelete) {
           e.preventDefault();
@@ -113,6 +123,8 @@ export function useStudioShortcuts({
     onCopy,
     onCut,
     onPaste,
-    onFocus
+    onFocus,
+    onSave,
+    onPlaytest
   ]);
 }

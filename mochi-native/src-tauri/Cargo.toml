@@ -1,0 +1,31 @@
+[package]
+name = "mochi-native"
+version = "0.1.0"
+edition = "2021"
+authors = ["Mochi Platform"]
+description = "Mochi Platform Native Rust Client (Windows, Linux, Android)"
+license = "UNLICENSED"
+
+[lib]
+name = "mochi_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+mochi-kernel = { path = "../../crates/mochi-kernel", features = ["parallel"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
+url = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "fs", "sync", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"

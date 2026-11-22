@@ -5,6 +5,8 @@ export * from './liveNode';
 export * from './nodeFactory';
 export * from './objectRegistry';
 export * from './audioBus';
+export * from './applyEngineSettings';
+export * from './respawnPlayer';
 export * from './gameState';
 export * from './sessionConsole';
 export * from './luaNodeApi';

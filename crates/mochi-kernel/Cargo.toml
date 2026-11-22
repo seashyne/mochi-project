@@ -1,0 +1,13 @@
+[package]
+name = "mochi-kernel"
+version = "0.1.0"
+edition = "2021"
+authors = ["Mochi Platform"]
+license = "UNLICENSED"
+
+[features]
+default = []
+parallel = ["dep:rayon"]
+
+[dependencies]
+rayon = { version = "1.10", optional = true }

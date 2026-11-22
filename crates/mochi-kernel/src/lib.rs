@@ -1,0 +1,17 @@
+// Mochi Platform - Shared Pure-Rust 3D Physics, Geometry & Authoring Kernel
+// Used natively (Windows, Linux, Android) with Rayon parallelism and compiled
+// to WebAssembly via mochi-physics-wasm.
+// Proprietary and Confidential - Copyright (c) 2026 Mochi Platform
+
+pub mod broadphase;
+pub mod lightmap;
+pub mod media;
+pub mod mesh_simplify;
+pub mod native_api;
+pub mod navigation;
+pub mod occlusion;
+pub mod particles;
+pub mod physics_primitives;
+pub mod replication;
+pub mod solver;
+pub mod terrain;

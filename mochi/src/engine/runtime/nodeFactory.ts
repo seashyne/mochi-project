@@ -36,17 +36,26 @@ const CLASS_ALIASES: Record<string, StudioObjectType> = {
   killbrick: 'hazard',
   spawn: 'spawn',
   spawnpoint: 'spawn',
+  spawnlocation: 'spawn',
   agent: 'agent',
   npc: 'agent',
   character: 'agent',
   model: 'model',
-  folder: 'model',
+  folder: 'folder',
   terrain: 'terrain',
   constraint: 'constraint',
   joint: 'constraint',
   particle: 'particle',
   emitter: 'particle',
-  particleemitter: 'particle'
+  particleemitter: 'particle',
+  proximityprompt: 'proximity_prompt',
+  billboardgui: 'billboard_gui',
+  surfacegui: 'surface_gui',
+  highlight: 'highlight',
+  modulescript: 'module_script',
+  remoteevent: 'remote_event',
+  remotefunction: 'remote_function',
+  bindableevent: 'bindable_event'
 };
 
 /** Maps `Instance.new("JumpPad")` style names onto Studio object types. */
@@ -83,6 +92,13 @@ export function buildNodeDef(spec: NodeSpawnSpec, id: string): StudioObject {
     material: spec.material ?? 'plastic',
     anchored: spec.anchored ?? true,
     canCollide: spec.canCollide ?? true,
+    ...(spec.canQuery !== undefined ? { canQuery: spec.canQuery } : {}),
+    ...(spec.castShadow !== undefined ? { castShadow: spec.castShadow } : {}),
+    ...(spec.transparency !== undefined ? { transparency: spec.transparency } : {}),
+    ...(spec.neutral !== undefined ? { neutral: spec.neutral } : {}),
+    ...(spec.spawnZone !== undefined ? { spawnZone: spec.spawnZone } : {}),
+    ...(spec.attributes ? { attributes: { ...spec.attributes } } : {}),
+    ...(spec.tags ? { tags: [...spec.tags] } : {}),
     parentId: spec.parentId ?? null,
     luaScript: spec.script
   };
@@ -121,15 +137,31 @@ function rampSlopeCollider(def: StudioObject): { halfExtents: RuntimeVec3; rotat
 
 /** Derives the collider for a node, mirroring the behaviour of the Studio playtest rules. */
 export function buildNodeBody(def: StudioObject): RigidBody | null {
-  if (def.type === 'model' || def.type === 'spawn') return null;
-  // Terrain owns a set of static boxes; constraints and emitters have no collider.
-  if (def.type === 'terrain' || def.type === 'constraint' || def.type === 'particle') return null;
+  if (
+    def.type === 'model' ||
+    def.type === 'folder' ||
+    def.type === 'spawn' ||
+    def.type === 'terrain' ||
+    def.type === 'constraint' ||
+    def.type === 'particle' ||
+    def.type === 'proximity_prompt' ||
+    def.type === 'billboard_gui' ||
+    def.type === 'surface_gui' ||
+    def.type === 'highlight' ||
+    def.type === 'module_script' ||
+    def.type === 'remote_event' ||
+    def.type === 'remote_function' ||
+    def.type === 'bindable_event'
+  ) {
+    return null;
+  }
   if (def.canCollide === false) return null;
 
   const base = {
     id: def.id,
     position: { ...def.position },
-    rotation: { ...def.rotation }
+    rotation: { ...def.rotation },
+    canQuery: def.canQuery !== false
   };
 
   if (def.type === 'coin') {

@@ -1,6 +1,6 @@
 // Shop, Wallet, Ledger, and Cosmetic Inventory Types for Mochi Client
 
-export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'emote';
+export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'emote' | 'theme';
 
 export const COSMETIC_SLOT_LABELS: Record<CosmeticSlot, string> = {
   hat: 'Hats',
@@ -9,7 +9,8 @@ export const COSMETIC_SLOT_LABELS: Record<CosmeticSlot, string> = {
   face: 'Faces',
   hair: 'Hair',
   back: 'Back Accessories',
-  emote: 'Emotes'
+  emote: 'Emotes',
+  theme: 'Themes'
 };
 
 export type ShopItemStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'delisted';

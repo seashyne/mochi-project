@@ -2,8 +2,9 @@
 // click. Positioned at the cursor and closed by the parent on any selection.
 
 import React, { useEffect, useRef } from 'react';
-import { ClipboardPaste, Copy, Crosshair, FolderPlus, PencilLine, Scissors, Trash2, Unlink } from 'lucide-react';
-import type { StudioObject } from '@/engine/studio/types';
+import { Box, ClipboardPaste, Copy, Crosshair, FolderPlus, PencilLine, Scissors, Sparkles, Trash2, Unlink, Zap } from 'lucide-react';
+import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
+import { clampMenuPosition } from './StudioExplorerServiceMenu';
 
 export interface StudioExplorerContextMenuProps {
   object: StudioObject;
@@ -21,6 +22,7 @@ export interface StudioExplorerContextMenuProps {
   onFocus: (id: string) => void;
   onGroup?: (id: string) => void;
   onUngroup?: (id: string) => void;
+  onInsertChild?: (parentId: string, type: StudioObjectType) => void;
 }
 
 const ITEM =
@@ -40,7 +42,8 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
   onDelete,
   onFocus,
   onGroup,
-  onUngroup
+  onUngroup,
+  onInsertChild
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -67,17 +70,48 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
     onClose();
   };
 
+  const pos = clampMenuPosition(x, y, 192, 340);
+
   return (
     <div
       ref={rootRef}
       role="menu"
       aria-label={`Actions for ${object.name}`}
-      style={{ left: x, top: y }}
-      className="fixed z-50 w-44 py-1 rounded-md bg-studio-panel border border-studio-border shadow-xl"
+      style={pos}
+      className="fixed z-50 w-48 py-1 rounded-md bg-studio-panel border border-studio-border shadow-xl"
     >
-      <div className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-studio-muted truncate">
+      <div className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-studio-muted truncate border-b border-studio-border/60 mb-0.5">
         {object.name}
       </div>
+      {onInsertChild && (
+        <>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'block'))}>
+            <Box className="w-3 h-3 text-studio-accent" />
+            <span>Insert Child Part</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'folder'))}>
+            <FolderPlus className="w-3 h-3 text-studio-warning" />
+            <span>Insert Child Folder</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'proximity_prompt'))}>
+            <Zap className="w-3 h-3 text-studio-warning" />
+            <span>Insert ProximityPrompt</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'highlight'))}>
+            <Sparkles className="w-3 h-3 text-studio-info" />
+            <span>Insert Highlight</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'billboard_gui'))}>
+            <Box className="w-3 h-3 text-studio-violet" />
+            <span>Insert BillboardGui</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'surface_gui'))}>
+            <Box className="w-3 h-3 text-studio-info" />
+            <span>Insert SurfaceGui</span>
+          </button>
+          <div className="my-1 h-px bg-studio-border" />
+        </>
+      )}
       <button type="button" className={ITEM} onClick={run(() => onRename(object.id))}>
         <PencilLine className="w-3 h-3 text-studio-muted" />
         <span>Rename</span>

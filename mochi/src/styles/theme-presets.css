@@ -1,0 +1,279 @@
+/* Mochi Platform Multi-Theme Token Presets & Browser UI Theming
+ * Applies semantic design tokens to :root via [data-mochi-theme="..."],
+ * adapts native browser controls (color-scheme, accent-color, ::selection, scrollbar-color),
+ * and provides Forced Colors Mode system fallbacks. */
+
+:root {
+  color-scheme: dark;
+  --mochi-accent-secondary: #6d5fd6;
+  --mochi-hud-accent: #38bdf8;
+  --mochi-on-accent: #ffffff;
+  --mochi-btn-gradient: linear-gradient(135deg, #5b8def 0%, #4672cc 54%, #6d5fd6 100%);
+  --mochi-selection-bg: rgba(111, 158, 245, 0.34);
+  --mochi-selection-text: #ffffff;
+  --mochi-scrollbar-thumb: rgba(148, 163, 184, 0.38);
+  --mochi-scrollbar-track: rgba(9, 11, 16, 0.45);
+  accent-color: var(--mochi-blue);
+  scrollbar-color: var(--mochi-scrollbar-thumb) var(--mochi-scrollbar-track);
+}
+
+html.light {
+  color-scheme: light;
+  --mochi-accent-secondary: #4f46e5;
+  --mochi-hud-accent: #38bdf8;
+  --mochi-on-accent: #ffffff;
+  --mochi-btn-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #4f46e5 100%);
+  --mochi-selection-bg: rgba(37, 99, 235, 0.22);
+  --mochi-selection-text: #0f172a;
+  --mochi-scrollbar-thumb: rgba(71, 85, 105, 0.45);
+  --mochi-scrollbar-track: rgba(226, 232, 240, 0.85);
+}
+
+::selection {
+  background: var(--mochi-selection-bg);
+  color: var(--mochi-selection-text);
+}
+
+/* Preset: Cyber Neon */
+:root[data-mochi-theme='theme_cyber_neon'] {
+  color-scheme: dark;
+  --mochi-bg: #050814;
+  --mochi-surface: #0a1024;
+  --mochi-panel: #0e1630;
+  --mochi-sidebar: #080d20;
+  --mochi-topbar: rgba(8, 13, 32, 0.94);
+  --mochi-card: #101833;
+  --mochi-card-hover: #162247;
+  --mochi-elevated: #19264d;
+  --mochi-border: rgba(0, 212, 255, 0.18);
+  --mochi-border-light: rgba(0, 212, 255, 0.32);
+  --mochi-glow-cyan: rgba(0, 212, 255, 0.30);
+  --mochi-glow-indigo: rgba(124, 58, 237, 0.26);
+  --mochi-text: #e8f4ff;
+  --mochi-text-sub: #a9c6e8;
+  --mochi-text-muted: #7d9ec7;
+  --mochi-blue: #00d4ff;
+  --mochi-blue-hover: #5ce4ff;
+  --mochi-hud-accent: #5ce4ff;
+  --mochi-accent-secondary: #7c3aed;
+  --mochi-btn-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 52%, #7c3aed 100%);
+  --mochi-selection-bg: rgba(0, 212, 255, 0.32);
+  --mochi-scrollbar-thumb: rgba(0, 212, 255, 0.45);
+  --mochi-scrollbar-track: #060a18;
+}
+
+/* Preset: Nordic Frost (Light) */
+:root[data-mochi-theme='theme_nordic_frost'] {
+  color-scheme: light;
+  --mochi-bg: #eaf3fa;
+  --mochi-surface: #f4fafe;
+  --mochi-panel: #f9fdff;
+  --mochi-sidebar: #dceaf5;
+  --mochi-topbar: rgba(244, 250, 254, 0.94);
+  --mochi-card: #f9fdff;
+  --mochi-card-hover: #eef7fc;
+  --mochi-elevated: #ffffff;
+  --mochi-border: rgba(14, 116, 144, 0.16);
+  --mochi-border-light: rgba(2, 132, 199, 0.28);
+  --mochi-glow-cyan: rgba(2, 132, 199, 0.18);
+  --mochi-glow-indigo: rgba(14, 165, 233, 0.15);
+  --mochi-text: #0f2537;
+  --mochi-text-sub: #33536b;
+  --mochi-text-muted: #52738c;
+  --mochi-blue: #0284c7;
+  --mochi-blue-hover: #0369a1;
+  --mochi-accent-secondary: #0ea5e9;
+  --mochi-btn-gradient: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #06b6d4 100%);
+  --mochi-selection-bg: rgba(2, 132, 199, 0.22);
+  --mochi-selection-text: #0f2537;
+  --mochi-scrollbar-thumb: rgba(2, 132, 199, 0.42);
+  --mochi-scrollbar-track: #d9eaf7;
+}
+
+/* Preset: Sakura Mochi */
+:root[data-mochi-theme='theme_sakura_mochi'] {
+  color-scheme: dark;
+  --mochi-bg: #130b15;
+  --mochi-surface: #1b101f;
+  --mochi-panel: #221427;
+  --mochi-sidebar: #180e1c;
+  --mochi-topbar: rgba(24, 14, 28, 0.94);
+  --mochi-card: #26172b;
+  --mochi-card-hover: #311e37;
+  --mochi-elevated: #36213d;
+  --mochi-border: rgba(244, 114, 182, 0.18);
+  --mochi-border-light: rgba(244, 114, 182, 0.34);
+  --mochi-glow-cyan: rgba(244, 114, 182, 0.28);
+  --mochi-glow-indigo: rgba(192, 132, 252, 0.24);
+  --mochi-text: #fceef5;
+  --mochi-text-sub: #dfc0d4;
+  --mochi-text-muted: #b691aa;
+  --mochi-blue: #f472b6;
+  --mochi-blue-hover: #f9a8d4;
+  --mochi-hud-accent: #f472b6;
+  --mochi-accent-secondary: #c084fc;
+  --mochi-btn-gradient: linear-gradient(135deg, #db2777 0%, #c026d3 58%, #9333ea 100%);
+  --mochi-selection-bg: rgba(244, 114, 182, 0.34);
+  --mochi-scrollbar-thumb: rgba(244, 114, 182, 0.45);
+  --mochi-scrollbar-track: #160c19;
+}
+
+/* Preset: Emerald Forest */
+:root[data-mochi-theme='theme_emerald_matrix'] {
+  color-scheme: dark;
+  --mochi-bg: #06110d;
+  --mochi-surface: #0b1b15;
+  --mochi-panel: #0f241c;
+  --mochi-sidebar: #091813;
+  --mochi-topbar: rgba(9, 24, 19, 0.94);
+  --mochi-card: #112820;
+  --mochi-card-hover: #17342a;
+  --mochi-elevated: #1b3b30;
+  --mochi-border: rgba(16, 185, 129, 0.18);
+  --mochi-border-light: rgba(52, 211, 153, 0.34);
+  --mochi-glow-cyan: rgba(16, 185, 129, 0.28);
+  --mochi-glow-indigo: rgba(20, 184, 166, 0.24);
+  --mochi-text: #e6f7f0;
+  --mochi-text-sub: #aad4c3;
+  --mochi-text-muted: #7aa896;
+  --mochi-blue: #10b981;
+  --mochi-blue-hover: #34d399;
+  --mochi-hud-accent: #34d399;
+  --mochi-accent-secondary: #14b8a6;
+  --mochi-btn-gradient: linear-gradient(135deg, #059669 0%, #10b981 55%, #0d9488 100%);
+  --mochi-selection-bg: rgba(16, 185, 129, 0.32);
+  --mochi-scrollbar-thumb: rgba(52, 211, 153, 0.45);
+  --mochi-scrollbar-track: #07140f;
+}
+
+/* Preset: Sunset Synth */
+:root[data-mochi-theme='theme_sunset_synth'] {
+  color-scheme: dark;
+  --mochi-bg: #110a1c;
+  --mochi-surface: #180f28;
+  --mochi-panel: #201435;
+  --mochi-sidebar: #160d24;
+  --mochi-topbar: rgba(22, 13, 36, 0.94);
+  --mochi-card: #24163b;
+  --mochi-card-hover: #2f1d4d;
+  --mochi-elevated: #362257;
+  --mochi-border: rgba(251, 113, 133, 0.20);
+  --mochi-border-light: rgba(251, 146, 60, 0.35);
+  --mochi-glow-cyan: rgba(251, 113, 133, 0.28);
+  --mochi-glow-indigo: rgba(245, 158, 11, 0.24);
+  --mochi-text: #faf0ff;
+  --mochi-text-sub: #d7c0ea;
+  --mochi-text-muted: #ac8fc7;
+  --mochi-blue: #fb7185;
+  --mochi-blue-hover: #fda4af;
+  --mochi-hud-accent: #fb7185;
+  --mochi-accent-secondary: #f59e0b;
+  --mochi-btn-gradient: linear-gradient(135deg, #e11d48 0%, #f43f5e 52%, #ea580c 100%);
+  --mochi-selection-bg: rgba(251, 113, 133, 0.34);
+  --mochi-scrollbar-thumb: rgba(251, 113, 133, 0.48);
+  --mochi-scrollbar-track: #140b21;
+}
+
+/* Preset: Royal Gold */
+:root[data-mochi-theme='theme_royal_gold'] {
+  color-scheme: dark;
+  --mochi-bg: #0b0a08;
+  --mochi-surface: #13110d;
+  --mochi-panel: #1a1711;
+  --mochi-sidebar: #110f0b;
+  --mochi-topbar: rgba(17, 15, 11, 0.95);
+  --mochi-card: #1f1b14;
+  --mochi-card-hover: #292319;
+  --mochi-elevated: #30291e;
+  --mochi-border: rgba(234, 179, 8, 0.20);
+  --mochi-border-light: rgba(250, 204, 21, 0.36);
+  --mochi-glow-cyan: rgba(234, 179, 8, 0.28);
+  --mochi-glow-indigo: rgba(245, 158, 11, 0.22);
+  --mochi-text: #f8f2e4;
+  --mochi-text-sub: #d8cab0;
+  --mochi-text-muted: #ab9a7c;
+  --mochi-blue: #eab308;
+  --mochi-blue-hover: #facc15;
+  --mochi-hud-accent: #facc15;
+  --mochi-on-accent: #181205;
+  --mochi-accent-secondary: #f59e0b;
+  --mochi-btn-gradient: linear-gradient(135deg, #ca8a04 0%, #eab308 55%, #f59e0b 100%);
+  --mochi-selection-bg: rgba(234, 179, 8, 0.32);
+  --mochi-scrollbar-thumb: rgba(234, 179, 8, 0.48);
+  --mochi-scrollbar-track: #0f0d0a;
+}
+
+/* Theme-reactive shell surfaces so switching any Theme Pack transforms the entire portal. */
+:root[data-mochi-theme] body,
+body {
+  background-color: var(--mochi-bg);
+  color: var(--mochi-text);
+}
+
+.mochi-btn-primary {
+  background: var(--mochi-btn-gradient);
+  color: var(--mochi-on-accent, #ffffff);
+}
+
+.mochi-card-glow {
+  background: var(--mochi-card);
+  border-color: var(--mochi-border);
+}
+
+.mochi-glass-panel {
+  background: var(--mochi-panel);
+  border-color: var(--mochi-border);
+}
+
+.mochi-ambient-mesh {
+  background-color: var(--mochi-bg);
+  background-image:
+    radial-gradient(ellipse 68% 54% at 18% 12%, var(--mochi-glow-cyan) 0%, transparent 65%),
+    radial-gradient(ellipse 58% 50% at 84% 24%, var(--mochi-glow-indigo) 0%, transparent 68%);
+}
+
+.mochi-theme-topbar {
+  background-color: var(--mochi-topbar);
+  border-color: var(--mochi-border);
+}
+
+.mochi-theme-footer {
+  background-color: var(--mochi-surface);
+  border-color: var(--mochi-border);
+  color: var(--mochi-text-sub);
+}
+
+/* Legacy WebKit scrollbar fallback scoped strictly when scrollbar-color is unsupported. */
+@supports not (scrollbar-color: auto) {
+  :root::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  :root::-webkit-scrollbar-thumb {
+    background: var(--mochi-scrollbar-thumb);
+  }
+  :root::-webkit-scrollbar-track {
+    background: var(--mochi-scrollbar-track);
+  }
+}
+
+/* Forced Colors Mode (Windows High Contrast) system fallbacks. */
+@media (forced-colors: active) {
+  :root {
+    --mochi-bg: Canvas;
+    --mochi-surface: Canvas;
+    --mochi-panel: Canvas;
+    --mochi-sidebar: Canvas;
+    --mochi-topbar: Canvas;
+    --mochi-card: Canvas;
+    --mochi-text: CanvasText;
+    --mochi-text-sub: CanvasText;
+    --mochi-text-muted: GrayText;
+    --mochi-blue: Highlight;
+    --mochi-border: ButtonBorder;
+  }
+
+  .mochi-theme-swatch {
+    forced-color-adjust: none;
+  }
+}

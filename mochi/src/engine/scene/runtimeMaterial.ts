@@ -22,6 +22,16 @@ export interface MaterialChoice {
   material?: StudioMaterial;
   materialTexture?: string | null;
   textureUrl?: string | null;
+  transparency?: number;
+}
+
+export function clampTransparency(value?: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+export function isTransparentSurface(choice: MaterialChoice): boolean {
+  return clampTransparency(choice.transparency) > 0 || choice.material === 'glass';
 }
 
 type TextureResolver = (choice: MaterialChoice) => MaterialTextureSet | null;
@@ -42,13 +52,28 @@ export function setRuntimeTextureResolver(next: TextureResolver | null): void {
 
 /** What the object asks for beyond a flat colour. */
 export function surfaceKey(choice: MaterialChoice & { color?: string }): string {
-  if (choice.textureUrl) return `tex:${choice.textureUrl}`;
-  if (choice.materialTexture) return `preset:${choice.materialTexture}`;
+  const t = clampTransparency(choice.transparency);
+  const tKey = t > 0 ? `:t${t.toFixed(2)}` : '';
+  if (choice.textureUrl) return `tex:${choice.textureUrl}${tKey}`;
+  if (choice.materialTexture) return `preset:${choice.materialTexture}${tKey}`;
   const material = choice.material ?? 'plastic';
   // Neon bakes the colour into its emissive, which an instanced mesh cannot vary per
   // instance, so the colour has to be part of the batch key.
-  if (material === 'neon') return `neon:${choice.color ?? ''}`;
-  return material;
+  if (material === 'neon') return `neon:${choice.color ?? ''}${tKey}`;
+  return `${material}${tKey}`;
+}
+
+function applyTransparency(
+  mat: THREE.MeshStandardMaterial,
+  transparency?: number
+): THREE.MeshStandardMaterial {
+  const t = clampTransparency(transparency);
+  if (t > 0) {
+    mat.transparent = true;
+    mat.opacity = Math.max(0, Math.min(1, 1 - t));
+    mat.depthWrite = mat.opacity >= 0.99;
+  }
+  return mat;
 }
 
 /**
@@ -67,15 +92,18 @@ export function createRuntimeMaterial(
   const textures = textureResolver(choice);
 
   if (textures?.map) {
-    return new THREE.MeshStandardMaterial({
-      map: textures.map,
-      normalMap: textures.normalMap ?? undefined,
-      roughnessMap: textures.roughnessMap ?? undefined,
-      // The albedo comes from the map; instance colors still tint it.
-      color: 0xffffff,
-      roughness: 0.9,
-      metalness: 0.05
-    });
+    return applyTransparency(
+      new THREE.MeshStandardMaterial({
+        map: textures.map,
+        normalMap: textures.normalMap ?? undefined,
+        roughnessMap: textures.roughnessMap ?? undefined,
+        // The albedo comes from the map; instance colors still tint it.
+        color: 0xffffff,
+        roughness: 0.9,
+        metalness: 0.05
+      }),
+      choice.transparency
+    );
   }
 
   const base: THREE.MeshStandardMaterialParameters = instanced
@@ -84,26 +112,39 @@ export function createRuntimeMaterial(
 
   switch (choice.material) {
     case 'neon':
-      return new THREE.MeshStandardMaterial({
-        ...base,
-        roughness: 0.2,
-        metalness: 0.1,
-        emissive: instanced ? (color ?? new THREE.Color('#ffffff')) : (color ?? base.color),
-        emissiveIntensity: 0.85
-      });
+      return applyTransparency(
+        new THREE.MeshStandardMaterial({
+          ...base,
+          roughness: 0.2,
+          metalness: 0.1,
+          emissive: instanced ? (color ?? new THREE.Color('#ffffff')) : (color ?? base.color),
+          emissiveIntensity: 0.85
+        }),
+        choice.transparency
+      );
     case 'metal':
-      return new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, metalness: 0.95 });
+      return applyTransparency(
+        new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, metalness: 0.95 }),
+        choice.transparency
+      );
     case 'glass':
-      return new THREE.MeshStandardMaterial({
-        ...base,
-        roughness: 0.1,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.5
-      });
+      return applyTransparency(
+        new THREE.MeshStandardMaterial({
+          ...base,
+          roughness: 0.1,
+          metalness: 0.1,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false
+        }),
+        choice.transparency
+      );
     case 'wood':
-      return new THREE.MeshStandardMaterial({ ...base, roughness: 0.85, metalness: 0 });
+      return applyTransparency(
+        new THREE.MeshStandardMaterial({ ...base, roughness: 0.85, metalness: 0 }),
+        choice.transparency
+      );
     default:
-      return new THREE.MeshStandardMaterial(base);
+      return applyTransparency(new THREE.MeshStandardMaterial(base), choice.transparency);
   }
 }

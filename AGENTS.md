@@ -21,7 +21,7 @@ check to make your change pass.
 | Invariant | Limit | Enforced by |
 | --- | --- | --- |
 | File size (SRP) | every file <= 300 lines | `npm run lint:lines` |
-| i18n parity | identical keys across `en`, `th`, `ja`, `zh` | `vitest tests/i18n.test.ts tests/challenger_i18n_m2.test.ts` |
+| i18n parity | identical keys across `en`, `th`, `ja`, `zh`, `id` | `vitest tests/i18n.test.ts tests/challenger_i18n_m2.test.ts` |
 | No Unicode emoji | zero, in any file | `vitest` (probe suite) |
 | No legacy brand strings | zero | `vitest tests/rebrand.test.ts` |
 | Studio colours | `studio-*` tokens only, never raw palette classes | `vitest` (theme suite) |
@@ -44,18 +44,19 @@ in the same change.
 
 ## 3. Where new copy goes
 
-The main locale files (`i18n/locales/en.ts`, `th.ts`, `ja.ts`, `zh.ts`) are at
+The main locale files (`i18n/locales/en.ts`, `th.ts`, `ja.ts`, `zh.ts`, `id.ts`) are at
 the 300-line ceiling. **Never add keys to them.** Add to the smallest existing
 domain file instead:
 
 - Portal pages, footer, social, settings -> `locales/<lang>Pages.ts`
+- In-game Esc menu, chat, roster, audio, report -> `locales/<lang>PlayerMenu.ts`
 - Studio collaboration -> `locales/<lang>StudioTeam.ts`
 - Install flow -> `locales/<lang>Install.ts`
 - Animation -> `locales/<lang>Animation.ts`
 
 Then add the field to the matching type file (`pagesTypes.ts`,
-`studioTeamTypes.ts`, ...). All four languages must land in the same change, or
-the parity test fails.
+`playerMenuTypes.ts`, `studioTeamTypes.ts`, ...). All five languages (`th`, `en`,
+`ja`, `zh`, `id`) must land in the same change, or the parity test fails.
 
 ## 4. Dependencies and licensing
 

@@ -6,48 +6,41 @@
 // patterns assume `task.wait` yields.
 
 import { GUI_ENUM_LUA } from '../gui/guiEnumLua';
+import { EnvironmentState, STARTER_ENVIRONMENT } from '../environment/environmentTypes';
 
 import { REACT_PRELUDE } from './luaPreludeReact';
-import { SERVICES_PRELUDE } from './luaPreludeServices';
+import { getServicesPrelude } from './luaPreludeServices';
 
 import { ROTATION_PRELUDE } from './luaPreludeRotation';
 import { SEQUENCES_PRELUDE } from './luaPreludeSequences';
+import { MATERIAL_ENUM } from './luaMaterialEnum';
+import { STDLIB_PRELUDE } from './luaStdlibPrelude';
+import { SCHEDULER_EPILOGUE, SCHEDULER_PRELUDE } from './luaPreludeScheduler';
+import { preprocessLuau } from './luauPreprocessor';
 
 export const PRELUDE_MARKER = '-- __mochi_prelude_end';
 
-const PRELUDE = `-- Mochi script prelude: coroutine-driven task library.
-task = task or {}
-function task.wait(seconds, fn)
-  local delay = tonumber(seconds) or 0
-  if delay < 0 then delay = 0 end
-  -- Legacy two-argument form: task.wait(delay, callback) schedules the callback.
-  if type(fn) == "function" then
-    if __taskSchedule then __taskSchedule(delay, fn) end
-    return delay
-  end
-  if coroutine.isyieldable() then
-    return coroutine.yield(delay)
-  end
-  return delay
-end
-function task.delay(seconds, fn)
-  if type(fn) == "function" and __taskSchedule then
-    __taskSchedule(tonumber(seconds) or 0, fn)
-  end
-end
-function task.spawn(fn)
-  if type(fn) == "function" and __taskSchedule then __taskSchedule(0, fn) end
-end
-wait = task.wait
-if script ~= nil then script.wait = task.wait end
+const EPILOGUE = SCHEDULER_EPILOGUE;
 
+export interface ComposedScript {
+  chunk: string;
+  /** Lines the prelude added, so an error line can be mapped back to user code. */
+  lineOffset: number;
+}
+
+/**
+ * Wraps user code in a coroutine. `lineOffset` is how many lines precede it, which
+ * is what turns a reported line number back into a line of the creator's script.
+ */
+export function composeScript(code: string, state: EnvironmentState = STARTER_ENVIRONMENT): ComposedScript {
+  const PRELUDE = `${SCHEDULER_PRELUDE}
 -- Session time and the wall clock. tick() is the session clock the engine already
 -- exposes, so a paused game does not advance it; os.time() is the real epoch, which
 -- is what a script wants for a timestamp.
 tick = function() return world.getTime() end
 os = os or {}
 os.time = function() return __mochi_wall_clock() end
-${SERVICES_PRELUDE}
+${getServicesPrelude(state)}
 
 ${REACT_PRELUDE}
 
@@ -127,6 +120,16 @@ function CFrame.Angles(rx, ry, rz)
     c * e, -c * f, d,
     af + be * d, ae - bf * d, -b * c,
     bf - ae * d, be + af * d, a * c)
+end
+
+function CFrame.fromMatrix(pos, right, up, forward)
+  local r = right or Vector3.new(1, 0, 0)
+  local u = up or Vector3.new(0, 1, 0)
+  local f = forward or Vector3.new(0, 0, -1)
+  return __mochi_cframe(pos.x, pos.y, pos.z,
+    r.x, u.x, -f.x,
+    r.y, u.y, -f.y,
+    r.z, u.z, -f.z)
 end
 
 function CFrame.lookAt(at, target, up)
@@ -214,83 +217,14 @@ end
 -- assigns. An unknown member is nil, so indexing it raises - which is the point.
 Enum = Enum or {}
 ${GUI_ENUM_LUA}
-Enum.Material = {
-  Air = "Air",
-  Asphalt = "Asphalt",
-  Basalt = "Basalt",
-  Brick = "Brick",
-  Cardboard = "Cardboard",
-  Carpet = "Carpet",
-  CeramicTiles = "CeramicTiles",
-  ClayRoofTiles = "ClayRoofTiles",
-  Cobblestone = "Cobblestone",
-  Concrete = "Concrete",
-  CorrodedMetal = "CorrodedMetal",
-  CrackedLava = "CrackedLava",
-  DiamondPlate = "DiamondPlate",
-  Fabric = "Fabric",
-  Foil = "Foil",
-  ForceField = "ForceField",
-  Glacier = "Glacier",
-  Glass = "Glass",
-  Granite = "Granite",
-  Grass = "Grass",
-  Ground = "Ground",
-  Ice = "Ice",
-  LeafyGrass = "LeafyGrass",
-  Limestone = "Limestone",
-  Marble = "Marble",
-  Metal = "Metal",
-  Mud = "Mud",
-  Neon = "Neon",
-  Pavement = "Pavement",
-  Pebble = "Pebble",
-  Plaster = "Plaster",
-  Plastic = "Plastic",
-  Rock = "Rock",
-  RoofShingles = "RoofShingles",
-  Rubber = "Rubber",
-  Salt = "Salt",
-  Sand = "Sand",
-  Sandstone = "Sandstone",
-  Slate = "Slate",
-  SmoothPlastic = "SmoothPlastic",
-  Snow = "Snow",
-  Water = "Water",
-  Wood = "Wood",
-  WoodPlanks = "WoodPlanks",
-}
+${MATERIAL_ENUM}
 
+${STDLIB_PRELUDE}
 
 ${PRELUDE_MARKER}
 __mochi_thread = coroutine.create(function()
 `;
-
-const EPILOGUE = `
-end)
--- wasmoon hands back only the first value of a multi-return, so the step result
--- travels as one table.
-function __mochi_step(...)
-  local ok, value = coroutine.resume(__mochi_thread, ...)
-  local status = coroutine.status(__mochi_thread)
-  if not ok then
-    return { ok = false, delay = 0, status = status, message = tostring(value) }
-  end
-  return { ok = true, delay = tonumber(value) or 0, status = status, message = "" }
-end
-`;
-
-export interface ComposedScript {
-  chunk: string;
-  /** Lines the prelude added, so an error line can be mapped back to user code. */
-  lineOffset: number;
-}
-
-/**
- * Wraps user code in a coroutine. `lineOffset` is how many lines precede it, which
- * is what turns a reported line number back into a line of the creator's script.
- */
-export function composeScript(code: string): ComposedScript {
-  const chunk = `${PRELUDE}${code}${EPILOGUE}`;
+  const transformed = preprocessLuau(code);
+  const chunk = `${PRELUDE}${transformed}${EPILOGUE}`;
   return { chunk, lineOffset: PRELUDE.split('\n').length - 1 };
 }

@@ -1,6 +1,6 @@
 // Root workspace dock container rendering the recursive split tree and dock overlays.
 
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { filterTreeByVisibility } from './layoutMutations';
 import { isPaneNode } from './layoutTreeOps';
 import type { LayoutContextValue, LayoutNode, StudioPanelSlots } from './layoutTypes';
@@ -15,6 +15,7 @@ export interface StudioDockContainerProps {
   slots: StudioPanelSlots;
   panels?: Record<string, boolean>;
   initialLayout?: LayoutNode;
+  resetSignal?: number;
   className?: string;
 }
 
@@ -22,6 +23,7 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
   slots,
   panels,
   initialLayout,
+  resetSignal = 0,
   className
 }) => {
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -35,6 +37,10 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
     resetLayout,
     handleDropTarget
   } = useStudioLayout(initialLayout);
+
+  useEffect(() => {
+    if (resetSignal > 0) resetLayout();
+  }, [resetSignal, resetLayout]);
 
   const { dragState, startDrag } = useLayoutDrag({
     workspaceRef,

@@ -83,6 +83,22 @@ export class MultiplayerManager {
     }
   }
 
+  /** Informs the room of an authored spawn/respawn so movement validation accepts the reset cleanly. */
+  public notifyRespawn(position: { x: number; y: number; z: number }, rotationY = 0): void {
+    this.lastBroadcastTime = performance.now();
+    if (!this.roomClient || !this.roomClient.isConnected()) return;
+    this.roomClient.send({
+      type: 'player_respawn',
+      timestamp: Date.now(),
+      data: {
+        x: Number(position.x.toFixed(2)),
+        y: Number(position.y.toFixed(2)),
+        z: Number(position.z.toFixed(2)),
+        rotation: Number(rotationY.toFixed(2))
+      }
+    });
+  }
+
   // Interpolate remote peer avatars smoothly each render frame
   public update(deltaTime: number): void {
     const lerpFactor = Math.min(1, deltaTime * 12);

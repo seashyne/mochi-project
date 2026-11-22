@@ -37,58 +37,70 @@ export function createStudioMaterial(
   color: THREE.Color,
   matType?: StudioMaterial,
   texturePreset?: string | null,
-  textureUrl?: string | null
+  textureUrl?: string | null,
+  transparency?: number
 ): THREE.Material {
+  const applyOpacity = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+    const t = typeof transparency === 'number' && Number.isFinite(transparency)
+      ? Math.max(0, Math.min(1, transparency))
+      : 0;
+    if (t > 0) {
+      mat.transparent = true;
+      mat.opacity = Math.max(0, Math.min(1, 1 - t));
+      mat.depthWrite = mat.opacity >= 0.99;
+    }
+    return mat;
+  };
   const textures = textureUrl
     ? getTextureSetFromUrl(textureUrl)
     : getMaterialTextureSet(texturePreset);
   if (textures?.map) {
-    return new THREE.MeshStandardMaterial({
+    return applyOpacity(new THREE.MeshStandardMaterial({
       map: textures.map,
       normalMap: textures.normalMap,
       roughnessMap: textures.roughnessMap,
       color: new THREE.Color('#ffffff'),
       roughness: 0.9,
       metalness: 0.05
-    });
+    }));
   }
 
   switch (matType) {
     case 'neon':
-      return new THREE.MeshStandardMaterial({
+      return applyOpacity(new THREE.MeshStandardMaterial({
         color,
         roughness: 0.2,
         metalness: 0.1,
         emissive: color,
         emissiveIntensity: 0.85
-      });
+      }));
     case 'metal':
-      return new THREE.MeshStandardMaterial({
+      return applyOpacity(new THREE.MeshStandardMaterial({
         color,
         roughness: 0.2,
         metalness: 0.95
-      });
+      }));
     case 'glass':
-      return new THREE.MeshStandardMaterial({
+      return applyOpacity(new THREE.MeshStandardMaterial({
         color,
         roughness: 0.1,
         metalness: 0.1,
         transparent: true,
         opacity: 0.5
-      });
+      }));
     case 'wood':
-      return new THREE.MeshStandardMaterial({
+      return applyOpacity(new THREE.MeshStandardMaterial({
         color,
         roughness: 0.85,
         metalness: 0.05
-      });
+      }));
     case 'plastic':
     default:
-      return new THREE.MeshStandardMaterial({
+      return applyOpacity(new THREE.MeshStandardMaterial({
         color,
         roughness: 0.45,
         metalness: 0.1
-      });
+      }));
   }
 }
 
@@ -108,7 +120,18 @@ function buildWedgeGeometry(): THREE.BufferGeometry {
 export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
   const color = new THREE.Color(obj.color);
 
-  if (obj.type === 'model') {
+  if (
+    obj.type === 'model' ||
+    obj.type === 'folder' ||
+    obj.type === 'proximity_prompt' ||
+    obj.type === 'billboard_gui' ||
+    obj.type === 'surface_gui' ||
+    obj.type === 'highlight' ||
+    obj.type === 'module_script' ||
+    obj.type === 'remote_event' ||
+    obj.type === 'remote_function' ||
+    obj.type === 'bindable_event'
+  ) {
     return new THREE.Group();
   }
   if (obj.type === 'terrain') {
@@ -122,7 +145,28 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     return buildEmitterMarker(color);
   }
 
-  const baseMaterial = createStudioMaterial(color, obj.material, obj.materialTexture, obj.textureUrl);
+  const baseMaterial = createStudioMaterial(
+    color,
+    obj.material,
+    obj.materialTexture,
+    obj.textureUrl,
+    obj.transparency
+  );
+  const built = buildPrimitiveMesh(obj, color, baseMaterial);
+  const castShadow = obj.castShadow !== false;
+  built.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh) {
+      child.castShadow = castShadow;
+    }
+  });
+  return built;
+}
+
+function buildPrimitiveMesh(
+  obj: StudioObject,
+  color: THREE.Color,
+  baseMaterial: THREE.Material
+): THREE.Object3D {
 
   switch (obj.type) {
     case 'platform':
@@ -186,5 +230,32 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     }
     default:
       return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), baseMaterial);
+  }
+}
+
+export function applyMeshAppearance(mesh: THREE.Object3D, obj: StudioObject): void {
+  const inWorkspace = (obj.serviceId ?? 'workspace') === 'workspace';
+  const isContainerOnly =
+    obj.type === 'folder' ||
+    obj.type === 'proximity_prompt' ||
+    obj.type === 'billboard_gui' ||
+    obj.type === 'surface_gui' ||
+    obj.type === 'highlight' ||
+    obj.type === 'module_script' ||
+    obj.type === 'remote_event' ||
+    obj.type === 'remote_function' ||
+    obj.type === 'bindable_event';
+  mesh.visible = inWorkspace && !isContainerOnly;
+  mesh.castShadow = obj.castShadow !== false;
+  if (mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial) {
+    mesh.material.color.set(obj.color);
+    const t = typeof obj.transparency === 'number' && Number.isFinite(obj.transparency)
+      ? Math.max(0, Math.min(1, obj.transparency))
+      : 0;
+    const isGlass = obj.material === 'glass';
+    mesh.material.transparent = isGlass || t > 0;
+    mesh.material.opacity = isGlass && t === 0 ? 0.5 : Math.max(0, Math.min(1, 1 - t));
+    mesh.material.depthWrite = mesh.material.opacity >= 0.99;
+    mesh.material.needsUpdate = true;
   }
 }

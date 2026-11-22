@@ -9,6 +9,13 @@ import {
   mapCoinLedgerRow
 } from '../models/shop';
 
+async function syncUserCoins(db: D1Database, userId: string, coins: number, updatedAt: string): Promise<void> {
+  await db
+    .prepare('UPDATE users SET coins = ?, updated_at = ? WHERE id = ?')
+    .bind(Math.max(0, Math.floor(coins)), updatedAt, userId)
+    .run();
+}
+
 export async function getOrCreateWallet(db: D1Database, userId: string): Promise<Wallet> {
   const existing = await db
     .prepare('SELECT * FROM wallets WHERE user_id = ? LIMIT 1')
@@ -20,7 +27,14 @@ export async function getOrCreateWallet(db: D1Database, userId: string): Promise
   }
 
   const now = new Date().toISOString();
-  const initialBalance = 100;
+  const userRow = await db
+    .prepare('SELECT coins FROM users WHERE id = ? LIMIT 1')
+    .bind(userId)
+    .first<{ coins?: number | null }>();
+  const initialBalance =
+    typeof userRow?.coins === 'number' && Number.isFinite(userRow.coins)
+      ? Math.max(0, Math.floor(userRow.coins))
+      : 100;
 
   await db
     .prepare(
@@ -81,6 +95,7 @@ export async function creditCoins(
     .prepare('UPDATE wallets SET balance = ?, earned_balance = ?, updated_at = ? WHERE user_id = ?')
     .bind(newBalance, newEarned, now, userId)
     .run();
+  await syncUserCoins(db, userId, newBalance, now);
 
   const ledgerId = `led_${crypto.randomUUID().slice(0, 16)}`;
   await db
@@ -130,6 +145,7 @@ export async function debitCoins(
     .prepare('UPDATE wallets SET balance = ?, updated_at = ? WHERE user_id = ?')
     .bind(newBalance, now, userId)
     .run();
+  await syncUserCoins(db, userId, newBalance, now);
 
   const ledgerId = `led_${crypto.randomUUID().slice(0, 16)}`;
   await db

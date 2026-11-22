@@ -1,4 +1,4 @@
-// Avatar editor modal composing the live preview, body colors, and accessory catalog
+// Wide studio-grade Avatar Editor Modal with asymmetric live 3D stage, 2-col body color cards, and visual gear grid
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, RotateCcw, Save, Shirt, X } from 'lucide-react';
@@ -91,18 +91,19 @@ export const AvatarEditorModal: React.FC<AvatarEditorModalProps> = ({ isOpen, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090b10]/85 backdrop-blur-md">
-      <div className="mochi-glass-panel rounded-2xl w-full max-w-4xl overflow-hidden shadow-mochi-glass flex flex-col max-h-[92vh]">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#090b10]/45">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#00a2ff]/15 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8] shrink-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07090f]/85 backdrop-blur-md">
+      <div className="mochi-glass-panel rounded-2xl w-full max-w-5xl lg:h-[min(86dvh,46rem)] max-h-[92dvh] overflow-hidden shadow-mochi-glass flex flex-col">
+        {/* Top Title Bar */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#090b10]/55 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#00a2ff]/15 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8] shrink-0">
               <Shirt className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
                 {t.avatarEditor.title}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 {t.avatarEditor.subtitle}
               </p>
             </div>
@@ -111,44 +112,41 @@ export const AvatarEditorModal: React.FC<AvatarEditorModalProps> = ({ isOpen, on
             type="button"
             onClick={onClose}
             aria-label={t.avatarEditor.close}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors shrink-0"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 p-6 overflow-y-auto">
-          <div className="space-y-2">
-            <div className="relative rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-gradient-to-b from-slate-100 to-slate-200 dark:from-[#1e1e24] dark:to-[#090b10] overflow-hidden">
-              <AvatarPreviewCanvas
-                colors={draft}
-                accessories={accessories}
-                className="w-full h-[320px] lg:h-[420px]"
-              />
+        {/* Asymmetric Split Studio Workbench */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+          <div className="lg:w-[360px] shrink-0 p-5 border-b lg:border-b-0 lg:border-e border-slate-200 dark:border-white/[0.08] flex flex-col gap-3 bg-slate-50/40 dark:bg-[#0b0f18]/50">
+            <div className="relative flex-1 min-h-[260px] rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-gradient-to-b from-slate-100 to-slate-200 dark:from-[#1b2232] dark:to-[#090d16] overflow-hidden">
+              <AvatarPreviewCanvas colors={draft} accessories={accessories} className="w-full h-full min-h-[260px]" />
               {isLoading && !avatar && (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#090b10]/60 text-xs text-slate-300 gap-2">
+                <div className="absolute inset-0 flex items-center justify-center bg-[#090b10]/65 text-xs text-slate-300 gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>{t.avatarEditor.loading}</span>
                 </div>
               )}
             </div>
-            <p className="text-[10px] text-center text-slate-500 dark:text-slate-400 font-mono">
+            <p className="text-xs text-center text-slate-500 dark:text-slate-400">
               {t.avatarEditor.previewHint}
             </p>
           </div>
 
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">
+          <div className="flex-1 min-w-0 lg:overflow-y-auto p-5 sm:p-6 space-y-5">
+            <section className="space-y-2.5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 {t.avatarEditor.bodyColors}
-              </div>
+              </h3>
               <AvatarColorControls colors={draft} onChange={handleColorChange} />
-            </div>
+            </section>
 
-            <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-white/[0.08]">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">
+            <section className="space-y-3.5 pt-4 border-t border-slate-200 dark:border-white/[0.08]">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 {t.avatarEditor.accessories}
-              </div>
+              </h3>
               <AvatarCatalogPicker
                 kind="hat"
                 items={catalog}
@@ -161,24 +159,21 @@ export const AvatarEditorModal: React.FC<AvatarEditorModalProps> = ({ isOpen, on
                 selectedId={draft.shirtId || ''}
                 onSelect={(id) => handleAccessorySelect('shirtId', id)}
               />
-            </div>
+            </section>
           </div>
         </div>
 
         {error && (
           <div className="mx-6 mb-3 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 dark:text-rose-300">
             <span>{t.avatarEditor[error]}</span>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="font-bold underline shrink-0 hover:text-rose-400"
-            >
+            <button type="button" onClick={() => void load()} className="font-bold underline shrink-0 hover:text-rose-400">
               {t.avatarEditor.retry}
             </button>
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#090b10]/45">
+        {/* Sticky Footer */}
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#090b10]/55 shrink-0">
           <button
             type="button"
             onClick={() => void resetToStarter()}

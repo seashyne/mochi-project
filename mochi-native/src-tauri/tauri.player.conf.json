@@ -1,0 +1,41 @@
+{
+  "productName": "Mochi Player",
+  "mainBinaryName": "mochi-player",
+  "identifier": "com.mochi.game",
+  "build": {
+    "frontendDist": "../../mochi/dist",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Mochi Player",
+        "width": 1280,
+        "height": 760,
+        "minWidth": 960,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "category": "Game",
+    "shortDescription": "Mochi 3D multiplayer platform player client",
+    "icon": [
+      "icons/player/32x32.png",
+      "icons/player/128x128.png",
+      "icons/player/128x128@2x.png",
+      "icons/player/icon.ico",
+      "icons/player/icon.png"
+    ]
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["mochi"]
+      }
+    }
+  }
+}

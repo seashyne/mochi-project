@@ -9,6 +9,10 @@ export interface WasmPhysicsExports {
   memory: WebAssembly.Memory;
   alloc_f32_buffer: (count: number) => number;
   free_f32_buffer: (ptr: number, count: number) => void;
+  alloc_u8_buffer: (count: number) => number;
+  free_u8_buffer: (ptr: number, count: number) => void;
+  scratch_reset: () => void;
+  scratch_alloc: (bytes: number, align: number) => number;
   vec3_length: (x: number, y: number, z: number) => number;
   vec3_distance: (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => number;
   vec3_dot: (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => number;
@@ -117,5 +121,66 @@ export interface WasmPhysicsExports {
   scan_json_array: (
     dataPtr: number, len: number, from: number,
     outRangesPtr: number, maxRanges: number
+  ) => number;
+  build_terrain_mesh: (
+    heightsPtr: number, materialsPtr: number,
+    paletteRgbPtr: number, paletteLen: number,
+    width: number, depth: number,
+    cellSize: number, voxelHeight: number,
+    greedy: number, maxQuads: number,
+    outPositionsPtr: number, outNormalsPtr: number, outColorsPtr: number
+  ) => number;
+  build_terrain_colliders: (
+    heightsPtr: number, width: number, depth: number,
+    maxRects: number, outRectsPtr: number
+  ) => number;
+  bp_create: (cellSize: number) => number;
+  bp_destroy: (handle: number) => void;
+  bp_sync_all: (
+    handle: number, aabbsPtr: number, flagsPtr: number, shapesPtr: number, count: number
+  ) => number;
+  bp_update_dirty: (
+    handle: number, indicesPtr: number, aabbsPtr: number, flagsPtr: number, shapesPtr: number, dirtyCount: number
+  ) => void;
+  bp_pairs: (handle: number, outPairsPtr: number, maxPairs: number) => number;
+  bp_raycast_batch: (
+    handle: number, raysPtr: number, rayCount: number,
+    filterFlags: number, ignoreIndex: number,
+    excludeBitsPtr: number, includeBitsPtr: number,
+    outHitIndicesPtr: number, outHitDataPtr: number
+  ) => number;
+  step_particles: (
+    positionsPtr: number, colorsPtr: number, velocitiesPtr: number,
+    lifePtr: number, maxLifePtr: number, capacity: number,
+    originX: number, originY: number, originZ: number,
+    baseR: number, baseG: number, baseB: number,
+    spread: number, speed: number, gravity: number, lifetime: number,
+    spawnCount: number, cursorIn: number, seedIn: number, dt: number,
+    outStatePtr: number
+  ) => number;
+  pack_lightmap_atlas: (
+    widthsPtr: number, heightsPtr: number, count: number,
+    atlasSize: number, padding: number, outRectsPtr: number
+  ) => number;
+  bake_lightmap: (
+    chartsPtr: number, chartRectsPtr: number, chartCount: number,
+    occludersPtr: number, occluderCount: number,
+    lightingParamsPtr: number, aoSamples: number, aoRadius: number,
+    atlasSize: number, outRgbaPtr: number
+  ) => number;
+  test_obb_obb: (boxAPtr: number, boxBPtr: number, outHitPtr: number) => number;
+  solve_velocity_contacts: (
+    velocitiesPtr: number, bodyPropsPtr: number, isDynamicPtr: number,
+    bodyCount: number, pairsPtr: number, normalsPtr: number,
+    manifoldCount: number, velIterations: number, restitutionThreshold: number
+  ) => number;
+  filter_transform_deltas: (
+    shadowTransformsPtr: number, hasShadowPtr: number, currTransformsPtr: number,
+    count: number, posStep: number, rotStep: number, posEps: number, rotEps: number,
+    outIndicesPtr: number, outQuantizedPtr: number
+  ) => number;
+  reconcile_movement_batch: (
+    prevPosPtr: number, reportedPosPtr: number, elapsedMsPtr: number,
+    count: number, limitsPtr: number, outPosPtr: number, outStatusPtr: number
   ) => number;
 }

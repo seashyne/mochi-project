@@ -63,6 +63,7 @@ export class CharacterPhysicsController {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.standingOnBodyId = null;
+    this.facingAngle = 0;
   }
 
   public update(
@@ -174,22 +175,17 @@ export class CharacterPhysicsController {
     const originY = pos.y - this.halfHeight() + GROUND_SKIN;
     const spread = this.horizontalRadius() * PROBE_SPREAD;
     const maxDist = this.config.groundRayLength + GROUND_SKIN + extraLength;
-    const offsets: Array<[number, number]> = [
-      [0, 0],
-      [spread, 0],
-      [-spread, 0],
-      [0, spread],
-      [0, -spread]
+    const rays = [
+      { origin: { x: pos.x, y: originY, z: pos.z }, direction: DOWN, maxDistance: maxDist },
+      { origin: { x: pos.x + spread, y: originY, z: pos.z }, direction: DOWN, maxDistance: maxDist },
+      { origin: { x: pos.x - spread, y: originY, z: pos.z }, direction: DOWN, maxDistance: maxDist },
+      { origin: { x: pos.x, y: originY, z: pos.z + spread }, direction: DOWN, maxDistance: maxDist },
+      { origin: { x: pos.x, y: originY, z: pos.z - spread }, direction: DOWN, maxDistance: maxDist }
     ];
 
+    const hits = this.world.raycastBatch(rays, { ignoreBodyId: this.body.id });
     let best: { bodyId: string | null; distance: number } | null = null;
-    for (const [ox, oz] of offsets) {
-      const hit = this.world.raycast(
-        { x: pos.x + ox, y: originY, z: pos.z + oz },
-        DOWN,
-        maxDist,
-        { ignoreBodyId: this.body.id }
-      );
+    for (const hit of hits) {
       if (!hit.hit || hit.bodyId === this.body.id) continue;
       if (hit.normal.y < this.config.minGroundNormalY) continue;
       if (!best || hit.distance < best.distance) {

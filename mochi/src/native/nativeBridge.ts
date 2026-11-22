@@ -9,6 +9,7 @@
 // the registry on every call also picks up late registrations.
 
 import { Capacitor } from '@capacitor/core';
+import { isTauri } from './tauriBridge';
 
 export interface NativeCapabilities {
   haptics: boolean;
@@ -87,8 +88,9 @@ function plugins(): NativePluginRegistry {
   }
 }
 
-/** True only inside an iOS/Android Capacitor webview. Never throws. */
+/** True inside a Tauri v2 desktop/Android shell or an iOS/Android Capacitor webview. Never throws. */
 export function isNative(): boolean {
+  if (isTauri()) return true;
   try {
     return Capacitor.isNativePlatform();
   } catch {

@@ -1,12 +1,13 @@
-// Friends page: add, inspect, message, and remove local-first friends
+// Friends page backed by real D1 player lookup, segmented presence filters, and clean friend cards
 
-import React, { useState } from 'react';
-import { MessageSquare, Trash2, UserPlus, Users } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Hash, Loader2, MessageSquare, Search, Trash2, UserPlus, Users } from 'lucide-react';
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { AvatarFrame } from '../components/common/AvatarFrame';
 import { PresenceBadge } from '../components/common/PresenceBadge';
 import { useI18n } from '../i18n/context';
+import { useAuthStore } from '../store/useAuthStore';
 import { useSocialStore, SocialPresence } from '../store/useSocialStore';
 
 export interface FriendsPageProps {
@@ -16,10 +17,22 @@ export interface FriendsPageProps {
 export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages }) => {
   const { t } = useI18n();
   const p = t.pages;
+  const token = useAuthStore((state) => state.token);
   const friends = useSocialStore((state) => state.friends);
-  const addFriend = useSocialStore((state) => state.addFriend);
-  const removeFriend = useSocialStore((state) => state.removeFriend);
-  const [name, setName] = useState('');
+  const syncFromCloud = useSocialStore((state) => state.syncFromCloud);
+  const addCloudFriend = useSocialStore((state) => state.addCloudFriend);
+  const removeCloudFriend = useSocialStore((state) => state.removeCloudFriend);
+  const addLocalFriend = useSocialStore((state) => state.addFriend);
+
+  const [identifier, setIdentifier] = useState('');
+  const [filterQuery, setFilterQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'online'>('all');
+  const [isAdding, setIsAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (token) void syncFromCloud(token);
+  }, [token, syncFromCloud]);
 
   const presenceLabel = (presence: SocialPresence): string => {
     if (presence === 'in_game') return p.friendInGame;
@@ -28,81 +41,162 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages }) => {
     return p.friendOnline;
   };
 
-  const handleAdd = (event: React.FormEvent) => {
+  const handleAdd = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (addFriend(name)) setName('');
+    const clean = identifier.trim();
+    if (!clean || isAdding) return;
+    setAddError(null);
+    if (!token) {
+      if (addLocalFriend(clean)) setIdentifier('');
+      return;
+    }
+    setIsAdding(true);
+    const res = await addCloudFriend(clean, token);
+    setIsAdding(false);
+    if (res.ok) setIdentifier('');
+    else setAddError(res.error?.toLowerCase().includes('not found') ? p.friendNotFound : (res.error || p.friendNotFound));
   };
+
+  const visibleFriends = useMemo(() => {
+    const q = filterQuery.trim().toLowerCase();
+    return friends.filter((f) => {
+      if (statusFilter === 'online' && f.presence === 'offline') return false;
+      if (!q) return true;
+      return (
+        f.name.toLowerCase().includes(q) ||
+        (f.username?.toLowerCase().includes(q) ?? false) ||
+        String(f.numericId || '').includes(q)
+      );
+    });
+  }, [friends, filterQuery, statusFilter]);
 
   return (
     <div className="mochi-page">
       <PageHeader
-        eyebrow="MOCHI // SOCIAL"
         title={p.friendsTitle}
         subtitle={p.friendsSubtitle}
         icon={Users}
-        badge={<span className="mochi-chip-muted mochi-chip">{friends.length}</span>}
+        badge={<span className="mochi-chip tabular-nums">{friends.length}</span>}
       />
 
-      <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-2">
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder={p.friendNamePlaceholder}
-          className="mochi-input-soft flex-1"
-        />
-        <button
-          type="submit"
-          className="mochi-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50"
-          disabled={!name.trim()}
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>{p.add}</span>
-        </button>
+      {/* Add Friend Panel */}
+      <form onSubmit={handleAdd} className="mochi-panel space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
+            <input
+              value={identifier}
+              onChange={(event) => { setIdentifier(event.target.value); setAddError(null); }}
+              placeholder={p.friendNamePlaceholder}
+              aria-label={p.friendNamePlaceholder}
+              className="mochi-input-soft ps-10"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!identifier.trim() || isAdding}
+            className="mochi-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-45 shrink-0"
+          >
+            {isAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+            <span>{p.add}</span>
+          </button>
+        </div>
+        <p className="text-xs text-[color:var(--mochi-text-sub)]">{p.friendsHint}</p>
+        {addError && (
+          <p role="alert" className="text-xs text-rose-400 flex items-center gap-1.5">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{addError}</span>
+          </p>
+        )}
       </form>
 
+      {/* Filter Toolbar (only when friends exist) */}
+      {friends.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setStatusFilter('all')}
+              data-active={statusFilter === 'all'}
+              className="mochi-tab"
+            >
+              {p.friendsAllFilter} ({friends.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter('online')}
+              data-active={statusFilter === 'online'}
+              className="mochi-tab"
+            >
+              {p.friendsOnlineFilter}
+            </button>
+          </div>
+          <input
+            value={filterQuery}
+            onChange={(e) => setFilterQuery(e.target.value)}
+            placeholder={p.friendNamePlaceholder}
+            aria-label={p.friendsTitle}
+            className="mochi-input-soft sm:w-64"
+          />
+        </div>
+      )}
+
+      {/* Friend Cards Grid */}
       {friends.length === 0 ? (
-        <PageEmpty icon={Users} title={p.friendsEmpty} hint={p.localOnly} />
+        <PageEmpty icon={Users} title={p.friendsEmpty} hint={p.friendsHint} />
+      ) : visibleFriends.length === 0 ? (
+        <PageEmpty icon={Users} title={p.friendsEmpty} />
       ) : (
-        <div className="mochi-list">
-          {friends.map((friend) => (
-            <div key={friend.id} className="mochi-row">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+          {visibleFriends.map((friend) => (
+            <div key={friend.id} className="mochi-card-soft flex items-center gap-3.5">
               <AvatarFrame
                 initials={friend.name.slice(0, 2)}
                 tier={friend.tier}
-                size="sm"
+                size="md"
                 status={friend.presence}
                 statusTitle={presenceLabel(friend.presence)}
                 innerGradient={friend.innerGradient}
               />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm font-bold text-[color:var(--mochi-text)] truncate">{friend.name}</p>
-                <PresenceBadge status={friend.presence} label={presenceLabel(friend.presence)} />
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[color:var(--mochi-text-sub)]">
+                  {friend.username && <span>@{friend.username}</span>}
+                  {friend.numericId && (
+                    <span className="inline-flex items-center gap-0.5 text-[color:var(--mochi-blue)]">
+                      <Hash className="w-3 h-3" aria-hidden="true" />
+                      {friend.numericId}
+                    </span>
+                  )}
+                </div>
+                <PresenceBadge status={friend.presence} label={presenceLabel(friend.presence)} size="sm" />
               </div>
-              {onOpenMessages && (
+              <div className="flex items-center gap-1 shrink-0">
+                {onOpenMessages && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenMessages(friend.id)}
+                    className="mochi-btn-secondary p-2 rounded-xl"
+                    title={p.messageFriend}
+                    aria-label={`${p.messageFriend} ${friend.name}`}
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => onOpenMessages(friend.name)}
-                  className="mochi-btn-ghost"
-                  title={p.messageFriend}
+                  onClick={() => void removeCloudFriend(friend.id, token)}
+                  className="mochi-btn-ghost p-2 rounded-xl text-rose-500 hover:bg-rose-500/10"
+                  title={p.remove}
+                  aria-label={`${p.remove} ${friend.name}`}
                 >
-                  <MessageSquare className="w-4 h-4" />
-                  <span className="hidden sm:inline">{p.messageFriend}</span>
+                  <Trash2 className="w-4 h-4" />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => removeFriend(friend.id)}
-                className="mochi-btn-ghost text-rose-500"
-                title={p.remove}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              </div>
             </div>
           ))}
         </div>
       )}
-
-      <p className="mochi-meta">{p.localOnly}</p>
     </div>
   );
 };

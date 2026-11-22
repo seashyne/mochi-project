@@ -40,7 +40,7 @@
 
 .mochi-page-sub {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--mochi-text-sub);
   max-width: 62ch;
@@ -64,7 +64,7 @@
 
 .mochi-card-soft:hover {
   background: var(--mochi-card-hover);
-  border-color: rgba(111, 158, 245, 0.34);
+  border-color: var(--mochi-blue);
 }
 
 .mochi-icon-badge {
@@ -76,8 +76,8 @@
   justify-content: center;
   flex-shrink: 0;
   color: var(--mochi-blue);
-  background: rgba(111, 158, 245, 0.12);
-  border: 1px solid rgba(111, 158, 245, 0.22);
+  background: var(--mochi-glow-cyan);
+  border: 1px solid var(--mochi-border-light);
 }
 
 .mochi-chip {
@@ -89,8 +89,8 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--mochi-blue);
-  background: rgba(111, 158, 245, 0.12);
-  border: 1px solid rgba(111, 158, 245, 0.22);
+  background: var(--mochi-glow-cyan);
+  border: 1px solid var(--mochi-border-light);
 }
 
 .mochi-chip-muted {
@@ -128,9 +128,17 @@
   color: var(--mochi-text-muted);
 }
 
-.mochi-input-soft {
+input:where(.mochi-input-soft),
+select:where(.mochi-input-soft),
+textarea:where(.mochi-input-soft),
+:where(.mochi-input-soft) {
   width: 100%;
-  padding: 9px 12px;
+  min-height: 40px;
+  padding-block: 9px;
+  padding-inline: 14px;
+}
+
+.mochi-input-soft {
   border-radius: 12px;
   font-size: 12px;
   color: var(--mochi-text);
@@ -197,14 +205,14 @@
 
 .mochi-tab[data-active="true"] {
   color: var(--mochi-text);
-  background: rgba(111, 158, 245, 0.14);
-  border-color: rgba(111, 158, 245, 0.28);
+  background: var(--mochi-glow-cyan);
+  border-color: var(--mochi-blue);
 }
 
 .mochi-meta {
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--mochi-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mochi-text-sub);
 }
 
 .mochi-focus:focus-visible,
@@ -220,7 +228,7 @@ html.light .mochi-panel {
 
 .light .mochi-card-soft:hover,
 html.light .mochi-card-soft:hover {
-  border-color: rgba(63, 116, 201, 0.32);
+  border-color: var(--mochi-blue);
 }
 
 .light .mochi-card-soft,
@@ -247,8 +255,8 @@ html.light .mochi-tab:hover {
 
 .light .mochi-tab[data-active="true"],
 html.light .mochi-tab[data-active="true"] {
-  background: rgba(63, 116, 201, 0.12);
-  border-color: rgba(63, 116, 201, 0.26);
+  background: var(--mochi-glow-cyan);
+  border-color: var(--mochi-blue);
 }
 
 .reduce-motion *,

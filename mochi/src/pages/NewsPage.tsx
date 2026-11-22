@@ -72,7 +72,7 @@ export const NewsPage: React.FC = () => {
       />
 
       {visible.length === 0 ? (
-        <PageEmpty icon={Bell} title={p.newsEmpty} hint={p.localOnly} />
+        <PageEmpty icon={Bell} title={p.newsEmpty} />
       ) : (
         <div className="flex flex-col gap-3">
           {visible.map((item) => {
@@ -109,7 +109,6 @@ export const NewsPage: React.FC = () => {
           })}
         </div>
       )}
-      <p className="mochi-meta">{p.localOnly}</p>
     </div>
   );
 };

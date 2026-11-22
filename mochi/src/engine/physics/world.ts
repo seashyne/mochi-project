@@ -8,15 +8,15 @@ import { Vec3Math } from './math';
 import { SpatialHash } from './spatialHash';
 import { ConstraintSolver, PhysicsConstraint } from './constraints';
 import { TriggerTracker } from './triggerTracker';
+import { RaycastOptions, raycastBatchTs, raycastSingleTs } from './raycastFilter';
+import { WasmSpatialIndex, type BatchRayQuery } from './wasmBroadphase';
+import { resolveVelocityContactTs, solveVelocityContactsWasm } from './wasmSolver';
 
+export type { RaycastOptions } from './raycastFilter';
+export type { BatchRayQuery } from './wasmBroadphase';
 export type TriggerListener = (event: TriggerEvent) => void;
 
-export interface RaycastOptions {
-  /** Body that must be ignored (typically the caster itself). */
-  ignoreBodyId?: string | null;
-  /** When true, trigger volumes are included in the query. Default false. */
-  includeTriggers?: boolean;
-}export class PhysicsWorld {
+export class PhysicsWorld {
   public gravity: PhysicsVec3;
 
   /** Velocity solver passes per step. Higher values stabilise stacks and piles. */
@@ -38,6 +38,9 @@ export interface RaycastOptions {
   private triggers = new TriggerTracker();
   private constraintSolver = new ConstraintSolver();
   private broadphase = new SpatialHash();
+  private wasmBroadphase = new WasmSpatialIndex();
+  /** Set false to force the pure TypeScript SpatialHash (tests & benchmarks). */
+  public useWasmBroadphase = true;
   private cachedList: RigidBody[] | null = null;
 
   constructor(gravity: PhysicsVec3 = { x: 0, y: -18.0, z: 0 }) {
@@ -91,6 +94,7 @@ export interface RaycastOptions {
     this.constraintSolver.clear();
     this.triggerListeners.clear();
     this.broadphase.clear();
+    this.wasmBroadphase.dispose();
   }
 
   public step(dt: number): void {
@@ -128,31 +132,39 @@ export interface RaycastOptions {
     this.constraintSolver.solve(this.bodies, dt);
 
     const manifolds: CollisionManifold[] = [];
-    this.broadphase.rebuild(bodiesList);
-
-    this.broadphase.forEachPair((a, b) => {
-      if (!ColliderUtils.testAABBOverlap(a.getAABB(), b.getAABB())) return;
-
+    const visitPair = (a: RigidBody, b: RigidBody) => {
       const manifold = CollisionDetector.testCollision(a, b);
       if (!manifold) return;
-
       if (a.isTrigger || b.isTrigger) {
         const trigger = a.isTrigger ? a : b;
         const visitor = a.isTrigger ? b : a;
         overlaps.add(`${trigger.id}__${visitor.id}`);
         return;
       }
-
       manifolds.push(manifold);
-    });
+    };
+
+    if (!this.useWasmBroadphase || !this.wasmBroadphase.forEachPair(bodiesList, visitPair)) {
+      this.broadphase.rebuild(bodiesList);
+      this.broadphase.forEachPair((a, b) => {
+        if (!ColliderUtils.testAABBOverlap(a.getAABB(), b.getAABB())) return;
+        visitPair(a, b);
+      });
+    }
 
     this.solveManifolds(manifolds);
   }
 
   /** Velocity passes first, then positional passes that converge on the slop band. */
   public solveManifolds(manifolds: CollisionManifold[]): void {
-    for (let i = 0; i < this.solverIterations; i++) {
-      for (const m of manifolds) this.resolveVelocity(m, i === 0);
+    if (
+      !this.useWasmBroadphase ||
+      manifolds.length < 4 ||
+      !solveVelocityContactsWasm(manifolds, this.solverIterations, this.restitutionThreshold)
+    ) {
+      for (let i = 0; i < this.solverIterations; i++) {
+        for (const m of manifolds) this.resolveVelocity(m, i === 0);
+      }
     }
     for (let i = 0; i < this.positionIterations; i++) {
       for (const m of manifolds) this.correctPosition(m);
@@ -166,54 +178,7 @@ export interface RaycastOptions {
   }
 
   private resolveVelocity(m: CollisionManifold, allowRestitution: boolean): void {
-    const a = m.bodyA as RigidBody;
-    const b = m.bodyB as RigidBody;
-
-    const totalInvMass = a.invMass + b.invMass;
-    if (totalInvMass <= 0) return;
-
-    const rv = Vec3Math.subtract(b.velocity, a.velocity);
-    const velAlongNormal = Vec3Math.dot(rv, m.normal);
-    if (velAlongNormal >= 0) return;
-
-    // Restitution only on the first pass, and only for meaningful impacts.
-    const e = allowRestitution && -velAlongNormal > this.restitutionThreshold
-      ? Math.min(a.material.restitution, b.material.restitution)
-      : 0;
-    const impulseMag = (-(1 + e) * velAlongNormal) / totalInvMass;
-    const impulse = Vec3Math.scale(m.normal, impulseMag);
-
-    if (a.type === 'dynamic') {
-      a.velocity.x -= impulse.x * a.invMass;
-      a.velocity.y -= impulse.y * a.invMass;
-      a.velocity.z -= impulse.z * a.invMass;
-    }
-    if (b.type === 'dynamic') {
-      b.velocity.x += impulse.x * b.invMass;
-      b.velocity.y += impulse.y * b.invMass;
-      b.velocity.z += impulse.z * b.invMass;
-    }
-
-    // Coulomb friction along the contact tangent
-    const tangent = Vec3Math.subtract(rv, Vec3Math.scale(m.normal, velAlongNormal));
-    const tangentLen = Vec3Math.length(tangent);
-    if (tangentLen <= 1e-4) return;
-
-    const tangentDir = Vec3Math.scale(tangent, 1 / tangentLen);
-    const frictionCoeff = Math.sqrt(a.material.friction * b.material.friction);
-    const frictionImpulseMag = Math.min(frictionCoeff * impulseMag, tangentLen / totalInvMass);
-    const frictionImpulse = Vec3Math.scale(tangentDir, frictionImpulseMag);
-
-    if (a.type === 'dynamic') {
-      a.velocity.x += frictionImpulse.x * a.invMass;
-      a.velocity.y += frictionImpulse.y * a.invMass;
-      a.velocity.z += frictionImpulse.z * a.invMass;
-    }
-    if (b.type === 'dynamic') {
-      b.velocity.x -= frictionImpulse.x * b.invMass;
-      b.velocity.y -= frictionImpulse.y * b.invMass;
-      b.velocity.z -= frictionImpulse.z * b.invMass;
-    }
+    resolveVelocityContactTs(m, allowRestitution, this.restitutionThreshold);
   }
 
   private correctPosition(m: CollisionManifold): void {
@@ -254,30 +219,26 @@ export interface RaycastOptions {
     maxDistance = 100,
     options?: RaycastOptions
   ): RaycastHit {
-    let closestHit: RaycastHit = {
-      hit: false,
-      point: { x: 0, y: 0, z: 0 },
-      normal: { x: 0, y: 1, z: 0 },
-      distance: maxDistance,
-      bodyId: null
-    };
-
     const bodiesList = this.list();
-    if (!this.broadphase.isFresh(bodiesList)) this.broadphase.rebuild(bodiesList);
-
-    const ignoreId = options?.ignoreBodyId ?? null;
-    const includeTriggers = options?.includeTriggers === true;
-
-    for (const body of this.broadphase.queryRay(origin, direction, maxDistance)) {
-      if (body.id === ignoreId) continue;
-      if (body.isTrigger && !includeTriggers) continue;
-
-      const hit = CollisionDetector.raycastBody(origin, direction, body, maxDistance);
-      if (hit.hit && hit.distance < closestHit.distance) {
-        closestHit = hit;
-      }
+    if (this.useWasmBroadphase) {
+      const hits = this.wasmBroadphase.raycastBatch(
+        bodiesList,
+        [{ origin, direction, maxDistance }],
+        options
+      );
+      if (hits) return hits[0];
     }
-    return closestHit;
+    return raycastSingleTs(this.broadphase, bodiesList, origin, direction, maxDistance, options);
+  }
+
+  public raycastBatch(rays: BatchRayQuery[], options?: RaycastOptions): RaycastHit[] {
+    if (rays.length === 0) return [];
+    const bodiesList = this.list();
+    if (this.useWasmBroadphase) {
+      const hits = this.wasmBroadphase.raycastBatch(bodiesList, rays, options);
+      if (hits) return hits;
+    }
+    return raycastBatchTs(this.broadphase, bodiesList, rays, options);
   }
 
   private list(): RigidBody[] {

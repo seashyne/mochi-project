@@ -4,22 +4,23 @@
 import { AudioBus } from './audioBus';
 import { GameState } from './gameState';
 import { LiveNode } from './liveNode';
-import { resolveLuaClass } from './nodeFactory';
 import { defineAlias, lastFunction } from './luaProxyUtils';
 import { attachNodeSignals, notifyChanged } from './nodeSignals';
 import { rotationMatrix } from '../physics/oriented';
 import { makeCFrameValue, readCFrameValue } from './cframeBridge';
 import { attachMaterialProps } from './luaMaterialProps';
-import { createRaycast } from './luaRaycast';
+import { attachNodeAttributes } from './nodeAttributes';
 import { findChild, isA } from './nodeClasses';
 import { attachNodePivot } from './nodePivot';
+import { buildWorldApi } from './luaWorldApi';
+import { attachWorldUiApi } from './luaWorldUiApi';
+import { attachRemoteApi } from './luaRemoteApi';
+import { serviceIdFromLuaValue } from './luaServicesApi';
 
-import { routeSound } from './audioRouting';
 export { createPlayerApi } from './luaPlayerApi';
 import { RuntimeWorld } from './objectRegistry';
 import {
   parseColor,
-  readProp,
   RuntimeLogSink,
   RuntimeNetworkAdapter,
   RuntimePlayerHandle,
@@ -70,6 +71,12 @@ export interface RuntimeApiDeps {
   navigation?: NavigationBridge;
   /** NPC steering. Looked up per call so the host can attach it late. */
   agents?: AgentBridge;
+  /** Shared live Lighting service proxy across scripts in one session. */
+  lightingApi?: Record<string, unknown>;
+  /** Shared live camera controller powering `Workspace.CurrentCamera`. */
+  camera?: import('../camera/cameraController').RuntimeCameraController;
+  /** Shared live UserInputService powering `game:GetService("UserInputService")`. */
+  inputService?: import('./userInputService').RuntimeUserInputService;
 }
 
 /** Maps a Lua userdata proxy back to the node it represents. */
@@ -82,13 +89,6 @@ export function nodeFromLuaValue(value: unknown): LiveNode | undefined {
 
 /** Re-exported so existing importers keep working; it lives in luaProxyUtils now. */
 export { lastFunction };
-
-function firstString(args: unknown[]): string | undefined {
-  for (const arg of args) {
-    if (typeof arg === 'string') return arg;
-  }
-  return undefined;
-}
 
 function applyPosition(node: LiveNode, args: unknown[]): void {
   const first = args[0];
@@ -149,7 +149,17 @@ export function createLuaNode(node: LiveNode, deps: RuntimeApiDeps): Record<stri
     () => (node.parent ? createLuaNode(node.parent, deps) : undefined),
     (value) => {
       const parent = nodeFromLuaValue(value);
-      deps.world.setParent(node.id, parent ? parent.id : null);
+      if (parent) {
+        deps.world.setParent(node.id, parent.id);
+        return;
+      }
+      const svcId = serviceIdFromLuaValue(value);
+      if (svcId) {
+        deps.world.setParent(node.id, null);
+        node.def.serviceId = svcId;
+        return;
+      }
+      deps.world.setParent(node.id, null);
     }
   );
 
@@ -189,6 +199,7 @@ export function createLuaNode(node: LiveNode, deps: RuntimeApiDeps): Record<stri
     }
   );
   attachMaterialProps(proxy, node, deps);
+  attachNodeAttributes(proxy, node, deps);
   attachNodePivot(proxy, node, {
     world: deps.world,
     wrapNode: (n) => createLuaNode(n, deps),
@@ -219,77 +230,25 @@ export function createLuaNode(node: LiveNode, deps: RuntimeApiDeps): Record<stri
   proxy.WaitForChild = proxy.FindFirstChild;
   proxy.IsA = (className: unknown) => isA(node.def.type, String(className ?? ''));
 
+  if (node.type === 'module_script') {
+    defineAlias(proxy, ['Source', 'source'], () => node.def.luaScript ?? '', (v) => {
+      node.def.luaScript = String(v ?? '');
+    });
+  }
+
   node.luaProxy = proxy;
+  attachWorldUiApi(proxy, node, deps, {
+    resolveNode: nodeFromLuaValue,
+    wrapNode: (n) => createLuaNode(n, deps)
+  });
+  attachRemoteApi(proxy, node, deps);
   return proxy;
 }
 
 /** World proxy backed by the runtime registry, physics gravity and audio bus. */
 export function createWorldApi(deps: RuntimeApiDeps): Record<string, unknown> {
-  const api: Record<string, unknown> = {};
-
-  api.playSound = (...args: unknown[]) => {
-    const name = firstString(args) ?? 'click';
-    const position = args.find((arg) => arg && typeof arg === 'object') as RuntimeVec3 | undefined;
-    // Access id or URL -> uploaded sample; anything else -> built-in recipe.
-    routeSound(deps.audio, name, position ? toVec3(position) : undefined);
-    deps.log('info', `[Audio] ${name}`, 'world');
-  };
-
-  /** Warms the sample cache, so a first play is not silent. */
-  api.loadSound = (source: unknown) => {
-    const name = String(source ?? '');
-    if (name) void deps.audio.loadSample(name);
-  };
-
-  api.Raycast = createRaycast(deps, {
+  return buildWorldApi(deps, {
     resolveNode: nodeFromLuaValue,
     wrapNode: (node) => createLuaNode(node, deps)
   });
-
-  api.createPart = (options: unknown) => {
-    const className =
-      firstString([
-        readProp(options, 'className'),
-        readProp(options, 'ClassName'),
-        readProp(options, 'type'),
-        readProp(options, 'Type')
-      ]) ?? 'Part';
-    const name = readProp(options, 'name') ?? readProp(options, 'Name');
-    const position = readProp(options, 'position') ?? readProp(options, 'Position');
-    const size = readProp(options, 'size') ?? readProp(options, 'Size');
-    const color = readProp(options, 'color') ?? readProp(options, 'Color');
-    const anchored = readProp(options, 'anchored') ?? readProp(options, 'Anchored');
-
-    const node = deps.world.create({
-      type: resolveLuaClass(className),
-      name: name === undefined ? undefined : String(name),
-      position: position ? toVec3(position) : undefined,
-      scale: size ? toVec3(size, { x: 2, y: 2, z: 2 }) : undefined,
-      color: color === undefined ? undefined : parseColor(color, '#6366f1'),
-      anchored: anchored === undefined ? true : Boolean(anchored)
-    });
-    deps.log('info', `[World] Created ${className} "${node.name}"`, 'world');
-    return createLuaNode(node, deps);
-  };
-
-  api.findPart = (name: unknown) => {
-    const node = deps.world.findByName(String(name ?? ''));
-    return node ? createLuaNode(node, deps) : undefined;
-  };
-  api.findFirstChild = api.findPart;
-  api.getParts = () => deps.world.getAll().map((node) => createLuaNode(node, deps));
-  api.getPartCount = () => deps.world.count();
-  api.setGravity = (...args: unknown[]) => {
-    const vec = args[0] && typeof args[0] === 'object' ? toVec3(args[0]) : toVec3({ x: args[0], y: args[1], z: args[2] });
-    deps.world.setGravity(vec.x, vec.y, vec.z);
-    deps.log('info', `[Physics] Gravity = (${vec.x}, ${vec.y}, ${vec.z})`, 'world');
-  };
-  api.getGravity = () => deps.world.getGravity();
-  api.setSpawnPoint = (position: unknown) => {
-    deps.setSpawnPoint(toVec3(position, deps.getSpawnPoint()));
-    deps.log('info', '[World] Spawn point updated', 'world');
-  };
-  api.getSpawnPoint = () => deps.getSpawnPoint();
-  api.getTime = () => deps.getTime();
-  return api;
 }

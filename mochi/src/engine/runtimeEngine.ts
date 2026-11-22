@@ -11,6 +11,7 @@ import { updateOcclusionCulling } from './scene/occlusionCulling';
 import { RenderDiagnostics } from './scene/renderBudget';
 import { FpsMeter } from './scene/fpsMeter';
 import { detectRendererCapabilities, type RendererCapabilities } from './rendererCapabilities';
+import { PostProcessingPipeline } from './rendering/PostProcessingPipeline';
 
 export type { FpsCallback } from './scene/fpsMeter';
 
@@ -26,6 +27,7 @@ export class RuntimeEngine {
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
   private followCamera: FollowCamera | null = null;
+  private pipeline: PostProcessingPipeline | null = null;
 
   // Scene objects
   private centralMesh: THREE.Mesh | null = null;
@@ -42,6 +44,7 @@ export class RuntimeEngine {
   private lastTime = 0;
   private accumulator = 0;
   private readonly FIXED_STEP = 1 / 60; // 60Hz physics tick
+  private maxFps = 0;
 
   // Physics state variables
   private simTime = 0;
@@ -79,12 +82,17 @@ export class RuntimeEngine {
     this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
     this.camera.position.set(0, 5, 10);
     this.camera.lookAt(0, 0, 0);
+    this.pipeline = new PostProcessingPipeline(this.renderer, this.scene, this.camera);
 
     if (options.showcase !== false) this.buildProceduralScene();
   }
 
   public getRenderer(): THREE.WebGLRenderer | null {
     return this.renderer;
+  }
+
+  public getPostProcessingPipeline(): PostProcessingPipeline | null {
+    return this.pipeline;
   }
 
   private buildProceduralScene(): void {
@@ -134,6 +142,8 @@ export class RuntimeEngine {
     this.isRunning = false;
     if (this.animationFrameId !== null) cancelAnimationFrame(this.animationFrameId);
     this.animationFrameId = null;
+    this.pipeline?.dispose();
+    this.pipeline = null;
     this.renderer?.dispose();
     this.scene?.clear();
     this.physicsWorld.clear();
@@ -146,6 +156,7 @@ export class RuntimeEngine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.pipeline?.setSize(width, height);
   }
 
   public getScene(): THREE.Scene | null {
@@ -157,6 +168,7 @@ export class RuntimeEngine {
   public getFollowCamera(): FollowCamera | null { return this.followCamera; }
   public getPhysicsWorld(): PhysicsWorld { return this.physicsWorld; }
   public setMultiplayerManager(mgr: MultiplayerManager | null): void { this.multiplayerManager = mgr; }
+  public setMaxFps(fps: number): void { this.maxFps = Number.isFinite(fps) && fps > 0 ? fps : 0; }
 
   public onFpsUpdate(cb: (fps: number, frameTimeMs: number) => void): () => void {
     return this.fpsMeter.subscribe(cb);
@@ -183,6 +195,10 @@ export class RuntimeEngine {
 
     if (this.isPaused) {
       this.lastTime = currentTime;
+      return;
+    }
+
+    if (this.maxFps > 0 && currentTime - this.lastTime < (1000 / this.maxFps) * 0.9) {
       return;
     }
 
@@ -259,7 +275,8 @@ export class RuntimeEngine {
 
     updateDistanceCulling(this.camera);
     updateOcclusionCulling(this.camera);
-    this.renderer.render(this.scene, this.camera);
+    if (this.pipeline) this.pipeline.render();
+    else this.renderer.render(this.scene, this.camera);
     this.renderDiagnostics.capture(this.renderer);
   }
 }

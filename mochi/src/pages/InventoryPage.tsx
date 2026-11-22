@@ -7,6 +7,8 @@ import { PageEmpty } from '../components/pages/PageEmpty';
 import { useI18n } from '../i18n/context';
 import { useInventory } from '../hooks/useInventory';
 import { useAvatarStore } from '../store/useAvatarStore';
+import { useThemeStore } from '../store/useThemeStore';
+import { isThemePresetId } from '../theme/themeCatalog';
 import { isEquipped, resolveEquippable } from '../lib/avatarEquip';
 import { InventoryItem } from '../api/shopTypes';
 
@@ -22,9 +24,16 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
   const catalog = useAvatarStore((state) => state.catalog);
   const save = useAvatarStore((state) => state.save);
   const isSaving = useAvatarStore((state) => state.isSaving);
+  const activePresetId = useThemeStore((state) => state.activePresetId);
+  const selectPreset = useThemeStore((state) => state.selectPreset);
   const [notice, setNotice] = useState<string | null>(null);
 
   const handleToggle = async (entry: InventoryItem) => {
+    if (entry.item?.slot === 'theme' && isThemePresetId(entry.itemId)) {
+      selectPreset(entry.itemId);
+      setNotice(p.equipped);
+      return;
+    }
     const accessory = resolveEquippable(entry.item, catalog);
     if (!accessory) {
       setNotice(p.inventoryFailed);
@@ -39,7 +48,6 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
   return (
     <div className="mochi-page">
       <PageHeader
-        eyebrow="MOCHI // COLLECTION"
         title={p.inventoryTitle}
         subtitle={p.inventorySubtitle}
         icon={Package}
@@ -102,8 +110,11 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {items.map((entry) => {
             const item = entry.item;
-            const accessory = resolveEquippable(item, catalog);
-            const equipped = isEquipped(avatar, accessory);
+            const isThemeItem = item?.slot === 'theme' && isThemePresetId(entry.itemId);
+            const accessory = isThemeItem ? null : resolveEquippable(item, catalog);
+            const equipped = isThemeItem
+              ? activePresetId === entry.itemId
+              : isEquipped(avatar, accessory);
             return (
               <div key={entry.itemId} className="mochi-card-soft flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
@@ -122,13 +133,13 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
                 </p>
                 <button
                   type="button"
-                  disabled={!accessory || isSaving}
+                  disabled={(!accessory && !isThemeItem) || (isThemeItem && equipped) || isSaving}
                   onClick={() => void handleToggle(entry)}
                   className={`inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
                     equipped ? 'mochi-btn-secondary' : 'mochi-btn-primary'
                   } disabled:opacity-40`}
                 >
-                  {equipped ? p.unequip : p.equip}
+                  {isThemeItem ? (equipped ? p.themeActive : p.themeApply) : equipped ? p.unequip : p.equip}
                 </button>
               </div>
             );

@@ -1,6 +1,7 @@
 // Lua 5.4 syntax validation using wasmoon load() compilation and heuristic fallback
 
 import { LuaFactory, LuaEngine as WasmoonEngine } from 'wasmoon';
+import { preprocessLuau } from '@/engine/runtime/luauPreprocessor';
 
 export interface LuaSyntaxError {
   line: number;
@@ -190,7 +191,7 @@ export async function checkLuaSyntax(code: string): Promise<LuaSyntaxError | nul
 
   try {
     const engine = await getWasmoonEngine();
-    engine.global.set('__mochiCodeToCheck', code);
+    engine.global.set('__mochiCodeToCheck', preprocessLuau(code));
     const err = engine.doStringSync(
       'local fn, err = load(__mochiCodeToCheck, "chunk", "t"); return err'
     );

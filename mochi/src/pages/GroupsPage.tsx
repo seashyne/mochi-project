@@ -27,7 +27,6 @@ export const GroupsPage: React.FC = () => {
   return (
     <div className="mochi-page">
       <PageHeader
-        eyebrow="MOCHI // COMMUNITY"
         title={p.groupsTitle}
         subtitle={p.groupsSubtitle}
         icon={Globe2}
@@ -58,7 +57,7 @@ export const GroupsPage: React.FC = () => {
       </form>
 
       {groups.length === 0 ? (
-        <PageEmpty icon={Globe2} title={p.groupsEmpty} hint={p.localOnly} />
+        <PageEmpty icon={Globe2} title={p.groupsEmpty} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {groups.map((group) => (
@@ -90,8 +89,6 @@ export const GroupsPage: React.FC = () => {
           ))}
         </div>
       )}
-
-      <p className="mochi-meta">{p.localOnly}</p>
     </div>
   );
 };

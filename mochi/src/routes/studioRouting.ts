@@ -196,6 +196,7 @@ export const SIMPLE_NAV_PATHS: Record<string, string> = {
   home: '/',
   catalog: '/catalog',
   shop: '/shop',
+  themes: '/themes',
   studio: '/studio',
   admin: '/admin',
   friends: '/friends',

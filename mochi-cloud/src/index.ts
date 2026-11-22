@@ -19,6 +19,8 @@ import { avatarsRouter } from './routes/avatars';
 import { shopRouter } from './routes/shop';
 import { partiesRouter } from './routes/parties';
 import { telemetryRouter } from './routes/telemetry';
+import { reportsRouter } from './routes/reports';
+import { socialRouter } from './routes/social';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
 
@@ -70,6 +72,8 @@ app.route('/api/v1/avatars', avatarsRouter);
 app.route('/api/v1/shop', shopRouter);
 app.route('/api/v1/parties', partiesRouter);
 app.route('/api/v1/telemetry', telemetryRouter);
+app.route('/api/v1/reports', reportsRouter);
+app.route('/api/v1/social', socialRouter);
 
 // Global 404 handler
 app.notFound((c) => {

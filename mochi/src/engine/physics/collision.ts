@@ -5,6 +5,7 @@ import { CollisionManifold, PhysicsVec3, RaycastHit } from './types';
 import { RigidBody } from './body';
 import { Vec3Math } from './math';
 import { wasmRaycastAABBNormal, wasmTestSphereAABB } from './wasmPhysics';
+import { testObbObbWasm } from './wasmSolver';
 import { IDENTITY_MATRIX, boxBoxObb, rayBoxObb, sphereBoxObb } from './oriented';
 
 export class CollisionDetector {
@@ -49,14 +50,11 @@ export class CollisionDetector {
     // Rotated boxes go through the oriented SAT path; axis-aligned pairs keep
     // the cheaper single-axis overlap test.
     if (a.isOriented || b.isOriented) {
-      const hit = boxBoxObb(
-        a.position,
-        a.shape.halfExtents,
-        a.getRotationMatrix() ?? IDENTITY_MATRIX,
-        b.position,
-        b.shape.halfExtents,
-        b.getRotationMatrix() ?? IDENTITY_MATRIX
-      );
+      const rotA = a.getRotationMatrix() ?? IDENTITY_MATRIX;
+      const rotB = b.getRotationMatrix() ?? IDENTITY_MATRIX;
+      const hit =
+        testObbObbWasm(a.position, a.shape.halfExtents, rotA, b.position, b.shape.halfExtents, rotB) ??
+        boxBoxObb(a.position, a.shape.halfExtents, rotA, b.position, b.shape.halfExtents, rotB);
       if (!hit) return null;
       return { bodyA: a, bodyB: b, normal: hit.normal, depth: hit.depth, contactPoint: hit.point };
     }

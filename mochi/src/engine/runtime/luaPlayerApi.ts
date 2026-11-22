@@ -6,6 +6,10 @@
 import { defineAlias } from './luaProxyUtils';
 import type { RuntimeApiDeps } from './luaNodeApi';
 import { createPlayerGuiProxy } from './luaGuiApi';
+import {
+  attachExtendedCharacterAndHumanoid,
+  createHumanoidRootPartProxy
+} from './luaHumanoidHelpers';
 import { toVec3 } from './types';
 
 /** Metres per second a scripted walk uses when the script names no speed. */
@@ -54,11 +58,16 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
     deps.player.setPosition(vec.x, vec.y, vec.z);
   });
   defineAlias(api, ['health', 'Health'], () => deps.player.getHealth(), (value) => {
-    deps.player.setHealth(Number(value) || 0);
+    const next = Number(value) || 0;
+    deps.player.setHealth(next);
+    pollExtended?.(deps.player.getHealth());
   });
   defineAlias(api, ['maxHealth', 'MaxHealth'], () => deps.player.getMaxHealth(), () => undefined);
   defineAlias(api, ['name', 'Name', 'username', 'Username'], () => deps.player.name, () => undefined);
   api.id = deps.player.id;
+
+  let pollExtended: ((hp: number) => void) | null = null;
+  let notifyMove: (() => void) | null = null;
 
   api.addScore = (category: unknown, amount: unknown) => {
     const label = String(category ?? 'Score');
@@ -72,15 +81,23 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
   api.respawn = () => {
     deps.player.respawn();
     deps.audio.play('swoosh');
+    pollExtended?.(deps.player.getHealth());
   };
-  api.damage = (amount: unknown) => deps.player.damage(Number(amount) || 0);
-  api.heal = (amount: unknown) => deps.player.heal(Number(amount) || 0);
+  api.damage = (amount: unknown) => {
+    deps.player.damage(Number(amount) || 0);
+    pollExtended?.(deps.player.getHealth());
+  };
+  api.heal = (amount: unknown) => {
+    deps.player.heal(Number(amount) || 0);
+    pollExtended?.(deps.player.getHealth());
+  };
   // Scripted walking through the navigation grid; no-ops without a bridge.
   api.moveTo = (x: unknown, z: unknown, speed?: unknown) => {
     const targetX = Number(x);
     const targetZ = Number(z);
     if (!Number.isFinite(targetX) || !Number.isFinite(targetZ)) return false;
     const started = deps.navigation?.moveTo(targetX, targetZ, Number(speed)) ?? false;
+    if (started) notifyMove?.();
     deps.log('info', `[Nav] moveTo(${targetX}, ${targetZ}) ${started ? 'started' : 'unreachable'}`, 'player');
     return started;
   };
@@ -105,6 +122,7 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
   });
   defineAlias(humanoid, ['Health'], () => deps.player.getHealth(), (value) => {
     deps.player.setHealth(Number(value) || 0);
+    pollExtended?.(deps.player.getHealth());
   });
   defineAlias(humanoid, ['MaxHealth'], () => deps.player.getMaxHealth(), () => undefined);
 
@@ -134,25 +152,34 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
     const x = Number(isVector ? first.x : first);
     const z = Number(isVector ? first.z : args[2] ?? args[1]);
     if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-    return deps.navigation?.moveTo(x, z, walkSpeed) ?? false;
+    const started = deps.navigation?.moveTo(x, z, walkSpeed) ?? false;
+    if (started) notifyMove?.();
+    return started;
   };
   humanoid.TakeDamage = (...raw: unknown[]) => {
     const [amount] = afterSelf(raw);
     deps.player.damage(Number(amount) || 0);
+    pollExtended?.(deps.player.getHealth());
   };
 
   humanoid.Heal = (...raw: unknown[]) => {
     const [amount] = afterSelf(raw);
     deps.player.heal(Number(amount) || 0);
+    pollExtended?.(deps.player.getHealth());
   };
 
-  const character: Record<string, unknown> = { Humanoid: humanoid };
+  const hrp = createHumanoidRootPartProxy(deps);
+  const character: Record<string, unknown> = { Humanoid: humanoid, HumanoidRootPart: hrp };
   defineAlias(character, ['Position'], () => deps.player.getPosition(), (value) => {
     const vec = toVec3(value);
     deps.player.setPosition(vec.x, vec.y, vec.z);
   });
   defineAlias(character, ['Name'], () => deps.player.name, () => undefined);
   defineAlias(api, ['Character'], () => character, () => undefined);
+
+  const ext = attachExtendedCharacterAndHumanoid(character, humanoid, hrp, deps);
+  pollExtended = ext.pollExtendedSignals;
+  notifyMove = ext.notifyMoveStarted;
 
   // `player:WaitForChild("PlayerGui")` is in half the examples anyone ports. Every
   // member it can ask for already exists, so this is a lookup, not a wait.
@@ -161,20 +188,9 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
     if (name === 'PlayerGui') return createPlayerGuiProxy();
     if (name === 'Character') return character;
     if (name === 'Humanoid') return humanoid;
+    if (name === 'HumanoidRootPart') return hrp;
     return undefined;
   };
-
-  // Ported scripts guard before touching a humanoid:
-  //   local h = character:FindFirstChild("Humanoid")
-  // The lookup has to answer, or the guard itself is what raises.
-  const childOf = (name: unknown): unknown =>
-    String(name ?? '').toLowerCase() === 'humanoid' ? humanoid : undefined;
-  const afterCharacter = (args: unknown[]): unknown[] =>
-    args[0] === character ? args.slice(1) : args;
-  character.FindFirstChild = (...args: unknown[]) => childOf(afterCharacter(args)[0]);
-  character.FindFirstChildOfClass = (...args: unknown[]) => childOf(afterCharacter(args)[0]);
-  // The humanoid is created with the character, so waiting returns it immediately.
-  character.WaitForChild = (...args: unknown[]) => childOf(afterCharacter(args)[0]);
 
   // Death and respawn. The health transition is polled once per frame rather than
   // pushed from the controller: damage arrives from hazards, other scripts and the
@@ -184,8 +200,6 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
   humanoid.Died = died.signal;
   defineAlias(api, ['CharacterAdded'], () => characterAdded.signal, () => undefined);
 
-  // A host may hand over a minimal player handle (a script harness, a headless
-  // test). Reading health must not be what makes the whole context fail to start.
   const currentHealth = (): number => {
     try {
       const value = deps.player.getHealth();
@@ -196,8 +210,11 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
   };
 
   let wasDead = currentHealth() <= 0;
+  pollExtended(currentHealth());
   const pollSignals = (): void => {
-    const dead = currentHealth() <= 0;
+    const hp = currentHealth();
+    pollExtended?.(hp);
+    const dead = hp <= 0;
     if (dead && !wasDead) died.fire();
     if (!dead && wasDead) characterAdded.fire();
     wasDead = dead;

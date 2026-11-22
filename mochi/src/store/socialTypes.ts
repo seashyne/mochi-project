@@ -1,4 +1,4 @@
-// Local-first social data types shared by the store, pages, and persistence layer
+// Social graph data types shared by the store, pages, and cloud sync
 
 export type SocialPresence = 'online' | 'in_game' | 'studio' | 'offline';
 export type SocialTier = 'bronze' | 'silver' | 'gold' | 'cyber';
@@ -6,6 +6,8 @@ export type SocialTier = 'bronze' | 'silver' | 'gold' | 'cyber';
 export interface SocialFriend {
   id: string;
   name: string;
+  username?: string;
+  numericId?: number;
   presence: SocialPresence;
   tier: SocialTier;
   innerGradient: string;
@@ -14,6 +16,7 @@ export interface SocialFriend {
 
 export interface ChatMessage {
   id: string;
+  authorId?: string;
   author: string;
   body: string;
   at: string;
@@ -22,7 +25,10 @@ export interface ChatMessage {
 
 export interface ChatThread {
   id: string;
+  peerId?: string;
   name: string;
+  username?: string;
+  numericId?: number;
   messages: ChatMessage[];
   unread: number;
 }
@@ -41,9 +47,15 @@ export interface TradeOffer {
   id: string;
   itemId: string;
   itemName: string;
+  slot?: string;
+  senderId?: string;
+  senderName?: string;
+  recipientId?: string;
+  recipientName?: string;
   toName: string;
   note: string;
   status: TradeStatus;
+  isIncoming?: boolean;
   at: string;
 }
 

@@ -48,3 +48,19 @@ export function getCategoryLabel(category: WorldCategory, pages: PagesTranslatio
       return pages.categoryAll;
   }
 }
+
+/** Removes duplicate worlds by id, slug, or identical normalized title, keeping the highest playCount entry. */
+export function deduplicateGames(games: GameSummary[]): GameSummary[] {
+  const byTitle = new Map<string, GameSummary>();
+  const seenIds = new Set<string>();
+  for (const game of games) {
+    if (!game || seenIds.has(game.id)) continue;
+    seenIds.add(game.id);
+    const key = (game.title || game.slug || game.id).trim().toLowerCase();
+    const existing = byTitle.get(key);
+    if (!existing || game.playCount > existing.playCount) {
+      byTitle.set(key, game);
+    }
+  }
+  return Array.from(byTitle.values());
+}

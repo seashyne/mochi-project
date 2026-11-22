@@ -4,7 +4,7 @@ import path from 'node:path';
 const MAX_LINES = 300;
 // `vendor` holds verbatim upstream files that we are not allowed to reformat,
 // so the 300-line SRP ceiling does not apply there. See docs/OPEN_SOURCE_POLICY.md.
-const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'dist-player', 'dist-studio', '.wrangler', '.tmp', 'coverage', 'android', 'ios', 'godot-master', '.agents', '.workbuddy-ai', 'vendor']);
+const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'dist-player', 'dist-studio', '.wrangler', '.tmp', 'coverage', 'android', 'ios', 'godot-master', '.agents', '.workbuddy-ai', 'vendor', 'target', 'gen']);
 const IGNORED_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'godot-master.zip']);
 const CHECK_EXTENSIONS = /\.(ts|tsx|js|mjs|cjs|css|html|sql|md|json)$/;
 

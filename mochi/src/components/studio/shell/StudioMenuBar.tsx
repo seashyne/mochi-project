@@ -76,7 +76,8 @@ function buildMenus(actions: StudioMenuActions): { label: string; items: MenuIte
         { label: 'Properties', disabled: !panels, checked: panels?.properties, onSelect: () => actions.onTogglePanel?.('properties') },
         { label: 'Output', disabled: !panels, checked: panels?.output, onSelect: () => actions.onTogglePanel?.('output') },
         { label: '', separator: true },
-        { label: 'Focus Selection', shortcut: 'F', disabled: !actions.hasSelection, onSelect: actions.onFocusSelection }
+        { label: 'Focus Selection', shortcut: 'F', disabled: !actions.hasSelection, onSelect: actions.onFocusSelection },
+        { label: 'Reset Workspace Layout', onSelect: actions.onResetPanels }
       ]
     },
     {

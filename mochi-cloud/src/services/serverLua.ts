@@ -21,6 +21,7 @@ export interface ServerLuaCallbacks {
 }
 
 export type ServerEventHandler = (player: ServerPlayer, data: Record<string, unknown>) => void;
+export type ServerInvokeHandler = (player: ServerPlayer, data: unknown) => unknown;
 
 export interface ServerLuaOptions {
   maxSteps?: number;
@@ -30,6 +31,7 @@ export interface ServerLuaOptions {
 export class ServerLuaRuntime {
   private logs: Array<{ level: 'info' | 'warn' | 'error'; message: string; timestamp: number }> = [];
   private jsHandlers: Map<string, ServerEventHandler> = new Map();
+  private jsInvokers: Map<string, ServerInvokeHandler> = new Map();
   private replicatedState: Map<string, unknown> = new Map();
   private players: Map<string, ServerPlayer> = new Map();
   private callbacks: ServerLuaCallbacks;
@@ -99,6 +101,10 @@ export class ServerLuaRuntime {
     this.jsHandlers.set(eventName, handler);
   }
 
+  public registerInvoker(name: string, handler: ServerInvokeHandler): void {
+    this.jsInvokers.set(name, handler);
+  }
+
   public async loadScript(luaCode: string): Promise<{ success: boolean; error?: string }> {
     this.scriptCode = luaCode;
     this.sandbox = createLuaSandbox(
@@ -128,9 +134,16 @@ export class ServerLuaRuntime {
     return Array.from(names);
   }
 
-  // Dispatch an incoming client RPC to the Lua OnServerEvent handler, falling
-  // back to a JS-registered handler when no script is loaded.
+  // Dispatch an incoming client RPC to the Lua OnServerEvent handler, or to
+  // OnServerInvoke when carrying a `__mochi_invoke_id` correlation envelope.
   public dispatchServerEvent(playerId: string, eventName: string, data: unknown): boolean {
+    if (data && typeof data === 'object' && '__mochi_invoke_id' in data) {
+      const envelope = data as { __mochi_invoke_id?: unknown; payload?: unknown };
+      const id = String(envelope.__mochi_invoke_id ?? '');
+      const reply = this.invokeServerFunction(playerId, eventName, envelope.payload);
+      this.callbacks.onFireClient(playerId, '__mochi_invoke_reply', { id, ...reply });
+      return reply.ok;
+    }
     if (this.allowlist && !this.allowlist.has(eventName)) {
       this.log('warn', `Rejected undeclared remote event "${eventName}" from ${playerId}`);
       return false;
@@ -160,6 +173,40 @@ export class ServerLuaRuntime {
     }
 
     return false;
+  }
+
+  public invokeServerFunction(
+    playerId: string,
+    name: string,
+    data: unknown
+  ): { ok: boolean; value?: unknown; error?: string } {
+    if (this.allowlist && !this.allowlist.has(name)) {
+      return { ok: false, error: `Undeclared remote function "${name}"` };
+    }
+    const player =
+      this.players.get(playerId) ?? { id: playerId, username: `Player_${playerId.slice(0, 4)}` };
+    const jsInvoker = this.jsInvokers.get(name);
+    if (jsInvoker) {
+      try {
+        return { ok: true, value: jsInvoker(player, data) };
+      } catch (err) {
+        const msg = this.messageOf(err);
+        this.log('error', `Error in OnServerInvoke(${name}): ${msg}`);
+        return { ok: false, error: msg };
+      }
+    }
+    const interpreter = this.sandbox?.interpreter;
+    if (interpreter?.invokers.has(name)) {
+      try {
+        const res = interpreter.invokeServerHandler(name, player, data, this.buildPlayerTable(player));
+        return { ok: true, value: res.value };
+      } catch (err) {
+        const msg = this.messageOf(err);
+        this.log('error', `Error in OnServerInvoke(${name}): ${msg}`);
+        return { ok: false, error: msg };
+      }
+    }
+    return { ok: false, error: `No OnServerInvoke handler registered for "${name}"` };
   }
 
   /**

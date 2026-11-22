@@ -8,14 +8,19 @@ import { GameState } from '../../engine/runtime';
 export interface GameHudProps {
   state: GameState;
   hint?: string;
+  className?: string;
 }
 
-export const GameHud: React.FC<GameHudProps> = ({ state, hint = 'WASD move · Space jump · Drag to orbit' }) => {
+export const GameHud: React.FC<GameHudProps> = ({
+  state,
+  hint = 'WASD move · Space jump · Drag to orbit',
+  className = ''
+}) => {
   const snapshot = useSyncExternalStore(state.subscribe, state.getSnapshot);
   const scores = Object.entries(snapshot.scores);
 
   return (
-    <div className="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-3">
+    <div className={`absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap gap-1.5 max-w-[60%]">
           {scores.map(([category, value]) => (

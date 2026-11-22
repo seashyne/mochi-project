@@ -10,11 +10,16 @@ import { collectBindings, SceneBinding } from './sceneBindings';
 import { normalizeConstraint, normalizeParticle } from '../studio/advancedTypes';
 import { normalizeTerrainData } from '../studio/terrainCodec';
 import { buildTerrainBodies } from '../studio/terrainBodies';
+import { sanitizeExtendedObjectFields } from './sceneSanitize';
+import { collectSpawnPoints, resolveSpawnPoint, type SpawnPointEntry } from './spawnResolver';
+
+export type { SpawnPointEntry } from './spawnResolver';
 
 export interface WorldLoadResult {
   success: boolean;
   objectsCount: number;
   spawnPoint: { x: number; y: number; z: number };
+  spawnPoints: SpawnPointEntry[];
   objects: StudioObject[];
   meshes: THREE.Object3D[];
   bodies: RigidBody[];
@@ -94,7 +99,8 @@ function sanitizeStudioObject(raw: unknown, index: number): StudioObject | null 
       : {}),
     ...sanitizeSurfaceFields(rec),
     ...sanitizeAssetFields(rec),
-    ...sanitizeAdvancedFields(rec)
+    ...sanitizeAdvancedFields(rec),
+    ...sanitizeExtendedObjectFields(rec)
   };
 }
 
@@ -193,7 +199,8 @@ export function loadWorldFromManifest(
   const cancels: Array<() => void> = [];
   const pending: Promise<void>[] = [];
   let disposed = false;
-  let spawnPoint = { x: 0, y: 1.0, z: 0 };
+  const spawnPoints = collectSpawnPoints(objects);
+  const spawnPoint = resolveSpawnPoint(spawnPoints, { rng: () => 0 });
 
   // Scripted objects get their own mesh: instanced batches cannot be moved or hidden
   // per instance, and scripts need both.
@@ -222,14 +229,6 @@ export function loadWorldFromManifest(
         cancels.push(registerCullTarget(mesh));
         cancels.push(registerOcclusionTarget(mesh));
       }
-    }
-
-    if (obj.type === 'spawn') {
-      spawnPoint = {
-        x: obj.position.x,
-        y: obj.position.y + obj.scale.y / 2 + 1.0,
-        z: obj.position.z
-      };
     }
 
     const body = createObjectBody(obj);
@@ -272,6 +271,7 @@ export function loadWorldFromManifest(
     success: true,
     objectsCount: objects.length,
     spawnPoint,
+    spawnPoints,
     objects,
     meshes,
     bodies,

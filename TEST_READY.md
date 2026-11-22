@@ -42,6 +42,7 @@ npm test
 | Tier 1 | Feature Coverage | F3: User Drafts List (studioDraftsApi) | e2e_experience_hub.test.ts | 5 | 100% (5/5) | PASS |
 | Tier 1 | Feature Coverage | F5: Eye-Friendly Dark Tokens (#1e1e24) | e2e_experience_hub.test.ts | 5 | 100% (5/5) | PASS |
 | Tier 1 | Feature Coverage | F6: Social Presence Mock Removal | e2e_experience_hub.test.ts | 5 | 100% (5/5) | PASS |
+| Tier 1 | Feature Coverage | Character Showcase Rig & Locomotion | character_showcase.test.ts | 3 | 100% (3/3) | PASS |
 | Tier 1 | Feature Coverage | F4: Map ID Routing (/studio/:mapId, /play/:mapId) | e2e_map_routing.test.ts | 5 | 100% (5/5) | PASS |
 | Tier 2 | Boundary & Corners | B1: Studio Hub Empty & Error States | e2e_experience_hub.test.ts | 5 | 100% (5/5) | PASS |
 | Tier 2 | Boundary & Corners | B2: Missing Auth Tokens & Guest Flow | e2e_experience_hub.test.ts | 5 | 100% (5/5) | PASS |
@@ -51,7 +52,7 @@ npm test
 | Tier 2 | Boundary & Corners | B6: Clean State Isolation & Bleed Prevention | e2e_map_routing.test.ts | 5 | 100% (5/5) | PASS |
 | Tier 3 | Cross-Feature | Pairwise Interactions (Hub, Route, Session, Theme) | e2e_map_routing.test.ts | 6 | 100% (6/6) | PASS |
 | Tier 4 | Real Scenarios | End-to-End Creator & Player Journeys | e2e_map_routing.test.ts | 5 | 100% (5/5) | PASS |
-| Total | Tiers 1 to 4 | Comprehensive Experience Hub Suite | 2 Files | 71 | 100% (71/71) | PASS |
+| Total | Tiers 1 to 4 | Comprehensive Experience Hub & Character Suite | 3 Files | 74 | 100% (74/74) | PASS |
 
 ---
 

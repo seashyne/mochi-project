@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { StudioObject, StudioSceneSnapshot } from './types';
-import { buildObjectMesh } from './studioMeshBuilder';
+import { applyMeshAppearance, buildObjectMesh } from './studioMeshBuilder';
 import { configureModelLoader, mountModel } from '../assets/modelLoader';
 import { TransformGizmoController, GizmoMode, GizmoTransformEvent, GizmoSnapConfig } from './transformGizmo';
 import { SelectionOverlay } from './selectionOverlay';
@@ -134,6 +134,7 @@ export class StudioScene {
     mesh.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
     mesh.scale.set(obj.scale.x, obj.scale.y, obj.scale.z);
     mesh.userData = { id: obj.id };
+    applyMeshAppearance(mesh, obj);
 
     this.scene.add(mesh);
     this.objectEntries.set(obj.id, { data: obj, mesh });
@@ -149,9 +150,7 @@ export class StudioScene {
     if (updates.position) entry.mesh.position.set(entry.data.position.x, entry.data.position.y, entry.data.position.z);
     if (updates.scale) entry.mesh.scale.set(entry.data.scale.x, entry.data.scale.y, entry.data.scale.z);
     if (updates.rotation) entry.mesh.rotation.set(entry.data.rotation.x, entry.data.rotation.y, entry.data.rotation.z);
-    if (updates.color && entry.mesh instanceof THREE.Mesh && entry.mesh.material instanceof THREE.MeshStandardMaterial) {
-      entry.mesh.material.color.set(entry.data.color);
-    }
+    applyMeshAppearance(entry.mesh, entry.data);
     if (updates.terrain && entry.mesh instanceof THREE.Mesh) {
       entry.mesh.geometry.dispose();
       entry.mesh.geometry = buildTerrainGeometry(updates.terrain);

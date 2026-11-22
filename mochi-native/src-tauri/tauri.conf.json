@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mochi Player",
+  "mainBinaryName": "mochi-player",
+  "version": "0.1.0",
+  "identifier": "com.mochi.game",
+  "build": {
+    "frontendDist": "../../mochi/dist",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Mochi Player",
+        "width": 1280,
+        "height": 760,
+        "minWidth": 960,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://assets-game.lenout.com https://access-game.lenout.com https://models-game.lenout.com; media-src 'self' data: blob: https://assets-game.lenout.com https://access-game.lenout.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api-game.lenout.com wss://api-game.lenout.com https://assets-game.lenout.com https://access-game.lenout.com https://models-game.lenout.com https://game.lenout.com https://studio.lenout.com https://studio-game.lenout.com",
+      "devCsp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Game",
+    "shortDescription": "Mochi 3D multiplayer platform player client",
+    "longDescription": "Play 3D multiplayer worlds built on the Mochi platform with native Rust asset caching and hardware-accelerated graphics.",
+    "icon": [
+      "icons/player/32x32.png",
+      "icons/player/128x128.png",
+      "icons/player/128x128@2x.png",
+      "icons/player/icon.ico",
+      "icons/player/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["mochi"]
+      },
+      "mobile": [
+        {
+          "host": "game.lenout.com",
+          "pathPrefix": ["/play", "/game"]
+        }
+      ]
+    }
+  }
+}

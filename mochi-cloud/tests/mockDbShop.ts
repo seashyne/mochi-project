@@ -76,6 +76,9 @@ export function handleShopMockSelect<T>(
     if (q.includes('AND slot = ?')) {
       const slot = String(boundParams[1]);
       list = list.filter((i) => i.slot === slot);
+    } else if (q.includes('AND slot != ?')) {
+      const excludedSlot = String(boundParams[1]);
+      list = list.filter((i) => i.slot !== excludedSlot);
     }
 
     if (q.includes('ORDER BY price ASC')) {

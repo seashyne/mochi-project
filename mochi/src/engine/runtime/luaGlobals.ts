@@ -6,6 +6,12 @@ import { defaultReactLuaStore } from '../lua/reactLuaBridge';
 import { pickHudFont, pickHudSize } from '../lua/hudStyle';
 import { LuaDialogueOptions } from '../lua/types';
 import { createLuaNode, createPlayerApi, createWorldApi, nodeFromLuaValue, RuntimeApiDeps } from './luaNodeApi';
+import { createCollectionServiceApi } from './nodeAttributes';
+import { createLightingApi } from './luaLightingApi';
+import { applyWorldUiInitProps } from './luaWorldUiApi';
+import { buildServiceHostGlobals, serviceIdFromLuaValue } from './luaServicesApi';
+import { createLuaValueConstructors } from './luaValueTypes';
+import { RuntimeUserInputService } from './userInputService';
 import { isGuiClass } from '../gui/guiTypes';
 import { createGuiInstance } from './luaGuiApi';
 import { createReactApi } from './luaReactApi';
@@ -81,12 +87,15 @@ export function createInstanceApi(deps: RuntimeApiDeps): Record<string, unknown>
       // spawning a part for it would put a box in the scene nobody asked for.
       if (isGuiClass(className)) return createGuiInstance(className, args);
       let parentNode: LiveNode | undefined;
+      let parentServiceId: import('../studio/services').StudioServiceId | undefined;
       let props: unknown;
       for (const arg of args) {
         if (!arg || typeof arg !== 'object') continue;
         const candidate = nodeFromLuaValue(arg);
-        if (candidate) parentNode = candidate;
-        else if (props === undefined) props = arg;
+        if (candidate) { parentNode = candidate; continue; }
+        const svcId = serviceIdFromLuaValue(arg);
+        if (svcId) { parentServiceId = svcId; continue; }
+        if (props === undefined) props = arg;
       }
 
       const nameRaw = readProp(props, 'Name') ?? readProp(props, 'name');
@@ -95,6 +104,9 @@ export function createInstanceApi(deps: RuntimeApiDeps): Record<string, unknown>
       const colorRaw = readProp(props, 'Color') ?? readProp(props, 'color');
       const anchoredRaw = readProp(props, 'Anchored') ?? readProp(props, 'anchored');
       const collideRaw = readProp(props, 'CanCollide') ?? readProp(props, 'canCollide');
+      const queryRaw = readProp(props, 'CanQuery') ?? readProp(props, 'canQuery');
+      const shadowRaw = readProp(props, 'CastShadow') ?? readProp(props, 'castShadow');
+      const transRaw = readProp(props, 'Transparency') ?? readProp(props, 'transparency');
 
       const node = deps.world.create({
         type: resolveLuaClass(className),
@@ -103,12 +115,22 @@ export function createInstanceApi(deps: RuntimeApiDeps): Record<string, unknown>
         scale: sizeRaw === undefined ? undefined : toVec3(sizeRaw, { x: 2, y: 2, z: 2 }),
         color: colorRaw === undefined ? undefined : parseColor(colorRaw),
         anchored: anchoredRaw === undefined ? undefined : Boolean(anchoredRaw),
-        canCollide: collideRaw === undefined ? undefined : Boolean(collideRaw)
+        canCollide: collideRaw === undefined ? undefined : Boolean(collideRaw),
+        canQuery: queryRaw === undefined ? undefined : Boolean(queryRaw),
+        castShadow: shadowRaw === undefined ? undefined : Boolean(shadowRaw),
+        transparency: transRaw === undefined ? undefined : Number(transRaw)
       });
 
       if (parentNode) deps.world.setParent(node.id, parentNode.id);
+      else if (parentServiceId) node.def.serviceId = parentServiceId;
       deps.log('info', `[Instance] ${className} "${node.name}" created`, 'instance');
-      return createLuaNode(node, deps);
+      const proxy = createLuaNode(node, deps);
+      applyWorldUiInitProps(proxy, props, node.type);
+      const sourceRaw = readProp(props, 'Source') ?? readProp(props, 'source');
+      if (node.type === 'module_script' && sourceRaw !== undefined) {
+        node.def.luaScript = String(sourceRaw);
+      }
+      return proxy;
     }
   };
 }
@@ -198,17 +220,44 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
   const luaNode = createLuaNode(node, deps);
   const playerApi = deps.playerApi ?? createPlayerApi(deps);
   deps.playerApi = playerApi;
+  const lightingApi = deps.lightingApi ?? createLightingApi();
+  deps.lightingApi = lightingApi;
+  const worldApi = createWorldApi(deps);
+  const collectionApi = createCollectionServiceApi(deps, nodeFromLuaValue, (n) => createLuaNode(n, deps));
+  const inputService = deps.inputService ?? new RuntimeUserInputService();
+  deps.inputService = inputService;
+  const inputApi = inputService.createLuaProxy();
+  const playersApi = {
+    Name: 'Players',
+    ClassName: 'Players',
+    getLocalPlayer: () => playerApi,
+    GetPlayer: () => playerApi,
+    GetPlayers: () => [playerApi],
+    LocalPlayer: playerApi
+  };
   return {
     script: {
       Name: 'Script',
       parent: luaNode,
       Parent: luaNode,
       onUpdate: luaNode.onUpdate,
-      // `script.wait` is bound to `task.wait` by the Lua prelude, because the
-      // yielding version has to live in Lua.
       Destroy: () => deps.world.destroy(node.id)
     },
-    world: createWorldApi(deps),
+    world: worldApi,
+    Lighting: lightingApi,
+    CollectionService: collectionApi,
+    UserInputService: inputApi,
+    ...buildServiceHostGlobals(
+      deps,
+      { resolveNode: nodeFromLuaValue, wrapNode: (n) => createLuaNode(n, deps) },
+      {
+        Workspace: worldApi,
+        Players: playersApi,
+        Lighting: lightingApi,
+        CollectionService: collectionApi,
+        UserInputService: inputApi
+      }
+    ),
     /** Epoch seconds for os.time(); the session clock is world.getTime(). */
     __mochi_wall_clock: () => Math.floor(Date.now() / 1000),
     ui: createUiApi(deps),
@@ -218,61 +267,8 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
     animation: createAnimationApi(deps),
     agent: createAgentApi(deps),
     player: playerApi,
-    players: {
-      getLocalPlayer: () => playerApi,
-      GetPlayer: () => playerApi,
-      LocalPlayer: playerApi
-    },
-    Vector3: {
-      new: (x: unknown, y: unknown, z: unknown) => ({
-        x: Number(x) || 0,
-        y: Number(y) || 0,
-        z: Number(z) || 0
-      }),
-      zero: { x: 0, y: 0, z: 0 },
-      one: { x: 1, y: 1, z: 1 }
-    },
-    UDim2: {
-      new: (xScale: unknown, xOffset: unknown, yScale: unknown, yOffset: unknown) => ({
-        xScale: Number(xScale) || 0,
-        xOffset: Number(xOffset) || 0,
-        yScale: Number(yScale) || 0,
-        yOffset: Number(yOffset) || 0
-      }),
-      fromScale: (xScale: unknown, yScale: unknown) => ({
-        xScale: Number(xScale) || 0,
-        xOffset: 0,
-        yScale: Number(yScale) || 0,
-        yOffset: 0
-      }),
-      fromOffset: (xOffset: unknown, yOffset: unknown) => ({
-        xScale: 0,
-        xOffset: Number(xOffset) || 0,
-        yScale: 0,
-        yOffset: Number(yOffset) || 0
-      })
-    },
-    Vector2: {
-      new: (x: unknown, y: unknown) => ({ x: Number(x) || 0, y: Number(y) || 0 })
-    },
-    UDim: {
-      new: (scale: unknown, offset: unknown) => ({
-        scale: Number(scale) || 0,
-        offset: Number(offset) || 0
-      })
-    },
-    Color3: {
-      new: (r: unknown, g: unknown, b: unknown) => ({
-        r: Number(r) || 0,
-        g: Number(g) || 0,
-        b: Number(b) || 0
-      }),
-      fromRGB: (r: unknown, g: unknown, b: unknown) => ({
-        r: (Number(r) || 0) / 255,
-        g: (Number(g) || 0) / 255,
-        b: (Number(b) || 0) / 255
-      })
-    },
+    players: playersApi,
+    ...createLuaValueConstructors(),
     toVector: (value: unknown) => toVec3(value)
   };
 }

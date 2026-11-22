@@ -38,14 +38,29 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
   if (obj.type === 'terrain' && obj.terrain) {
     return new THREE.Mesh(buildTerrainGeometry(obj.terrain), createTerrainMaterial());
   }
-  // Joints and emitter markers are authoring aids, not game geometry.
-  if (obj.type === 'constraint' || obj.type === 'particle') return new THREE.Group();
+  // Non-geometry containers and attached runtime components carry no solid mesh.
+  if (
+    obj.type === 'constraint' ||
+    obj.type === 'particle' ||
+    obj.type === 'folder' ||
+    obj.type === 'proximity_prompt' ||
+    obj.type === 'billboard_gui' ||
+    obj.type === 'surface_gui' ||
+    obj.type === 'highlight' ||
+    obj.type === 'module_script' ||
+    obj.type === 'remote_event' ||
+    obj.type === 'remote_function' ||
+    obj.type === 'bindable_event'
+  ) {
+    return new THREE.Group();
+  }
+  const castsShadow = obj.castShadow !== false;
   switch (obj.type) {
     case 'platform':
     case 'block': {
       const geom = new THREE.BoxGeometry(1, 1, 1);
       const mesh = new THREE.Mesh(geom, materialFor(obj));
-      mesh.castShadow = true;
+      mesh.castShadow = castsShadow;
       mesh.receiveShadow = true;
       return mesh;
     }
@@ -84,16 +99,29 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
       // so they are never batched (instancedKindFor returns null for them).
       const geom = new THREE.CapsuleGeometry(0.35, 0.9, 4, 12);
       const mesh = new THREE.Mesh(geom, materialFor(obj));
-      mesh.castShadow = true;
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    case 'sphere': {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), materialFor(obj));
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    case 'cylinder': {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 24), materialFor(obj));
+      mesh.castShadow = castsShadow;
       mesh.receiveShadow = true;
       return mesh;
     }
     case 'model':
       return new THREE.Group();
-    default:
-      return new THREE.Mesh(
-        new THREE.BoxGeometry(1, 1, 1),
-        materialFor(obj)
-      );
+    default: {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), materialFor(obj));
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
   }
 }

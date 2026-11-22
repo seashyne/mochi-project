@@ -229,7 +229,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onDescriptionChange: setDescription, onSubmit: persistence.submitPublish
       }}
       play={isPlaying ? {
-        objects, title,
+        objects, title, environment,
         onStop: () => setIsPlaying(false),
         onLog: (level, message) => log.push(level, 'Playtest', message)
       } : undefined}

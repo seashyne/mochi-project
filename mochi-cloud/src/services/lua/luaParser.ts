@@ -2,6 +2,7 @@
 // parser to block parsing so function literals can contain statements.
 
 import { tokenize } from './luaLexer';
+import { expandServerBackticks } from './luauServerPreprocess';
 import type { LuaChunk, LuaExpr, LuaIfBranch, LuaStmt } from './luaAst';
 import { TokenStream } from './luaTokenStream';
 import {
@@ -72,6 +73,15 @@ function parseStatement(stream: TokenStream): LuaStmt | null {
       }
       default:
         break;
+    }
+  }
+
+  if (token.type === 'name' && token.value === 'continue') {
+    const next = stream.peek(1);
+    const isAssignOrCall = next.value === '=' || next.value === '(' || next.value === '.' || next.value === ':';
+    if (!isAssignOrCall) {
+      stream.next();
+      return { type: 'continue' };
     }
   }
 
@@ -184,8 +194,15 @@ function parseFunctionDecl(stream: TokenStream): LuaStmt {
   return { type: 'functionDecl', target, params, body };
 }
 
+const COMPOUND_OPS = new Set(['+=', '-=', '*=', '/=', '%=', '^=', '..=']);
+
 function parseAssignmentOrCall(stream: TokenStream): LuaStmt {
   const first = parsePrefixExpression(stream);
+  if (COMPOUND_OPS.has(stream.peek().value)) {
+    const op = stream.next().value.slice(0, -1);
+    const rhs = parseExpression(stream);
+    return { type: 'assign', targets: [first], values: [{ type: 'binary', op, left: first, right: rhs }] };
+  }
   if (stream.check('=') || stream.check(',')) {
     const targets: LuaExpr[] = [first];
     while (stream.match(',')) targets.push(parsePrefixExpression(stream));
@@ -200,7 +217,7 @@ function parseAssignmentOrCall(stream: TokenStream): LuaStmt {
 }
 
 export function parseLua(source: string): LuaChunk {
-  const stream = new TokenStream(tokenize(source));
+  const stream = new TokenStream(tokenize(expandServerBackticks(source)));
   const body: LuaStmt[] = [];
   while (!stream.atEnd()) {
     const statement = parseStatement(stream);
