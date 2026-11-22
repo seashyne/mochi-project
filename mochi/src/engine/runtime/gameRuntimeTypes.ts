@@ -4,6 +4,8 @@ import { RuntimePlayerHandle, RuntimeLogSink, RuntimeVec3 } from './types';
 import { EnvironmentState } from '../environment/environmentTypes';
 import { SessionConsole } from './sessionConsole';
 import { RuntimeNetworkAdapter } from './types';
+import type { CharacterPhysicsController } from '../physics';
+import type { HumanoidAvatarInstance } from '../avatar/avatarBuilder';
 
 export interface GameRuntimeOptions {
   scene: THREE.Scene;
@@ -11,6 +13,8 @@ export interface GameRuntimeOptions {
   player: RuntimePlayerHandle;
   /** Physics body id of the local player, used to filter trigger events. */
   playerBodyId: string;
+  controller?: CharacterPhysicsController;
+  avatar?: HumanoidAvatarInstance;
   environmentState?: EnvironmentState;
   log?: RuntimeLogSink;
   /** Shared terminal store; when supplied the host owns its lifecycle. */

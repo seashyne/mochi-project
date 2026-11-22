@@ -22,10 +22,19 @@ export const PlayerAudioDevicesCard: React.FC<PlayerAudioDevicesCardProps> = ({
   return (
     <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-xs font-extrabold text-white">
+        <div className="inline-flex items-center gap-2">
           <Headphones className="w-4 h-4 mochi-hud-accent-text" aria-hidden="true" />
-          <span>{t.pages.audioDevicesTitle}</span>
-        </span>
+          <span className="text-xs font-extrabold text-white">{t.pages.audioDevicesTitle}</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+              settings.micMuted
+                ? 'bg-rose-500/15 text-rose-200 border-rose-500/30'
+                : 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30'
+            }`}
+          >
+            {settings.micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
+          </span>
+        </div>
         <button
           type="button"
           onClick={() => void devices.requestPermissionAndScan()}

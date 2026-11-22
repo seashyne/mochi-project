@@ -68,5 +68,15 @@ export const thPlayerMenu: PlayerMenuPagesTranslations = {
   audioSinkUnsupported: 'เบราว์เซอร์นี้จะส่งออกเสียงตามค่าเริ่มต้นของระบบ',
   chatPlaceholder: 'พิมพ์ข้อความ... (กด / เพื่อเปิดแชท)',
   chatEmptyPrompt: 'แชทพร้อมใช้งานแล้ว พิมพ์ทักทายทุกคนได้เลย',
-  playerListTabHint: 'ผู้เล่น'
+  playerListTabHint: 'ผู้เล่น',
+  backpackTitle: 'กระเป๋าอุปกรณ์',
+  backpackEmpty: 'ยังไม่มีไอเทม',
+  backpackDropHint: 'Backspace เพื่อวาง',
+  seatExitHint: 'กด Space เพื่อลุก',
+  seatEnterHint: 'กด E เพื่อนั่ง',
+  cameraShiftLock: 'ล็อกมุมกล้อง Shift-Lock',
+  voiceChatTitle: 'แชทเสียง 3 มิติ',
+  voiceMicOn: 'เปิดไมค์',
+  voiceMicMuted: 'ปิดไมค์',
+  voiceSpeaking: 'กำลังพูด'
 };

@@ -55,7 +55,11 @@ const CLASS_ALIASES: Record<string, StudioObjectType> = {
   modulescript: 'module_script',
   remoteevent: 'remote_event',
   remotefunction: 'remote_function',
-  bindableevent: 'bindable_event'
+  bindableevent: 'bindable_event',
+  tool: 'tool',
+  seat: 'seat',
+  vehicleseat: 'vehicle_seat',
+  backpack: 'folder'
 };
 
 /** Maps `Instance.new("JumpPad")` style names onto Studio object types. */
@@ -151,7 +155,8 @@ export function buildNodeBody(def: StudioObject): RigidBody | null {
     def.type === 'module_script' ||
     def.type === 'remote_event' ||
     def.type === 'remote_function' ||
-    def.type === 'bindable_event'
+    def.type === 'bindable_event' ||
+    def.type === 'tool'
   ) {
     return null;
   }

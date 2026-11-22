@@ -15,7 +15,7 @@ export interface ScoreLimits {
 export const DEFAULT_SCORE_LIMITS: ScoreLimits = {
   maxValue: 1_000_000,
   maxGainPerSecond: 10_000,
-  keys: ['score', 'coins', 'points', 'leaderboard']
+  keys: ['score', 'coins', 'points', 'leaderboard', 'leaderstats']
 };
 
 export type ScoreVerdict =

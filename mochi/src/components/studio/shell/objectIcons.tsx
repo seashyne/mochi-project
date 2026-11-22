@@ -3,7 +3,9 @@
 
 import React from 'react';
 import {
+  Armchair,
   Box,
+  Car,
   Circle,
   Coins,
   Cylinder,
@@ -16,6 +18,7 @@ import {
   PersonStanding,
   Sparkles,
   Triangle,
+  Wrench,
   Zap
 } from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
@@ -50,6 +53,12 @@ export function objectTypeIcon(type: StudioObjectType, className = 'w-3.5 h-3.5'
       return <Link2 className={`${className} studio-type-constraint`} />;
     case 'particle':
       return <Sparkles className={`${className} studio-type-particle`} />;
+    case 'tool':
+      return <Wrench className={`${className} text-studio-success`} />;
+    case 'seat':
+      return <Armchair className={`${className} text-studio-info`} />;
+    case 'vehicle_seat':
+      return <Car className={`${className} text-studio-accent`} />;
     default:
       return <Box className={`${className} studio-type-block`} />;
   }

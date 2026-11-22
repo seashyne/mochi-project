@@ -68,5 +68,15 @@ export const enPlayerMenu: PlayerMenuPagesTranslations = {
   audioSinkUnsupported: 'Browser uses your system default output device.',
   chatPlaceholder: 'Press / or type a message...',
   chatEmptyPrompt: 'Chat is ready. Say hello to everyone!',
-  playerListTabHint: 'Players'
+  playerListTabHint: 'Players',
+  backpackTitle: 'Backpack',
+  backpackEmpty: 'No tools available',
+  backpackDropHint: 'Backspace to drop',
+  seatExitHint: 'Space to jump out',
+  seatEnterHint: 'E to sit',
+  cameraShiftLock: 'Shift-Lock Aim',
+  voiceChatTitle: 'Spatial Voice Chat',
+  voiceMicOn: 'Mic On',
+  voiceMicMuted: 'Mic Muted',
+  voiceSpeaking: 'Speaking'
 };

@@ -5,7 +5,7 @@ import { create } from 'zustand';
 
 export type GraphicsMode = 'auto' | 'manual';
 export type HudScaleMode = 'compact' | 'standard' | 'large';
-export type CameraLockMode = 'free' | 'follow';
+export type CameraLockMode = 'free' | 'follow' | 'shift_lock';
 
 export interface GameSettingsValues {
   graphicsMode: GraphicsMode;
@@ -131,7 +131,10 @@ export function sanitizeGameSettings(raw?: Partial<GameSettingsValues> | null): 
     cameraSmoothing: Math.round(clamp(input.cameraSmoothing ?? DEFAULT_GAME_SETTINGS.cameraSmoothing, 4, 24)),
     invertCameraY: Boolean(input.invertCameraY ?? DEFAULT_GAME_SETTINGS.invertCameraY),
     invertCameraX: Boolean(input.invertCameraX ?? DEFAULT_GAME_SETTINGS.invertCameraX),
-    cameraLockMode: input.cameraLockMode === 'follow' ? 'follow' : 'free',
+    cameraLockMode:
+      input.cameraLockMode === 'follow' || input.cameraLockMode === 'shift_lock'
+        ? input.cameraLockMode
+        : 'free',
     showTouchPad: Boolean(input.showTouchPad ?? DEFAULT_GAME_SETTINGS.showTouchPad),
     hudScale: input.hudScale === 'compact' || input.hudScale === 'large' ? input.hudScale : 'standard',
     showControlHints: Boolean(input.showControlHints ?? DEFAULT_GAME_SETTINGS.showControlHints),

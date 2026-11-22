@@ -2,11 +2,13 @@
 // touches are dispatched, and the built-in behaviour for coins, pads and hazards.
 // Playtest and published games both go through this, so the two paths cannot drift.
 
-import { PhysicsWorld, TriggerEvent } from '../physics';
+import { CharacterPhysicsController, PhysicsWorld, TriggerEvent } from '../physics';
 import { AudioBus } from './audioBus';
+import { BackpackRuntime, findToolOwner } from './backpackRuntime';
 import { GameState } from './gameState';
 import { LiveNode } from './liveNode';
 import { RuntimeWorld } from './objectRegistry';
+import { SeatRuntime } from './seatRuntime';
 import { RuntimePlayerHandle } from './types';
 import { emitTouchEnded, touchEndedHandlerCount } from './touchEnded';
 
@@ -17,6 +19,9 @@ export interface TouchContext {
   playerApi?: Record<string, unknown>;
   state: GameState;
   audio: AudioBus;
+  backpack?: BackpackRuntime;
+  seats?: SeatRuntime;
+  controller?: CharacterPhysicsController;
   /** Playtest drives the character controller directly instead of applying an impulse. */
   onJumpPad?: (node: LiveNode) => void;
 }
@@ -33,6 +38,16 @@ export function handlePlayerTrigger(event: TriggerEvent, playerBodyId: string, c
   if (event.type === 'exit') {
     if (touchEndedHandlerCount(node) > 0 && ctx.playerApi) emitTouchEnded(node, ctx.playerApi);
     return;
+  }
+
+  const toolOwner = findToolOwner(node);
+  if (toolOwner && toolOwner.def.serviceId === 'workspace' && ctx.backpack) {
+    ctx.backpack.pickupWorldTool(toolOwner);
+    return;
+  }
+
+  if ((node.def.type === 'seat' || node.def.type === 'vehicle_seat') && ctx.seats && ctx.controller) {
+    ctx.seats.sit(node, ctx.controller);
   }
 
   if (node.touchHandlerCount > 0 && ctx.playerApi) {

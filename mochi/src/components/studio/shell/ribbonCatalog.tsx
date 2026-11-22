@@ -3,10 +3,12 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Armchair,
   ArrowDown,
   ArrowUp,
   Box,
   Brush,
+  Car,
   Circle,
   Coins,
   Cylinder,
@@ -25,6 +27,7 @@ import {
   RotateCw,
   Sparkles,
   Triangle,
+  Wrench,
   Zap
 } from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
@@ -46,7 +49,10 @@ export const PART_MENU: { type: StudioObjectType; label: string; icon: React.Rea
   { type: 'constraint', label: 'Joint', icon: <Link2 className="w-3.5 h-3.5 studio-type-constraint" /> },
   { type: 'particle', label: 'Emitter', icon: <Sparkles className="w-3.5 h-3.5 studio-type-particle" /> },
   { type: 'folder', label: 'Folder', icon: <Folder className="w-3.5 h-3.5 text-studio-warning" /> },
-  { type: 'model', label: 'Model', icon: <Layers className="w-3.5 h-3.5 text-studio-info" /> }
+  { type: 'model', label: 'Model', icon: <Layers className="w-3.5 h-3.5 text-studio-info" /> },
+  { type: 'tool', label: 'Tool', icon: <Wrench className="w-3.5 h-3.5 text-studio-success" /> },
+  { type: 'seat', label: 'Seat', icon: <Armchair className="w-3.5 h-3.5 text-studio-info" /> },
+  { type: 'vehicle_seat', label: 'VehicleSeat', icon: <Car className="w-3.5 h-3.5 text-studio-accent" /> }
 ];
 
 export const BRUSHES: { tool: TerrainTool; label: string; icon: React.ReactNode }[] = [

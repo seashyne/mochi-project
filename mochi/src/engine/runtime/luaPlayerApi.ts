@@ -5,6 +5,7 @@
 
 import { defineAlias } from './luaProxyUtils';
 import type { RuntimeApiDeps } from './luaNodeApi';
+import { attachPlayerBackpackAndSeatApi } from './luaBackpackApi';
 import { createPlayerGuiProxy } from './luaGuiApi';
 import {
   attachExtendedCharacterAndHumanoid,
@@ -180,6 +181,7 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
   const ext = attachExtendedCharacterAndHumanoid(character, humanoid, hrp, deps);
   pollExtended = ext.pollExtendedSignals;
   notifyMove = ext.notifyMoveStarted;
+  attachPlayerBackpackAndSeatApi({ api, character, humanoid, deps });
 
   // `player:WaitForChild("PlayerGui")` is in half the examples anyone ports. Every
   // member it can ask for already exists, so this is a lookup, not a wait.

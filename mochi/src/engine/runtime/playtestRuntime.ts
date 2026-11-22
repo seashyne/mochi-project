@@ -25,6 +25,8 @@ import { respawnCharacterAtWorldSpawn } from './respawnPlayer';
 import { applySettingsToEngine, type EngineSettingsValues } from './applyEngineSettings';
 import { addPlaytestFloorBody, runAdHocPlaytestCode } from './playtestHelpers';
 import { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
+import { BackpackRuntime } from './backpackRuntime';
+import { SeatRuntime } from './seatRuntime';
 import { WorldUiRuntime } from './worldUiRuntime';
 
 export interface PlaytestRuntimeOptions {
@@ -54,31 +56,24 @@ export class PlaytestRuntime {
   private spawnPoint: RuntimeVec3 = { ...DEFAULT_PLAYER_SPAWN };
   private deps: RuntimeApiDeps | null = null;
   private features: AdvancedFeatureRuntime | null = null;
+  private backpack: BackpackRuntime | null = null;
+  private seats: SeatRuntime | null = null;
   private worldUi: WorldUiRuntime | null = null;
   private navigation: ReturnType<typeof createRuntimeNavigation> | null = null;
   private agents: RuntimeAgents | null = null;
-
-  /** One funnel for the terminal and any host sink. */
   private readonly logSink: RuntimeLogSink = (level, message, source, meta) => {
     this.consoleSession.push(level, message, source, meta);
     this.options.onLog?.(level, message, source, meta);
   };
-
   constructor(options: PlaytestRuntimeOptions) {
     this.options = options;
     this.consoleSession.setCommandHandler((code) => this.executeCode(code));
   }
-
-  /** Executes ad-hoc Lua in the running playtest session. */
   async executeCode(code: string): Promise<void> {
     if (!this.world || !this.deps || !this.running || !this.bundle) return;
     await runAdHocPlaytestCode({
-      code,
-      world: this.world,
-      deps: this.deps,
-      consoleSession: this.consoleSession,
-      contexts: this.contexts,
-      environment: this.bundle.environment
+      code, world: this.world, deps: this.deps,
+      consoleSession: this.consoleSession, contexts: this.contexts, environment: this.bundle.environment
     });
   }
 
@@ -117,6 +112,9 @@ export class PlaytestRuntime {
 
     const player = new PlaytestPlayer(this.physics, bundle.scene, this.spawnPoint);
     this.player = player;
+    this.backpack = new BackpackRuntime(world);
+    this.backpack.syncFromWorld();
+    this.seats = new SeatRuntime(world);
     bundle.followCamera.setTarget(player.getPosition());
     bundle.followCamera.teleportToTarget();
     this.detachControls = bundle.attachControls();
@@ -141,7 +139,9 @@ export class PlaytestRuntime {
       world, player, audio: this.audio, state: this.state, log: this.logSink,
       setSpawnPoint: (position: RuntimeVec3) => player.setSpawnPoint(position),
       getSpawnPoint: () => player.getSpawnPoint(),
-      getTime: () => this.simTime, navigation, agents: this.agents, camera: io.camera, inputService: io.inputService
+      getTime: () => this.simTime, navigation, agents: this.agents, camera: io.camera,
+      inputService: io.inputService, backpack: this.backpack ?? undefined,
+      seats: this.seats ?? undefined, controller: player.controller
     };
     deps.playerApi = createPlayerApi(deps);
     deps.lightingApi = createLightingApi({ environment: bundle.environment, state: envState, pipeline: bundle.pipeline });
@@ -220,6 +220,8 @@ export class PlaytestRuntime {
     this.agents?.stopAll(); this.agents = null;
     this.player?.dispose(); this.player = null;
     this.features?.dispose(); this.features = null;
+    this.backpack?.dispose(); this.backpack = null;
+    this.seats?.dispose(); this.seats = null;
     this.worldUi?.dispose(); this.worldUi = null;
     this.deps?.inputService?.dispose();
     this.deps?.camera?.bind(null);
@@ -261,7 +263,8 @@ export class PlaytestRuntime {
       if (node.def.type === 'coin' && node.visible) node.def.rotation.y += dt * 2.2;
     }
 
-    player.update(dt, bundle.followCamera.getYaw());
+    player.update(dt, bundle.followCamera.getYaw(), this.seats);
+    this.backpack?.step(dt);
     const position = player.getPosition();
     bundle.followCamera.setTarget(position);
     // Yaw comes from the follow camera, so panning matches what the player sees.
@@ -275,19 +278,11 @@ export class PlaytestRuntime {
   };
 
   private handleTrigger = (event: TriggerEvent): void => {
-    const world = this.world;
-    const player = this.player;
-    const playerApi = this.deps?.playerApi;
-    if (!world || !player || !playerApi) return;
-
+    if (!this.world || !this.player || !this.deps?.playerApi) return;
     handlePlayerTrigger(event, PLAYER_BODY_ID, {
-      world,
-      physics: this.physics,
-      player,
-      playerApi,
-      state: this.state,
-      audio: this.audio,
-      onJumpPad: () => player.controller.applyJumpPadImpulse(18)
+      world: this.world, physics: this.physics, player: this.player, playerApi: this.deps.playerApi,
+      state: this.state, audio: this.audio, backpack: this.backpack ?? undefined, seats: this.seats ?? undefined,
+      controller: this.player.controller, onJumpPad: () => this.player?.controller.applyJumpPadImpulse(18)
     });
   };
 }

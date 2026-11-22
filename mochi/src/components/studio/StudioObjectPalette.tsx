@@ -1,7 +1,7 @@
 // Shelf of placeable 3D primitive objects and gameplay components for Studio World Builder
 
 import React from 'react';
-import { Box, Layers, Coins, Zap, Flame, MapPin, PersonStanding, Plus, Circle, Cylinder, Triangle, Mountain, Link2, Sparkles } from 'lucide-react';
+import { Armchair, Box, Car, Layers, Coins, Zap, Flame, MapPin, PersonStanding, Plus, Circle, Cylinder, Triangle, Mountain, Link2, Sparkles, Wrench } from 'lucide-react';
 import { StudioObjectType, OBJECT_TYPE_DEFAULTS } from '../../engine/studio/types';
 
 export interface StudioObjectPaletteProps {
@@ -21,7 +21,10 @@ const PALETTE_ITEMS: { type: StudioObjectType; icon: React.ReactNode; desc: stri
   { type: 'agent', icon: <PersonStanding className="w-4 h-4 studio-type-agent" />, desc: 'NPC walker driven by agent.moveTo' },
   { type: 'terrain', icon: <Mountain className="w-4 h-4 studio-type-terrain" />, desc: 'Sculptable voxel terrain' },
   { type: 'constraint', icon: <Link2 className="w-4 h-4 studio-type-constraint" />, desc: 'Joint between two parts' },
-  { type: 'particle', icon: <Sparkles className="w-4 h-4 studio-type-particle" />, desc: 'Point particle emitter' }
+  { type: 'particle', icon: <Sparkles className="w-4 h-4 studio-type-particle" />, desc: 'Point particle emitter' },
+  { type: 'tool', icon: <Wrench className="w-4 h-4 text-studio-success" />, desc: 'Equippable player tool in StarterPack' },
+  { type: 'seat', icon: <Armchair className="w-4 h-4 text-studio-info" />, desc: 'Sit trigger on touch or E' },
+  { type: 'vehicle_seat', icon: <Car className="w-4 h-4 text-studio-accent" />, desc: 'Drivable seat with throttle & steer' }
 ];
 
 export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddObject }) => {

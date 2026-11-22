@@ -16,3 +16,5 @@ export * from './playtestScene';
 export * from './playtestPlayer';
 export * from './playtestRuntime';
 export * from './gameRuntime';
+export * from './backpackRuntime';
+export * from './seatRuntime';

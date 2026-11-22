@@ -69,4 +69,14 @@ export interface PlayerMenuPagesTranslations {
   chatPlaceholder: string;
   chatEmptyPrompt: string;
   playerListTabHint: string;
+  backpackTitle: string;
+  backpackEmpty: string;
+  backpackDropHint: string;
+  seatExitHint: string;
+  seatEnterHint: string;
+  cameraShiftLock: string;
+  voiceChatTitle: string;
+  voiceMicOn: string;
+  voiceMicMuted: string;
+  voiceSpeaking: string;
 }

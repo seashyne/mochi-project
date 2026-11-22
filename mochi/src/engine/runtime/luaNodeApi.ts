@@ -15,6 +15,7 @@ import { attachNodePivot } from './nodePivot';
 import { buildWorldApi } from './luaWorldApi';
 import { attachWorldUiApi } from './luaWorldUiApi';
 import { attachRemoteApi } from './luaRemoteApi';
+import { attachGameplayNodeApi } from './luaGameplayNodeApi';
 import { serviceIdFromLuaValue } from './luaServicesApi';
 
 export { createPlayerApi } from './luaPlayerApi';
@@ -77,6 +78,11 @@ export interface RuntimeApiDeps {
   camera?: import('../camera/cameraController').RuntimeCameraController;
   /** Shared live UserInputService powering `game:GetService("UserInputService")`. */
   inputService?: import('./userInputService').RuntimeUserInputService;
+  /** Shared Backpack/Tool manager for StarterPack, hotbar and equip/activate events. */
+  backpack?: import('./backpackRuntime').BackpackRuntime;
+  /** Shared Seat/VehicleSeat runtime and active player CharacterPhysicsController. */
+  seats?: import('./seatRuntime').SeatRuntime;
+  controller?: import('../physics').CharacterPhysicsController;
 }
 
 /** Maps a Lua userdata proxy back to the node it represents. */
@@ -242,6 +248,7 @@ export function createLuaNode(node: LiveNode, deps: RuntimeApiDeps): Record<stri
     wrapNode: (n) => createLuaNode(n, deps)
   });
   attachRemoteApi(proxy, node, deps);
+  attachGameplayNodeApi(proxy, node, deps, (n) => createLuaNode(n, deps));
   return proxy;
 }
 

@@ -3,7 +3,9 @@
 
 import React, { useEffect, useRef } from 'react';
 import {
+  Armchair,
   Box,
+  Car,
   ChevronDown,
   ChevronRight,
   ClipboardPaste,
@@ -13,6 +15,7 @@ import {
   MapPin,
   Radio,
   Sparkles,
+  Wrench,
   Zap
 } from 'lucide-react';
 import { getStudioService, type StudioServiceId } from '@/engine/studio/services';
@@ -170,7 +173,26 @@ export const StudioExplorerServiceMenu: React.FC<StudioExplorerServiceMenuProps>
             <Zap className="w-3.5 h-3.5 text-studio-warning" />
             <span>Insert ProximityPrompt</span>
           </button>
+          <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertObject('seat', serviceId))}>
+            <Armchair className="w-3.5 h-3.5 text-studio-info" />
+            <span>Insert Seat</span>
+          </button>
+          <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertObject('vehicle_seat', serviceId))}>
+            <Car className="w-3.5 h-3.5 text-studio-accent" />
+            <span>Insert VehicleSeat</span>
+          </button>
+          <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertObject('tool', serviceId))}>
+            <Wrench className="w-3.5 h-3.5 text-studio-success" />
+            <span>Insert Tool</span>
+          </button>
         </>
+      )}
+
+      {serviceId === 'starterpack' && (
+        <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertObject('tool', serviceId))}>
+          <Wrench className="w-3.5 h-3.5 text-studio-success" />
+          <span>Insert Tool</span>
+        </button>
       )}
 
       {serviceId === 'startergui' && (

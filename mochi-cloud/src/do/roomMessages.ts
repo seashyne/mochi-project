@@ -11,6 +11,11 @@ import type { OwnershipTable } from './roomOwnership';
 import type { SpawnBudget } from './worldOpValidation';
 import { validateWorldOp } from './worldOpValidation';
 import type { ScoreGuard } from './scoreGuard';
+import {
+  handleLeaderstatsMessage,
+  handleVoiceSignalMessage,
+  handleVoiceStateMessage
+} from './roomSocialMessages';
 import type { InterestIndex } from './roomInterest';
 
 export interface RoomSession {
@@ -222,6 +227,21 @@ export function handleRoomMessage(
 
     case 'leave': {
       context.close(session.ws);
+      break;
+    }
+
+    case 'leaderstats': {
+      handleLeaderstatsMessage(context, session, event.data);
+      break;
+    }
+
+    case 'voice_signal': {
+      handleVoiceSignalMessage(context, session, event.data);
+      break;
+    }
+
+    case 'voice_state': {
+      handleVoiceStateMessage(context, session, event.data);
       break;
     }
   }

@@ -15,6 +15,9 @@ export const DEFAULT_ROOM_LIMITS: Record<string, ChannelLimit> = {
   world_op: { ratePerSecond: 30, burst: 60 },
   // Object transforms publish at 10 Hz; the headroom absorbs a burst after a stall.
   transform_delta: { ratePerSecond: 20, burst: 40 },
+  leaderstats: { ratePerSecond: 10, burst: 20 },
+  voice_signal: { ratePerSecond: 40, burst: 80 },
+  voice_state: { ratePerSecond: 10, burst: 20 },
   ping: { ratePerSecond: 2, burst: 4 },
   leave: { ratePerSecond: 2, burst: 4 }
 };

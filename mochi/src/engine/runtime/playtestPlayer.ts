@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics';
+import type { SeatRuntime } from './seatRuntime';
 import { RuntimePlayerHandle, RuntimeVec3 } from './types';
 
 export const PLAYER_BODY_ID = 'playtest_player';
@@ -123,7 +124,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.jumpQueued = true;
   }
 
-  update(dt: number, cameraYaw: number): void {
+  update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
     const forward =
       (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) -
       (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
@@ -131,7 +132,12 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
       (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) -
       (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
 
-    this.controller.update({ x: strafe, y: forward }, this.jumpQueued, this.keys.has('shift'), dt, cameraYaw);
+    const seated = Boolean(
+      seats?.stepSeatedFrame(dt, { x: strafe, y: forward }, this.jumpQueued, this.controller, null)
+    );
+    if (!seated) {
+      this.controller.update({ x: strafe, y: forward }, this.jumpQueued, this.keys.has('shift'), dt, cameraYaw);
+    }
     this.jumpQueued = false;
 
     const p = this.controller.getPosition();

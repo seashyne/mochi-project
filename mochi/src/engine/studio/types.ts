@@ -26,7 +26,10 @@ export type StudioObjectType =
   | 'module_script'
   | 'remote_event'
   | 'remote_function'
-  | 'bindable_event';
+  | 'bindable_event'
+  | 'tool'
+  | 'seat'
+  | 'vehicle_seat';
 
 
 export type StudioMaterial = 'plastic' | 'neon' | 'metal' | 'glass' | 'wood';
@@ -73,6 +76,14 @@ export interface StudioObject {
   spawnZone?: string;
   attributes?: Record<string, string | number | boolean>;
   tags?: string[];
+  toolTip?: string;
+  canBeDropped?: boolean;
+  requiresHandle?: boolean;
+  gripOffset?: StudioVec3;
+  maxSpeed?: number;
+  torque?: number;
+  turnSpeed?: number;
+  seatDisabled?: boolean;
 }
 
 export interface StudioSceneSnapshot {
@@ -225,5 +236,22 @@ export const OBJECT_TYPE_DEFAULTS: Record<
     label: 'BindableEvent',
     defaultColor: '#14b8a6',
     defaultScale: { x: 1, y: 1, z: 1 }
+  },
+  tool: {
+    label: 'Tool',
+    defaultColor: '#38bdf8',
+    defaultScale: { x: 0.45, y: 0.45, z: 1.2 },
+    defaultScript: '-- Equippable tool\nlocal tool = script.parent\ntool.Activated.Connect(function()\n  world.playSound("click")\nend)'
+  },
+  seat: {
+    label: 'Seat',
+    defaultColor: '#475569',
+    defaultScale: { x: 1.6, y: 0.4, z: 1.6 }
+  },
+  vehicle_seat: {
+    label: 'VehicleSeat',
+    defaultColor: '#0ea5e9',
+    defaultScale: { x: 1.8, y: 0.5, z: 2.0 },
+    defaultScript: '-- Drivable seat (WASD / SteerFloat / ThrottleFloat)'
   }
 };

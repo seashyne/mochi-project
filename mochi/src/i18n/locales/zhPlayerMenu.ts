@@ -68,5 +68,15 @@ export const zhPlayerMenu: PlayerMenuPagesTranslations = {
   audioSinkUnsupported: '当前浏览器将使用系统默认输出设备。',
   chatPlaceholder: '按 / 键或输入聊天内容...',
   chatEmptyPrompt: '聊天已连接，跟大家打个招呼吧。',
-  playerListTabHint: '玩家列表'
+  playerListTabHint: '玩家列表',
+  backpackTitle: '背包',
+  backpackEmpty: '暂无工具',
+  backpackDropHint: 'Backspace 丢弃',
+  seatExitHint: '按 Space 离开座位',
+  seatEnterHint: '按 E 坐下',
+  cameraShiftLock: '越肩锁定视角',
+  voiceChatTitle: '3D 空间语音',
+  voiceMicOn: '麦克风开启',
+  voiceMicMuted: '麦克风静音',
+  voiceSpeaking: '正在说话'
 };

@@ -11,6 +11,7 @@ export interface RoomRosterState {
   shard: number | null;
   inviteUrl: string;
   mutedPeerIds: Set<string>;
+  speakingPeerIds: Set<string>;
   toggleMutePeer: (peerId: string) => void;
 }
 
@@ -48,11 +49,13 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
   const [selfId, setSelfId] = useState<string | null>(null);
   const [shard, setShard] = useState<number | null>(null);
   const [mutedPeerIds, setMutedPeerIds] = useState<Set<string>>(() => new Set());
+  const [speakingPeerIds, setSpeakingPeerIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     setRawPeers([]);
     setSelfId(null);
     setShard(null);
+    setSpeakingPeerIds(new Set());
     if (!roomClient) return;
 
     const handleEvent = (event: RoomEvent) => {
@@ -68,10 +71,41 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
           const rest = prev.filter((p) => p.id !== peer.id);
           return [...rest, peer];
         });
+      } else if (event.type === 'leaderstats') {
+        const data = event.data as { playerId?: string; stats?: Record<string, number | string> } | undefined;
+        const targetId = data?.playerId ?? event.senderId;
+        if (!targetId || !data?.stats) return;
+        setRawPeers((prev) =>
+          prev.map((p) => (p.id === targetId ? { ...p, stats: { ...(p.stats ?? {}), ...data.stats } } : p))
+        );
+      } else if (event.type === 'voice_state') {
+        const data = event.data as { playerId?: string; muted?: boolean; speaking?: boolean; enabled?: boolean } | undefined;
+        const targetId = data?.playerId ?? event.senderId;
+        if (!targetId) return;
+        setRawPeers((prev) =>
+          prev.map((p) =>
+            p.id === targetId ? { ...p, voiceMuted: Boolean(data?.muted), voiceActive: Boolean(data?.enabled) } : p
+          )
+        );
+        setSpeakingPeerIds((prev) => {
+          const has = prev.has(targetId);
+          const shouldSpeak = Boolean(data?.speaking) && !data?.muted;
+          if (has === shouldSpeak) return prev;
+          const next = new Set(prev);
+          if (shouldSpeak) next.add(targetId);
+          else next.delete(targetId);
+          return next;
+        });
       } else if (event.type === 'player_left') {
         const leftId = (event.data as { playerId?: string } | undefined)?.playerId ?? event.senderId;
         if (!leftId) return;
         setRawPeers((prev) => prev.filter((p) => p.id !== leftId));
+        setSpeakingPeerIds((prev) => {
+          if (!prev.has(leftId)) return prev;
+          const next = new Set(prev);
+          next.delete(leftId);
+          return next;
+        });
       }
     };
 
@@ -94,5 +128,5 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
 
   const inviteUrl = useMemo(() => buildRoomInviteUrl(shard), [shard]);
 
-  return { peers, selfId: selfId ?? localUser?.id ?? null, shard, inviteUrl, mutedPeerIds, toggleMutePeer };
+  return { peers, selfId: selfId ?? localUser?.id ?? null, shard, inviteUrl, mutedPeerIds, speakingPeerIds, toggleMutePeer };
 }

@@ -6,6 +6,14 @@ import { RuntimeCameraController } from '../camera/cameraController';
 import type { FollowCamera } from '../camera/followCamera';
 import type { LiveNode } from './liveNode';
 import type { RuntimeWorld } from './objectRegistry';
+import type { TouchContext } from './touchRules';
+import type { RuntimeApiDeps } from './luaNodeApi';
+import type { PhysicsWorld } from '../physics';
+import type { GameState } from './gameState';
+import type { AudioBus } from './audioBus';
+import type { RuntimePlayerHandle } from './types';
+import type { BackpackRuntime } from './backpackRuntime';
+import type { SeatRuntime } from './seatRuntime';
 import { parseLuaErrorLine } from './sessionConsole';
 import type { RuntimeVec3 } from './types';
 import { RuntimeUserInputService } from './userInputService';
@@ -76,4 +84,28 @@ export function adoptSyntheticScriptNode(
   );
   node.dynamic = true;
   return node;
+}
+
+export function buildTouchContext(params: {
+  world: RuntimeWorld;
+  physics: PhysicsWorld;
+  player: RuntimePlayerHandle;
+  playerApi?: Record<string, unknown>;
+  state: GameState;
+  audio: AudioBus;
+  backpack: BackpackRuntime;
+  seats: SeatRuntime;
+  deps: RuntimeApiDeps;
+}): TouchContext {
+  return {
+    world: params.world,
+    physics: params.physics,
+    player: params.player,
+    playerApi: params.playerApi,
+    state: params.state,
+    audio: params.audio,
+    backpack: params.backpack,
+    seats: params.seats,
+    controller: params.deps.controller
+  };
 }

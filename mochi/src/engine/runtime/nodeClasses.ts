@@ -38,7 +38,10 @@ const CLASSES: Record<StudioObjectType, string[]> = {
   module_script: ['ModuleScript', 'LuaSourceContainer', 'Instance'],
   remote_event: ['RemoteEvent', 'Instance'],
   remote_function: ['RemoteFunction', 'Instance'],
-  bindable_event: ['BindableEvent', 'Instance']
+  bindable_event: ['BindableEvent', 'Instance'],
+  tool: ['Tool', 'BackpackItem', 'Instance'],
+  seat: ['Seat', ...PART],
+  vehicle_seat: ['VehicleSeat', 'Seat', ...PART]
 };
 
 function normalize(name: string): string {

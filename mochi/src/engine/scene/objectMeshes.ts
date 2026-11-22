@@ -50,7 +50,8 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     obj.type === 'module_script' ||
     obj.type === 'remote_event' ||
     obj.type === 'remote_function' ||
-    obj.type === 'bindable_event'
+    obj.type === 'bindable_event' ||
+    obj.type === 'tool'
   ) {
     return new THREE.Group();
   }
@@ -117,6 +118,9 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     }
     case 'model':
       return new THREE.Group();
+    case 'seat':
+    case 'vehicle_seat':
+      return buildSeatVisualMesh(materialFor(obj), obj.type === 'vehicle_seat', castsShadow);
     default: {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), materialFor(obj));
       mesh.castShadow = castsShadow;
@@ -124,4 +128,33 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
       return mesh;
     }
   }
+}
+
+/** Shared seat geometry (cushion + backrest + vehicle front pointer). */
+export function buildSeatVisualMesh(
+  material: THREE.Material,
+  isVehicle: boolean,
+  castsShadow = true
+): THREE.Group {
+  const group = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+  base.castShadow = castsShadow;
+  base.receiveShadow = true;
+  group.add(base);
+
+  const backrest = new THREE.Mesh(new THREE.BoxGeometry(1, 0.75, 0.2), material);
+  backrest.position.set(0, 0.75, -0.4);
+  backrest.castShadow = castsShadow;
+  group.add(backrest);
+
+  if (isVehicle) {
+    const front = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.4, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    front.rotation.x = Math.PI / 2;
+    front.position.set(0, 0.65, 0.45);
+    group.add(front);
+  }
+  return group;
 }

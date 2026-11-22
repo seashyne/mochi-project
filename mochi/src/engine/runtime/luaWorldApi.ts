@@ -33,6 +33,7 @@ export function buildWorldApi(
 
   api.Name = 'Workspace';
   api.ClassName = 'Workspace';
+  api.__mochiContainer = 'Workspace';
   const cameraController = deps.camera ?? new RuntimeCameraController();
   deps.camera = cameraController;
   const cameraApi = createCameraApi(cameraController);

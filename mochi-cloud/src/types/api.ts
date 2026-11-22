@@ -194,7 +194,10 @@ export type RoomEventType =
   | 'script_rpc'
   | 'state_replicate'
   | 'transform_delta'
-  | 'world_op';
+  | 'world_op'
+  | 'leaderstats'
+  | 'voice_signal'
+  | 'voice_state';
 
 export interface ScriptRpcPayload {
   eventName: string;
@@ -230,4 +233,7 @@ export interface PlayerPresence {
   z?: number;
   rotation?: number;
   joinedAt: number;
+  stats?: Record<string, number | string>;
+  voiceActive?: boolean;
+  voiceMuted?: boolean;
 }

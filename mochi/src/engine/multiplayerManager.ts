@@ -112,6 +112,27 @@ export class MultiplayerManager {
     return Array.from(this.peers.values());
   }
 
+  public getPeerPositions(): Map<string, { x: number; y: number; z: number }> {
+    const out = new Map<string, { x: number; y: number; z: number }>();
+    this.peers.forEach((peer, id) => {
+      out.set(id, {
+        x: peer.group.position.x,
+        y: peer.group.position.y,
+        z: peer.group.position.z
+      });
+    });
+    return out;
+  }
+
+  public sendLeaderstats(stats: Record<string, number | string>): void {
+    if (!this.roomClient || !this.roomClient.isConnected()) return;
+    this.roomClient.send({
+      type: 'leaderstats',
+      timestamp: Date.now(),
+      data: { stats }
+    });
+  }
+
   public sendScriptRpc(eventName: string, data?: unknown): void {
     if (!this.roomClient || !this.roomClient.isConnected()) return;
     this.roomClient.send({

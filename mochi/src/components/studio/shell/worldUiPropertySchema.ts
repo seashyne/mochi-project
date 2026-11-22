@@ -103,5 +103,41 @@ export function buildWorldUiPropertyGroups(
     }];
   }
 
+  if (object.type === 'tool') {
+    const grip = object.gripOffset ?? { x: 0, y: -0.75, z: 0.35 };
+    return [{
+      title: 'Tool',
+      rows: [
+        { key: 'tool_tip', label: 'ToolTip', control: { type: 'text', value: object.toolTip ?? '', onChange: (toolTip) => set({ toolTip }) } },
+        { key: 'tool_drop', label: 'CanBeDropped', control: { type: 'toggle', value: object.canBeDropped !== false, onChange: (canBeDropped) => set({ canBeDropped }) } },
+        { key: 'tool_handle', label: 'RequiresHandle', control: { type: 'toggle', value: object.requiresHandle !== false, onChange: (requiresHandle) => set({ requiresHandle }) } },
+        {
+          key: 'tool_grip',
+          label: 'GripPos',
+          control: {
+            type: 'vector3',
+            value: { x: grip.x, y: grip.y, z: grip.z },
+            step: 0.05,
+            onChange: (v) => set({ gripOffset: v })
+          }
+        }
+      ]
+    }];
+  }
+
+  if (object.type === 'seat' || object.type === 'vehicle_seat') {
+    const rows: PropertyGroupDef['rows'] = [
+      { key: 'seat_disabled', label: 'Disabled', control: { type: 'toggle', value: object.seatDisabled === true, onChange: (v) => set({ seatDisabled: v }) } }
+    ];
+    if (object.type === 'vehicle_seat') {
+      rows.push(
+        { key: 'v_speed', label: 'MaxSpeed', control: { type: 'slider', value: object.maxSpeed ?? 28, min: 1, max: 120, step: 1, onChange: (maxSpeed) => set({ maxSpeed }) } },
+        { key: 'v_torque', label: 'Torque', control: { type: 'slider', value: object.torque ?? 18, min: 1, max: 80, step: 1, onChange: (torque) => set({ torque }) } },
+        { key: 'v_turn', label: 'TurnSpeed', control: { type: 'slider', value: object.turnSpeed ?? 2.4, min: 0.2, max: 10, step: 0.1, onChange: (turnSpeed) => set({ turnSpeed }) } }
+      );
+    }
+    return [{ title: object.type === 'vehicle_seat' ? 'VehicleSeat' : 'Seat', rows }];
+  }
+
   return [];
 }

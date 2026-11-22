@@ -12,6 +12,7 @@ import {
   Keyboard
 } from 'lucide-react';
 import { FloatingPlayerHud } from './FloatingPlayerHud';
+import type { CameraLockMode } from '../../store/useGameSettingsStore';
 
 export interface PlayerControlsBarProps {
   title: string;
@@ -36,6 +37,10 @@ export interface PlayerControlsBarProps {
   onToggleTouchPad?: () => void;
   onToggleTabRoster?: () => void;
   isTabRosterOpen?: boolean;
+  micMuted?: boolean;
+  cameraLockMode?: CameraLockMode;
+  onToggleMicMute?: () => void;
+  onToggleShiftLock?: () => void;
   playerCount?: number;
 }
 
@@ -69,6 +74,10 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
   onToggleTouchPad,
   onToggleTabRoster,
   isTabRosterOpen = false,
+  micMuted,
+  cameraLockMode,
+  onToggleMicMute,
+  onToggleShiftLock,
   playerCount
 }) => {
   if (variant === 'floating') {
@@ -83,6 +92,10 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
         isSettingsOpen={isSettingsOpen}
         isTabRosterOpen={isTabRosterOpen}
         isTouchPadVisible={isTouchPadVisible}
+        micMuted={micMuted}
+        cameraLockMode={cameraLockMode}
+        onToggleMicMute={onToggleMicMute}
+        onToggleShiftLock={onToggleShiftLock}
         onToggleTabRoster={onToggleTabRoster}
         playerCount={playerCount}
         pauseLabel={pauseLabel}

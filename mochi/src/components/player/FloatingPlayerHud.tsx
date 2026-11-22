@@ -4,13 +4,17 @@
 
 import React from 'react';
 import {
+  Crosshair,
   Maximize2,
+  Mic,
+  MicOff,
   Minimize2,
   MessageSquare,
   SlidersHorizontal,
   Users
 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
+import type { CameraLockMode } from '../../store/useGameSettingsStore';
 
 export interface FloatingPlayerHudProps {
   title: string;
@@ -22,6 +26,8 @@ export interface FloatingPlayerHudProps {
   isSettingsOpen: boolean;
   isTabRosterOpen?: boolean;
   isTouchPadVisible: boolean;
+  micMuted?: boolean;
+  cameraLockMode?: CameraLockMode;
   playerCount?: number;
   pauseLabel: string;
   resumeLabel: string;
@@ -35,6 +41,8 @@ export interface FloatingPlayerHudProps {
   onOpenSettings?: () => void;
   onLeaveGame?: () => void;
   onToggleTouchPad?: () => void;
+  onToggleMicMute?: () => void;
+  onToggleShiftLock?: () => void;
 }
 
 export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
@@ -43,12 +51,16 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
   isMenuOpen,
   isSettingsOpen,
   isTabRosterOpen = false,
+  micMuted = true,
+  cameraLockMode = 'free',
   playerCount,
   onToggleFullscreen,
   onToggleChat,
   onToggleTabRoster,
   onToggleMenu,
-  onOpenSettings
+  onOpenSettings,
+  onToggleMicMute,
+  onToggleShiftLock
 }) => {
   const { t } = useI18n();
 
@@ -101,6 +113,40 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
           <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
           <span className="mochi-hud-label-wide">{t.pages.messagesTitle}</span>
         </button>
+
+        {onToggleMicMute && (
+          <button
+            type="button"
+            onClick={onToggleMicMute}
+            aria-pressed={!micMuted}
+            aria-label={micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
+            title={micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
+            className={`mochi-hud-btn px-2 text-xs font-bold ${
+              !micMuted
+                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
+                : 'text-slate-300 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            {micMuted ? <MicOff className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" /> : <Mic className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />}
+          </button>
+        )}
+
+        {onToggleShiftLock && (
+          <button
+            type="button"
+            onClick={onToggleShiftLock}
+            aria-pressed={cameraLockMode === 'shift_lock'}
+            aria-label={t.pages.cameraShiftLock}
+            title={`${t.pages.cameraShiftLock} (Alt)`}
+            className={`mochi-hud-btn px-2 text-xs font-bold ${
+              cameraLockMode === 'shift_lock'
+                ? 'mochi-hud-active-pill mochi-hud-accent-text'
+                : 'text-slate-300 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* Top-Right: Tab Players Roster + Fullscreen */}

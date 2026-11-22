@@ -7,6 +7,7 @@ import { FollowCamera } from '../camera/followCamera';
 import { MultiplayerManager } from '../multiplayerManager';
 import { GameRuntime } from './gameRuntime';
 import { EnvironmentState } from '../environment/environmentTypes';
+import type { HumanoidAvatarInstance } from '../avatar/avatarBuilder';
 import { SessionConsole } from './sessionConsole';
 import { RuntimeLogSink, RuntimeNetworkAdapter, RuntimePlayerHandle, WorldOp } from './types';
 //...
@@ -16,6 +17,7 @@ export interface PlayerSessionOptions {
   multiplayer: MultiplayerManager;
   controller: CharacterPhysicsController;
   body: RigidBody;
+  avatar?: HumanoidAvatarInstance;
   playerId: string;
   playerName: string;
   environmentState: EnvironmentState;
@@ -170,15 +172,28 @@ export function createPlayerSession(options: PlayerSessionOptions): PlayerSessio
     physics: options.physics,
     player,
     playerBodyId: options.playerId,
+    controller: options.controller,
+    avatar: options.avatar,
     environmentState: options.environmentState,
     log: options.log ?? defaultLog,
     consoleSession: options.consoleSession,
     network
   });
+  let lastScoresJson = '';
+  const detachScores = runtime.state.subscribe(() => {
+    const scores = runtime.state.getSnapshot().scores;
+    const keys = Object.keys(scores);
+    if (keys.length === 0) return;
+    const nextJson = JSON.stringify(scores);
+    if (nextJson === lastScoresJson) return;
+    lastScoresJson = nextJson;
+    options.multiplayer.sendLeaderstats(scores);
+  });
   return {
     runtime,
     player,
     dispose: () => {
+      detachScores();
       detachCorrection();
       runtime.dispose();
       network.dispose();

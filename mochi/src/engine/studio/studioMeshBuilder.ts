@@ -6,6 +6,7 @@ import { StudioObject, StudioMaterial } from './types';
 import { getMaterialTextureSet, getTextureSetFromUrl } from '../materials/materialTextures';
 import { createTerrainData } from './terrainCodec';
 import { buildTerrainGeometry, createTerrainMaterial } from './terrainMesh';
+import { buildSeatVisualMesh } from '../scene/objectMeshes';
 
 function buildJointMarker(): THREE.Object3D {
   const group = new THREE.Group();
@@ -122,6 +123,7 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
 
   if (
     obj.type === 'model' ||
+    obj.type === 'tool' ||
     obj.type === 'folder' ||
     obj.type === 'proximity_prompt' ||
     obj.type === 'billboard_gui' ||
@@ -223,6 +225,10 @@ function buildPrimitiveMesh(
     case 'spawn': {
       const geom = new THREE.CylinderGeometry(0.7, 0.7, 0.15, 24);
       return new THREE.Mesh(geom, baseMaterial);
+    }
+    case 'seat':
+    case 'vehicle_seat': {
+      return buildSeatVisualMesh(baseMaterial, obj.type === 'vehicle_seat', obj.castShadow !== false);
     }
     case 'agent': {
       const geom = new THREE.CapsuleGeometry(0.35, 0.9, 4, 12);

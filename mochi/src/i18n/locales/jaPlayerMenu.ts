@@ -68,5 +68,15 @@ export const jaPlayerMenu: PlayerMenuPagesTranslations = {
   audioSinkUnsupported: 'このブラウザではシステム既定の出力が使用されます。',
   chatPlaceholder: '/ キーまたはここに入力して送信...',
   chatEmptyPrompt: 'チャット準備完了！挨拶してみましょう。',
-  playerListTabHint: 'プレイヤー'
+  playerListTabHint: 'プレイヤー',
+  backpackTitle: 'バックパック',
+  backpackEmpty: 'ツールがありません',
+  backpackDropHint: 'Backspace でドロップ',
+  seatExitHint: 'Space で降りる',
+  seatEnterHint: 'E で座る',
+  cameraShiftLock: 'シフトロック視点',
+  voiceChatTitle: '3Dボイスチャット',
+  voiceMicOn: 'マイクON',
+  voiceMicMuted: 'ミュート中',
+  voiceSpeaking: '通話中'
 };

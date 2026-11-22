@@ -68,5 +68,15 @@ export const idPlayerMenu: PlayerMenuPagesTranslations = {
   audioSinkUnsupported: 'Browser menggunakan perangkat output default sistem.',
   chatPlaceholder: 'Tekan / atau ketik pesan...',
   chatEmptyPrompt: 'Obrolan aktif. Ayo sapa pemain lain!',
-  playerListTabHint: 'Pemain'
+  playerListTabHint: 'Pemain',
+  backpackTitle: 'Tas',
+  backpackEmpty: 'Tidak ada alat',
+  backpackDropHint: 'Backspace untuk melepas',
+  seatExitHint: 'Space untuk turun',
+  seatEnterHint: 'E untuk duduk',
+  cameraShiftLock: 'Kunci Kamera Shift-Lock',
+  voiceChatTitle: 'Obrolan Suara 3D',
+  voiceMicOn: 'Mik Aktif',
+  voiceMicMuted: 'Mik Bisu',
+  voiceSpeaking: 'Berbicara'
 };

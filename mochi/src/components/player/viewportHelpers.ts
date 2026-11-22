@@ -10,6 +10,8 @@ import { MultiplayerManager } from '../../engine/multiplayerManager';
 import { HumanoidAvatarInstance } from '../../engine/avatar/avatarBuilder';
 import { GameRuntime, RuntimePlayerHandle } from '../../engine/runtime';
 import { respawnCharacterAtWorldSpawn } from '../../engine/runtime/respawnPlayer';
+import type { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
+import type { CameraLockMode } from '../../store/useGameSettingsStore';
 import { PlayerPerfSnapshot } from './PlayerPerfStatsBar';
 import { ComputedRenderProfile } from './applyGameSettings';
 
@@ -159,12 +161,15 @@ export interface PlayerFrameContext {
   runtime: GameRuntime | null;
   pausedVelocity: { x: number; y: number; z: number } | null;
   invertCameraY?: boolean;
-  cameraLockMode?: 'free' | 'follow';
+  cameraLockMode?: CameraLockMode;
+  voiceClient?: VoiceChatClient | null;
 }
 
 export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number; z: number } | null {
-  const { state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar, localPos, multiplayer, runtime, cameraLockMode } = ctx;
+  const { state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar, localPos, multiplayer, runtime, cameraLockMode, voiceClient } = ctx;
   let pausedVelocity = ctx.pausedVelocity;
+
+  followCamera.shoulderOffset = cameraLockMode === 'shift_lock' ? 1.25 : 0;
 
   if (state.pointer.isDown && (state.pointer.dx !== 0 || state.pointer.dy !== 0)) {
     followCamera.orbit(state.pointer.dx, state.pointer.dy);
@@ -181,20 +186,30 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
     if (pausedVelocity) playerBody.setVelocity(pausedVelocity.x, pausedVelocity.y, pausedVelocity.z);
     pausedVelocity = null;
   }
-  if (terrainReady) controller.update(state.axes, state.actions.jump, state.actions.sprint, dt, followCamera.getYaw());
+
+  const seated = Boolean(
+    terrainReady &&
+      runtime?.seats.stepSeatedFrame(dt, state.axes, state.actions.jump, controller, avatar)
+  );
+  if (terrainReady && !seated) {
+    controller.update(state.axes, state.actions.jump, state.actions.sprint, dt, followCamera.getYaw());
+  }
 
   const pos = controller.getPosition();
   localPos.set(pos.x, pos.y, pos.z);
-  avatar.root.position.set(pos.x, pos.y, pos.z);
-  avatar.root.rotation.y = controller.getFacingAngle();
-
-  const moveMag = Math.hypot(state.axes.x, state.axes.y);
-  if (!controller.getGrounded()) avatar.setJumpPose(true);
-  else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? 9.6 : 6.0), dt);
+  const yaw = !seated && cameraLockMode === 'shift_lock' ? followCamera.getYaw() : controller.getFacingAngle();
+  if (!seated) {
+    avatar.root.position.set(pos.x, pos.y, pos.z);
+    avatar.root.rotation.y = yaw;
+    const moveMag = Math.hypot(state.axes.x, state.axes.y);
+    if (!controller.getGrounded()) avatar.setJumpPose(true);
+    else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? 9.6 : 6.0), dt);
+  }
 
   followCamera.setTarget(pos);
-  multiplayer.updateLocalPlayer(localPos, controller.getFacingAngle());
+  multiplayer.updateLocalPlayer(localPos, yaw);
   runtime?.update(dt);
+  voiceClient?.updateSpatial(pos, followCamera.getYaw(), multiplayer.getPeerPositions());
   return pausedVelocity;
 }
 

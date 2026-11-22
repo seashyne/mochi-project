@@ -99,6 +99,12 @@ export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
           onChange={(follow) => onUpdate({ cameraLockMode: follow ? 'follow' : 'free' })}
         />
         <SettingsSwitchRow
+          id="mochi-ctrl-shift-lock"
+          label={t.pages.cameraShiftLock}
+          checked={settings.cameraLockMode === 'shift_lock'}
+          onChange={(locked) => onUpdate({ cameraLockMode: locked ? 'shift_lock' : 'free' })}
+        />
+        <SettingsSwitchRow
           id="mochi-ctrl-touchpad"
           label={t.pages.playerTouchControls}
           checked={settings.showTouchPad}

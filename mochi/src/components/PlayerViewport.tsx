@@ -18,12 +18,11 @@ import { GameSummary } from '../api/types';
 import { gamesApi } from '../api/games';
 import { RealtimeRoomClient, readShardParam } from '../api/rooms';
 import { useAuthStore } from '../store/useAuthStore';
-import { PlayerControlsBar } from './player/PlayerControlsBar';
-import { PlayerStageOverlays } from './player/PlayerStageOverlays';
-import { GameLaunchOverlay, GameLaunchPhase } from './player/GameLaunchOverlay';
-import { PlayerSettingsModal } from './player/PlayerSettingsModal';
+import { PlayerViewportHud } from './player/PlayerViewportHud';
+import type { GameLaunchPhase } from './player/GameLaunchOverlay';
 import { useRoomRoster } from './player/useRoomRoster';
 import { mountPlayableWorldSession, MountedWorldHandle, usePlayerGameplayHotkeys } from './player/playWorldLoader';
+import { usePlayerM28Controls } from './player/usePlayerM28Controls';
 import type { ReportTargetType } from '../api/reports';
 import { PlayerPerfSnapshot } from './player/PlayerPerfStatsBar';
 import { applyGameSettingsToSession } from './player/applyGameSettings';
@@ -60,6 +59,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
   const engineRef = useRef<RuntimeEngine | null>(null);
   const followCameraRef = useRef<FollowCamera | null>(null);
   const runtimeRef = useRef<GameRuntime | null>(null);
+  const controllerRef = useRef<CharacterPhysicsController | null>(null);
   const inputRef = useRef<InputController | null>(null);
   const respawnRef = useRef<(() => void) | null>(null);
   const spawnPointRef = useRef<{ x: number; y: number; z: number } | null>(null);
@@ -90,6 +90,11 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const roster = useRoomRoster(activeRoomClient);
+  const { voiceRef } = usePlayerM28Controls({
+    canvasRef, runtimeRef, controllerRef, followCameraRef, activeRoomClient,
+    selfId: roster.selfId, peers: roster.peers, mutedPeerIds: roster.mutedPeerIds,
+    settings, isModalOpen: isSettingsOpen || isChatOpen, onUpdateSettings: updateSettings
+  });
   const respawnToastRef = useRef(t.pages.respawnSuccessToast);
   respawnToastRef.current = t.pages.respawnSuccessToast;
   usePlayerGameplayHotkeys({
@@ -122,6 +127,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
 
     engineRef.current = engine;
     followCameraRef.current = followCamera;
+    controllerRef.current = controller;
     inputRef.current = input;
     setActiveRoomClient(roomClient);
 
@@ -142,7 +148,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
     if (scene) {
       consoleSession.clear();
       const session = createPlayerSession({
-        scene, consoleSession, physics: engine.getPhysicsWorld(), multiplayer, controller, body: playerBody,
+        scene, consoleSession, physics: engine.getPhysicsWorld(), multiplayer, controller, body: playerBody, avatar,
         playerId, playerName: user?.displayName || user?.username || 'Player', environmentState: STARTER_ENVIRONMENT
       });
       runtime = session.runtime;
@@ -206,7 +212,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
         worldUpdate: (pos) => worldHandle?.update(pos) ?? true,
         playerBody, controller, followCamera, avatar,
         localPos: localPosRef.current, multiplayer, runtime, pausedVelocity,
-        invertCameraY: invertCameraYRef.current, cameraLockMode: settingsRef.current.cameraLockMode
+        invertCameraY: invertCameraYRef.current, cameraLockMode: settingsRef.current.cameraLockMode, voiceClient: voiceRef.current
       });
 
       const now = performance.now();
@@ -229,7 +235,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
       stopResize();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       unsubscribeFps(); unsubscribeBeforePhysics(); input.detach(); multiplayer.detach();
-      runtime?.dispose(); runtimeRef.current = null; followCameraRef.current = null; respawnRef.current = null;
+      runtime?.dispose(); runtimeRef.current = null; controllerRef.current = null; followCameraRef.current = null; respawnRef.current = null;
       setHudState(null); roomClient.disconnect(); worldHandle?.dispose();
       if (scene) scene.remove(avatar.root);
       disposeAvatar(); engine.destroy(); setActiveRoomClient(null);
@@ -246,48 +252,29 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
     <section className={shellClass}>
       <div ref={stageContainerRef} className="relative w-full h-full overflow-hidden bg-[#090b10]">
         <canvas ref={canvasRef} className="w-full h-full block cursor-grab active:cursor-grabbing" />
-        <PlayerControlsBar
-          variant="floating" title={title} description={displayGame?.description || t.player.defaultDesc}
+        <PlayerViewportHud
+          title={title} description={displayGame?.description || t.player.defaultDesc}
+          displayGame={displayGame} roomId={roomId} loadPhase={loadPhase}
           isPaused={isPaused} isFullscreen={isFullscreen} isChatOpen={isChatOpen}
-          isMenuOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
-          isTouchPadVisible={settings.showTouchPad} playerCount={roster.peers.length}
+          isSidebarOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
+          settings={settings} perfStats={perfStats} hudState={hudState}
+          backpack={runtimeRef.current?.backpack ?? null} consoleSession={consoleSession}
+          activeRoomClient={activeRoomClient} audioBus={runtimeRef.current?.audio ?? null}
+          peers={roster.peers} selfId={roster.selfId} shard={roster.shard} inviteUrl={roster.inviteUrl}
+          mutedPeerIds={roster.mutedPeerIds} speakingPeerIds={roster.speakingPeerIds}
+          activeInputSummary={activeInputSummary} initialReportTarget={initialReportTarget}
           pauseLabel={t.player.pause} resumeLabel={t.player.resume} resetLabel={t.pages.playerRespawn}
+          inputRef={inputRef}
           onTogglePause={() => handleTogglePause(engineRef.current, isPaused, setIsPaused)}
           onRestart={triggerRespawn} onToggleFullscreen={handleToggleFullscreen}
-          onToggleChat={() => setIsChatOpen((prev) => !prev)}
-          onToggleTabRoster={() => setIsTabRosterOpen((prev) => !prev)}
-          onToggleMenu={onToggleSidebar} onOpenSettings={openSettings} onLeaveGame={onLeaveGame}
-          onToggleTouchPad={() => updateSettings({ showTouchPad: !settings.showTouchPad })}
-        />
-        <PlayerStageOverlays
-          roomId={roomId} showTouchPad={settings.showTouchPad} showPerfStats={settings.showPerfStats}
-          showControlHints={settings.showControlHints} showDevConsole={settings.showDevConsole}
-          perfStats={perfStats} hudState={hudState} consoleSession={consoleSession}
-          roomClient={activeRoomClient} peers={roster.peers} selfId={roster.selfId}
-          creatorId={displayGame?.creatorId} creatorName={displayGame?.creatorName}
-          mutedPeerIds={roster.mutedPeerIds} isChatOpen={isChatOpen} isTabRosterOpen={isTabRosterOpen}
-          activeInputSummary={activeInputSummary}
-          onCloseChat={() => setIsChatOpen(false)} onCloseTabRoster={() => setIsTabRosterOpen(false)}
+          onToggleChat={() => setIsChatOpen((prev) => !prev)} onCloseChat={() => setIsChatOpen(false)}
+          onToggleTabRoster={() => setIsTabRosterOpen((prev) => !prev)} onCloseTabRoster={() => setIsTabRosterOpen(false)}
+          onToggleSidebar={onToggleSidebar} onOpenSettings={openSettings}
+          onCloseSettings={() => { setInitialReportTarget(null); closeSettings(); }} onLeaveGame={onLeaveGame}
           onToggleMutePeer={roster.toggleMutePeer}
-          onReportPeer={(peer) => { setInitialReportTarget({ type: 'player', userId: peer.id, username: peer.username }); openSettings(); }}
-          onVirtualMove={(vec) => inputRef.current?.setVirtualJoystick(vec.x, vec.y)}
-          onVirtualAction={(action, active) => inputRef.current?.setVirtualAction(action, active)}
+          onOpenReportPeer={(peer) => { setInitialReportTarget({ type: 'player', userId: peer.id, username: peer.username }); openSettings(); }}
+          onUpdateSettings={updateSettings} onSetQualityLevel={setQualityLevel} onResetDefaults={resetDefaults}
         />
-        <PlayerSettingsModal
-          isOpen={isSettingsOpen} gameTitle={title} gameId={displayGame?.id} roomId={roomId}
-          creatorId={displayGame?.creatorId} creatorName={displayGame?.creatorName}
-          initialReportTarget={initialReportTarget}
-          settings={settings} isFullscreen={isFullscreen} isPaused={isPaused}
-          peers={roster.peers} selfId={roster.selfId} shard={roster.shard} inviteUrl={roster.inviteUrl}
-          mutedPeerIds={roster.mutedPeerIds} audioBus={runtimeRef.current?.audio ?? null}
-          onToggleMutePeer={roster.toggleMutePeer}
-          onTogglePause={() => handleTogglePause(engineRef.current, isPaused, setIsPaused)}
-          onClose={() => { setInitialReportTarget(null); closeSettings(); }}
-          onUpdateSettings={updateSettings} onSetQualityLevel={setQualityLevel}
-          onResetDefaults={resetDefaults} onToggleFullscreen={handleToggleFullscreen}
-          onRestartScene={triggerRespawn} onLeaveGame={onLeaveGame ?? (() => {})}
-        />
-        <GameLaunchOverlay game={displayGame} phase={loadPhase} isMenuOpen={isSidebarOpen} onToggleMenu={onToggleSidebar} onLeaveGame={onLeaveGame} />
       </div>
     </section>
   );

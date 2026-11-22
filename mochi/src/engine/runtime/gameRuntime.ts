@@ -19,9 +19,11 @@ import { SessionConsole } from './sessionConsole';
 import { handlePlayerTrigger, TouchContext } from './touchRules';
 import { RuntimeLogSink, RuntimeVec3 } from './types';
 import { GameRuntimeOptions } from './gameRuntimeTypes';
-import { adoptSyntheticScriptNode, createSessionIo, mapNodeErrorLine, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
+import { adoptSyntheticScriptNode, buildTouchContext, createSessionIo, mapNodeErrorLine, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
 import { createLightingApi } from './luaLightingApi';
 import { WorldUiRuntime } from './worldUiRuntime';
+import { BackpackRuntime } from './backpackRuntime';
+import { SeatRuntime } from './seatRuntime';
 import type { SceneEnvironment } from '../environment/SceneEnvironment';
 import type { EnvironmentState } from '../environment/environmentTypes';
 import type { PostProcessingPipeline } from '../rendering/PostProcessingPipeline';
@@ -33,6 +35,8 @@ export class GameRuntime {
   private readonly ownsConsole: boolean;
   readonly world: RuntimeWorld;
   readonly worldUi: WorldUiRuntime;
+  readonly backpack: BackpackRuntime;
+  readonly seats: SeatRuntime;
 
   private readonly options: GameRuntimeOptions;
   private viewportSource: ViewportProjectionSource | null = null;
@@ -105,31 +109,23 @@ export class GameRuntime {
       { staticBodies: () => [{ position: options.player.getPosition(), radius: 0.5 }] }
     );
     const io = createSessionIo();
+    this.backpack = new BackpackRuntime(this.world);
+    this.seats = new SeatRuntime(this.world);
+    if (options.avatar) this.backpack.attachAvatar(options.avatar);
     this.deps = {
-      world: this.world,
-      player: options.player,
-      audio: this.audio,
-      state: this.state,
-      log: this.logSink,
+      world: this.world, player: options.player, audio: this.audio, state: this.state, log: this.logSink,
       setSpawnPoint: (position) => { this.spawnPoint = position; },
       getSpawnPoint: () => this.spawnPoint,
-      getTime: () => this.elapsed,
-      network: options.network,
-      navigation: this.navigation,
-      agents: this.agents,
-      camera: io.camera,
-      inputService: io.inputService
+      getTime: () => this.elapsed, network: options.network, navigation: this.navigation,
+      agents: this.agents, camera: io.camera, inputService: io.inputService,
+      backpack: this.backpack, seats: this.seats, controller: options.controller
     };
     this.deps.playerApi = createPlayerApi(this.deps);
     this.deps.lightingApi = createLightingApi({ state: options.environmentState });
-    this.touch = {
-      world: this.world,
-      physics: options.physics,
-      player: options.player,
-      playerApi: this.deps.playerApi,
-      state: this.state,
-      audio: this.audio
-    };
+    this.touch = buildTouchContext({
+      world: this.world, physics: options.physics, player: options.player, playerApi: this.deps.playerApi,
+      state: this.state, audio: this.audio, backpack: this.backpack, seats: this.seats, deps: this.deps
+    });
     this.detachTrigger = options.physics.onTrigger(this.handleTrigger);
     this.worldUi = new WorldUiRuntime(this.world, options.physics);
     this.detachWorldOps = this.relay.attach();
@@ -188,6 +184,7 @@ export class GameRuntime {
       this.disposeContext(node.id);
       this.world.destroy(node.id);
     }
+    this.backpack.syncFromWorld();
   }
 
   /** Spawns editor objects into this session without running their scripts. */
@@ -197,6 +194,7 @@ export class GameRuntime {
       if (!this.world.get(def.id)) this.world.spawn(def);
     }
     this.world.relinkParents();
+    this.backpack.syncFromWorld();
   }
 
   /** Executes ad-hoc Lua in the live session (terminal command bar). */
@@ -233,6 +231,7 @@ export class GameRuntime {
     (this.deps.playerApi as { pollSignals?: () => void } | undefined)?.pollSignals?.();
     this.navigation.update(dt);
     this.agents.update(dt);
+    this.backpack.step(dt);
     this.replication?.update(dt);
     for (const node of this.world.getAll()) {
       node.dispatchUpdate(dt);
@@ -260,6 +259,8 @@ export class GameRuntime {
     this.deps.inputService?.dispose();
     this.deps.camera?.bind(null);
     this.worldUi.dispose();
+    this.backpack.dispose();
+    this.seats.dispose();
     this.world.clear();
     this.audio.dispose();
     this.state.dispose();

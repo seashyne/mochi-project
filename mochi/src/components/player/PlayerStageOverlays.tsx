@@ -12,6 +12,9 @@ import { TouchJoystick } from './TouchJoystick';
 import { LuaOverlays } from './LuaOverlays';
 import { PlayerChatDrawer } from './PlayerChatDrawer';
 import { PlayerLeaderboardOverlay } from './PlayerLeaderboardOverlay';
+import type { BackpackRuntime } from '../../engine/runtime/backpackRuntime';
+import type { CameraLockMode } from '../../store/useGameSettingsStore';
+import { PlayerBackpackBar } from './PlayerBackpackBar';
 import { PlayerPerfStatsBar, PlayerPerfSnapshot } from './PlayerPerfStatsBar';
 
 export interface PlayerStageOverlaysProps {
@@ -22,6 +25,8 @@ export interface PlayerStageOverlaysProps {
   showDevConsole?: boolean;
   perfStats: PlayerPerfSnapshot;
   hudState: GameState | null;
+  backpack?: BackpackRuntime | null;
+  cameraLockMode?: CameraLockMode;
   consoleSession: SessionConsole;
   roomClient: RealtimeRoomClient | null;
   peers?: PlayerPresence[];
@@ -29,6 +34,7 @@ export interface PlayerStageOverlaysProps {
   creatorId?: string | null;
   creatorName?: string | null;
   mutedPeerIds?: Set<string>;
+  speakingPeerIds?: Set<string>;
   isChatOpen: boolean;
   isTabRosterOpen?: boolean;
   activeInputSummary: string;
@@ -48,6 +54,8 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
   showDevConsole = false,
   perfStats,
   hudState,
+  backpack = null,
+  cameraLockMode = 'free',
   consoleSession,
   roomClient,
   peers = [],
@@ -55,6 +63,7 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
   creatorId,
   creatorName,
   mutedPeerIds = new Set<string>(),
+  speakingPeerIds,
   isChatOpen,
   isTabRosterOpen = false,
   activeInputSummary,
@@ -107,10 +116,19 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
         creatorName={creatorName}
         hudState={hudState}
         mutedPeerIds={mutedPeerIds}
+        speakingPeerIds={speakingPeerIds}
         onClose={onCloseTabRoster}
         onToggleMutePeer={onToggleMutePeer}
         onReportPeer={onReportPeer}
       />
+
+      {cameraLockMode === 'shift_lock' && (
+        <div className="pointer-events-none absolute inset-0 z-15 flex items-center justify-center" aria-hidden="true">
+          <div className="w-2.5 h-2.5 rounded-full border-2 border-sky-300/90 bg-white/80 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+        </div>
+      )}
+
+      <PlayerBackpackBar backpack={backpack} />
 
       {showControlHints && (
         <div className="mochi-player-bottombar absolute inset-x-0 bottom-0 z-10 flex justify-center pointer-events-none">

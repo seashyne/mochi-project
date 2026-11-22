@@ -47,6 +47,31 @@ export function sanitizeExtendedObjectFields(rec: Record<string, unknown>): Part
   const spawnZone = typeof rec.spawnZone === 'string' && rec.spawnZone.trim() ? rec.spawnZone.trim() : undefined;
   const attributes = sanitizeAttributes(rec.attributes);
   const tags = sanitizeTags(rec.tags);
+  const toolTip = typeof rec.toolTip === 'string' && rec.toolTip.trim() ? rec.toolTip.slice(0, 120) : undefined;
+  const rawGrip = rec.gripOffset as Record<string, unknown> | undefined;
+  const gripOffset =
+    rawGrip &&
+    typeof rawGrip.x === 'number' && Number.isFinite(rawGrip.x) &&
+    typeof rawGrip.y === 'number' && Number.isFinite(rawGrip.y) &&
+    typeof rawGrip.z === 'number' && Number.isFinite(rawGrip.z)
+      ? {
+          x: Math.max(-5, Math.min(5, rawGrip.x)),
+          y: Math.max(-5, Math.min(5, rawGrip.y)),
+          z: Math.max(-5, Math.min(5, rawGrip.z))
+        }
+      : undefined;
+  const maxSpeed =
+    typeof rec.maxSpeed === 'number' && Number.isFinite(rec.maxSpeed)
+      ? Math.max(0, Math.min(200, rec.maxSpeed))
+      : undefined;
+  const torque =
+    typeof rec.torque === 'number' && Number.isFinite(rec.torque)
+      ? Math.max(0, Math.min(100, rec.torque))
+      : undefined;
+  const turnSpeed =
+    typeof rec.turnSpeed === 'number' && Number.isFinite(rec.turnSpeed)
+      ? Math.max(0, Math.min(20, rec.turnSpeed))
+      : undefined;
   return {
     ...(transparency !== undefined ? { transparency } : {}),
     ...(typeof rec.canQuery === 'boolean' ? { canQuery: rec.canQuery } : {}),
@@ -55,6 +80,14 @@ export function sanitizeExtendedObjectFields(rec: Record<string, unknown>): Part
     ...(spawnZone ? { spawnZone } : {}),
     ...(attributes ? { attributes } : {}),
     ...(tags ? { tags } : {}),
+    ...(toolTip !== undefined ? { toolTip } : {}),
+    ...(typeof rec.canBeDropped === 'boolean' ? { canBeDropped: rec.canBeDropped } : {}),
+    ...(typeof rec.requiresHandle === 'boolean' ? { requiresHandle: rec.requiresHandle } : {}),
+    ...(gripOffset ? { gripOffset } : {}),
+    ...(maxSpeed !== undefined ? { maxSpeed } : {}),
+    ...(torque !== undefined ? { torque } : {}),
+    ...(turnSpeed !== undefined ? { turnSpeed } : {}),
+    ...(typeof rec.seatDisabled === 'boolean' ? { seatDisabled: rec.seatDisabled } : {}),
     ...(rec.proximityPrompt && typeof rec.proximityPrompt === 'object'
       ? { proximityPrompt: normalizeProximityPrompt(rec.proximityPrompt) }
       : {}),

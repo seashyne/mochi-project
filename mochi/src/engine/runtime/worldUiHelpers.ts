@@ -9,11 +9,11 @@ import type { RuntimeWorld } from './objectRegistry';
 import type { RuntimeVec3 } from './types';
 
 const NON_GEOMETRY_TYPES = new Set([
-  'folder', 'proximity_prompt', 'billboard_gui', 'surface_gui', 'highlight', 'constraint', 'particle'
+  'folder', 'tool', 'proximity_prompt', 'billboard_gui', 'surface_gui', 'highlight', 'constraint', 'particle'
 ]);
 
 export function resolveAnchorPosition(world: RuntimeWorld, host: LiveNode): THREE.Vector3 {
-  if (host.type === 'model') {
+  if (host.type === 'model' || host.type === 'tool') {
     if (host.primaryPartId) {
       const primary = world.get(host.primaryPartId);
       if (primary) return new THREE.Vector3(primary.position.x, primary.position.y, primary.position.z);

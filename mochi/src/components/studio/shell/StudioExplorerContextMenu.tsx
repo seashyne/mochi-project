@@ -2,7 +2,7 @@
 // click. Positioned at the cursor and closed by the parent on any selection.
 
 import React, { useEffect, useRef } from 'react';
-import { Box, ClipboardPaste, Copy, Crosshair, FolderPlus, PencilLine, Scissors, Sparkles, Trash2, Unlink, Zap } from 'lucide-react';
+import { Armchair, Box, Car, ClipboardPaste, Copy, Crosshair, FolderPlus, PencilLine, Scissors, Sparkles, Trash2, Unlink, Wrench, Zap } from 'lucide-react';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 import { clampMenuPosition } from './StudioExplorerServiceMenu';
 
@@ -108,6 +108,18 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
           <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'surface_gui'))}>
             <Box className="w-3 h-3 text-studio-info" />
             <span>Insert SurfaceGui</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'tool'))}>
+            <Wrench className="w-3 h-3 text-studio-success" />
+            <span>Insert Tool</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'seat'))}>
+            <Armchair className="w-3 h-3 text-studio-info" />
+            <span>Insert Seat</span>
+          </button>
+          <button type="button" className={ITEM} onClick={run(() => onInsertChild(object.id, 'vehicle_seat'))}>
+            <Car className="w-3 h-3 text-studio-accent" />
+            <span>Insert VehicleSeat</span>
           </button>
           <div className="my-1 h-px bg-studio-border" />
         </>
