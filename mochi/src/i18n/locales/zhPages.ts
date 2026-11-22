@@ -263,5 +263,11 @@ export const zhPages: PagesTranslations = {
   createPrivateServer: '创建私人服务器',
   joinByCodePlaceholder: '输入邀请码 (例如 vip_...)',
   joinPrivateServer: '加入私人房',
-  leaderboardEmpty: '暂无全球排行榜数据。'
+  leaderboardEmpty: '暂无全球排行榜数据。',
+  downloadTitle: '下载 Mochi 客户端',
+  downloadSubtitle: '支持 Windows、Linux 和 Android 原生安装包，或免安装直接网页畅玩。',
+  downloadPlayerBtn: '下载播放器',
+  downloadStudioBtn: '打开 Mochi Studio',
+  downloadWebFallback: '网页端立即开玩',
+  adminReportsTab: '举报审核队列'
 };

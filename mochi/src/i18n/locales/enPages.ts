@@ -263,5 +263,11 @@ export const enPages: PagesTranslations = {
   createPrivateServer: 'Create Private Server',
   joinByCodePlaceholder: 'Enter invite code (e.g. vip_...)',
   joinPrivateServer: 'Join Private',
-  leaderboardEmpty: 'No global scores recorded yet.'
+  leaderboardEmpty: 'No global scores recorded yet.',
+  downloadTitle: 'Download Mochi Native App',
+  downloadSubtitle: 'Native installers for Windows, Linux, and Android alongside instant WebGL2 play.',
+  downloadPlayerBtn: 'Download Player',
+  downloadStudioBtn: 'Open Mochi Studio',
+  downloadWebFallback: 'Play Instantly on Web',
+  adminReportsTab: 'Reports Queue'
 };

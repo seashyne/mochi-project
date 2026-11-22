@@ -15,6 +15,7 @@ import {
 } from '../services/socialDb';
 import { acceptTradeOffer, cancelTradeOffer, createTradeOffer } from '../services/tradeDb';
 import { attachFriendPresence } from '../services/socialCommunityDb';
+import { sanitizeChatText } from '../services/profanityFilter';
 
 export const socialRouter = new Hono<{
   Bindings: MochiEnv;
@@ -79,12 +80,13 @@ socialRouter.post('/messages', async (c) => {
   if (!target || target.isBanned) return c.json({ error: 'Recipient not found' }, 404);
   if (target.id === user.id) return c.json({ error: 'Cannot message yourself' }, 400);
 
+  const { filtered } = sanitizeChatText(text);
   const message = await sendDirectMessage(
     c.env.DB,
     user.id,
     user.username,
     target.id,
-    text
+    filtered
   );
 
   return c.json(

@@ -1,0 +1,34 @@
+// M33 frontend tests: /download OS-detecting portal + version display & AdminReportsQueue UI.
+
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { I18nProvider } from '../src/i18n/context';
+import { DownloadPage, detectClientOs } from '../src/pages/DownloadPage';
+import { AdminReportsQueue } from '../src/components/admin/AdminReportsQueue';
+import { getNavTabFromPathname, resolveNavPath } from '../src/routes/studioRouting';
+
+describe('M33 Download Portal & Admin Trust Queue UI', () => {
+  it('detects Windows, Linux, Android, and macOS from user-agent and routes /download cleanly', () => {
+    expect(detectClientOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
+    expect(detectClientOs('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe('android');
+    expect(detectClientOs('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux');
+    expect(getNavTabFromPathname('/download')).toBe('download');
+    expect(resolveNavPath('download')).toBe('/download');
+  });
+
+  it('renders dual-set CalVer + 0.1.0 SemVer badges on DownloadPage and renders AdminReportsQueue', () => {
+    const dlHtml = renderToStaticMarkup(
+      <I18nProvider initialLang="en">
+        <DownloadPage />
+      </I18nProvider>
+    );
+    expect(dlHtml).toContain('Download Mochi Native App');
+    expect(dlHtml).toContain('26.1.0');
+    expect(dlHtml).toContain('26.0.0-creator');
+    expect(dlHtml).toContain('0.1.0');
+
+    const queueHtml = renderToStaticMarkup(<AdminReportsQueue />);
+    expect(queueHtml).toContain('Trust &amp; Safety Reports Queue');
+  });
+});

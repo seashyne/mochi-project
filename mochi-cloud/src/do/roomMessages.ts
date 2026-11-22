@@ -11,6 +11,7 @@ import type { OwnershipTable } from './roomOwnership';
 import type { SpawnBudget } from './worldOpValidation';
 import { validateWorldOp } from './worldOpValidation';
 import type { ScoreGuard } from './scoreGuard';
+import { sanitizeChatText } from '../services/profanityFilter';
 import {
   handleLeaderstatsMessage,
   handleVoiceSignalMessage,
@@ -115,13 +116,15 @@ export function handleRoomMessage(
     }
 
     case 'chat': {
+      const rawText = typeof event.data === 'string' ? event.data : String((event.data as { message?: unknown })?.message ?? event.data ?? '');
+      const { filtered } = sanitizeChatText(rawText);
       context.broadcast({
         type: 'chat',
         senderId: session.playerId,
         timestamp: Date.now(),
         data: {
           username: session.username,
-          message: event.data
+          message: filtered
         }
       });
       break;

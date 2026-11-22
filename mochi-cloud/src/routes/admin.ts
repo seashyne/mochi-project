@@ -11,6 +11,7 @@ import {
   moderateAdminGame,
   listAdminAuditLogs
 } from '../services/adminDb';
+import { listAdminReports, resolveAdminReport, type ModerationAction } from '../services/adminReportsDb';
 
 const VALID_ROLES: ReadonlySet<string> = new Set(['player', 'creator', 'admin']);
 const VALID_GAME_STATUSES: ReadonlySet<string> = new Set(['draft', 'published', 'rejected', 'archived']);
@@ -144,4 +145,30 @@ adminRouter.get('/audit-logs', async (c) => {
 
   const result = await listAdminAuditLogs(c.env.DB, { page, limit });
   return c.json({ ok: true, ...result }, 200);
+});
+
+// GET /api/v1/admin/reports - Paginated player/world moderation reports queue (M33)
+adminRouter.get('/reports', async (c) => {
+  const status = c.req.query('status') || 'open';
+  const page = parseInt(c.req.query('page') || '1', 10) || 1;
+  const limit = parseInt(c.req.query('limit') || '20', 10) || 20;
+  const result = await listAdminReports(c.env.DB, { status, page, limit });
+  return c.json({ ok: true, ...result }, 200);
+});
+
+const VALID_REPORT_ACTIONS = new Set(['resolve', 'dismiss', 'ban_user', 'suspend_game']);
+
+// POST /api/v1/admin/reports/:id/resolve - Moderate a player or world report
+adminRouter.post('/reports/:id/resolve', async (c) => {
+  const admin = c.get('user');
+  if (!admin) return c.json({ error: 'Unauthorized' }, 401);
+  const reportId = c.req.param('id') || '';
+  const body = (await c.req.json().catch(() => ({}))) as { action?: string };
+  const action = (body.action || 'resolve') as ModerationAction;
+  if (!VALID_REPORT_ACTIONS.has(action)) {
+    return c.json({ error: 'Invalid moderation action' }, 400);
+  }
+  const updated = await resolveAdminReport(c.env.DB, reportId, action, { id: admin.id, username: admin.username });
+  if (!updated) return c.json({ error: 'Report not found' }, 404);
+  return c.json({ ok: true, report: updated }, 200);
 });

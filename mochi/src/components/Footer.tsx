@@ -80,6 +80,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateLegal }) => {
               {t.pages.creditsTitle}
             </a>
             <span aria-hidden="true">·</span>
+            <a
+              href="/download"
+              className="underline decoration-dotted underline-offset-2 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
+              {t.pages.downloadTitle}
+            </a>
+            <span aria-hidden="true">·</span>
             <span className="font-mono">v{MOCHI_VERSIONS.web.version} ({MOCHI_VERSIONS.web.semver})</span>
           </div>
         </div>

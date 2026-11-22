@@ -80,6 +80,9 @@ jobs:
       - run: npm run build:wasm
       - name: Build Mochi ${{ matrix.app }} (${{ matrix.platform }})
         run: node scripts/build-native.mjs ${{ matrix.app }} --bundles ${{ matrix.bundles }}
+      - name: Generate SHA-256 Checksums
+        shell: bash
+        run: sha256sum target/release/bundle/**/*.* > target/release/bundle/SHA256SUMS.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: mochi-${{ matrix.app }}-${{ matrix.platform }}
@@ -89,6 +92,7 @@ jobs:
             target/release/bundle/deb/*.deb
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/rpm/*.rpm
+            target/release/bundle/SHA256SUMS.txt
 
   build-android:
     needs: rust-quality-and-licenses

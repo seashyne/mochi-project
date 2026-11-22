@@ -261,4 +261,10 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   joinByCodePlaceholder: string;
   joinPrivateServer: string;
   leaderboardEmpty: string;
+  downloadTitle: string;
+  downloadSubtitle: string;
+  downloadPlayerBtn: string;
+  downloadStudioBtn: string;
+  downloadWebFallback: string;
+  adminReportsTab: string;
 }

@@ -263,5 +263,11 @@ export const thPages: PagesTranslations = {
   createPrivateServer: 'สร้างเซิร์ฟเวอร์ส่วนตัว',
   joinByCodePlaceholder: 'กรอกรหัสเชิญ (เช่น vip_...)',
   joinPrivateServer: 'เข้าห้องส่วนตัว',
-  leaderboardEmpty: 'ยังไม่มีคะแนนอันดับโลก'
+  leaderboardEmpty: 'ยังไม่มีคะแนนอันดับโลก',
+  downloadTitle: 'ดาวน์โหลดแอป Mochi',
+  downloadSubtitle: 'ตัวติดตั้งเนทีฟสำหรับ Windows, Linux และ Android หรือเล่นผ่านเว็บได้ทันที',
+  downloadPlayerBtn: 'ดาวน์โหลด Player',
+  downloadStudioBtn: 'เปิด Mochi Studio',
+  downloadWebFallback: 'เล่นผ่านเว็บทันที',
+  adminReportsTab: 'คิวรายงานปัญหา'
 };

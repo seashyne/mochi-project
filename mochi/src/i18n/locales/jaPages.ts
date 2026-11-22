@@ -263,5 +263,11 @@ export const jaPages: PagesTranslations = {
   createPrivateServer: 'サーバーを作成',
   joinByCodePlaceholder: '招待コードを入力 (vip_...)',
   joinPrivateServer: '専用サーバーに参加',
-  leaderboardEmpty: 'グローバル記録はまだありません。'
+  leaderboardEmpty: 'グローバル記録はまだありません。',
+  downloadTitle: 'Mochi アプリをダウンロード',
+  downloadSubtitle: 'Windows・Linux・Android向けネイティブ版、またはWebで即座にプレイ。',
+  downloadPlayerBtn: 'Playerをダウンロード',
+  downloadStudioBtn: 'Mochi Studioを開く',
+  downloadWebFallback: 'Webで今すぐプレイ',
+  adminReportsTab: '通報キュー'
 };

@@ -29,6 +29,7 @@ const NewsPage = React.lazy(() => import('../pages/NewsPage'));
 const SettingsPage = React.lazy(() => import('../pages/SettingsPage'));
 const MochiPlusPage = React.lazy(() => import('../pages/MochiPlusPage'));
 const GameDetailPage = React.lazy(() => import('./games/GameDetailPage'));
+const DownloadPage = React.lazy(() => import('../pages/DownloadPage'));
 
 const RouteFallback: React.FC = () => (
   <div className="flex-1 flex items-center justify-center py-24">
@@ -152,6 +153,10 @@ export const AppContent: React.FC<AppContentProps> = ({
           onOpenThemeStore={() => onNavigateTab('themes')}
         />
       );
+    }
+
+    if (activeTab === 'download') {
+      return <DownloadPage onPlayWeb={() => onNavigateTab('catalog')} />;
     }
 
     if (!user) {

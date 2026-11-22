@@ -11,7 +11,7 @@ Tracks the post-M27 evolution from an independent Web-first 3D engine into a ful
 | M30 (P3) | Creator Economy, Global Stores & Teleport | `GamePass` & `DevProduct` (`BillingService` + Mochi Coins revenue split), `OrderedDataStore` global leaderboards, `MessagingService`, `TeleportService` + Private Servers | DONE |
 | M31 (P4) | Full 7-Slot 3D Avatar UGC & Emotes | `hair`/`face`/`back`/`pants`/`emote` rig + shop support, creator `.glb` accessory upload + `mochi-kernel` bounds/triangle audit, offscreen 3D avatar snapshots | DONE |
 | M32 (P5) | Studio Pro UX & Creator Analytics | Visual WYSIWYG 2D UI Editor, Public Creator Toolbox Marketplace, multi-client local playtest simulator, Creator Analytics dashboard | DONE |
-| M33 (P6) | Trust Queue, Safety Filter & Native N5-N6 | `AdminPortal` Reports Queue (`player_reports`), Edge profanity filter, `/download` OS portal + signed Windows/Android builds, G1/G2 real-GPU measurements | IN PROGRESS |
+| M33 (P6) | Trust Queue, Safety Filter & Native N5-N6 | `AdminPortal` Reports Queue (`player_reports`), Edge profanity filter, `/download` OS portal + CI SHA256 release pipeline (physical G1/G2 & signing secrets pending) | DONE (CODE) |
 
 ## Shared Engineering Guardrails
 

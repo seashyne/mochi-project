@@ -263,5 +263,11 @@ export const idPages: PagesTranslations = {
   createPrivateServer: 'Buat Server Pribadi',
   joinByCodePlaceholder: 'Masukkan kode undangan (vip_...)',
   joinPrivateServer: 'Gabung Privat',
-  leaderboardEmpty: 'Belum ada skor global tercatat.'
+  leaderboardEmpty: 'Belum ada skor global tercatat.',
+  downloadTitle: 'Unduh Aplikasi Mochi',
+  downloadSubtitle: 'Installer native untuk Windows, Linux, dan Android atau main langsung di Web.',
+  downloadPlayerBtn: 'Unduh Player',
+  downloadStudioBtn: 'Buka Mochi Studio',
+  downloadWebFallback: 'Main Langsung di Web',
+  adminReportsTab: 'Antrean Laporan'
 };

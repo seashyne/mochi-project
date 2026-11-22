@@ -210,6 +210,7 @@ export const SIMPLE_NAV_PATHS: Record<string, string> = {
   news: '/news',
   profile: '/profile',
   settings: '/settings',
+  download: '/download',
   plus: '/plus'
 };
 

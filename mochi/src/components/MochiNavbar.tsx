@@ -26,6 +26,7 @@ export type MochiNavTab =
   | 'news'
   | 'profile'
   | 'settings'
+  | 'download'
   | 'plus';
 
 export interface MochiNavbarProps {
