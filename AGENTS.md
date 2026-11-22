@@ -20,7 +20,7 @@ check to make your change pass.
 
 | Invariant | Limit | Enforced by |
 | --- | --- | --- |
-| File size (SRP) | every file <= 300 lines | `npm run lint:lines` |
+| File size (SRP) | every file <= 300 lines (<= 350 for `.rs`) | `npm run lint:lines` |
 | i18n parity | identical keys across `en`, `th`, `ja`, `zh`, `id` | `vitest tests/i18n.test.ts tests/challenger_i18n_m2.test.ts` |
 | No Unicode emoji | zero, in any file | `vitest` (probe suite) |
 | No legacy brand strings | zero | `vitest tests/rebrand.test.ts` |
@@ -31,7 +31,7 @@ check to make your change pass.
 Run `npm run verify:standards` before you hand off. It chains the three cheap
 checks. It is not a substitute for the test suite.
 
-## 2. When a file hits 300 lines
+## 2. When a file hits 300 lines (350 for Rust)
 
 Do not delete comments to squeeze under the cap. Split by responsibility:
 

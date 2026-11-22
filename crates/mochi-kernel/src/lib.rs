@@ -12,6 +12,7 @@ pub mod navigation;
 pub mod occlusion;
 pub mod particles;
 pub mod physics_primitives;
+pub mod physics_raycast;
 pub mod replication;
 pub mod solver;
 pub mod terrain;
