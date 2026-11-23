@@ -269,5 +269,15 @@ export const enPages: PagesTranslations = {
   downloadPlayerBtn: 'Download Player',
   downloadStudioBtn: 'Open Mochi Studio',
   downloadWebFallback: 'Play Instantly on Web',
-  adminReportsTab: 'Reports Queue'
+  adminReportsTab: 'Reports Queue',
+  adminPayoutsTab: 'Creator Payouts',
+  walletBalanceTab: 'Ledger',
+  walletTopupTab: 'Buy Coins',
+  walletPayoutTab: 'Creator Cashout',
+  walletBuyPack: 'Checkout',
+  walletSandboxSettle: 'Complete Sandbox Order',
+  walletPayoutSubmit: 'Request Cashout',
+  walletPayoutDestPlaceholder: 'PromptPay ID / Bank Account',
+  nativeUpdateReady: 'Update available',
+  nativeUpdateBtn: 'Download Update'
 };

@@ -27,6 +27,7 @@ import { billingRouter } from './routes/billing';
 import { globalStoresRouter } from './routes/globalStores';
 import { teleportRouter } from './routes/teleport';
 import { toolboxRouter } from './routes/toolbox';
+import { paymentsRouter } from './routes/payments';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
 
@@ -87,6 +88,7 @@ app.route('/api/v1/billing', billingRouter);
 app.route('/api/v1/stores', globalStoresRouter);
 app.route('/api/v1/teleport', teleportRouter);
 app.route('/api/v1/toolbox', toolboxRouter);
+app.route('/api/v1/payments', paymentsRouter);
 
 // Global 404 handler
 app.notFound((c) => {

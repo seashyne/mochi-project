@@ -93,3 +93,7 @@ export function useI18n(): I18nContextType {
   }
   return context;
 }
+
+export function useOptionalI18n(): I18nContextType | null {
+  return useContext(I18nContext);
+}

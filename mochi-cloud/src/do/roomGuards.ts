@@ -5,12 +5,14 @@ import { OwnershipTable } from './roomOwnership';
 import { SpawnBudget } from './worldOpValidation';
 import { ScoreGuard } from './scoreGuard';
 import { InterestIndex } from './roomInterest';
+import { MovementAuditGuard } from './movementAudit';
 
 export interface RoomGuards {
   ownership: OwnershipTable;
   spawnBudget: SpawnBudget;
   scoreGuard: ScoreGuard;
   interest: InterestIndex;
+  movementAudit: MovementAuditGuard;
 }
 
 export function createRoomGuards(): RoomGuards {
@@ -18,7 +20,8 @@ export function createRoomGuards(): RoomGuards {
     ownership: new OwnershipTable(),
     spawnBudget: new SpawnBudget(),
     scoreGuard: new ScoreGuard(),
-    interest: new InterestIndex()
+    interest: new InterestIndex(),
+    movementAudit: new MovementAuditGuard()
   };
 }
 
@@ -28,4 +31,5 @@ export function releasePlayerGuards(guards: RoomGuards, playerId: string): void 
   guards.spawnBudget.release(playerId);
   guards.scoreGuard.release(playerId);
   guards.interest.remove(playerId);
+  guards.movementAudit.release(playerId);
 }

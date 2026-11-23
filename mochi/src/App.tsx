@@ -27,6 +27,7 @@ import { useAppBootstrap } from './apps/shared/useAppBootstrap';
 import { AppLoadingScreen } from './apps/shared/AppLoadingScreen';
 import { useM29PortalSync, usePortalPopStateSync } from './hooks/useM29PortalSync';
 import { usePortalAuthModal } from './hooks/usePortalAuthModal';
+import { NativeUpdateBanner } from './components/common/NativeUpdateBanner';
 
 export const App: React.FC = () => {
   const installPrompt = useInstallPrompt();
@@ -227,6 +228,7 @@ export const App: React.FC = () => {
         />
       )}
 
+      <NativeUpdateBanner />
       <div className={isAppShell ? 'flex-1 flex min-w-0 min-h-0 overflow-hidden relative' : 'flex-1 flex min-w-0'}>
         {user && (
           <Sidebar

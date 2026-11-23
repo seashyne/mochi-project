@@ -48,5 +48,8 @@ export const idAnimation: AnimationTranslations = {
   graphCondition: 'Kondisi',
   graphNoParameters: 'Belum ada parameter',
   graphIssues: 'Perbaiki sebelum menyimpan',
-  graphRemove: 'Hapus'
+  graphRemove: 'Hapus',
+  avatarBonesGroup: 'Tulang Avatar',
+  exportEmote: 'Ekspor Emote JSON',
+  emoteCopied: 'JSON emote disalin'
 };

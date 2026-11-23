@@ -48,5 +48,8 @@ export const jaAnimation: AnimationTranslations = {
   graphCondition: '条件',
   graphNoParameters: 'パラメータはまだありません',
   graphIssues: '保存前に修正してください',
-  graphRemove: '削除'
+  graphRemove: '削除',
+  avatarBonesGroup: 'アバターボーン',
+  exportEmote: 'エモートJSON出力',
+  emoteCopied: 'エモートJSONをコピーしました'
 };

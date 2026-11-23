@@ -17,6 +17,7 @@ export interface RoomHttpContext {
     scriptLoaded: boolean;
     scriptVersionId: string | null;
     shard: number | null;
+    movementAudit?: { totalViolations: number; flaggedPlayers: number };
   };
 }
 

@@ -269,5 +269,15 @@ export const idPages: PagesTranslations = {
   downloadPlayerBtn: 'Unduh Player',
   downloadStudioBtn: 'Buka Mochi Studio',
   downloadWebFallback: 'Main Langsung di Web',
-  adminReportsTab: 'Antrean Laporan'
+  adminReportsTab: 'Antrean Laporan',
+  adminPayoutsTab: 'Penarikan Kreator',
+  walletBalanceTab: 'Riwayat',
+  walletTopupTab: 'Beli Koin',
+  walletPayoutTab: 'Tarik Pendapatan',
+  walletBuyPack: 'Checkout',
+  walletSandboxSettle: 'Selesaikan Order Sandbox',
+  walletPayoutSubmit: 'Ajukan Penarikan',
+  walletPayoutDestPlaceholder: 'Rekening / PromptPay ID',
+  nativeUpdateReady: 'Pembaruan tersedia',
+  nativeUpdateBtn: 'Unduh Pembaruan'
 };

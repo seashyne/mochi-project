@@ -8,6 +8,7 @@ import {
   Gamepad2,
   ScrollText,
   Flag,
+  Coins,
   RefreshCw,
   AlertCircle
 } from 'lucide-react';
@@ -19,8 +20,9 @@ import { AdminUserManagement } from './AdminUserManagement';
 import { AdminGameModeration } from './AdminGameModeration';
 import { AdminAuditLogs } from './AdminAuditLogs';
 import { AdminReportsQueue } from './AdminReportsQueue';
+import { AdminPayoutsQueue } from './AdminPayoutsQueue';
 
-export type AdminTabKey = 'dashboard' | 'users' | 'games' | 'reports' | 'audit';
+export type AdminTabKey = 'dashboard' | 'users' | 'games' | 'reports' | 'payouts' | 'audit';
 
 export interface AdminPortalProps {
   currentUser: UserProfile;
@@ -72,6 +74,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     { key: 'users', label: t.admin.tabUsers, icon: Users },
     { key: 'games', label: t.admin.tabGames, icon: Gamepad2 },
     { key: 'reports', label: t.pages.adminReportsTab, icon: Flag },
+    { key: 'payouts', label: t.pages.adminPayoutsTab, icon: Coins },
     { key: 'audit', label: t.admin.tabAudit, icon: ScrollText }
   ];
 
@@ -173,6 +176,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
         {activeTab === 'reports' && (
           <AdminReportsQueue onMutated={() => void loadTelemetryAndLogs()} />
+        )}
+
+        {activeTab === 'payouts' && (
+          <AdminPayoutsQueue onMutated={() => void loadTelemetryAndLogs()} />
         )}
 
         {activeTab === 'audit' && (

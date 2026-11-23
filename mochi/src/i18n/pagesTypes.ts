@@ -267,4 +267,14 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   downloadStudioBtn: string;
   downloadWebFallback: string;
   adminReportsTab: string;
+  adminPayoutsTab: string;
+  walletBalanceTab: string;
+  walletTopupTab: string;
+  walletPayoutTab: string;
+  walletBuyPack: string;
+  walletSandboxSettle: string;
+  walletPayoutSubmit: string;
+  walletPayoutDestPlaceholder: string;
+  nativeUpdateReady: string;
+  nativeUpdateBtn: string;
 }

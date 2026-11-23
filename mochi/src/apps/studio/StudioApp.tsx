@@ -15,6 +15,8 @@ import {
 } from '../../routes/studioRouting';
 import { useAppBootstrap } from '../shared/useAppBootstrap';
 import { AppLoadingScreen } from '../shared/AppLoadingScreen';
+import { consumePendingDeepLink } from '../../native/tauriBridge';
+import { NativeUpdateBanner } from '../../components/common/NativeUpdateBanner';
 
 // The editor viewport, gizmos and asset panels only load once a map is opened,
 // so the Studio hub stays light.
@@ -72,6 +74,14 @@ export const StudioApp: React.FC = () => {
     setMapId(nextId);
   }, [onStudioHost]);
 
+  useEffect(() => {
+    void consumePendingDeepLink().then((route) => {
+      if (route && route.kind === 'studio' && route.targetId) {
+        navigateToMap(route.targetId);
+      }
+    });
+  }, [navigateToMap]);
+
   const handleCloseAuth = () => {
     setIsAuthOpen(false);
     if (typeof window !== 'undefined' && window.location.hash && getAuthModeFromHash(window.location.hash)) {
@@ -106,6 +116,7 @@ export const StudioApp: React.FC = () => {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none">
+      <NativeUpdateBanner />
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
         {!mapId ? (
           <div className="flex-1 overflow-y-auto">

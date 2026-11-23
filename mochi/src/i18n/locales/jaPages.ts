@@ -269,5 +269,15 @@ export const jaPages: PagesTranslations = {
   downloadPlayerBtn: 'Playerをダウンロード',
   downloadStudioBtn: 'Mochi Studioを開く',
   downloadWebFallback: 'Webで今すぐプレイ',
-  adminReportsTab: '通報キュー'
+  adminReportsTab: '通報キュー',
+  adminPayoutsTab: 'クリエイター出金',
+  walletBalanceTab: '取引履歴',
+  walletTopupTab: 'コイン購入',
+  walletPayoutTab: '収益出金',
+  walletBuyPack: '購入する',
+  walletSandboxSettle: 'テスト決済を完了',
+  walletPayoutSubmit: '出金申請',
+  walletPayoutDestPlaceholder: '送金先口座 / PromptPay ID',
+  nativeUpdateReady: '新しいアップデートがあります',
+  nativeUpdateBtn: '更新をダウンロード'
 };

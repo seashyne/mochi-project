@@ -269,5 +269,15 @@ export const thPages: PagesTranslations = {
   downloadPlayerBtn: 'ดาวน์โหลด Player',
   downloadStudioBtn: 'เปิด Mochi Studio',
   downloadWebFallback: 'เล่นผ่านเว็บทันที',
-  adminReportsTab: 'คิวรายงานปัญหา'
+  adminReportsTab: 'คิวรายงานปัญหา',
+  adminPayoutsTab: 'ถอนรายได้ผู้สร้าง',
+  walletBalanceTab: 'ประวัติบัญชี',
+  walletTopupTab: 'เติมเหรียญ',
+  walletPayoutTab: 'ถอนรายได้',
+  walletBuyPack: 'สั่งซื้อแพ็กเกจ',
+  walletSandboxSettle: 'ยืนยันคำสั่งซื้อทดสอบ',
+  walletPayoutSubmit: 'ส่งคำขอถอนรายได้',
+  walletPayoutDestPlaceholder: 'พร้อมเพย์ / เลขบัญชีธนาคาร',
+  nativeUpdateReady: 'มีอัปเดตเวอร์ชันใหม่',
+  nativeUpdateBtn: 'ดาวน์โหลดอัปเดต'
 };

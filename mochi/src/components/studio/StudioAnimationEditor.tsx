@@ -2,12 +2,13 @@
 // editing and capture of live object transforms at the playhead.
 
 import React, { useMemo, useState } from 'react';
-import { Play, Pause, Square, Plus, Trash2, Diamond } from 'lucide-react';
+import { Play, Pause, Square, Plus, Trash2, Diamond, Download } from 'lucide-react';
 import type { StudioObject } from '../../engine/studio/types';
 import { useI18n } from '../../i18n/context';
 import { AnimationTimeline } from './AnimationTimeline';
 import { isAnimatableObject, type CaptureChannels, type StudioAnimationsApi } from './useStudioAnimations';
 import type { AnimationEasing } from '../../engine/animation/clip';
+import { AVATAR_BONE_TARGETS, serializeClipAsEmote } from '../../engine/avatar/avatarEmotes';
 
 const NEXT_EASING: Record<AnimationEasing, AnimationEasing> = {
   linear: 'step', step: 'bezier', bezier: 'linear'
@@ -30,26 +31,53 @@ export const StudioAnimationEditor: React.FC<StudioAnimationEditorProps> = ({ ap
   const { t } = useI18n();
   const [channels, setChannels] = useState<CaptureChannels>({ position: true, rotation: true, scale: false });
   const [trackTarget, setTrackTarget] = useState('');
+  const [emoteCopied, setEmoteCopied] = useState(false);
 
   const animatable = useMemo(() => objects.filter(isAnimatableObject), [objects]);
   const clip = api.selectedClip;
-  const objectName = (id: string) => objects.find((object) => object.id === id)?.name ?? id;
+  const objectName = (id: string) =>
+    AVATAR_BONE_TARGETS.find((bone) => bone.target === id)?.label
+    ?? objects.find((object) => object.id === id)?.name
+    ?? id;
+
+  const handleExportEmote = () => {
+    if (!clip) return;
+    const json = serializeClipAsEmote(clip);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(json).catch(() => {});
+    }
+    setEmoteCopied(true);
+    setTimeout(() => setEmoteCopied(false), 1800);
+  };
 
   const toggleChannel = (key: keyof CaptureChannels) =>
     setChannels((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
     <div className="flex flex-col gap-3 h-full min-h-0 overflow-y-auto p-3" data-testid="animation-editor">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-studio-text">{t.animation.title}</h2>
-        <button
-          type="button"
-          onClick={api.createClip}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-studio-accent/15 border border-studio-accent/50 text-studio-accent text-xs hover:bg-studio-accent/25"
-          data-testid="animation-new-clip"
-        >
-          <Plus className="w-3.5 h-3.5" /> {t.animation.newClip}
-        </button>
+        <div className="flex items-center gap-1.5">
+          {clip && (
+            <button
+              type="button"
+              onClick={handleExportEmote}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-studio-border text-studio-text text-xs hover:bg-studio-card"
+              data-testid="animation-export-emote"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {emoteCopied ? t.animation.emoteCopied : t.animation.exportEmote}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={api.createClip}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-studio-accent/15 border border-studio-accent/50 text-studio-accent text-xs hover:bg-studio-accent/25"
+            data-testid="animation-new-clip"
+          >
+            <Plus className="w-3.5 h-3.5" /> {t.animation.newClip}
+          </button>
+        </div>
       </div>
 
       {!clip && <p className="text-xs text-studio-muted">{t.animation.noClips}</p>}
@@ -143,6 +171,11 @@ export const StudioAnimationEditor: React.FC<StudioAnimationEditorProps> = ({ ap
               data-testid="animation-track-target"
             >
               <option value="">{t.animation.target}</option>
+              <optgroup label={t.animation.avatarBonesGroup}>
+                {AVATAR_BONE_TARGETS.map((bone) => (
+                  <option key={bone.target} value={bone.target}>{bone.label}</option>
+                ))}
+              </optgroup>
               {animatable.map((object) => <option key={object.id} value={object.id}>{object.name}</option>)}
             </select>
             <button

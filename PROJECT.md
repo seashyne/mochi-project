@@ -262,7 +262,9 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared modular pure-Rust compute kernel (broadphase, solver, terrain, lightmap, navigation, ugc_audit) and 36-export WASM ABI
 - `mochi-native/` - Tauri v2 desktop/Android native host (`cache.rs`, `compute.rs`, `deep_link.rs`, `studio_io.rs`, `platform.rs`)
 - `mochi-cloud/src/routes/social.ts` & `reports.ts` - Real D1 friends, direct messages, trades, and player/map reports
-- `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M33 platform specs
+- `mochi-cloud/src/routes/payments.ts` & `do/movementAudit.ts` - M34 Coin top-ups/DevEx payouts (`0029`) and M36 DO movement-envelope Trust Queue audit
+- `mochi/src/components/common/NativeUpdateBanner.tsx` & `scripts/load-rooms.mjs` - M35 native HTTPS updater banner and M36 live multi-room WebSocket bench
+- `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` / `docs/ROADMAP_M34_M36.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M36 specs
 
 ## Invariants & Compliance Rules
 

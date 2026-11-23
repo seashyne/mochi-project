@@ -12,6 +12,7 @@ import {
   listAdminAuditLogs
 } from '../services/adminDb';
 import { listAdminReports, resolveAdminReport, type ModerationAction } from '../services/adminReportsDb';
+import { listAdminPayoutRequests, reviewPayoutRequest, type PayoutReviewAction } from '../services/paymentDb';
 
 const VALID_ROLES: ReadonlySet<string> = new Set(['player', 'creator', 'admin']);
 const VALID_GAME_STATUSES: ReadonlySet<string> = new Set(['draft', 'published', 'rejected', 'archived']);
@@ -171,4 +172,31 @@ adminRouter.post('/reports/:id/resolve', async (c) => {
   const updated = await resolveAdminReport(c.env.DB, reportId, action, { id: admin.id, username: admin.username });
   if (!updated) return c.json({ error: 'Report not found' }, 404);
   return c.json({ ok: true, report: updated }, 200);
+});
+
+const VALID_PAYOUT_ACTIONS = new Set<PayoutReviewAction>(['approve', 'reject', 'mark_paid']);
+
+// GET /api/v1/admin/payouts - Creator DevEx cashout review queue (M34)
+adminRouter.get('/payouts', async (c) => {
+  const status = c.req.query('status') || 'pending';
+  const payouts = await listAdminPayoutRequests(c.env.DB, status);
+  return c.json({ ok: true, payouts }, 200);
+});
+
+// POST /api/v1/admin/payouts/:id/review - Approve, reject (refund), or mark payout as paid
+adminRouter.post('/payouts/:id/review', async (c) => {
+  const admin = c.get('user');
+  if (!admin) return c.json({ error: 'Unauthorized' }, 401);
+  const requestId = c.req.param('id') || '';
+  const body = (await c.req.json().catch(() => ({}))) as { action?: PayoutReviewAction; note?: string };
+  if (!body.action || !VALID_PAYOUT_ACTIONS.has(body.action)) {
+    return c.json({ error: 'Invalid payout action' }, 400);
+  }
+  try {
+    const reviewed = await reviewPayoutRequest(c.env.DB, requestId, body.action, { id: admin.id, username: admin.username }, body.note);
+    if (!reviewed) return c.json({ error: 'Payout request not found' }, 404);
+    return c.json({ ok: true, payout: reviewed }, 200);
+  } catch (err: unknown) {
+    return c.json({ error: err instanceof Error ? err.message : 'Unable to review payout' }, 409);
+  }
 });

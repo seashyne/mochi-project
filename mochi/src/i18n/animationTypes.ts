@@ -49,4 +49,7 @@ export interface AnimationTranslations {
   graphNoParameters: string;
   graphIssues: string;
   graphRemove: string;
+  avatarBonesGroup: string;
+  exportEmote: string;
+  emoteCopied: string;
 }

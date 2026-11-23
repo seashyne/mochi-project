@@ -1,9 +1,12 @@
 // Mochi Coins Wallet and Transaction Ledger History Modal
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Coins, X, ArrowUpRight, ArrowDownLeft, Clock } from 'lucide-react';
 import { Wallet, CoinLedgerEntry } from '../../api/shopTypes';
 import { shopApi } from '../../api/shop';
+import { useOptionalI18n } from '../../i18n/context';
+import { bundledCatalog } from '../../i18n/registry';
+import { WalletTopupPanel } from './WalletTopupPanel';
 
 export interface WalletModalProps {
   isOpen: boolean;
@@ -18,29 +21,28 @@ export const WalletModal: React.FC<WalletModalProps> = ({
   token,
   initialBalance = 100
 }) => {
+  const i18n = useOptionalI18n();
+  const p = (i18n?.t ?? bundledCatalog('en')).pages;
+  const [tab, setTab] = useState<'ledger' | 'topup' | 'payout'>('ledger');
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [ledger, setLedger] = useState<CoinLedgerEntry[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    let isMounted = true;
+  const loadWallet = useCallback(() => {
     setLoading(true);
-
     Promise.all([
       shopApi.getWallet(token).catch(() => null),
       shopApi.getLedger(token).catch(() => [])
     ]).then(([w, l]) => {
-      if (!isMounted) return;
       if (w) setWallet(w);
       if (l) setLedger(l);
       setLoading(false);
     });
+  }, [token]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [isOpen, token]);
+  useEffect(() => {
+    if (isOpen) loadWallet();
+  }, [isOpen, loadWallet]);
 
   if (!isOpen) return null;
 
@@ -95,57 +97,73 @@ export const WalletModal: React.FC<WalletModalProps> = ({
           </div>
         </div>
 
-        {/* Transaction History */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold uppercase tracking-wider">Recent Transactions</span>
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              <span>Audit Ledger</span>
-            </span>
-          </div>
+        {/* Tabs */}
+        <div className="flex gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs">
+          {([
+            ['ledger', p.walletBalanceTab],
+            ['topup', p.walletTopupTab],
+            ['payout', p.walletPayoutTab]
+          ] as const).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setTab(key)} data-active={tab === key} className="mochi-tab text-xs">
+              {label}
+            </button>
+          ))}
+        </div>
 
-          <div className="max-h-48 overflow-y-auto space-y-2 pe-1">
-            {loading ? (
-              <div className="text-center py-6 text-xs text-slate-500">Loading transactions...</div>
-            ) : ledger.length === 0 ? (
-              <div className="text-center py-6 text-xs text-slate-500">No transactions recorded yet.</div>
-            ) : (
-              ledger.map((entry) => {
-                const isPositive = entry.delta > 0;
-                return (
-                  <div
-                    key={entry.id}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 text-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-                          isPositive
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : 'bg-rose-500/15 text-rose-400'
+        {tab === 'ledger' ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-semibold uppercase tracking-wider">Recent Transactions</span>
+              <span className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Audit Ledger</span>
+              </span>
+            </div>
+
+            <div className="max-h-48 overflow-y-auto space-y-2 pe-1">
+              {loading ? (
+                <div className="text-center py-6 text-xs text-slate-500">Loading transactions...</div>
+              ) : ledger.length === 0 ? (
+                <div className="text-center py-6 text-xs text-slate-500">No transactions recorded yet.</div>
+              ) : (
+                ledger.map((entry) => {
+                  const isPositive = entry.delta > 0;
+                  return (
+                    <div
+                      key={entry.id}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center ${
+                            isPositive
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : 'bg-rose-500/15 text-rose-400'
+                          }`}
+                        >
+                          {isPositive ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+                        </div>
+                        <div className="truncate max-w-[180px]">
+                          <p className="font-medium text-slate-700 dark:text-slate-200 truncate">{entry.reason}</p>
+                          <p className="text-[10px] text-slate-500">{new Date(entry.createdAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`font-mono font-bold ${
+                          isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
-                        {isPositive ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
-                      </div>
-                      <div className="truncate max-w-[180px]">
-                        <p className="font-medium text-slate-700 dark:text-slate-200 truncate">{entry.reason}</p>
-                        <p className="text-[10px] text-slate-500">{new Date(entry.createdAt).toLocaleDateString()}</p>
-                      </div>
+                        {isPositive ? `+${entry.delta}` : entry.delta} MC
+                      </span>
                     </div>
-                    <span
-                      className={`font-mono font-bold ${
-                        isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      {isPositive ? `+${entry.delta}` : entry.delta} MC
-                    </span>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <WalletTopupPanel mode={tab} token={token} earnedBalance={earnedBalance} onWalletUpdated={loadWallet} />
+        )}
 
         <button
           type="button"

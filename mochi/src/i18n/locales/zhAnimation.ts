@@ -48,5 +48,8 @@ export const zhAnimation: AnimationTranslations = {
   graphCondition: '条件',
   graphNoParameters: '还没有参数',
   graphIssues: '保存前需要修正',
-  graphRemove: '删除'
+  graphRemove: '删除',
+  avatarBonesGroup: '角色骨骼',
+  exportEmote: '导出动作 JSON',
+  emoteCopied: '已复制动作 JSON'
 };

@@ -48,5 +48,8 @@ export const thAnimation: AnimationTranslations = {
   graphCondition: 'เงื่อนไข',
   graphNoParameters: 'ยังไม่มีพารามิเตอร์',
   graphIssues: 'ต้องแก้ก่อนบันทึก',
-  graphRemove: 'ลบ'
+  graphRemove: 'ลบ',
+  avatarBonesGroup: 'กระดูกอวาตาร์',
+  exportEmote: 'ส่งออก Emote JSON',
+  emoteCopied: 'คัดลอก Emote JSON แล้ว'
 };

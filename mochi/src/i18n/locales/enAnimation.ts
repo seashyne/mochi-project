@@ -48,5 +48,8 @@ export const enAnimation: AnimationTranslations = {
   graphCondition: 'Condition',
   graphNoParameters: 'No parameters yet',
   graphIssues: 'Fix before saving',
-  graphRemove: 'Remove'
+  graphRemove: 'Remove',
+  avatarBonesGroup: 'Avatar Bones',
+  exportEmote: 'Export Emote JSON',
+  emoteCopied: 'Emote JSON copied'
 };

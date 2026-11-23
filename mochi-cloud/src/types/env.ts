@@ -59,6 +59,11 @@ export interface MochiEnv {
 
   // Optional MailChannels transactional email API key header
   MAILCHANNELS_API_KEY?: string;
+
+  // M34 Payment & Payout secrets (configured on Cloudflare Worker secrets)
+  PAYMENT_WEBHOOK_SECRET?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  PAYMENT_SANDBOX_ENABLED?: string;
 }
 
 // Variables available in Hono context

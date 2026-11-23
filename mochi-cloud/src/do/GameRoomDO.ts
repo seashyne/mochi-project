@@ -11,6 +11,7 @@ import { createRoomPlatformHost, prepareGameRoomState, type RoomPlatformBridge }
 import { broadcastFromPlayer, broadcastToSessions, sendToSession, socketForPlayer } from './roomBroadcast';
 import { handleRoomMessage, type RoomMessageContext, type RoomSession } from './roomMessages';
 import { createRoomGuards, releasePlayerGuards } from './roomGuards';
+import { scheduleMovementAnomalyReport } from './movementAudit';
 
 // Cloudflare Durable Object for multiplayer game rooms with WebSocket presence
 export class GameRoomDO {
@@ -58,6 +59,9 @@ export class GameRoomDO {
       spawnBudget: this.guards.spawnBudget,
       scoreGuard: this.guards.scoreGuard,
       interest: this.guards.interest,
+      movementAudit: this.guards.movementAudit,
+      onMovementAnomaly: (alert) =>
+        scheduleMovementAnomalyReport(this.state, this.env.DB, alert, this.gameId),
       spawnPoints: this.spawnPoints,
       sendToPlayer: (playerId, event) => this.sendToPlayer(playerId, event),
       nextTick: () => ++this.tick,
@@ -86,7 +90,8 @@ export class GameRoomDO {
         gameId: this.gameId,
         scriptLoaded: this.scriptLoaded,
         scriptVersionId: this.scriptVersionId,
-        shard: this.shard
+        shard: this.shard,
+        movementAudit: this.guards.movementAudit.summary()
       })
     });
     if (http) return http;

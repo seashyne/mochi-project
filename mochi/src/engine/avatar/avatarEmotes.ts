@@ -1,11 +1,38 @@
-// Procedural 3D avatar emotes (M31): wave, dance, cheer, and 360 spin.
+// Procedural & keyframed 3D avatar emotes (M31/M35): wave, dance, cheer, spin, and custom clips.
 
-import type { HumanoidAvatarInstance } from './avatarBuilder';
+import type { HumanoidAvatarInstance, HumanoidPart } from './avatarBuilder';
+import { validateClip, type MochiAnimationClip } from '../animation/clip';
+import { applySampledTransform, sampleTrack } from '../animation/sampling';
 
 export interface AvatarEmoteDef {
   id: string;
   label: string;
   durationSec: number;
+}
+
+export interface AvatarBoneTarget {
+  target: `avatar/${HumanoidPart}`;
+  part: HumanoidPart;
+  label: string;
+}
+
+export const AVATAR_BONE_TARGETS: ReadonlyArray<AvatarBoneTarget> = [
+  { target: 'avatar/head', part: 'head', label: 'Head' },
+  { target: 'avatar/torso', part: 'torso', label: 'Torso' },
+  { target: 'avatar/leftArm', part: 'leftArm', label: 'Left Arm' },
+  { target: 'avatar/rightArm', part: 'rightArm', label: 'Right Arm' },
+  { target: 'avatar/leftLeg', part: 'leftLeg', label: 'Left Leg' },
+  { target: 'avatar/rightLeg', part: 'rightLeg', label: 'Right Leg' }
+];
+
+export interface SerializedAvatarEmote {
+  format: 'mochi-emote-v1';
+  id: string;
+  name: string;
+  duration: number;
+  loop: boolean;
+  tracks: MochiAnimationClip['tracks'];
+  valid: boolean;
 }
 
 export const STARTER_EMOTES: AvatarEmoteDef[] = [
@@ -15,11 +42,54 @@ export const STARTER_EMOTES: AvatarEmoteDef[] = [
   { id: 'emote_spin', label: 'Spin', durationSec: 1.4 }
 ];
 
+const BONE_PARTS = new Set<string>(AVATAR_BONE_TARGETS.map((entry) => entry.part));
+
+export function sampleCustomEmotePose(
+  avatar: HumanoidAvatarInstance,
+  clip: MochiAnimationClip,
+  elapsedSec: number
+): void {
+  const safeDuration = clip.duration > 0 ? clip.duration : 1;
+  const sampleTime = clip.loop
+    ? ((elapsedSec % safeDuration) + safeDuration) % safeDuration
+    : Math.max(0, Math.min(safeDuration, elapsedSec));
+
+  for (const track of clip.tracks) {
+    if (!track.target.startsWith('avatar/')) continue;
+    const partName = track.target.slice('avatar/'.length);
+    if (!BONE_PARTS.has(partName)) continue;
+    const boneGroup = avatar.parts[partName as HumanoidPart];
+    if (!boneGroup) continue;
+    applySampledTransform(boneGroup, sampleTrack(track, sampleTime));
+  }
+}
+
+export function serializeClipAsEmote(clip: MochiAnimationClip): string {
+  const avatarTracks = clip.tracks.filter((track) => track.target.startsWith('avatar/'));
+  const tracks = avatarTracks.length > 0 ? avatarTracks : clip.tracks;
+  const payload: SerializedAvatarEmote = {
+    format: 'mochi-emote-v1',
+    id: clip.id,
+    name: clip.name,
+    duration: clip.duration,
+    loop: clip.loop,
+    tracks,
+    valid: validateClip({ ...clip, tracks }).length === 0
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
 export function stepEmoteAnimation(
   avatar: HumanoidAvatarInstance,
   emoteId: string,
-  elapsedSec: number
+  elapsedSec: number,
+  customClips?: ReadonlyArray<MochiAnimationClip>
 ): void {
+  const customClip = customClips?.find((clip) => clip.id === emoteId);
+  if (customClip) {
+    sampleCustomEmotePose(avatar, customClip, elapsedSec);
+    return;
+  }
   const { leftArm, rightArm, leftLeg, rightLeg, torso, head } = avatar.parts;
   const s = elapsedSec;
   avatar.root.rotation.y = 0;

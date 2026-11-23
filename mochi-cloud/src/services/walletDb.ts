@@ -171,3 +171,43 @@ export async function debitCoins(
     ledgerEntry
   };
 }
+
+export async function debitEarnedCoins(
+  db: D1Database,
+  userId: string,
+  amount: number,
+  reason: string,
+  refId?: string
+): Promise<{ wallet: Wallet; ledgerEntry: CoinLedgerEntry }> {
+  if (amount <= 0) {
+    throw new Error('Payout debit amount must be positive');
+  }
+  const wallet = await getOrCreateWallet(db, userId);
+  if (wallet.earnedBalance < amount || wallet.balance < amount) {
+    throw new Error(`Insufficient earned balance: required ${amount} MC, earned ${wallet.earnedBalance} MC`);
+  }
+
+  const now = new Date().toISOString();
+  const newBalance = wallet.balance - amount;
+  const newEarned = wallet.earnedBalance - amount;
+
+  await db
+    .prepare('UPDATE wallets SET balance = ?, earned_balance = ?, updated_at = ? WHERE user_id = ?')
+    .bind(newBalance, newEarned, now, userId)
+    .run();
+  await syncUserCoins(db, userId, newBalance, now);
+
+  const ledgerId = `led_${crypto.randomUUID().slice(0, 16)}`;
+  await db
+    .prepare(
+      `INSERT INTO coin_ledger (id, user_id, delta, balance_after, reason, ref_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(ledgerId, userId, -amount, newBalance, reason, refId || null, now)
+    .run();
+
+  return {
+    wallet: { userId, balance: newBalance, earnedBalance: newEarned, updatedAt: now },
+    ledgerEntry: { id: ledgerId, userId, delta: -amount, balanceAfter: newBalance, reason, refId: refId || null, createdAt: now }
+  };
+}

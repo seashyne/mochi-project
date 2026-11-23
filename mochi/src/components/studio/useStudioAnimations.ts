@@ -218,12 +218,16 @@ export function useStudioAnimations(sceneEngine: StudioScene, objects: StudioObj
 
   const captureKeyframe = useCallback((target: string, channels: CaptureChannels) => {
     const id = selectedRef.current;
+    if (!id) return;
     const mesh = findMesh(target);
-    if (!id || !mesh) return;
+    if (!mesh && !target.startsWith('avatar/')) return;
+    const pos = mesh?.position ?? { x: 0, y: 0, z: 0 };
+    const rot = mesh?.rotation ?? { x: 0, y: 0, z: 0 };
+    const scl = mesh?.scale ?? { x: 1, y: 1, z: 1 };
     const keyframe: AnimationKeyframe = { time: round(playhead) };
-    if (channels.position) keyframe.position = { x: round(mesh.position.x), y: round(mesh.position.y), z: round(mesh.position.z) };
-    if (channels.rotation) keyframe.rotation = { x: round(mesh.rotation.x), y: round(mesh.rotation.y), z: round(mesh.rotation.z) };
-    if (channels.scale) keyframe.scale = { x: round(mesh.scale.x), y: round(mesh.scale.y), z: round(mesh.scale.z) };
+    if (channels.position) keyframe.position = { x: round(pos.x), y: round(pos.y), z: round(pos.z) };
+    if (channels.rotation) keyframe.rotation = { x: round(rot.x), y: round(rot.y), z: round(rot.z) };
+    if (channels.scale) keyframe.scale = { x: round(scl.x), y: round(scl.y), z: round(scl.z) };
     if (!keyframe.position && !keyframe.rotation && !keyframe.scale) return;
     mutateTrack(id, target, (track) => upsertKeyframe(track, keyframe));
   }, [findMesh, mutateTrack, playhead]);

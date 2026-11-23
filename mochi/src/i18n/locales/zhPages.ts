@@ -269,5 +269,15 @@ export const zhPages: PagesTranslations = {
   downloadPlayerBtn: '下载播放器',
   downloadStudioBtn: '打开 Mochi Studio',
   downloadWebFallback: '网页端立即开玩',
-  adminReportsTab: '举报审核队列'
+  adminReportsTab: '举报审核队列',
+  adminPayoutsTab: '创作者提现',
+  walletBalanceTab: '账本记录',
+  walletTopupTab: '购买金币',
+  walletPayoutTab: '收益提现',
+  walletBuyPack: '立即购买',
+  walletSandboxSettle: '完成沙盒测试支付',
+  walletPayoutSubmit: '提交提现申请',
+  walletPayoutDestPlaceholder: '收款账号 / PromptPay ID',
+  nativeUpdateReady: '发现新版本',
+  nativeUpdateBtn: '下载更新'
 };

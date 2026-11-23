@@ -18,6 +18,7 @@ import {
   handleVoiceStateMessage
 } from './roomSocialMessages';
 import type { InterestIndex } from './roomInterest';
+import type { MovementAuditAlert, MovementAuditGuard } from './movementAudit';
 
 export interface RoomSession {
   playerId: string;
@@ -37,6 +38,8 @@ export interface RoomMessageContext {
   spawnBudget: SpawnBudget;
   scoreGuard: ScoreGuard;
   interest: InterestIndex;
+  movementAudit?: MovementAuditGuard;
+  onMovementAnomaly?: (alert: MovementAuditAlert) => void;
   /** Authored SpawnLocation coordinates resolved for the room's published game. */
   spawnPoints?: SpawnPoint[];
   /** Sends one event to one player, used for per-observer delivery. */
@@ -67,6 +70,8 @@ export function handleRoomMessage(
         const elapsed = session.lastMoveAt ? now - session.lastMoveAt : 50;
         const verdict = validateMovement(current, data, elapsed);
         session.lastMoveAt = now;
+        const anomaly = context.movementAudit?.record(session.playerId, session.username, verdict, now);
+        if (anomaly) context.onMovementAnomaly?.(anomaly);
 
         // The room keeps the verdict, not the claim. A speed violation keeps the
         // direction but shortens the step; a teleport is refused outright.
