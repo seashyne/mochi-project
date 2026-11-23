@@ -7,6 +7,8 @@ import { OBJECT_TYPE_DEFAULTS, StudioObject, StudioObjectType, StudioVec3 } from
 import { createTerrainData } from '../../engine/studio/terrainCodec';
 import { DEFAULT_CONSTRAINT, DEFAULT_PARTICLE } from '../../engine/studio/advancedTypes';
 import { DEFAULT_SOUND } from '../../engine/studio/soundTypes';
+import { DEFAULT_LIGHT } from '../../engine/studio/lightTypes';
+import { DEFAULT_CHARACTER_RIG } from '../../engine/studio/rigTypes';
 import { collectClipboard, offsetClipboard, remapClipboard } from '../../engine/studio/studioClipboard';
 import type { TransformUpdate } from '../../engine/studio/multiTransform';
 import { useStudioPatchHistory, type CommitOptions } from './useStudioPatchHistory';
@@ -113,7 +115,9 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
       ...(type === 'terrain' ? { terrain: createTerrainData(24, 24) } : {}),
       ...(type === 'constraint' ? { constraint: { ...DEFAULT_CONSTRAINT } } : {}),
       ...(type === 'particle' ? { particle: { ...DEFAULT_PARTICLE } } : {}),
-      ...(type === 'sound' ? { sound: { ...DEFAULT_SOUND }, canCollide: false } : {})
+      ...(type === 'sound' ? { sound: { ...DEFAULT_SOUND }, canCollide: false } : {}),
+      ...(type === 'light' ? { light: { ...DEFAULT_LIGHT }, canCollide: false } : {}),
+      ...(type === 'agent' ? { rig: { ...DEFAULT_CHARACTER_RIG } } : {})
     };
     const newObj: StudioObject = preset ? { ...baseObj, ...preset, id: newId } : baseObj;
     commit((prev) => [...prev, newObj]);
@@ -254,45 +258,19 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
     setIsDirty(false);
   }, [replace]);
 
-  const handleUndo = useCallback(() => {
-    if (undo()) setIsDirty(true);
-  }, [undo]);
-
-  const handleRedo = useCallback(() => {
-    if (redo()) setIsDirty(true);
-  }, [redo]);
-
+  const handleUndo = useCallback(() => { if (undo()) setIsDirty(true); }, [undo]);
+  const handleRedo = useCallback(() => { if (redo()) setIsDirty(true); }, [redo]);
   const markSaved = useCallback(() => setIsDirty(false), []);
 
   return {
-    objects,
-    selectedIds,
+    objects, selectedIds,
     selectedId: selectedIds[0] ?? null,
     selectedObject: objects.find((o) => o.id === selectedIds[0]) ?? null,
-    isDirty,
-    canUndo,
-    canRedo,
-    clipboardCount,
-    markSaved,
-    copyObjects,
-    cutObjects,
-    pasteObjects,
-    transformMany,
-    addObject,
-    updateObject,
-    transformObject,
-    deleteObjects,
-    duplicateObjects,
-    toggleAnchor,
-    groupSelected,
-    ungroupSelected,
-    select,
-    focusObject,
-    toggleSelect,
-    selectAll,
-    replaceObjects,
-    applyRemoteObjects,
-    undo: handleUndo,
-    redo: handleRedo
+    isDirty, canUndo, canRedo, clipboardCount, markSaved,
+    copyObjects, cutObjects, pasteObjects, transformMany,
+    addObject, updateObject, transformObject, deleteObjects, duplicateObjects,
+    toggleAnchor, groupSelected, ungroupSelected,
+    select, focusObject, toggleSelect, selectAll,
+    replaceObjects, applyRemoteObjects, undo: handleUndo, redo: handleRedo
   };
 }

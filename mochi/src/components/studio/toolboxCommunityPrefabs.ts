@@ -124,16 +124,15 @@ export const COMMUNITY_STARTER_PREFABS: ToolboxEntry[] = [
       color: '#f97316',
       anchored: true,
       particle: {
-        rate: 36,
-        lifetime: 1.8,
-        speed: 3.2,
-        spread: 0.7,
-        size: 0.22,
-        color: '#ff7b29',
-        gravity: -1.8,
-        shape: 'spark',
-        enabled: true
-      }
+        rate: 85, lifetime: 1.0, speed: 3.4, spread: 0.55, size: 0.28,
+        color: '#ff9d2e', endColor: '#ef4444', gravity: 1.5, shape: 'spark',
+        opacity: 0.92, blending: 'additive', enabled: true
+      },
+      children: [{
+        type: 'light', name: 'CampfireLight', position: { x: 0, y: 1.6, z: 0 },
+        scale: { x: 1, y: 1, z: 1 }, color: '#ff9440', canCollide: false,
+        light: { kind: 'point', color: '#ff9440', intensity: 18, range: 18, decay: 1.6, angle: 0.6, penumbra: 0.35, castShadow: false, flicker: 'candle', enabled: true }
+      }]
     }
   },
   {
@@ -210,6 +209,10 @@ export function buildToolboxPayload(
     luaScript: selected.luaScript,
     particle: selected.particle,
     terrain: selected.terrain,
+    light: selected.light,
+    rig: selected.rig,
+    gripOffset: selected.gripOffset,
+    gripRotation: selected.gripRotation,
     ...(children.length > 0 ? { children } : {})
   };
 }
@@ -241,7 +244,11 @@ export function instantiateToolboxEntry(
     ...(typeof p.transparency === 'number' ? { transparency: p.transparency } : {}),
     ...(Array.isArray(p.tags) ? { tags: p.tags.map(String) } : {}),
     ...(p.particle && typeof p.particle === 'object' ? { particle: p.particle as StudioObject['particle'] } : {}),
-    ...(p.terrain && typeof p.terrain === 'object' ? { terrain: p.terrain as StudioObject['terrain'] } : {})
+    ...(p.terrain && typeof p.terrain === 'object' ? { terrain: p.terrain as StudioObject['terrain'] } : {}),
+    ...(p.light && typeof p.light === 'object' ? { light: p.light as StudioObject['light'] } : {}),
+    ...(p.rig && typeof p.rig === 'object' ? { rig: p.rig as StudioObject['rig'] } : {}),
+    ...(p.gripOffset && typeof p.gripOffset === 'object' ? { gripOffset: p.gripOffset as StudioObject['gripOffset'] } : {}),
+    ...(p.gripRotation && typeof p.gripRotation === 'object' ? { gripRotation: p.gripRotation as StudioObject['gripRotation'] } : {})
   };
 
   onInsertObject(objType, rootPreset);
@@ -264,7 +271,8 @@ export function instantiateToolboxEntry(
       color: String(child.color || '#94a3b8'),
       anchored: typeof child.anchored === 'boolean' ? child.anchored : rootPreset.anchored,
       canCollide: typeof child.canCollide === 'boolean' ? child.canCollide : true,
-      ...(typeof child.luaScript === 'string' ? { luaScript: child.luaScript } : {})
+      ...(typeof child.luaScript === 'string' ? { luaScript: child.luaScript } : {}),
+      ...(child.light && typeof child.light === 'object' ? { light: child.light as StudioObject['light'] } : {})
     });
     count += 1;
   });

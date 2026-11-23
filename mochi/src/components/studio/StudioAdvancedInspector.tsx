@@ -2,16 +2,18 @@
 // Rendered below the standard transform inspector only for those types.
 
 import React from 'react';
-import { Mountain, Link2, Sparkles, Volume2, Waves } from 'lucide-react';
+import { Mountain, Link2, Sparkles, Volume2, Waves, Lightbulb, Wrench, PersonStanding } from 'lucide-react';
 import type { StudioObject } from '../../engine/studio/types';
 import { StudioSoundInspector } from './StudioSoundInspector';
+import { StudioLightInspector } from './StudioLightInspector';
+import { StudioParticleInspector } from './StudioParticleInspector';
+import { StudioTerrainStreamingSection } from './StudioTerrainStreamingSection';
+import { StudioCharacterRigInspector, StudioToolInspector } from './StudioToolRigInspector';
 import {
   CONSTRAINT_KINDS,
   ConstraintKind,
-  DEFAULT_PARTICLE,
   TERRAIN_MATERIAL_COLORS,
-  TERRAIN_MATERIALS,
-  ParticleShape
+  TERRAIN_MATERIALS
 } from '../../engine/studio/advancedTypes';
 import { createTerrainData } from '../../engine/studio/terrainCodec';
 import { terrainStats } from '../../engine/studio/terrainEdit';
@@ -88,6 +90,8 @@ const TerrainSection: React.FC<{ obj: StudioObject; onUpdate: StudioAdvancedInsp
           className="w-full accent-studio-info"
         />
       </label>
+
+      <StudioTerrainStreamingSection data={data} onChange={patch} />
 
       <div className="space-y-1">
         <span className={labelClass}>Biome Presets</span>
@@ -172,58 +176,34 @@ const ConstraintSection: React.FC<{ obj: StudioObject; objects: StudioObject[]; 
   );
 };
 
-const ParticleSection: React.FC<{ obj: StudioObject; onUpdate: StudioAdvancedInspectorProps['onUpdate'] }> = ({ obj, onUpdate }) => {
-  const def = obj.particle ?? DEFAULT_PARTICLE;
-  const patch = (next: Partial<typeof def>) => onUpdate(obj.id, { particle: { ...def, ...next } });
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2">
-        <NumberField label="Rate / sec" value={def.rate} min={0} max={400} step={1} onChange={(rate) => patch({ rate })} />
-        <NumberField label="Lifetime (s)" value={def.lifetime} min={0.1} max={20} step={0.1} onChange={(lifetime) => patch({ lifetime })} />
-        <NumberField label="Speed" value={def.speed} min={0} max={100} step={0.5} onChange={(speed) => patch({ speed })} />
-        <NumberField label="Spread" value={def.spread} min={0} max={4} step={0.1} onChange={(spread) => patch({ spread })} />
-        <NumberField label="Size" value={def.size} min={0.01} max={4} step={0.02} onChange={(size) => patch({ size })} />
-        <NumberField label="Gravity" value={def.gravity} min={-100} max={100} step={0.5} onChange={(gravity) => patch({ gravity })} />
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="space-y-1 block">
-          <span className={labelClass}>Shape</span>
-          <select value={def.shape} onChange={(e) => patch({ shape: e.target.value as ParticleShape })} className={inputClass}>
-            {(['spark', 'smoke', 'droplet'] as ParticleShape[]).map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <label className="space-y-1 block">
-          <span className={labelClass}>Colour</span>
-          <input type="color" value={def.color} onChange={(e) => patch({ color: e.target.value })}
-            className="w-full h-7 rounded-lg bg-studio-bg border border-studio-border cursor-pointer" />
-        </label>
-      </div>
-      <button type="button" onClick={() => patch({ enabled: !def.enabled })}
-        className={`w-full py-1.5 rounded-lg border text-[10px] font-mono ${def.enabled ? 'bg-studio-success/20 border-studio-success/40 text-studio-success' : 'bg-studio-card border-studio-border text-studio-muted'}`}>
-        {def.enabled ? 'Emitting' : 'Paused'}
-      </button>
-    </div>
-  );
-};
+const ADVANCED_TYPES = new Set(['terrain', 'constraint', 'particle', 'sound', 'light', 'tool', 'agent']);
 
 export const StudioAdvancedInspector: React.FC<StudioAdvancedInspectorProps> = ({ selectedObject, objects, onUpdate }) => {
-  if (!selectedObject) return null;
+  if (!selectedObject || !ADVANCED_TYPES.has(selectedObject.type)) return null;
   const { type } = selectedObject;
-  if (type !== 'terrain' && type !== 'constraint' && type !== 'particle' && type !== 'sound') return null;
   const header = type === 'terrain'
     ? <Header icon={<Mountain className="w-3.5 h-3.5 studio-type-terrain" />} title="Terrain Grid" type={type} />
     : type === 'constraint'
       ? <Header icon={<Link2 className="w-3.5 h-3.5 studio-type-constraint" />} title="Joint Settings" type={type} />
       : type === 'sound'
         ? <Header icon={<Volume2 className="w-3.5 h-3.5 text-studio-info" />} title="3D Spatial Sound" type={type} />
-        : <Header icon={<Sparkles className="w-3.5 h-3.5 studio-type-particle" />} title="Emitter Settings" type={type} />;
+        : type === 'light'
+          ? <Header icon={<Lightbulb className="w-3.5 h-3.5 text-studio-warning" />} title="Dynamic Light FX" type={type} />
+          : type === 'tool'
+            ? <Header icon={<Wrench className="w-3.5 h-3.5 text-studio-success" />} title="Tool Grip Editor" type={type} />
+            : type === 'agent'
+              ? <Header icon={<PersonStanding className="w-3.5 h-3.5 studio-type-agent" />} title="Character Rig Editor" type={type} />
+              : <Header icon={<Sparkles className="w-3.5 h-3.5 studio-type-particle" />} title="Particle FX Emitter" type={type} />;
   return (
     <div className="space-y-3 p-3.5 rounded-xl bg-studio-panel border border-studio-border text-studio-text">
       {header}
       {type === 'terrain' && <TerrainSection obj={selectedObject} onUpdate={onUpdate} />}
       {type === 'constraint' && <ConstraintSection obj={selectedObject} objects={objects} onUpdate={onUpdate} />}
-      {type === 'particle' && <ParticleSection obj={selectedObject} onUpdate={onUpdate} />}
+      {type === 'particle' && <StudioParticleInspector obj={selectedObject} onUpdate={onUpdate} />}
       {type === 'sound' && <StudioSoundInspector obj={selectedObject} onUpdate={onUpdate} />}
+      {type === 'light' && <StudioLightInspector obj={selectedObject} onUpdate={onUpdate} />}
+      {type === 'tool' && <StudioToolInspector obj={selectedObject} onUpdate={onUpdate} />}
+      {type === 'agent' && <StudioCharacterRigInspector obj={selectedObject} onUpdate={onUpdate} />}
     </div>
   );
 };

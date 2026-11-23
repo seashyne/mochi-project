@@ -61,7 +61,7 @@ describe('Studio Upgrades Parity Suite', () => {
         onUpdateObject={vi.fn()}
       />
     );
-    expect(particleHtml).toContain('Emitter Settings');
+    expect(particleHtml).toContain('FX Presets');
     expect(particleHtml).toContain('Rate / sec');
 
     const jointHtml = renderToString(

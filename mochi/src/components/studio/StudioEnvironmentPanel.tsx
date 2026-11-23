@@ -7,6 +7,7 @@ import { Cloud, Sun, RotateCcw, Wind, Loader2 } from 'lucide-react';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import { SKYBOX_PRESETS } from '../../engine/environment/skyboxPresets';
 import { resolveAssetBase } from '../../config/assets';
+import { StudioEnvironmentFxSection } from './StudioEnvironmentFxSection';
 
 export interface StudioEnvironmentPanelProps {
   environment: EnvironmentState;
@@ -226,6 +227,7 @@ export const StudioEnvironmentPanel: React.FC<StudioEnvironmentPanelProps> = ({
             onChange={(fogDensity) => onChange({ fogDensity })}
           />
         )}
+        <StudioEnvironmentFxSection environment={environment} onChange={onChange} />
         <div className="flex items-center gap-1.5 text-[10px] font-mono text-studio-muted">
           <Sun className="w-3 h-3" />
           <span>Starter skyboxes are CC0 and bundled locally.</span>

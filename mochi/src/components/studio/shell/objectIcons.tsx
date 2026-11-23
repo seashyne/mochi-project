@@ -12,6 +12,7 @@ import {
   Flame,
   Folder,
   Layers,
+  Lightbulb,
   Link2,
   MapPin,
   Mountain,
@@ -56,6 +57,8 @@ export function objectTypeIcon(type: StudioObjectType, className = 'w-3.5 h-3.5'
       return <Sparkles className={`${className} studio-type-particle`} />;
     case 'sound':
       return <Volume2 className={`${className} text-studio-info`} />;
+    case 'light':
+      return <Lightbulb className={`${className} text-studio-warning`} />;
     case 'tool':
       return <Wrench className={`${className} text-studio-success`} />;
     case 'seat':
