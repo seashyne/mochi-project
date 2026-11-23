@@ -43,7 +43,21 @@ export const M21_M26_SERVICE_MEMBERS: Record<string, Completion[]> = {
   ],
   workspace: [
     { label: 'CurrentCamera', type: 'property', detail: 'CameraProxy', info: 'Active viewport camera with CameraType, CFrame, FieldOfView, and ray helpers.' },
+    { label: 'Terrain', type: 'property', detail: 'TerrainProxy', info: 'Live voxel terrain service: FillBall, FillBlock, GenerateBiome, SetWaterLevel, GetMaterialAt.' },
     { label: 'Raycast', type: 'method', detail: '(origin, dir, [params]) -> RaycastResult', info: 'Casts a 3D physics ray with optional RaycastParams filtering.' }
+  ],
+  Terrain: [
+    { label: 'FillBall', type: 'method', detail: '(center, radius, material)', info: 'Sculpts or carves a 3D sphere of Grass, Dirt, Rock, Sand, Water, Snow, Lava, or Air.' },
+    { label: 'FillBlock', type: 'method', detail: '(cframeOrPos, size, material)', info: 'Fills a 3D box region with the chosen terrain material or Air.' },
+    { label: 'GenerateBiome', type: 'method', detail: '(biome, [width, depth])', info: 'Generates hills, flat, island, river, lake, mountains, or dunes.' },
+    { label: 'SetWaterLevel', type: 'method', detail: '(level)', info: 'Sets the translucent water surface level and floods lower terrain cells.' },
+    { label: 'FillMaterial', type: 'method', detail: '(material, [height])', info: 'Fills the base terrain surface with a material.' },
+    { label: 'Clear', type: 'method', detail: '()', info: 'Clears terrain height and water level.' },
+    { label: 'GetHeightAt', type: 'method', detail: '(x, z) -> number', info: 'Returns world-space ground height at (x, z).' },
+    { label: 'GetWaterHeightAt', type: 'method', detail: '(x, z) -> number', info: 'Returns world-space water surface height at (x, z), or 0.' },
+    { label: 'GetMaterialAt', type: 'method', detail: '(x, z) -> string', info: 'Returns surface material name (grass, dirt, water, rock, sand, etc.) at (x, z).' },
+    { label: 'CarveCave', type: 'method', detail: '(center, radius)', info: 'Carves a 3D walkthrough underground cave chamber leaving the mountain roof intact.' },
+    { label: 'CarveTunnel', type: 'method', detail: '(startPos, endPos, radius)', info: 'Carves a 3D walkthrough tunnel between two 3D points through terrain.' }
   ],
   world: [
     { label: 'Raycast', type: 'method', detail: '(origin, dir, [params]) -> RaycastResult', info: 'Casts a 3D physics ray with optional RaycastParams filtering.' },

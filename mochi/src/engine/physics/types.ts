@@ -47,6 +47,9 @@ export interface RigidBodyOptions {
   velocity?: Partial<PhysicsVec3>;
   /** Euler XYZ radians; oriented boxes use it for narrowphase and bounds. */
   rotation?: Partial<PhysicsVec3>;
+  /** Angular velocity in rad/s around X, Y, Z. */
+  angularVelocity?: Partial<PhysicsVec3>;
+  angularDamping?: number;
   mass?: number;
   shape: ColliderShape;
   material?: Partial<PhysicsMaterial>;

@@ -174,6 +174,10 @@ export interface WasmPhysicsExports {
     bodyCount: number, pairsPtr: number, normalsPtr: number,
     manifoldCount: number, velIterations: number, restitutionThreshold: number
   ) => number;
+  step_vehicle_suspension?: (
+    chassisVelPtr: number, wheelOffsetsPtr: number, wheelHitDistsPtr: number,
+    paramsPtr: number, forwardXzPtr: number, dt: number, outCompressionsPtr: number
+  ) => number;
   filter_transform_deltas: (
     shadowTransformsPtr: number, hasShadowPtr: number, currTransformsPtr: number,
     count: number, posStep: number, rotStep: number, posEps: number, rotEps: number,

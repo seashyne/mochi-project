@@ -11,3 +11,4 @@ export * from './characterController';
 export * from './wasmPhysics';
 export * from './wasmBroadphase';
 export * from './wasmSolver';
+export * from './vehicle';

@@ -37,8 +37,18 @@ export function applyTerrainBrush(
   const radius = Math.max(1, Math.min(24, brush.radius));
   const strength = Math.max(0, Math.min(8, brush.strength));
   const materialIndex = Math.max(0, TERRAIN_MATERIALS.indexOf(brush.material));
+  const rockIndex = Math.max(0, TERRAIN_MATERIALS.indexOf('rock'));
+  const waterIndex = Math.max(0, TERRAIN_MATERIALS.indexOf('water'));
   const radiusSq = radius * radius;
   const originalHeights = new Uint8Array(grid.heights);
+  if (brush.tool === 'cave') {
+    const count = grid.width * grid.depth;
+    if (!grid.caveFloors) grid.caveFloors = new Uint8Array(count);
+    if (!grid.caveCeilings) grid.caveCeilings = new Uint8Array(count);
+  }
+  if (brush.tool === 'water') {
+    grid.waterLevel = Math.max(grid.waterLevel ?? 0, 2.4);
+  }
 
   for (let z = Math.max(0, centreZ - radius); z <= Math.min(grid.depth - 1, centreZ + radius); z++) {
     for (let x = Math.max(0, centreX - radius); x <= Math.min(grid.width - 1, centreX + radius); x++) {
@@ -59,7 +69,20 @@ export function applyTerrainBrush(
           break;
         case 'erase':
           grid.heights[index] = 0;
+          if (grid.caveFloors) grid.caveFloors[index] = 0;
+          if (grid.caveCeilings) grid.caveCeilings[index] = 0;
           break;
+        case 'cave': {
+          const minRoof = Math.max(5, current);
+          if (grid.heights[index] < minRoof) {
+            grid.heights[index] = minRoof;
+            grid.materials[index] = rockIndex;
+          }
+          const span = Math.max(2, Math.min(grid.heights[index] - 2, Math.round(1 + strength)));
+          grid.caveFloors![index] = 1;
+          grid.caveCeilings![index] = Math.min(grid.heights[index] - 1, 1 + span);
+          break;
+        }
         case 'flatten':
           grid.heights[index] = Math.round(current + (brush.flattenHeight - current) * falloff);
           break;
@@ -74,6 +97,13 @@ export function applyTerrainBrush(
         }
         case 'paint':
           grid.materials[index] = materialIndex;
+          if (brush.material === 'water' && (!grid.waterLevel || grid.waterLevel <= 0)) {
+            grid.waterLevel = Math.max(2.2, current);
+          }
+          break;
+        case 'water':
+          grid.heights[index] = Math.max(1, Math.min(current, Math.round(2 - falloff)));
+          grid.materials[index] = waterIndex;
           break;
         default:
           break;

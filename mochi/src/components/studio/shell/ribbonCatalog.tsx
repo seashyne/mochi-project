@@ -27,6 +27,7 @@ import {
   RotateCw,
   Sparkles,
   Triangle,
+  Waves,
   Wrench,
   Zap
 } from 'lucide-react';
@@ -61,7 +62,9 @@ export const BRUSHES: { tool: TerrainTool; label: string; icon: React.ReactNode 
   { tool: 'smooth', label: 'Smooth', icon: <Layers className="w-4 h-4" /> },
   { tool: 'flatten', label: 'Flatten', icon: <Minus className="w-4 h-4" /> },
   { tool: 'paint', label: 'Paint', icon: <Brush className="w-4 h-4" /> },
-  { tool: 'erase', label: 'Erase', icon: <Eraser className="w-4 h-4" /> }
+  { tool: 'erase', label: 'Erase', icon: <Eraser className="w-4 h-4" /> },
+  { tool: 'cave', label: 'Cave', icon: <Mountain className="w-4 h-4" /> },
+  { tool: 'water', label: 'Water', icon: <Waves className="w-4 h-4 text-studio-info" /> }
 ];
 
 export const GIZMO_TOOLS: { mode: GizmoMode; label: string; icon: React.ReactNode }[] = [

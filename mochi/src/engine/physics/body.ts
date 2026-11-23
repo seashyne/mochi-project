@@ -25,6 +25,10 @@ export class RigidBody {
   public userData: Record<string, unknown>;
   /** Euler XYZ radians. Only box colliders use it for narrowphase orientation. */
   public rotation: PhysicsVec3;
+  public angularVelocity: PhysicsVec3;
+  public torque: PhysicsVec3;
+  public angularDamping: number;
+  public invInertia: number;
 
   private aabb: AABB;
   private rotationMat: number[] | null = null;
@@ -53,9 +57,11 @@ export class RigidBody {
     if (this.type === 'static' || this.type === 'kinematic') {
       this.mass = Infinity;
       this.invMass = 0;
+      this.invInertia = 0;
     } else {
       this.mass = Math.max(0.001, options.mass ?? 1.0);
       this.invMass = 1 / this.mass;
+      this.invInertia = 1 / (this.mass * 1.5);
     }
 
     this.material = {
@@ -63,6 +69,13 @@ export class RigidBody {
       restitution: options.material?.restitution ?? 0.1
     };
     this.linearDamping = options.linearDamping ?? 0.02;
+    this.angularDamping = options.angularDamping ?? 1.8;
+    this.angularVelocity = {
+      x: options.angularVelocity?.x ?? 0,
+      y: options.angularVelocity?.y ?? 0,
+      z: options.angularVelocity?.z ?? 0
+    };
+    this.torque = { x: 0, y: 0, z: 0 };
     this.rotation = {
       x: options.rotation?.x ?? 0,
       y: options.rotation?.y ?? 0,
@@ -86,6 +99,20 @@ export class RigidBody {
     this.velocity.x += impulse.x * this.invMass;
     this.velocity.y += impulse.y * this.invMass;
     this.velocity.z += impulse.z * this.invMass;
+  }
+
+  public applyTorque(t: PhysicsVec3): void {
+    if (this.type !== 'dynamic') return;
+    this.torque.x += t.x;
+    this.torque.y += t.y;
+    this.torque.z += t.z;
+  }
+
+  public applyAngularImpulse(imp: PhysicsVec3): void {
+    if (this.type !== 'dynamic') return;
+    this.angularVelocity.x += imp.x * this.invInertia;
+    this.angularVelocity.y += imp.y * this.invInertia;
+    this.angularVelocity.z += imp.z * this.invInertia;
   }
 
   public setVelocity(x: number, y: number, z: number): void {
@@ -155,6 +182,18 @@ export class RigidBody {
     this.force.x = 0;
     this.force.y = 0;
     this.force.z = 0;
+
+    // Integrate torque and angular damping
+    this.angularVelocity.x += this.torque.x * this.invInertia * dt;
+    this.angularVelocity.y += this.torque.y * this.invInertia * dt;
+    this.angularVelocity.z += this.torque.z * this.invInertia * dt;
+    const angDamp = Math.max(0, 1 - this.angularDamping * dt);
+    this.angularVelocity.x *= angDamp;
+    this.angularVelocity.y *= angDamp;
+    this.angularVelocity.z *= angDamp;
+    this.torque.x = 0;
+    this.torque.y = 0;
+    this.torque.z = 0;
   }
 
   public integratePosition(dt: number): void {
@@ -164,7 +203,19 @@ export class RigidBody {
     this.position.x += this.velocity.x * dt;
     this.position.y += this.velocity.y * dt;
     this.position.z += this.velocity.z * dt;
-    this.updateAABB();
+    if (
+      Math.abs(this.angularVelocity.x) > 1e-6 ||
+      Math.abs(this.angularVelocity.y) > 1e-6 ||
+      Math.abs(this.angularVelocity.z) > 1e-6
+    ) {
+      this.setRotation(
+        this.rotation.x + this.angularVelocity.x * dt,
+        this.rotation.y + this.angularVelocity.y * dt,
+        this.rotation.z + this.angularVelocity.z * dt
+      );
+    } else {
+      this.updateAABB();
+    }
   }
 
   public interpolatePosition(alpha: number): PhysicsVec3 {

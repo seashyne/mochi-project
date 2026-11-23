@@ -17,6 +17,9 @@ export interface TerrainGrid {
   voxelHeight: number;
   heights: Uint8Array;
   materials: Uint8Array;
+  waterLevel?: number;
+  caveFloors?: Uint8Array;
+  caveCeilings?: Uint8Array;
 }
 
 const RLE_PAIR = /^(\d+)\*(\d+)$/;
@@ -96,24 +99,43 @@ export function decodeTerrainGrid(data: TerrainData): TerrainGrid | null {
   const heights = decodeRle(data.heights, count, TERRAIN_MAX_HEIGHT);
   const materials = decodeRle(data.materials, count, TERRAIN_MATERIALS.length - 1);
   if (!heights || !materials) return null;
+  const waterLevel = typeof data.waterLevel === 'number' && Number.isFinite(data.waterLevel)
+    ? Math.min(TERRAIN_MAX_HEIGHT, Math.max(0, data.waterLevel))
+    : undefined;
+  const caveFloors = data.caveFloors ? decodeRle(data.caveFloors, count, TERRAIN_MAX_HEIGHT) ?? undefined : undefined;
+  const caveCeilings = data.caveCeilings ? decodeRle(data.caveCeilings, count, TERRAIN_MAX_HEIGHT) ?? undefined : undefined;
   return {
     width: w,
     depth: d,
     cellSize: Math.min(16, Math.max(0.25, data.cellSize)),
     voxelHeight: Math.min(16, Math.max(0.25, data.voxelHeight)),
     heights,
-    materials
+    materials,
+    ...(waterLevel !== undefined ? { waterLevel } : {}),
+    ...(caveFloors && caveCeilings ? { caveFloors, caveCeilings } : {})
   };
 }
 
 export function encodeTerrainGrid(grid: TerrainGrid): TerrainData {
+  const hasCaves = Boolean(
+    grid.caveFloors &&
+    grid.caveCeilings &&
+    grid.caveCeilings.some((ceil, i) => ceil > (grid.caveFloors?.[i] ?? 0) && ceil < (grid.heights[i] ?? 0))
+  );
   return {
     width: grid.width,
     depth: grid.depth,
     cellSize: grid.cellSize,
     voxelHeight: grid.voxelHeight,
     heights: encodeRle(grid.heights),
-    materials: encodeRle(grid.materials)
+    materials: encodeRle(grid.materials),
+    ...(grid.waterLevel !== undefined ? { waterLevel: grid.waterLevel } : {}),
+    ...(hasCaves && grid.caveFloors && grid.caveCeilings
+      ? {
+          caveFloors: encodeRle(grid.caveFloors),
+          caveCeilings: encodeRle(grid.caveCeilings)
+        }
+      : {})
   };
 }
 
@@ -134,13 +156,29 @@ export function normalizeTerrainData(raw: unknown): TerrainData | null {
   const heights = decodeRle(rec.heights, width * depth, TERRAIN_MAX_HEIGHT);
   const materials = decodeRle(rec.materials, width * depth, TERRAIN_MATERIALS.length - 1);
   if (!heights || !materials) return null;
+  const waterLevel = typeof rec.waterLevel === 'number' && Number.isFinite(rec.waterLevel)
+    ? Math.min(TERRAIN_MAX_HEIGHT, Math.max(0, rec.waterLevel))
+    : undefined;
+  const caveFloors = typeof rec.caveFloors === 'string'
+    ? decodeRle(rec.caveFloors, width * depth, TERRAIN_MAX_HEIGHT)
+    : null;
+  const caveCeilings = typeof rec.caveCeilings === 'string'
+    ? decodeRle(rec.caveCeilings, width * depth, TERRAIN_MAX_HEIGHT)
+    : null;
   return {
     width,
     depth,
     cellSize,
     voxelHeight,
     heights: encodeRle(heights),
-    materials: encodeRle(materials)
+    materials: encodeRle(materials),
+    ...(waterLevel !== undefined ? { waterLevel } : {}),
+    ...(caveFloors && caveCeilings
+      ? {
+          caveFloors: encodeRle(caveFloors),
+          caveCeilings: encodeRle(caveCeilings)
+        }
+      : {})
   };
 }
 

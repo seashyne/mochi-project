@@ -83,6 +83,7 @@ const expected = [
   'bake_lightmap',
   'test_obb_obb',
   'solve_velocity_contacts',
+  'step_vehicle_suspension',
   'filter_transform_deltas',
   'reconcile_movement_batch',
   'audit_accessory_mesh'

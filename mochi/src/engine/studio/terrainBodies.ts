@@ -4,6 +4,7 @@
 
 import { RigidBody } from '../physics';
 import type { StudioObject } from './types';
+import { buildCaveRoofBodies, prepareBaseGridForCaveMeshing } from './terrainCaveMesh';
 import { decodeTerrainGrid, TerrainGrid } from './terrainCodec';
 import { buildTerrainCollidersWasm, type TerrainRect } from './terrainWasm';
 
@@ -68,8 +69,21 @@ export function buildTerrainBodies(
   options?: { useKernel?: boolean }
 ): RigidBody[] {
   if (!obj.terrain) return [];
-  const grid = decodeTerrainGrid(obj.terrain);
-  if (!grid) return [];
+  const rawGrid = decodeTerrainGrid(obj.terrain);
+  if (!rawGrid) return [];
+
+  // Water cells (material index 6) carve a swimmable channel above a solid riverbed floor.
+  const WATER_MAT_INDEX = 6;
+  const caveBaseGrid = prepareBaseGridForCaveMeshing(rawGrid);
+  const hasPaintedWater = caveBaseGrid.materials.some((m) => m === WATER_MAT_INDEX);
+  const grid: TerrainGrid = hasPaintedWater
+    ? {
+        ...caveBaseGrid,
+        heights: Uint8Array.from(caveBaseGrid.heights, (h, i) =>
+          caveBaseGrid.materials[i] === WATER_MAT_INDEX ? (h >= 2 ? h - 1 : 0) : h
+        )
+      }
+    : caveBaseGrid;
 
   const rects =
     options?.useKernel !== false
@@ -83,7 +97,7 @@ export function buildTerrainBodies(
   const originZ = -(grid.depth * grid.cellSize) / 2;
   const p = obj.position;
 
-  return rects.map((rect, index) => {
+  const floorBodies = rects.map((rect, index) => {
     const width = (rect.x1 - rect.x0) * grid.cellSize * sx;
     const depth = (rect.z1 - rect.z0) * grid.cellSize * sz;
     const height = rect.height * grid.voxelHeight * sy;
@@ -102,4 +116,5 @@ export function buildTerrainBodies(
       userData: { ownerId: obj.id, terrain: true }
     });
   });
+  return [...floorBodies, ...buildCaveRoofBodies(obj, rawGrid)];
 }

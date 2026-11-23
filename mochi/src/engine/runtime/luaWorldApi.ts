@@ -4,6 +4,7 @@
 import { routeSound } from './audioRouting';
 import { createRaycast } from './luaRaycast';
 import { createCameraApi } from './luaCameraApi';
+import { createLuaTerrainApi } from './luaTerrainApi';
 import { RuntimeCameraController } from '../camera/cameraController';
 import { resolveLuaClass } from './nodeFactory';
 import type { LiveNode } from './liveNode';
@@ -38,6 +39,8 @@ export function buildWorldApi(
   deps.camera = cameraController;
   const cameraApi = createCameraApi(cameraController);
   defineAlias(api, ['CurrentCamera', 'currentCamera'], () => cameraApi, () => undefined);
+  const terrainApi = createLuaTerrainApi(deps);
+  defineAlias(api, ['Terrain', 'terrain'], () => terrainApi, () => undefined);
 
   api.playSound = (...args: unknown[]) => {
     const clean = stripSelf(args);
@@ -85,8 +88,11 @@ export function buildWorldApi(
 
   api.findPart = (...raw: unknown[]) => {
     const [name] = stripSelf(raw);
-    const node = deps.world.findByName(String(name ?? ''));
-    return node ? helpers.wrapNode(node) : undefined;
+    const key = String(name ?? '');
+    const node = deps.world.findByName(key);
+    if (node) return helpers.wrapNode(node);
+    if (key.toLowerCase() === 'terrain') return terrainApi;
+    return undefined;
   };
   api.findFirstChild = api.findPart;
   api.FindFirstChild = api.findPart;

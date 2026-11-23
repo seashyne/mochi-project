@@ -56,9 +56,16 @@ export function createLightingApi(
     ? (environmentOrOptions as LightingApiOptions).onStateChange
     : undefined;
 
-  let postConfig: PostProcessingConfig = pipeline
-    ? pipeline.getConfig()
-    : { ...DEFAULT_POST_PROCESSING_CONFIG };
+  let postConfig: PostProcessingConfig = normalizePostProcessingConfig({
+    ...(pipeline ? pipeline.getConfig() : DEFAULT_POST_PROCESSING_CONFIG),
+    ...(state.bloomEnabled !== undefined ? { bloomEnabled: state.bloomEnabled } : {}),
+    ...(state.bloomIntensity !== undefined ? { bloomIntensity: state.bloomIntensity } : {}),
+    ...(state.bloomThreshold !== undefined ? { bloomThreshold: state.bloomThreshold } : {}),
+    ...(state.saturation !== undefined ? { saturation: state.saturation } : {}),
+    ...(state.contrast !== undefined ? { contrast: state.contrast } : {}),
+    ...(state.tintColor !== undefined ? { tintColor: state.tintColor } : {})
+  });
+  pipeline?.setConfig(postConfig);
 
   const changedListeners = new Set<(prop: string) => void>();
   const propListeners = new Map<string, Set<() => void>>();

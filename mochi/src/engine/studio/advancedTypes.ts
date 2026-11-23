@@ -2,33 +2,28 @@
 // Kept separate from types.ts so each module stays within the SRP line ceiling.
 
 export type TerrainMaterialId =
-  | 'grass'
-  | 'rock'
-  | 'sand'
-  | 'snow'
-  | 'mud'
-  | 'lava'
-  | 'water';
+  | 'grass' | 'rock' | 'sand' | 'snow' | 'mud' | 'lava' | 'water'
+  | 'dirt' | 'asphalt' | 'ice' | 'basalt';
+
+export type TerrainBiomeId =
+  | 'hills' | 'flat' | 'island' | 'river' | 'lake' | 'mountains' | 'dunes' | 'cavern';
 
 export const TERRAIN_MATERIALS: TerrainMaterialId[] = [
-  'grass', 'rock', 'sand', 'snow', 'mud', 'lava', 'water'
+  'grass', 'rock', 'sand', 'snow', 'mud', 'lava', 'water',
+  'dirt', 'asphalt', 'ice', 'basalt'
 ];
 
 export const TERRAIN_MATERIAL_COLORS: Record<TerrainMaterialId, string> = {
-  grass: '#4f9a4a',
-  rock: '#7b7f88',
-  sand: '#d9bd7a',
-  snow: '#e8f1f7',
-  mud: '#6b5137',
-  lava: '#e2542a',
-  water: '#2f7fc1'
+  grass: '#4f9a4a', rock: '#7b7f88', sand: '#d9bd7a', snow: '#e8f1f7',
+  mud: '#6b5137', lava: '#e2542a', water: '#2f7fc1', dirt: '#8b5a2b',
+  asphalt: '#3b3f46', ice: '#99d9ea', basalt: '#2b2d34'
 };
 
 export const TERRAIN_MAX_WIDTH = 64;
 export const TERRAIN_MAX_DEPTH = 64;
 export const TERRAIN_MAX_HEIGHT = 32;
 
-/** heights/materials are RLE strings: "value*count" pairs joined by commas. */
+/** heights/materials/caveFloors/caveCeilings are RLE strings: "value*count" pairs. */
 export interface TerrainData {
   width: number;
   depth: number;
@@ -36,13 +31,16 @@ export interface TerrainData {
   voxelHeight: number;
   heights: string;
   materials: string;
+  waterLevel?: number;
+  waterWaveSpeed?: number;
+  waterWaveHeight?: number;
+  caveFloors?: string;
+  caveCeilings?: string;
 }
 
-export type TerrainTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'paint' | 'erase';
+export type TerrainTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'paint' | 'erase' | 'cave' | 'water';
 
-export const TERRAIN_TOOLS: TerrainTool[] = [
-  'raise', 'lower', 'smooth', 'flatten', 'paint', 'erase'
-];
+export const TERRAIN_TOOLS: TerrainTool[] = ['raise', 'lower', 'smooth', 'flatten', 'paint', 'erase', 'cave', 'water'];
 
 export interface TerrainBrush {
   tool: TerrainTool;

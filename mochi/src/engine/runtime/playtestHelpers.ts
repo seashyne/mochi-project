@@ -1,8 +1,10 @@
 // Helpers extracted from PlaytestRuntime to keep runtime orchestration within the SRP ceiling.
 
+import * as THREE from 'three';
 import type { EnvironmentState } from '../environment/environmentTypes';
 import { PhysicsWorld, RigidBody } from '../physics';
 import type { SceneEnvironment } from '../environment/SceneEnvironment';
+import { LiveNode } from './liveNode';
 import type { RuntimeApiDeps } from './luaNodeApi';
 import type { RuntimeWorld } from './objectRegistry';
 import { ScriptContext } from './scriptContext';
@@ -49,4 +51,43 @@ export async function runAdHocPlaytestCode(params: {
   const context = new ScriptContext({ node, code: trimmed, deps, state });
   contexts.push(context);
   await context.start();
+}
+
+export async function startPlaytestScripts(params: {
+  world: RuntimeWorld;
+  deps: RuntimeApiDeps;
+  consoleSession: SessionConsole;
+  contexts: ScriptContext[];
+  state: EnvironmentState;
+  mainScriptCode?: string;
+}): Promise<void> {
+  const { world, deps, consoleSession, contexts, state, mainScriptCode } = params;
+  const scripted = world.getAll().filter((n) => n.type !== 'module_script' && Boolean(n.def.luaScript?.trim()));
+  scripted.forEach((node) => {
+    const code = node.def.luaScript!.trim();
+    consoleSession.registerScript(node.name, code);
+    contexts.push(new ScriptContext({ node, code, deps, state }));
+  });
+
+  const mainTrimmed = mainScriptCode?.trim() ?? '';
+  if (mainTrimmed && !scripted.some((n) => n.def.luaScript?.trim() === mainTrimmed)) {
+    const hostNode = new LiveNode(
+      {
+        id: 'studio_main_script',
+        name: 'WorkspaceScript',
+        type: 'model',
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 1, y: 1, z: 1 },
+        color: '#94a3b8',
+        luaScript: mainTrimmed
+      },
+      new THREE.Object3D(),
+      null
+    );
+    consoleSession.registerScript('WorkspaceScript', mainTrimmed);
+    contexts.push(new ScriptContext({ node: hostNode, code: mainTrimmed, deps, state }));
+  }
+
+  await Promise.all(contexts.map((context) => context.start()));
 }

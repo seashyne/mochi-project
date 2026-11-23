@@ -102,6 +102,9 @@ export const ModelGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     <RibbonGroup label="Assets">
       <RibbonButton icon={<UploadCloud className="w-4 h-4" />} label="Import" onClick={() => a.onOpenToolboxTab('import')} />
       <RibbonButton icon={<Layers className="w-4 h-4" />} label="Material" onClick={() => a.onOpenToolboxTab('materials')} />
+      {a.onBakeLightmap && (
+        <RibbonButton icon={<Sparkles className="w-4 h-4 text-studio-warning" />} label="Bake Light" onClick={a.onBakeLightmap} title="Bake UV2 hemisphere-AO & sun shadows" />
+      )}
     </RibbonGroup>
   </>
 );

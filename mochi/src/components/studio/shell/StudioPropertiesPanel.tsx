@@ -2,10 +2,11 @@
 // filter box every property grid needs once the schema grows.
 
 import React, { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Code2, SlidersHorizontal } from 'lucide-react';
 import type { EnvironmentState } from '@/engine/environment/environmentTypes';
 import type { StudioObject } from '@/engine/studio/types';
 import { getStudioService, type StudioServiceId } from '@/engine/studio/services';
+import { StudioAdvancedInspector } from '../StudioAdvancedInspector';
 import { PropertyGroupsView } from './propertyControls';
 import { buildServicePropertyGroups } from './servicePropertySchema';
 import { StudioObjectProperties } from './StudioObjectProperties';
@@ -19,6 +20,7 @@ export interface StudioPropertiesPanelProps {
   onEnvironmentChange: (patch: Partial<EnvironmentState>) => void;
   onEnvironmentReset?: () => void;
   onUpdateObject: (id: string, updates: Partial<StudioObject>) => void;
+  onOpenInScriptEditor?: (objectId: string) => void;
   playerCount?: number;
 }
 
@@ -31,6 +33,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
   onEnvironmentChange,
   onEnvironmentReset,
   onUpdateObject,
+  onOpenInScriptEditor,
   playerCount
 }) => {
   const [filter, setFilter] = useState('');
@@ -81,7 +84,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
         )}
         {selectedCount > 1 && (
           <div className="mx-2 my-1 px-2 py-1 rounded-[3px] bg-studio-accent/10 border border-studio-accent/30 text-[10px] font-mono text-studio-accent">
-            {selectedCount} parts selected - editing {selectedObject?.name ?? 'the primary part'}
+            {selectedCount} parts selected - editing {selectedObject?.name ?? 'the primary part'} (Appearance &amp; Behavior sync to all)
           </div>
         )}
 
@@ -98,7 +101,28 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
         )}
 
         {!service && selectedObject && (
-          <StudioObjectProperties object={selectedObject} onUpdate={onUpdateObject} filter={filter} />
+          <>
+            {onOpenInScriptEditor && (
+              <div className="px-2 pt-1.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenInScriptEditor(selectedObject.id)}
+                  className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[3px] bg-studio-accent/15 border border-studio-accent/40 text-[10px] font-mono font-semibold text-studio-accent hover:bg-studio-accent/25 transition-colors"
+                >
+                  <Code2 className="w-3 h-3" />
+                  <span>Open in Luau Script Editor</span>
+                </button>
+              </div>
+            )}
+            <StudioObjectProperties object={selectedObject} onUpdate={onUpdateObject} filter={filter} />
+            <div className="px-2 pb-2">
+              <StudioAdvancedInspector
+                selectedObject={selectedObject}
+                objects={objects}
+                onUpdate={onUpdateObject}
+              />
+            </div>
+          </>
         )}
 
         {!service && !selectedObject && (

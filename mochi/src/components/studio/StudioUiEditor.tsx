@@ -1,8 +1,16 @@
 // M32 Visual WYSIWYG 2D UI Editor inside Studio: ScreenGui Frame, TextLabel, TextButton,
-// TextBox with snap guides, Scale/Offset toggle, device preview & Lua ScreenGui code export.
+// TextBox with interactive pointer drag-to-move, 4-corner resize handles, snap guides,
+// Scale/Offset toggle, device preview & complete runnable Lua ScreenGui code sync.
 
-import React, { useState } from 'react';
-import { Code2, Grid, LayoutTemplate, Monitor, Smartphone } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Code2, Copy, Grid, LayoutTemplate, Monitor, Smartphone, Trash2 } from 'lucide-react';
+import {
+  INITIAL_UI_NODES,
+  computeDragPatch,
+  generateStarterGuiLua,
+  type DragSession,
+  type ResizeCorner
+} from './studioUiEditor.helpers';
 
 export interface UiWidgetNode {
   id: string;
@@ -20,50 +28,110 @@ export interface StudioUiEditorProps {
   onApplyLuaUi?: (luaCode: string) => void;
 }
 
-const INITIAL_NODES: UiWidgetNode[] = [
-  { id: 'ui_1', kind: 'Frame', name: 'TopHudPanel', text: 'Coins', xPct: 30, yPct: 8, wPct: 40, hPct: 14, color: '#00a2ff' },
-  { id: 'ui_2', kind: 'TextButton', name: 'ShopBtn', text: 'Open Shop', xPct: 38, yPct: 76, wPct: 24, hPct: 12, color: '#22c55e' }
-];
-
 export const StudioUiEditor: React.FC<StudioUiEditorProps> = ({ onApplyLuaUi }) => {
-  const [nodes, setNodes] = useState<UiWidgetNode[]>(INITIAL_NODES);
+  const [nodes, setNodes] = useState<UiWidgetNode[]>(INITIAL_UI_NODES);
   const [selectedId, setSelectedId] = useState<string>('ui_1');
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [useScale, setUseScale] = useState(true);
   const [snapGrid, setSnapGrid] = useState(true);
+  const [syncedNotice, setSyncedNotice] = useState<string | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<DragSession | null>(null);
 
   const selected = nodes.find((n) => n.id === selectedId) ?? nodes[0];
+  const snap = (val: number) => (snapGrid ? Math.round(val / 5) * 5 : Math.round(val));
 
   const addWidget = (kind: UiWidgetNode['kind']) => {
-    const id = `ui_${Date.now().toString(36)}`;
+    const id = `ui_${Date.now().toString(36)}_${nodes.length + 1}`;
     const next: UiWidgetNode = {
-      id, kind, name: `${kind}_${nodes.length + 1}`,
+      id,
+      kind,
+      name: `${kind}_${nodes.length + 1}`,
       text: kind === 'Frame' ? '' : kind,
-      xPct: 25, yPct: 35, wPct: 28, hPct: 14, color: '#38bdf8'
+      xPct: 25,
+      yPct: 35,
+      wPct: 28,
+      hPct: 14,
+      color: '#38bdf8'
     };
     setNodes((prev) => [...prev, next]);
     setSelectedId(id);
   };
 
-  const updateSelected = (patch: Partial<UiWidgetNode>) => {
-    if (!selected) return;
-    const snap = (val: number) => (snapGrid ? Math.round(val / 5) * 5 : Math.round(val));
+  const updateNodeById = (id: string, patch: Partial<UiWidgetNode>) => {
     setNodes((prev) =>
-      prev.map((n) =>
-        n.id === selected.id
-          ? {
-              ...n,
-              ...patch,
-              xPct: patch.xPct !== undefined ? Math.max(0, Math.min(90, snap(patch.xPct))) : n.xPct,
-              yPct: patch.yPct !== undefined ? Math.max(0, Math.min(90, snap(patch.yPct))) : n.yPct
-            }
-          : n
-      )
+      prev.map((n) => {
+        if (n.id !== id) return n;
+        const wPct = patch.wPct !== undefined ? Math.max(5, Math.min(100, snap(patch.wPct))) : n.wPct;
+        const hPct = patch.hPct !== undefined ? Math.max(5, Math.min(100, snap(patch.hPct))) : n.hPct;
+        const xPct = patch.xPct !== undefined ? Math.max(0, Math.min(100 - wPct, snap(patch.xPct))) : n.xPct;
+        const yPct = patch.yPct !== undefined ? Math.max(0, Math.min(100 - hPct, snap(patch.yPct))) : n.yPct;
+        return { ...n, ...patch, xPct, yPct, wPct, hPct };
+      })
     );
   };
 
-  const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const updateSelected = (patch: Partial<UiWidgetNode>) => {
     if (!selected) return;
+    updateNodeById(selected.id, patch);
+  };
+
+  const duplicateSelected = () => {
+    if (!selected) return;
+    const id = `ui_${Date.now().toString(36)}_dup`;
+    const copy: UiWidgetNode = {
+      ...selected,
+      id,
+      name: `${selected.name}_Copy`,
+      xPct: Math.min(85, selected.xPct + 5),
+      yPct: Math.min(85, selected.yPct + 5)
+    };
+    setNodes((prev) => [...prev, copy]);
+    setSelectedId(id);
+  };
+
+  const deleteSelected = () => {
+    if (!selected) return;
+    setNodes((prev) => {
+      const next = prev.filter((n) => n.id !== selected.id);
+      setSelectedId(next[0]?.id ?? '');
+      return next;
+    });
+  };
+
+  const startDrag = (e: React.PointerEvent, node: UiWidgetNode, mode: 'move' | ResizeCorner) => {
+    e.stopPropagation();
+    setSelectedId(node.id);
+    dragRef.current = {
+      nodeId: node.id,
+      mode,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startX: node.xPct,
+      startY: node.yPct,
+      startW: node.wPct,
+      startH: node.hPct
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    const stage = stageRef.current;
+    if (!drag || !stage) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const dxPct = ((e.clientX - drag.startClientX) / rect.width) * 100;
+    const dyPct = ((e.clientY - drag.startClientY) / rect.height) * 100;
+    updateNodeById(drag.nodeId, computeDragPatch(drag, dxPct, dyPct));
+  };
+
+  const endDrag = () => {
+    dragRef.current = null;
+  };
+
+  const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !selected) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const xPct = ((e.clientX - rect.left) / rect.width) * 100 - selected.wPct / 2;
     const yPct = ((e.clientY - rect.top) / rect.height) * 100 - selected.hPct / 2;
@@ -71,14 +139,8 @@ export const StudioUiEditor: React.FC<StudioUiEditorProps> = ({ onApplyLuaUi }) 
   };
 
   const exportLuaSnippet = () => {
-    const lines = nodes.map((n) => {
-      const pos = useScale
-        ? `UDim2.fromScale(${(n.xPct / 100).toFixed(2)}, ${(n.yPct / 100).toFixed(2)})`
-        : `UDim2.fromOffset(${Math.round(n.xPct * 12.8)}, ${Math.round(n.yPct * 7.2)})`;
-      return `local ${n.name} = Instance.new("${n.kind}")\n${n.name}.Text = "${n.text}"\n${n.name}.Position = ${pos}`;
-    });
-    const code = `-- Auto-generated StarterGui\n${lines.join('\n')}`;
-    onApplyLuaUi?.(code);
+    onApplyLuaUi?.(generateStarterGuiLua(nodes, useScale));
+    setSyncedNotice(`Synced ${nodes.length} widgets to main.luau`);
   };
 
   return (
@@ -115,39 +177,83 @@ export const StudioUiEditor: React.FC<StudioUiEditorProps> = ({ onApplyLuaUi }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 flex-1 min-h-[260px]">
+      {syncedNotice && <p className="text-[11px] font-mono text-studio-success">{syncedNotice}</p>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_250px] gap-4 flex-1 min-h-[260px]">
         <div className="flex items-center justify-center bg-studio-panel rounded-xl border border-studio-border p-4">
           <div
+            ref={stageRef}
+            data-testid="ui-editor-stage"
             onClick={handleStageClick}
-            className={`relative border border-studio-accent/40 bg-studio-bg overflow-hidden cursor-crosshair shadow-lg ${
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className={`relative border border-studio-accent/40 bg-studio-bg overflow-hidden cursor-crosshair shadow-lg select-none ${
               device === 'desktop' ? 'w-full max-w-xl aspect-video' : 'h-80 aspect-[9/16]'
             }`}
             style={snapGrid ? { backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px)', backgroundSize: '10% 10%' } : undefined}
           >
-            {nodes.map((node) => (
-              <button
-                key={node.id}
-                type="button"
-                onClick={(ev) => { ev.stopPropagation(); setSelectedId(node.id); }}
-                style={{
-                  left: `${node.xPct}%`, top: `${node.yPct}%`, width: `${node.wPct}%`, height: `${node.hPct}%`,
-                  borderColor: node.color
-                }}
-                className={`absolute rounded border-2 flex items-center justify-center text-[11px] font-bold bg-studio-card/85 transition-shadow ${
-                  selected?.id === node.id ? 'ring-2 ring-studio-accent shadow-md' : ''
-                }`}
-              >
-                <span className="truncate px-1">{node.text || node.name}</span>
-              </button>
-            ))}
+            {nodes.map((node) => {
+              const isSelected = selected?.id === node.id;
+              return (
+                <div
+                  key={node.id}
+                  role="button"
+                  tabIndex={0}
+                  data-testid={`ui-widget-${node.id}`}
+                  onClick={(ev) => { ev.stopPropagation(); setSelectedId(node.id); }}
+                  onPointerDown={(ev) => startDrag(ev, node, 'move')}
+                  style={{
+                    left: `${node.xPct}%`, top: `${node.yPct}%`, width: `${node.wPct}%`, height: `${node.hPct}%`,
+                    borderColor: node.color
+                  }}
+                  className={`absolute rounded border-2 flex items-center justify-center text-[11px] font-bold bg-studio-card/85 cursor-move transition-shadow ${
+                    isSelected ? 'ring-2 ring-studio-accent shadow-md z-10' : ''
+                  }`}
+                >
+                  <span className="truncate px-1 pointer-events-none">{node.text || node.name}</span>
+                  {isSelected && (
+                    <>
+                      {(['nw', 'ne', 'sw', 'se'] as ResizeCorner[]).map((corner) => (
+                        <span
+                          key={corner}
+                          data-testid={`ui-resize-${corner}`}
+                          onPointerDown={(ev) => startDrag(ev, node, corner)}
+                          className={`absolute w-2.5 h-2.5 rounded-full bg-studio-accent border border-studio-bg ${
+                            corner === 'nw' ? '-top-1.5 -start-1.5 cursor-nwse-resize' :
+                            corner === 'ne' ? '-top-1.5 -end-1.5 cursor-nesw-resize' :
+                            corner === 'sw' ? '-bottom-1.5 -start-1.5 cursor-nesw-resize' :
+                            '-bottom-1.5 -end-1.5 cursor-nwse-resize'
+                          }`}
+                        />
+                      ))}
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
         {selected && (
           <div className="p-3 rounded-xl bg-studio-panel border border-studio-border space-y-2 text-xs">
-            <p className="font-bold text-studio-muted uppercase text-[10px]">Selected {selected.kind}</p>
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-studio-muted uppercase text-[10px]">Selected {selected.kind}</p>
+              <div className="flex items-center gap-1">
+                <button type="button" onClick={duplicateSelected} title="Duplicate widget" className="p-1 rounded bg-studio-card border border-studio-border hover:border-studio-accent">
+                  <Copy className="w-3 h-3" />
+                </button>
+                <button type="button" onClick={deleteSelected} title="Delete widget" className="p-1 rounded bg-studio-card border border-studio-border text-studio-danger hover:border-studio-danger">
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
             <input value={selected.name} onChange={(e) => updateSelected({ name: e.target.value })} className="w-full px-2 py-1 rounded bg-studio-bg border border-studio-border" placeholder="Name" />
             <input value={selected.text} onChange={(e) => updateSelected({ text: e.target.value })} className="w-full px-2 py-1 rounded bg-studio-bg border border-studio-border" placeholder="Text" />
+            <label className="flex items-center justify-between text-[10px] font-mono">
+              <span>Accent Color</span>
+              <input type="color" value={selected.color} onChange={(e) => updateSelected({ color: e.target.value })} className="h-6 w-12 rounded bg-studio-bg border border-studio-border cursor-pointer" />
+            </label>
             <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
               <label>X% <input type="number" value={selected.xPct} onChange={(e) => updateSelected({ xPct: Number(e.target.value) })} className="w-full px-1.5 py-0.5 rounded bg-studio-bg border border-studio-border" /></label>
               <label>Y% <input type="number" value={selected.yPct} onChange={(e) => updateSelected({ yPct: Number(e.target.value) })} className="w-full px-1.5 py-0.5 rounded bg-studio-bg border border-studio-border" /></label>

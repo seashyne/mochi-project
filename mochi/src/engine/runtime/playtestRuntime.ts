@@ -23,7 +23,7 @@ import { DEFAULT_PLAYER_SPAWN, RuntimeLogSink, RuntimeVec3 } from './types';
 import { collectSpawnPoints, resolveSpawnPoint } from '../scene/spawnResolver';
 import { respawnCharacterAtWorldSpawn } from './respawnPlayer';
 import { applySettingsToEngine, type EngineSettingsValues } from './applyEngineSettings';
-import { addPlaytestFloorBody, runAdHocPlaytestCode } from './playtestHelpers';
+import { addPlaytestFloorBody, runAdHocPlaytestCode, startPlaytestScripts } from './playtestHelpers';
 import { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
 import { BackpackRuntime } from './backpackRuntime';
 import { SeatRuntime } from './seatRuntime';
@@ -34,6 +34,7 @@ export interface PlaytestRuntimeOptions {
   objects: StudioObject[];
   title?: string;
   environment?: EnvironmentState;
+  scriptCode?: string;
   onLog?: RuntimeLogSink;
 }
 
@@ -108,6 +109,7 @@ export class PlaytestRuntime {
     world.relinkParents();
     this.features = new AdvancedFeatureRuntime(bundle.scene, this.physics);
     this.features.mount(objects);
+    this.spawnPoint = this.features.resolveSafeSpawnPosition(this.spawnPoint);
     this.worldUi = new WorldUiRuntime(world, this.physics);
 
     const player = new PlaytestPlayer(this.physics, bundle.scene, this.spawnPoint);
@@ -137,23 +139,26 @@ export class PlaytestRuntime {
     });
     const deps: RuntimeApiDeps = {
       world, player, audio: this.audio, state: this.state, log: this.logSink,
-      setSpawnPoint: (position: RuntimeVec3) => player.setSpawnPoint(position),
+      setSpawnPoint: (position: RuntimeVec3) =>
+        player.setSpawnPoint(this.features ? this.features.resolveSafeSpawnPosition(position) : position),
       getSpawnPoint: () => player.getSpawnPoint(),
       getTime: () => this.simTime, navigation, agents: this.agents, camera: io.camera,
       inputService: io.inputService, backpack: this.backpack ?? undefined,
-      seats: this.seats ?? undefined, controller: player.controller
+      seats: this.seats ?? undefined, controller: player.controller,
+      onTerrainUpdated: (obj) => this.features?.rebuildTerrain(obj)
     };
     deps.playerApi = createPlayerApi(deps);
     deps.lightingApi = createLightingApi({ environment: bundle.environment, state: envState, pipeline: bundle.pipeline });
     this.deps = deps;
 
-    const scripted = world.getAll().filter((n) => n.type !== 'module_script' && Boolean(n.def.luaScript?.trim()));
-    scripted.forEach((node) => {
-      const code = node.def.luaScript!.trim();
-      this.consoleSession.registerScript(node.name, code);
-      this.contexts.push(new ScriptContext({ node, code, deps, state: this.bundle!.environment.getState() }));
+    await startPlaytestScripts({
+      world,
+      deps,
+      consoleSession: this.consoleSession,
+      contexts: this.contexts,
+      state: this.bundle.environment.getState(),
+      mainScriptCode: this.options.scriptCode
     });
-    await Promise.all(this.contexts.map((context) => context.start()));
 
     this.running = true;
     this.lastTime = performance.now();
@@ -171,15 +176,9 @@ export class PlaytestRuntime {
   respawn(notifyMessage = 'Respawned at SpawnLocation'): void {
     if (!this.world || !this.player || !this.bundle) return;
     respawnCharacterAtWorldSpawn({
-      world: this.world,
-      controller: this.player.controller,
-      followCamera: this.bundle.followCamera,
-      player: this.player,
-      audio: this.audio,
-      state: this.state,
-      fallbackSpawn: this.spawnPoint,
-      notifyMessage,
-      onSyncVisual: (pos) => this.player?.mesh.position.set(pos.x, pos.y, pos.z)
+      world: this.world, controller: this.player.controller, followCamera: this.bundle.followCamera,
+      player: this.player, audio: this.audio, state: this.state, fallbackSpawn: this.spawnPoint,
+      notifyMessage, onSyncVisual: (pos) => this.player?.mesh.position.set(pos.x, pos.y, pos.z)
     });
   }
 
@@ -187,11 +186,8 @@ export class PlaytestRuntime {
   applySettings(settings: EngineSettingsValues): void {
     if (!this.bundle) return;
     applySettingsToEngine(settings, {
-      renderer: this.bundle.renderer,
-      camera: this.bundle.camera,
-      pipeline: this.bundle.pipeline,
-      followCamera: this.bundle.followCamera,
-      audio: this.audio
+      renderer: this.bundle.renderer, camera: this.bundle.camera, pipeline: this.bundle.pipeline,
+      followCamera: this.bundle.followCamera, audio: this.audio
     });
   }
 
@@ -263,7 +259,17 @@ export class PlaytestRuntime {
       if (node.def.type === 'coin' && node.visible) node.def.rotation.y += dt * 2.2;
     }
 
+    const swimUp = player.isSwimKeyHeld();
     player.update(dt, bundle.followCamera.getYaw(), this.seats);
+    this.features?.applyPlayerSurfacePhysics(
+      {
+        getPosition: () => player.getPosition(),
+        getVelocity: () => player.getVelocity(),
+        setVelocity: (v) => player.setVelocity(v.x, v.y, v.z)
+      },
+      dt,
+      { swimUp }
+    );
     this.backpack?.step(dt);
     const position = player.getPosition();
     bundle.followCamera.setTarget(position);

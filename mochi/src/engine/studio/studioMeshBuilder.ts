@@ -6,6 +6,7 @@ import { StudioObject, StudioMaterial } from './types';
 import { getMaterialTextureSet, getTextureSetFromUrl } from '../materials/materialTextures';
 import { createTerrainData } from './terrainCodec';
 import { buildTerrainGeometry, createTerrainMaterial } from './terrainMesh';
+import { syncTerrainWaterSurface } from './terrainWaterAndPhysics';
 import { buildSeatVisualMesh } from '../scene/objectMeshes';
 
 function buildJointMarker(): THREE.Object3D {
@@ -137,8 +138,11 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     return new THREE.Group();
   }
   if (obj.type === 'terrain') {
-    const geometry = buildTerrainGeometry(obj.terrain ?? createTerrainData());
-    return new THREE.Mesh(geometry, createTerrainMaterial());
+    const terrainData = obj.terrain ?? createTerrainData();
+    const geometry = buildTerrainGeometry(terrainData);
+    const mesh = new THREE.Mesh(geometry, createTerrainMaterial());
+    syncTerrainWaterSurface(mesh, terrainData);
+    return mesh;
   }
   if (obj.type === 'constraint') {
     return buildJointMarker();
@@ -254,7 +258,11 @@ export function applyMeshAppearance(mesh: THREE.Object3D, obj: StudioObject): vo
   mesh.visible = inWorkspace && !isContainerOnly;
   mesh.castShadow = obj.castShadow !== false;
   if (mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial) {
-    mesh.material.color.set(obj.color);
+    if (obj.type === 'terrain' || mesh.material.vertexColors) {
+      mesh.material.color.set(0xffffff);
+    } else {
+      mesh.material.color.set(obj.color);
+    }
     const t = typeof obj.transparency === 'number' && Number.isFinite(obj.transparency)
       ? Math.max(0, Math.min(1, obj.transparency))
       : 0;

@@ -76,8 +76,8 @@ describe('Ribbon catalog', () => {
     );
   });
 
-  it('lists the six terrain brushes and three gizmo modes', () => {
-    expect(BRUSHES.map((brush) => brush.tool)).toEqual(['raise', 'lower', 'smooth', 'flatten', 'paint', 'erase']);
+  it('lists the eight terrain brushes and three gizmo modes', () => {
+    expect(BRUSHES.map((brush) => brush.tool)).toEqual(['raise', 'lower', 'smooth', 'flatten', 'paint', 'erase', 'cave', 'water']);
     expect(GIZMO_TOOLS.map((tool) => tool.mode)).toEqual(['translate', 'rotate', 'scale']);
   });
 });

@@ -1,0 +1,158 @@
+// Extracted StudioPage callbacks (constraint creation, lightmap baking, `.mochi` file I/O,
+// command bar dispatch, and unload/escape lifecycle listeners).
+
+import { useCallback, useEffect } from 'react';
+import type { EnvironmentState } from '../../engine/environment/environmentTypes';
+import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
+import type { StudioAnimationsApi } from '../../components/studio/useStudioAnimations';
+import type { StudioRibbonTab } from '../../components/studio/shell/ribbonTypes';
+import { DEFAULT_CONSTRAINT, type ConstraintKind } from '../../engine/studio/advancedTypes';
+import type { StudioObject } from '../../engine/studio/types';
+import {
+  executeStudioCommand,
+  exportStudioProjectFile,
+  importStudioProjectFile,
+  runStudioLightmapBake,
+  type LogFn
+} from './studioPageActions';
+
+export interface UseStudioPageOpsParams {
+  doc: StudioDocumentApi;
+  animation: StudioAnimationsApi;
+  environment: EnvironmentState;
+  updateEnvironment: (patch: Partial<EnvironmentState>) => void;
+  replaceEnvironment: (next: EnvironmentState) => void;
+  title: string;
+  slug: string;
+  versionNumber: string;
+  description: string;
+  scriptCode: string;
+  setTitle: (v: string) => void;
+  setSlug: (v: string) => void;
+  setVersionNumber: (v: string) => void;
+  setDescription: (v: string) => void;
+  setScriptCode: (v: string) => void;
+  isPlaying: boolean;
+  setIsPlaying: (v: boolean) => void;
+  setRibbonTab: (tab: StudioRibbonTab) => void;
+  setActiveScriptTargetId: (id: string | null) => void;
+  saveDraft: () => Promise<void>;
+  runLuaTest: (code: string) => Promise<void>;
+  clearLogs: () => void;
+  logPush: LogFn;
+}
+
+export function useStudioPageOps(params: UseStudioPageOpsParams) {
+  const {
+    doc, animation, environment, updateEnvironment, replaceEnvironment,
+    title, slug, versionNumber, description, scriptCode,
+    setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
+    isPlaying, setIsPlaying, setRibbonTab, setActiveScriptTargetId,
+    saveDraft, runLuaTest, clearLogs, logPush
+  } = params;
+  const {
+    objects, selectedIds, isDirty, addObject, deleteObjects,
+    duplicateObjects, selectAll, undo, redo
+  } = doc;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsPlaying(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isPlaying, setIsPlaying]);
+
+  const handleCreateConstraint = useCallback((kind: ConstraintKind) => {
+    if (selectedIds.length < 2) return;
+    const preset: StudioObject = {
+      id: `obj_constraint_${Date.now()}_${objects.length + 1}`,
+      name: `Joint_${kind}_${objects.length + 1}`,
+      type: 'constraint',
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+      color: '#c084fc',
+      constraint: { ...DEFAULT_CONSTRAINT, kind, attachment0: selectedIds[0], attachment1: selectedIds[1] }
+    };
+    addObject('constraint', preset);
+    logPush('success', 'Physics', `Created ${kind} joint between two parts`);
+  }, [selectedIds, objects.length, addObject, logPush]);
+
+  const handleBakeLightmap = useCallback(() => {
+    void runStudioLightmapBake({ objects, environment, log: logPush });
+  }, [objects, environment, logPush]);
+
+  const handleExportProject = useCallback(() => {
+    void exportStudioProjectFile(
+      {
+        title, slug, versionNumber, description, objects, scriptCode,
+        environment, animations: animation.clips, animationStateMachine: animation.graph
+      },
+      logPush
+    );
+  }, [title, slug, versionNumber, description, objects, scriptCode, environment, animation, logPush]);
+
+  const handleImportProject = useCallback(() => {
+    void importStudioProjectFile((loaded) => {
+      setTitle(loaded.title);
+      setSlug(loaded.slug);
+      setVersionNumber(loaded.versionNumber);
+      setDescription(loaded.description);
+      doc.replaceObjects(loaded.objects);
+      setScriptCode(loaded.scriptCode);
+      replaceEnvironment(loaded.environment);
+      if (loaded.animations) animation.replaceClips(loaded.animations);
+      if (loaded.animationStateMachine !== undefined) animation.setGraph(loaded.animationStateMachine ?? null);
+    }, logPush);
+  }, [doc, replaceEnvironment, animation, logPush, setTitle, setSlug, setVersionNumber, setDescription, setScriptCode]);
+
+  const handleOpenInScriptEditor = useCallback((objectId: string) => {
+    setActiveScriptTargetId(objectId);
+    setRibbonTab('script');
+  }, [setActiveScriptTargetId, setRibbonTab]);
+
+  const handleCommand = useCallback((command: string) => {
+    executeStudioCommand(command, {
+      onPlay: () => setIsPlaying(true),
+      onStop: () => setIsPlaying(false),
+      onSave: () => void saveDraft(),
+      onPublish: () => setRibbonTab('publish'),
+      onClearLogs: clearLogs,
+      onSelectAll: selectAll,
+      onUndo: undo,
+      onRedo: redo,
+      onDeleteSelection: () => deleteObjects(selectedIds),
+      onDuplicateSelection: () => duplicateObjects(selectedIds),
+      onAddObject: addObject,
+      onBakeLightmap: handleBakeLightmap,
+      onExportProject: handleExportProject,
+      onImportProject: handleImportProject,
+      onEnvironmentChange: updateEnvironment,
+      onRunLua: runLuaTest,
+      log: logPush
+    });
+  }, [
+    setIsPlaying, saveDraft, setRibbonTab, clearLogs, selectAll, undo, redo,
+    deleteObjects, duplicateObjects, selectedIds, addObject, handleBakeLightmap,
+    handleExportProject, handleImportProject, updateEnvironment, runLuaTest, logPush
+  ]);
+
+  return {
+    handleCreateConstraint,
+    handleBakeLightmap,
+    handleExportProject,
+    handleImportProject,
+    handleOpenInScriptEditor,
+    handleCommand
+  };
+}

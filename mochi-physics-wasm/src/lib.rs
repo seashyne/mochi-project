@@ -301,6 +301,16 @@ pub extern "C" fn solve_velocity_contacts(
 }
 
 #[no_mangle]
+pub extern "C" fn step_vehicle_suspension(
+    chassis_vel: *mut f32, wheel_offsets: *const f32, wheel_hit_dists: *const f32,
+    params: *const f32, forward_xz: *const f32, dt: f32, out_compressions: *mut f32,
+) -> u32 {
+    mochi_kernel::solver::step_vehicle_suspension(
+        chassis_vel, wheel_offsets, wheel_hit_dists, params, forward_xz, dt, out_compressions,
+    )
+}
+
+#[no_mangle]
 pub extern "C" fn build_terrain_mesh(
     heights: *const u8, materials: *const u8, palette_rgb: *const f32, palette_len: usize,
     width: usize, depth: usize, cell_size: f32, voxel_height: f32, greedy: u32, max_quads: usize,

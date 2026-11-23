@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { TERRAIN_MATERIAL_COLORS } from './advancedTypes';
 import { decodeTerrainGrid, terrainMaterialAt, TerrainGrid } from './terrainCodec';
 import type { TerrainData } from './advancedTypes';
+import { mergeCaveOverhangGeometry, prepareBaseGridForCaveMeshing } from './terrainCaveMesh';
 import { buildTerrainMeshWasm } from './terrainWasm';
 
 const MAX_QUADS = 60_000;
@@ -206,8 +207,9 @@ export function buildTerrainGeometryTypeScript(
   options?: Pick<TerrainMeshOptions, 'greedy'>
 ): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
-  const grid = decodeTerrainGrid(data);
-  if (!grid) return geometry;
+  const rawGrid = decodeTerrainGrid(data);
+  if (!rawGrid) return geometry;
+  const grid = prepareBaseGridForCaveMeshing(rawGrid);
 
   const greedy = options?.greedy === true;
   const buf: MeshBuffers = { positions: [], normals: [], colors: [], quads: 0 };
@@ -219,7 +221,7 @@ export function buildTerrainGeometryTypeScript(
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(buf.colors, 3));
   geometry.computeBoundingSphere();
   geometry.userData = { quadCount: buf.quads, terrain: true, greedy };
-  return geometry;
+  return mergeCaveOverhangGeometry(geometry, rawGrid);
 }
 
 export function buildTerrainGeometry(
@@ -228,10 +230,11 @@ export function buildTerrainGeometry(
 ): THREE.BufferGeometry {
   const greedy = options?.greedy === true;
   if (options?.useKernel !== false) {
-    const grid = decodeTerrainGrid(data);
-    if (!grid) return new THREE.BufferGeometry();
-    const wasmGeom = buildTerrainMeshWasm(grid, greedy);
-    if (wasmGeom) return wasmGeom;
+    const rawGrid = decodeTerrainGrid(data);
+    if (!rawGrid) return new THREE.BufferGeometry();
+    const baseGrid = prepareBaseGridForCaveMeshing(rawGrid);
+    const wasmGeom = buildTerrainMeshWasm(baseGrid, greedy);
+    if (wasmGeom) return mergeCaveOverhangGeometry(wasmGeom, rawGrid);
   }
   return buildTerrainGeometryTypeScript(data, { greedy });
 }

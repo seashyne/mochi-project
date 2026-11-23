@@ -71,6 +71,10 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.body.setVelocity(x, y, z);
   }
 
+  getVelocity(): RuntimeVec3 {
+    return { ...this.body.velocity };
+  }
+
   applyImpulse(x: number, y: number, z: number): void {
     this.body.applyImpulse({ x, y, z });
   }
@@ -122,6 +126,10 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     // The same queue the space bar fills, so a scripted jump gets the same buffering
     // and coyote time as a pressed one.
     this.jumpQueued = true;
+  }
+
+  isSwimKeyHeld(): boolean {
+    return this.keys.has(' ') || this.jumpQueued;
   }
 
   update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {

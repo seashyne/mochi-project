@@ -9,7 +9,8 @@ import { TransformGizmoController, GizmoMode, GizmoTransformEvent, GizmoSnapConf
 import { SelectionOverlay } from './selectionOverlay';
 import { StudioCameraRig, attachStudioPointer } from './studioViewportInput';
 import { buildTerrainGeometry } from './terrainMesh';
-import { sculptTerrainAt, selectionIdAt } from './studioInteraction';
+import { hoverTerrainAt, sculptTerrainAt, selectionIdAt } from './studioInteraction';
+import { animateTerrainWater, syncTerrainWaterSurface, updateTerrainBrushCursor } from './terrainWaterAndPhysics';
 import type { TransformUpdate } from './multiTransform';
 import { GizmoTransformBroker } from './gizmoBroker';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
@@ -100,7 +101,10 @@ export class StudioScene {
   }
 
   /** Enabling a brush switches left-drag from camera orbit to sculpting. */
-  public setTerrainBrush(brush: TerrainBrush | null): void { this.brush = brush; }
+  public setTerrainBrush(brush: TerrainBrush | null): void {
+    this.brush = brush;
+    if (!brush) updateTerrainBrushCursor(this.scene, null, null);
+  }
   public setTerrainEditCallback(cb: TerrainEditCallback | null): void { this.onTerrainEdit = cb; }
   public setTransformSetCallback(cb: TransformSetCallback | null): void { this.onTransformSetChange = cb; }
   public getCameraRig(): StudioCameraRig | null { return this.cameraRig; }
@@ -121,8 +125,6 @@ export class StudioScene {
   public replaceAll(objects: StudioObject[]): void {
     this.clearAll(true);
     objects.forEach((obj) => this.addObjectInternal(obj, false));
-    // Frame the opening scene once, like a scene editor does when a file loads.
-    // Later replaceAll calls (undo, redo, remote sync) keep the user's camera.
     const meshes = [...this.objectEntries.values()].map((entry) => entry.mesh);
     if (!this.hasFramedScene && this.cameraRig) this.hasFramedScene = frameObjects(this.cameraRig, meshes);
   }
@@ -154,6 +156,7 @@ export class StudioScene {
     if (updates.terrain && entry.mesh instanceof THREE.Mesh) {
       entry.mesh.geometry.dispose();
       entry.mesh.geometry = buildTerrainGeometry(updates.terrain);
+      syncTerrainWaterSurface(entry.mesh, updates.terrain);
     }
     if (this.selectedIds.includes(id)) this.overlay.update();
   }
@@ -163,14 +166,10 @@ export class StudioScene {
     if (!entry || !this.scene) return;
     this.scene.remove(entry.mesh);
     this.objectEntries.delete(id);
-    if (this.selectedIds.includes(id)) {
-      this.selectObjects(this.selectedIds.filter((curr) => curr !== id));
-    }
+    if (this.selectedIds.includes(id)) this.selectObjects(this.selectedIds.filter((curr) => curr !== id));
   }
 
-  public selectObject(id: string | null): void {
-    this.selectObjects(id ? [id] : []);
-  }
+  public selectObject(id: string | null): void { this.selectObjects(id ? [id] : []); }
 
   public selectObjects(ids: string[], silent = false): void {
     if (!this.scene) return;
@@ -178,30 +177,19 @@ export class StudioScene {
     const changed = unique.length !== this.selectedIds.length || unique.some((id, index) => this.selectedIds[index] !== id);
     this.selectedIds = unique;
 
-    const targets = unique
-      .map((id) => this.objectEntries.get(id)?.mesh)
-      .filter((mesh): mesh is THREE.Object3D => Boolean(mesh));
+    const targets = unique.map((id) => this.objectEntries.get(id)?.mesh).filter((mesh): mesh is THREE.Object3D => Boolean(mesh));
     this.overlay.show(targets);
 
     const primary = unique[0] ? this.objectEntries.get(unique[0])?.mesh : null;
-    if (primary) {
-      this.gizmo.attach(primary);
-    } else {
-      this.gizmo.detach();
-    }
+    if (primary) this.gizmo.attach(primary);
+    else this.gizmo.detach();
 
-    // Notify only on real changes: callbacks re-enter selectObjects, and an
-    // unconditional notification recurses until the stack overflows.
     if (changed && !silent && this.onSelectionChange) this.onSelectionChange(unique[0] ?? null);
     if (changed && !silent && this.onSelectionSetChange) this.onSelectionSetChange([...unique]);
   }
 
   public toggleSelection(id: string): void {
-    if (this.selectedIds.includes(id)) {
-      this.selectObjects(this.selectedIds.filter((curr) => curr !== id));
-    } else {
-      this.selectObjects([...this.selectedIds, id]);
-    }
+    this.selectObjects(this.selectedIds.includes(id) ? this.selectedIds.filter((curr) => curr !== id) : [...this.selectedIds, id]);
   }
 
   public clearSelection(): void { this.selectObjects([]); }
@@ -215,12 +203,7 @@ export class StudioScene {
   public isGizmoSnapping(): boolean { return this.gizmo.isSnapping(); }
 
   public exportSnapshot(title: string): StudioSceneSnapshot {
-    return {
-      version: '1.0.0',
-      title,
-      objects: Array.from(this.objectEntries.values()).map((e) => e.data),
-      createdAt: new Date().toISOString()
-    };
+    return { version: '1.0.0', title, objects: Array.from(this.objectEntries.values()).map((e) => e.data), createdAt: new Date().toISOString() };
   }
 
   public importSnapshot(snapshot: StudioSceneSnapshot): void { this.replaceAll(snapshot.objects); }
@@ -251,7 +234,13 @@ export class StudioScene {
   }
 
   private attachViewportHandlers(canvas: HTMLCanvasElement): void {
-    this.detachPointer = attachStudioPointer(canvas, {
+    const onMove = (e: PointerEvent) => {
+      if (!this.brush) return;
+      const hover = hoverTerrainAt(this.camera, this.objectEntries, canvas, e.clientX, e.clientY);
+      updateTerrainBrushCursor(this.scene, hover, this.brush);
+    };
+    canvas.addEventListener('pointermove', onMove);
+    const detachBase = attachStudioPointer(canvas, {
       isGizmoBusy: () => this.gizmo.isHovered() || this.gizmo.isDragging() || this.isGizmoDragging,
       onPrimaryDown: (event) => this.handlePrimaryDown(event, canvas),
       onDragMove: (event) => { if (this.brush) this.sculptAt(event.clientX, event.clientY, canvas); },
@@ -263,6 +252,10 @@ export class StudioScene {
       onKeyClear: () => this.cameraRig?.clearKeys(),
       flyEnabled: () => this.flyMode
     });
+    this.detachPointer = () => {
+      canvas.removeEventListener('pointermove', onMove);
+      detachBase();
+    };
   }
 
   private handlePrimaryDown(event: PointerEvent, canvas: HTMLCanvasElement): boolean {
@@ -277,6 +270,7 @@ export class StudioScene {
   private sculptAt(clientX: number, clientY: number, canvas: HTMLCanvasElement): void {
     const hit = sculptTerrainAt(this.camera, this.objectEntries, canvas, clientX, clientY, this.brush);
     if (!hit) return;
+    updateTerrainBrushCursor(this.scene, hit.cursor, this.brush);
     this.onTerrainEdit?.(hit.id, hit.terrain);
     this.updateObject(hit.id, { terrain: hit.terrain });
   }
@@ -287,6 +281,7 @@ export class StudioScene {
       const dt = this.lastFrameTime && now ? (now - this.lastFrameTime) / 1000 : 0;
       this.lastFrameTime = now ?? 0;
       if (this.flyMode) this.cameraRig?.advance(dt);
+      if (this.scene && now) animateTerrainWater(this.scene, now * 0.001);
       this.overlay.update();
       if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
     };

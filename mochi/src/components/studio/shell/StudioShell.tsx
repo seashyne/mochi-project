@@ -17,6 +17,10 @@ import { StudioOutputPanel, type StudioOutputFilter } from './StudioOutputPanel'
 import type { StudioLogEntry } from './useStudioSystemLog';
 import type { StudioPanelName, StudioRibbonActions, StudioRibbonTab } from './ribbonTypes';
 import type { StudioMenuActions } from './StudioMenuBar';
+import {
+  applyBatchOrSingleObjectUpdate,
+  buildShellTerrainActions
+} from '@/pages/studio/studioPageActions';
 
 export interface StudioShellProps {
   title: string;
@@ -56,6 +60,10 @@ export interface StudioShellProps {
   onToggleObjectSelect: (id: string) => void;
   onCreateConstraint: (kind: ConstraintKind) => void;
   onSave: () => void;
+  onImportProject?: () => void;
+  onExportProject?: () => void;
+  onBakeLightmap?: () => void;
+  onOpenInScriptEditor?: (objectId: string) => void;
   onPlaytest: () => void;
   onPublish: () => void;
   onRunScript: () => void;
@@ -77,17 +85,29 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     ribbonTab, onRibbonTab, toolboxTab, onToolboxTab, onOpenToolboxTab, gizmoMode,
     onGizmoMode, snapping, onToggleSnap, brush, onBrushChange, isSculpting,
     onToggleSculpting, selectedService, onSelectService, onSelectObject,
-    onToggleObjectSelect, onCreateConstraint, onSave, onPlaytest, onPublish,
+    onToggleObjectSelect, onCreateConstraint, onSave, onImportProject, onExportProject,
+    onBakeLightmap, onOpenInScriptEditor, onPlaytest, onPublish,
     onRunScript, onCommand, onResetPanels, onFocusSelection, onExit, teamAccessory, viewport,
     clockLabel, skyLabel
   } = props;
 
   const { selectedObject, selectedId, selectedIds, objects } = doc;
   const hasSelection = selectedIds.length > 0;
+  const {
+    waterLevel,
+    handleToggleSculpting,
+    handleWaterLevelChange,
+    handleGenerateBiome,
+    handleFillMaterial
+  } = buildShellTerrainActions(doc, isSculpting, onToggleSculpting);
+
+  const handleUpdateObject = (id: string, updates: Parameters<typeof doc.updateObject>[1]) => {
+    applyBatchOrSingleObjectUpdate(selectedIds, id, updates, doc.updateObject);
+  };
 
   const applyMaterial = (selection: MaterialSelection) => {
     if (!selectedId) return;
-    doc.updateObject(selectedId, {
+    handleUpdateObject(selectedId, {
       materialTexture: selection.presetId ?? null,
       textureAccessId: selection.accessId ?? null,
       textureUrl: selection.url ?? null
@@ -120,14 +140,17 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     brush,
     onBrushChange,
     isSculpting,
-    onToggleSculpting,
+    onToggleSculpting: handleToggleSculpting,
     onRunScript,
+    onBakeLightmap,
     onPublish
   };
 
   const menuActions: StudioMenuActions = {
     onNewProject: onExit,
     onSave,
+    onImportProject,
+    onExportProject,
     onPublish,
     onExit,
     canUndo: doc.canUndo,
@@ -142,6 +165,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     onTogglePanel,
     onPlaytest,
     onRunScript,
+    onBakeLightmap,
     onFocusSelection,
     onResetPanels
   };
@@ -162,16 +186,22 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           onTab={onToolboxTab}
           token={token}
           onAddObject={doc.addObject}
+          selectedObject={selectedObject}
+          objects={objects}
           brush={brush}
           onBrushChange={onBrushChange}
           isSculpting={isSculpting}
-          onToggleSculpting={onToggleSculpting}
+          onToggleSculpting={handleToggleSculpting}
           onCreateConstraint={onCreateConstraint}
           selectionCount={selectedIds.length}
           serverManifest={serverManifest}
           activeTexture={selectedObject?.materialTexture}
           activeAccessId={selectedObject?.textureAccessId}
           onApplyMaterial={applyMaterial}
+          waterLevel={waterLevel}
+          onWaterLevelChange={handleWaterLevelChange}
+          onGenerateBiome={handleGenerateBiome}
+          onFillMaterial={handleFillMaterial}
         />
       }
       viewport={viewport}
@@ -209,7 +239,8 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           environment={environment}
           onEnvironmentChange={onEnvironmentChange}
           onEnvironmentReset={onEnvironmentReset}
-          onUpdateObject={doc.updateObject}
+          onUpdateObject={handleUpdateObject}
+          onOpenInScriptEditor={onOpenInScriptEditor}
         />
       }
       output={

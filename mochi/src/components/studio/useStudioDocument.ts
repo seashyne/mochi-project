@@ -99,11 +99,9 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
       id: newId,
       name: `${type.charAt(0).toUpperCase() + type.slice(1)}_${objectsRef.current.length + 1}`,
       type,
-      position: {
-        x: (Math.random() - 0.5) * 6,
-        y: def.defaultScale.y / 2,
-        z: (Math.random() - 0.5) * 6
-      },
+      position: type === 'terrain'
+        ? { x: 0, y: 0, z: 0 }
+        : { x: (Math.random() - 0.5) * 6, y: def.defaultScale.y / 2, z: (Math.random() - 0.5) * 6 },
       rotation: { x: 0, y: 0, z: 0 },
       scale: { ...def.defaultScale },
       color: def.defaultColor,
@@ -111,7 +109,7 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
       anchored: true,
       canCollide: true,
       luaScript: def.defaultScript,
-      ...(type === 'terrain' ? { terrain: createTerrainData() } : {}),
+      ...(type === 'terrain' ? { terrain: createTerrainData(24, 24) } : {}),
       ...(type === 'constraint' ? { constraint: { ...DEFAULT_CONSTRAINT } } : {}),
       ...(type === 'particle' ? { particle: { ...DEFAULT_PARTICLE } } : {})
     };

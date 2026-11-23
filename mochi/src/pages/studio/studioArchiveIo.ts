@@ -1,0 +1,135 @@
+// Studio `.mochi` project archive import and export (Native Rust Tauri dialogs + Web Blob/File).
+
+import {
+  normalizeEnvironmentState,
+  type EnvironmentState
+} from '../../engine/environment/environmentTypes';
+import { SKYBOX_PRESETS } from '../../engine/environment/skyboxPresets';
+import type { MochiAnimationClip } from '../../engine/animation/clip';
+import type { AnimStateMachineDef } from '../../engine/animation/stateMachine';
+import type { StudioObject } from '../../engine/studio/types';
+import type { StudioLogLevel } from '../../components/studio/shell/useStudioSystemLog';
+import {
+  isTauri,
+  openStudioFileNative,
+  saveStudioFileNative
+} from '../../native/tauriBridge';
+
+export type LogFn = (level: StudioLogLevel, source: string, message: string) => void;
+
+export interface StudioArchivePayload {
+  format: 'mochi-studio-project-v1';
+  title: string;
+  slug: string;
+  versionNumber: string;
+  description: string;
+  objects: StudioObject[];
+  scriptCode: string;
+  environment: EnvironmentState;
+  animations?: MochiAnimationClip[];
+  animationStateMachine?: AnimStateMachineDef | null;
+}
+
+export async function exportStudioProjectFile(
+  payload: Omit<StudioArchivePayload, 'format'>,
+  log: LogFn
+): Promise<boolean> {
+  const archive: StudioArchivePayload = {
+    format: 'mochi-studio-project-v1',
+    ...payload
+  };
+  const json = JSON.stringify(archive, null, 2);
+  const bytes = new TextEncoder().encode(json);
+  const fileName = `${payload.slug || 'world'}.mochi`;
+
+  if (isTauri()) {
+    const saved = await saveStudioFileNative(fileName, 'mochi', bytes);
+    if (saved) {
+      log('success', 'File', `Exported project to ${saved}`);
+      return true;
+    }
+    return false;
+  }
+
+  if (typeof document !== 'undefined' && typeof Blob !== 'undefined') {
+    const blob = new Blob([bytes], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+    log('success', 'File', `Downloaded ${fileName} (${bytes.byteLength} bytes)`);
+    return true;
+  }
+  return false;
+}
+
+export function parseStudioArchiveJson(
+  rawJson: string
+): Omit<StudioArchivePayload, 'format'> | null {
+  try {
+    const parsed = JSON.parse(rawJson) as Partial<StudioArchivePayload>;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.objects)) {
+      return null;
+    }
+    const isValidSkybox = (id: string) => SKYBOX_PRESETS.some((p) => p.id === id);
+    return {
+      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : 'Imported World',
+      slug: typeof parsed.slug === 'string' && parsed.slug.trim() ? parsed.slug.trim() : 'imported-world',
+      versionNumber: typeof parsed.versionNumber === 'string' ? parsed.versionNumber : '1.0.0',
+      description: typeof parsed.description === 'string' ? parsed.description : '',
+      objects: parsed.objects,
+      scriptCode: typeof parsed.scriptCode === 'string' ? parsed.scriptCode : '',
+      environment: normalizeEnvironmentState(parsed.environment, isValidSkybox),
+      animations: Array.isArray(parsed.animations) ? parsed.animations : undefined,
+      animationStateMachine: parsed.animationStateMachine ?? undefined
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function importStudioProjectFile(
+  onApply: (loaded: Omit<StudioArchivePayload, 'format'>) => void,
+  log: LogFn
+): Promise<boolean> {
+  if (isTauri()) {
+    const opened = await openStudioFileNative(['mochi', 'json']);
+    if (!opened) return false;
+    const text = new TextDecoder().decode(opened.bytes);
+    const parsed = parseStudioArchiveJson(text);
+    if (!parsed) {
+      log('error', 'File', `Invalid .mochi project file: ${opened.fileName}`);
+      return false;
+    }
+    onApply(parsed);
+    log('success', 'File', `Imported ${opened.fileName} (${parsed.objects.length} objects)`);
+    return true;
+  }
+
+  if (typeof document === 'undefined') return false;
+  return new Promise<boolean>((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.mochi,.json';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) {
+        resolve(false);
+        return;
+      }
+      const text = await file.text();
+      const parsed = parseStudioArchiveJson(text);
+      if (!parsed) {
+        log('error', 'File', `Invalid .mochi project file: ${file.name}`);
+        resolve(false);
+        return;
+      }
+      onApply(parsed);
+      log('success', 'File', `Imported ${file.name} (${parsed.objects.length} objects)`);
+      resolve(true);
+    };
+    input.click();
+  });
+}

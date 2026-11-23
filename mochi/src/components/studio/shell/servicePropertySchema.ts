@@ -157,7 +157,13 @@ export function buildServicePropertyGroups(
               step: 0.05,
               onChange: (specularScale) => change({ specularScale })
             }
-          }
+          },
+          { key: 'bloomEnabled', label: 'BloomEnabled', control: { type: 'toggle', value: environment.bloomEnabled !== false, onChange: (bloomEnabled) => change({ bloomEnabled }) } },
+          { key: 'bloomIntensity', label: 'BloomIntensity', control: { type: 'slider', value: environment.bloomIntensity ?? 0.35, min: 0, max: 3, step: 0.05, onChange: (bloomIntensity) => change({ bloomIntensity }) } },
+          { key: 'bloomThreshold', label: 'BloomThreshold', control: { type: 'slider', value: environment.bloomThreshold ?? 0.82, min: 0, max: 1, step: 0.02, onChange: (bloomThreshold) => change({ bloomThreshold }) } },
+          { key: 'saturation', label: 'Saturation', control: { type: 'slider', value: environment.saturation ?? 1, min: 0, max: 2, step: 0.05, onChange: (saturation) => change({ saturation }) } },
+          { key: 'contrast', label: 'Contrast', control: { type: 'slider', value: environment.contrast ?? 1, min: 0.5, max: 2, step: 0.05, onChange: (contrast) => change({ contrast }) } },
+          { key: 'tintColor', label: 'TintColor', control: { type: 'color', value: environment.tintColor ?? '#ffffff', onChange: (tintColor) => change({ tintColor }) } }
         ]
       },
       {

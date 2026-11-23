@@ -1,9 +1,18 @@
 // M32 Public Creator Toolbox Marketplace panel inside Studio left Toolbox dock.
+// Supports sharing single objects or hierarchical multi-part models to both the
+// cloud marketplace and local offline persistence, plus curated verified prefabs.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Plus, Search, Upload } from 'lucide-react';
 import { defaultApiClient } from '../../api/client';
 import type { StudioObject, StudioObjectType } from '../../engine/studio/types';
+import {
+  COMMUNITY_STARTER_PREFABS,
+  buildToolboxPayload,
+  instantiateToolboxEntry,
+  loadLocalToolboxEntries,
+  saveLocalToolboxEntry
+} from './toolboxCommunityPrefabs';
 
 export interface ToolboxEntry {
   id: string;
@@ -18,7 +27,8 @@ export interface ToolboxEntry {
 
 export interface StudioPublicToolboxPanelProps {
   token: string | null;
-  selectedObject?: StudioObject;
+  selectedObject?: StudioObject | null;
+  objects?: StudioObject[];
   onInsertObject: (type: StudioObjectType, preset?: StudioObject) => void;
   onInsertScript?: (luaSnippet: string) => void;
 }
@@ -26,10 +36,12 @@ export interface StudioPublicToolboxPanelProps {
 export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> = ({
   token,
   selectedObject,
+  objects = [],
   onInsertObject,
   onInsertScript
 }) => {
-  const [items, setItems] = useState<ToolboxEntry[]>([]);
+  const [cloudItems, setCloudItems] = useState<ToolboxEntry[]>([]);
+  const [localItems, setLocalItems] = useState<ToolboxEntry[]>(() => loadLocalToolboxEntries());
   const [kindFilter, setKindFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -39,59 +51,92 @@ export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> =
       const qs = new URLSearchParams();
       if (kindFilter !== 'all') qs.set('kind', kindFilter);
       if (query.trim()) qs.set('q', query.trim());
-      const res = await defaultApiClient.get<{ success: boolean; items: ToolboxEntry[] }>(`/api/v1/toolbox?${qs.toString()}`);
-      if (Array.isArray(res?.items)) setItems(res.items);
-    } catch { /* fallback empty */ }
+      const res = await defaultApiClient.get<{ success: boolean; items: ToolboxEntry[] }>(
+        `/api/v1/toolbox?${qs.toString()}`
+      );
+      if (Array.isArray(res?.items)) setCloudItems(res.items);
+    } catch {
+      /* offline or local dev: localItems + COMMUNITY_STARTER_PREFABS remain active */
+    }
   }, [kindFilter, query]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const items = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: ToolboxEntry[] = [];
+    for (const entry of [...localItems, ...cloudItems, ...COMMUNITY_STARTER_PREFABS]) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      if (kindFilter !== 'all' && entry.kind !== kindFilter) continue;
+      if (query.trim()) {
+        const q = query.trim().toLowerCase();
+        const hay = `${entry.name} ${entry.description} ${entry.creatorName}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      merged.push(entry);
+    }
+    return merged;
+  }, [cloudItems, localItems, kindFilter, query]);
+
   const handleInsert = (entry: ToolboxEntry) => {
     void defaultApiClient.post(`/api/v1/toolbox/${encodeURIComponent(entry.id)}/use`).catch(() => {});
-    if (entry.payload?.luaScript && onInsertScript) {
+    if (entry.kind === 'script' && entry.payload?.luaScript && onInsertScript) {
       onInsertScript(String(entry.payload.luaScript));
       setStatusMsg(`Inserted script: ${entry.name}`);
       return;
     }
-    const objType = (String(entry.payload?.type || 'block') as StudioObjectType);
-    const sc = (entry.payload?.scale ?? entry.payload?.size) as { x?: number; y?: number; z?: number } | undefined;
-    const preset: StudioObject = {
-      id: `tb_${Date.now().toString(36)}`,
-      type: objType,
-      name: String(entry.payload?.name || entry.name),
-      position: { x: 0, y: 2, z: 0 },
-      rotation: { x: 0, y: 0, z: 0 },
-      scale: { x: sc?.x ?? 2, y: sc?.y ?? 2, z: sc?.z ?? 2 },
-      color: String(entry.payload?.color || '#00a2ff'),
-      anchored: true
-    };
-    onInsertObject(objType, preset);
-    setStatusMsg(`Inserted ${entry.name}`);
+    const count = instantiateToolboxEntry(entry, onInsertObject);
+    setStatusMsg(count > 1 ? `Inserted ${entry.name} (${count} parts)` : `Inserted ${entry.name}`);
   };
 
   const handlePublishSelected = async () => {
-    if (!token || !selectedObject) return;
+    if (!selectedObject) return;
     setStatusMsg(null);
-    try {
-      const res = await defaultApiClient.post<{ success: boolean; item: ToolboxEntry }>(
-        '/api/v1/toolbox',
-        {
-          kind: selectedObject.luaScript ? 'script' : 'model',
-          name: selectedObject.name,
-          description: `Community ${selectedObject.type} asset`,
-          payload: { type: selectedObject.type, name: selectedObject.name, scale: selectedObject.scale, color: selectedObject.color, luaScript: selectedObject.luaScript }
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (res?.item) {
-        setItems((prev) => [res.item, ...prev]);
-        setStatusMsg(`Published ${selectedObject.name}`);
+    const payload = buildToolboxPayload(selectedObject, objects);
+    const childCount = Array.isArray(payload.children) ? payload.children.length : 0;
+    const kind: ToolboxEntry['kind'] =
+      selectedObject.type === 'module_script' ? 'script' : 'model';
+    const description =
+      childCount > 0
+        ? `Community ${selectedObject.type} prefab (${childCount + 1} parts)`
+        : `Community ${selectedObject.type} asset`;
+
+    const localEntry: ToolboxEntry = {
+      id: `local_tb_${Date.now().toString(36)}`,
+      creatorName: 'You',
+      kind,
+      name: selectedObject.name,
+      description,
+      payload,
+      usesCount: 1,
+      verified: true
+    };
+
+    if (token) {
+      try {
+        const res = await defaultApiClient.post<{ success: boolean; item: ToolboxEntry }>(
+          '/api/v1/toolbox',
+          { kind, name: selectedObject.name, description, payload },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res?.item) {
+          saveLocalToolboxEntry(res.item);
+          setLocalItems(loadLocalToolboxEntries());
+          setCloudItems((prev) => [res.item, ...prev]);
+          setStatusMsg(`Published ${selectedObject.name} to Community Toolbox`);
+          return;
+        }
+      } catch {
+        /* fall back to local toolbox persistence */
       }
-    } catch (err: unknown) {
-      setStatusMsg(err instanceof Error ? err.message : 'Publish failed');
     }
+
+    saveLocalToolboxEntry(localEntry);
+    setLocalItems(loadLocalToolboxEntries());
+    setStatusMsg(`Published ${selectedObject.name} to Toolbox`);
   };
 
   return (
@@ -106,7 +151,11 @@ export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> =
             className="w-full ps-6 pe-2 py-1 rounded bg-studio-bg border border-studio-border text-[11px]"
           />
         </div>
-        <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} className="px-1.5 py-1 rounded bg-studio-bg border border-studio-border text-[10px]">
+        <select
+          value={kindFilter}
+          onChange={(e) => setKindFilter(e.target.value)}
+          className="px-1.5 py-1 rounded bg-studio-bg border border-studio-border text-[10px]"
+        >
           <option value="all">All</option>
           <option value="model">Models</option>
           <option value="ui">UI</option>
@@ -114,13 +163,13 @@ export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> =
         </select>
       </div>
 
-      {token && selectedObject && (
+      {selectedObject && (
         <button
           type="button"
           onClick={() => void handlePublishSelected()}
           className="w-full inline-flex items-center justify-center gap-1.5 py-1 rounded bg-studio-accent/20 border border-studio-accent/40 text-[10px] font-bold text-studio-text hover:bg-studio-accent/30"
         >
-          <Upload className="w-3 h-3" /> Share "{selectedObject.name}" to Toolbox
+          <Upload className="w-3 h-3" /> Share &quot;{selectedObject.name}&quot; to Toolbox
         </button>
       )}
 
@@ -128,13 +177,18 @@ export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> =
 
       <div className="space-y-1.5">
         {items.map((item) => (
-          <div key={item.id} className="p-2 rounded bg-studio-card border border-studio-border flex items-center justify-between gap-2">
+          <div
+            key={item.id}
+            className="p-2 rounded bg-studio-card border border-studio-border flex items-center justify-between gap-2"
+          >
             <div className="min-w-0">
               <div className="flex items-center gap-1">
                 <span className="text-[11px] font-bold truncate">{item.name}</span>
                 {item.verified && <CheckCircle2 className="w-3 h-3 text-studio-success shrink-0" />}
               </div>
-              <p className="text-[9px] text-studio-muted truncate">by {item.creatorName} · {item.kind} · {item.usesCount}</p>
+              <p className="text-[9px] text-studio-muted truncate" title={item.description}>
+                by {item.creatorName} · {item.kind} · {item.usesCount}
+              </p>
             </div>
             <button
               type="button"

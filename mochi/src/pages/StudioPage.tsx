@@ -31,11 +31,11 @@ import { STUDIO_SERVICES, type StudioServiceId } from '../engine/studio/services
 import { clockTimeFromEnvironment, formatClockTime } from '../engine/environment/timeOfDay';
 import { getSkyboxPreset } from '../engine/environment/skyboxPresets';
 import type { GizmoMode } from '../engine/studio/transformGizmo';
-import type { StudioObject } from '../engine/studio/types';
-import { DEFAULT_CONSTRAINT, DEFAULT_TERRAIN_BRUSH, type ConstraintKind, type TerrainBrush, type TerrainData } from '../engine/studio/advancedTypes';
+import { DEFAULT_TERRAIN_BRUSH, type TerrainBrush, type TerrainData } from '../engine/studio/advancedTypes';
 import { StudioViewport, VIEW_BY_TAB } from './studio/StudioViewport';
 import { useStudioSavePublish } from './studio/useStudioSavePublish';
 import { useStudioScriptRunner } from './studio/useStudioScriptRunner';
+import { useStudioPageOps } from './studio/useStudioPageOps';
 
 export interface StudioPageProps {
   onGamePublished: (newGame: GameSummary) => void;
@@ -64,6 +64,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const [draftId, setDraftId] = useState<string | null>(activeMapId);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [activeScriptTargetId, setActiveScriptTargetId] = useState<string | null>(null);
 
   const view = VIEW_BY_TAB[ribbonTab];
 
@@ -76,7 +77,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const doc = useStudioDocument(sceneEngine, INITIAL_STUDIO_OBJECTS);
   const animation = useStudioAnimations(sceneEngine, doc.objects);
   const {
-    objects, selectedIds, selectedId, isDirty, markSaved, addObject, updateObject,
+    objects, selectedIds, selectedId, isDirty, markSaved, updateObject,
     transformObject, deleteObjects, duplicateObjects, toggleAnchor, groupSelected,
     select, toggleSelect, selectAll, undo, redo
   } = doc;
@@ -111,22 +112,6 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     token, userId: user?.id ?? null, activeMapId, draftId, setDraftId, setLastSavedAt, setIsSaving: setIsSavingDraft, serverManifest, log, markSaved, isTeamLive: team.isLive, saveToTeam: team.save, publish, setPublishError,
     target: { title, slug, description, versionNumber, objects, scriptCode, environment, animations: animation.clips, animationStateMachine: animation.graph }
   });
-
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) { e.preventDefault(); e.returnValue = ''; }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty]);
-
-  // Esc leaves play mode, matching the editor convention.
-  useEffect(() => {
-    if (!isPlaying) return undefined;
-    const handleEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsPlaying(false); };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [isPlaying]);
 
   useStudioShortcuts({
     enabled: view === 'builder' && !isPlaying,
@@ -171,30 +156,23 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     updateObject(id, { terrain }, { mergeKey: `terrain:${id}` });
   }, [updateObject]);
 
-  const handleCreateConstraint = useCallback((kind: ConstraintKind) => {
-    if (selectedIds.length < 2) return;
-    const preset: StudioObject = {
-      id: `obj_constraint_${Date.now()}_${objects.length + 1}`,
-      name: `Joint_${kind}_${objects.length + 1}`,
-      type: 'constraint',
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0 },
-      scale: { x: 1, y: 1, z: 1 },
-      color: '#c084fc',
-      constraint: { ...DEFAULT_CONSTRAINT, kind, attachment0: selectedIds[0], attachment1: selectedIds[1] }
-    };
-    addObject('constraint', preset);
-    log.push('success', 'Physics', `Created ${kind} joint between two parts`);
-  }, [selectedIds, objects.length, addObject, log]);
-
-  const handleCommand = (command: string) => {
-    const normalized = command.trim().toLowerCase();
-    if (normalized === 'play') { setIsPlaying(true); return; }
-    if (normalized === 'save') { void persistence.saveDraft(); return; }
-    if (normalized === 'clear') { log.clear(); return; }
-    if (normalized === 'select all') { selectAll(); return; }
-    log.push('warn', 'Command', `Unknown command: ${command}`);
-  };
+  const {
+    handleCreateConstraint,
+    handleBakeLightmap,
+    handleExportProject,
+    handleImportProject,
+    handleOpenInScriptEditor,
+    handleCommand
+  } = useStudioPageOps({
+    doc, animation, environment, updateEnvironment, replaceEnvironment,
+    title, slug, versionNumber, description, scriptCode,
+    setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
+    isPlaying, setIsPlaying, setRibbonTab, setActiveScriptTargetId,
+    saveDraft: persistence.saveDraft,
+    runLuaTest: (code) => scriptRunner.runTest(code),
+    clearLogs: log.clear,
+    logPush: log.push
+  });
 
   const canvas = (
     <Studio3DCanvas
@@ -221,7 +199,14 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
       canvas={canvas}
       objects={objects}
       animation={animation}
-      script={{ ...scriptRunner, code: scriptCode, onCodeChange: setScriptCode }}
+      script={{
+        ...scriptRunner,
+        code: scriptCode,
+        onCodeChange: setScriptCode,
+        activeScriptTargetId,
+        onSelectScriptTarget: setActiveScriptTargetId,
+        onObjectScriptChange: (id, luaScript) => updateObject(id, { luaScript })
+      }}
       publish={{
         title, slug, token, versionNumber, description,
         notice: publishNotice, error: publishError, isPublishing, progress: publishProgress,
@@ -229,7 +214,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onDescriptionChange: setDescription, onSubmit: persistence.submitPublish
       }}
       play={isPlaying ? {
-        objects, title, environment,
+        objects, title, environment, scriptCode,
         onStop: () => setIsPlaying(false),
         onLog: (level, message) => log.push(level, 'Playtest', message)
       } : undefined}
@@ -276,6 +261,10 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onToggleObjectSelect={handleToggleObjectSelect}
         onCreateConstraint={handleCreateConstraint}
         onSave={() => void persistence.saveDraft()}
+        onImportProject={handleImportProject}
+        onExportProject={handleExportProject}
+        onBakeLightmap={handleBakeLightmap}
+        onOpenInScriptEditor={handleOpenInScriptEditor}
         onPlaytest={() => { setIsPlaying(true); log.push('info', 'Test', 'Playtest session started'); }}
         onPublish={() => setRibbonTab('publish')}
         onRunScript={() => { setRibbonTab('script'); void scriptRunner.runTest(scriptCode); }}

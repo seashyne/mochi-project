@@ -34,6 +34,9 @@ export const VIEW_BY_TAB: Record<StudioRibbonTab, EditorView> = {
 export interface StudioScriptView extends StudioScriptRunnerApi {
   code: string;
   onCodeChange: (code: string) => void;
+  activeScriptTargetId?: string | null;
+  onSelectScriptTarget?: (id: string | null) => void;
+  onObjectScriptChange?: (id: string, code: string) => void;
 }
 
 export interface StudioPublishView {
@@ -57,6 +60,7 @@ export interface StudioPlayView {
   objects: StudioObject[];
   title: string;
   environment?: EnvironmentState;
+  scriptCode?: string;
   onStop: () => void;
   onLog: (level: PlaytestLogLevel, message: string) => void;
 }
@@ -80,7 +84,11 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({ view, canvas, ob
       <StudioScriptTab
         code={script.code}
         onCodeChange={script.onCodeChange}
-        onRunTest={() => void script.runTest(script.code)}
+        objects={objects}
+        activeScriptTargetId={script.activeScriptTargetId}
+        onSelectScriptTarget={script.onSelectScriptTarget}
+        onObjectScriptChange={script.onObjectScriptChange}
+        onRunTest={(codeOverride) => void script.runTest(codeOverride ?? script.code)}
         isTesting={script.isTesting}
         logs={script.logs}
         executionTimeMs={script.executionTimeMs}
@@ -92,7 +100,17 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({ view, canvas, ob
   }
 
   if (view === 'ui') {
-    return <StudioUiEditor onApplyLuaUi={(code) => script.onCodeChange(`${script.code}\n\n${code}`)} />;
+    return (
+      <StudioUiEditor
+        onApplyLuaUi={(code) => {
+          const pattern = /-- \[BEGIN StudioStarterGui\][\s\S]*?-- \[END StudioStarterGui\]/;
+          const next = pattern.test(script.code)
+            ? script.code.replace(pattern, code)
+            : `${script.code}\n\n${code}`;
+          script.onCodeChange(next);
+        }}
+      />
+    );
   }
 
   if (view === 'analytics') {

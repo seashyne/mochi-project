@@ -252,3 +252,95 @@ pub fn solve_velocity_contacts(
 
     impulses_applied
 }
+
+/// 4-wheel raycast vehicle suspension, pitch/roll angular impulse, drive traction,
+/// steering yaw, and lateral tire grip solver in a single zero-GC pass.
+/// - `chassis_vel`: 6 f32s `[vx, vy, vz, wx, wy, wz]` (in-out)
+/// - `wheel_offsets`: 12 f32s (`4 * [rx, ry, rz]`)
+/// - `wheel_hit_dists`: 4 f32s (`< 0` airborne, `>= 0` hit distance)
+/// - `params`: 9 f32s `[inv_mass, inv_inertia, rest_len, spring_k, damper_c, throttle_force, steer_yaw_rate, brake_damping, lateral_grip]`
+/// - `forward_xz`: 2 f32s `[fx, fz]` (normalized chassis horizontal forward vector)
+/// - `out_compressions`: 4 f32s (`0..1` per-wheel compression ratio)
+/// Returns the number of grounded wheels (`0..4`).
+pub fn step_vehicle_suspension(
+    chassis_vel: *mut f32,
+    wheel_offsets: *const f32,
+    wheel_hit_dists: *const f32,
+    params: *const f32,
+    forward_xz: *const f32,
+    dt: f32,
+    out_compressions: *mut f32,
+) -> u32 {
+    if chassis_vel.is_null()
+        || wheel_offsets.is_null()
+        || wheel_hit_dists.is_null()
+        || params.is_null()
+        || forward_xz.is_null()
+        || out_compressions.is_null()
+        || dt <= 0.0
+    {
+        return 0;
+    }
+
+    let vel = unsafe { std::slice::from_raw_parts_mut(chassis_vel, 6) };
+    let offsets = unsafe { std::slice::from_raw_parts(wheel_offsets, 12) };
+    let dists = unsafe { std::slice::from_raw_parts(wheel_hit_dists, 4) };
+    let p = unsafe { std::slice::from_raw_parts(params, 9) };
+    let fwd = unsafe { std::slice::from_raw_parts(forward_xz, 2) };
+    let comp_out = unsafe { std::slice::from_raw_parts_mut(out_compressions, 4) };
+
+    let inv_mass = p[0];
+    let inv_inertia = p[1];
+    let rest_len = p[2].max(1e-4);
+    let spring_k = p[3];
+    let damper_c = p[4];
+    let throttle_force = p[5];
+    let steer_yaw_rate = p[6];
+    let brake_damping = p[7];
+    let lateral_grip = p[8];
+
+    let mut grounded = 0u32;
+
+    for w in 0..4 {
+        let d = dists[w];
+        if d >= 0.0 && d < rest_len {
+            grounded += 1;
+            let comp = (rest_len - d).max(0.0);
+            comp_out[w] = (comp / rest_len).min(1.0);
+            let rx = offsets[w * 3];
+            let rz = offsets[w * 3 + 2];
+            let v_wheel_y = vel[1] + (vel[3] * rz - vel[5] * rx);
+            let f_susp = (spring_k * comp - damper_c * v_wheel_y).max(0.0);
+            vel[1] += f_susp * inv_mass * dt;
+            vel[3] += (rz * f_susp) * inv_inertia * dt;
+            vel[5] -= (rx * f_susp) * inv_inertia * dt;
+        } else {
+            comp_out[w] = 0.0;
+        }
+    }
+
+    if grounded > 0 {
+        let traction = (grounded as f32) * 0.25;
+        let fx = fwd[0];
+        let fz = fwd[1];
+        vel[0] += fx * throttle_force * inv_mass * traction * dt;
+        vel[2] += fz * throttle_force * inv_mass * traction * dt;
+
+        // Lateral tire grip along right vector (-fz, fx).
+        let rx = -fz;
+        let rz = fx;
+        let lat_speed = vel[0] * rx + vel[2] * rz;
+        let lat_kill = (lateral_grip * traction * dt).min(0.95);
+        vel[0] -= rx * lat_speed * lat_kill;
+        vel[2] -= rz * lat_speed * lat_kill;
+
+        if brake_damping > 0.0 {
+            let brake_mul = 1.0 - (brake_damping * traction * dt).min(0.95);
+            vel[0] *= brake_mul;
+            vel[2] *= brake_mul;
+        }
+        vel[4] = steer_yaw_rate * traction;
+    }
+
+    grounded
+}

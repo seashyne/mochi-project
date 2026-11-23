@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { StudioObject } from '../studio/types';
 import { buildTerrainGeometry, createTerrainMaterial } from '../studio/terrainMesh';
+import { syncTerrainWaterSurface } from '../studio/terrainWaterAndPhysics';
 import { createRuntimeMaterial } from './runtimeMaterial';
 
 // Per-type shading used when an object asks for no surface. Kept here rather than in
@@ -36,7 +37,9 @@ export function materialFor(obj: StudioObject): THREE.Material {
 export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
   const color = new THREE.Color(obj.color);
   if (obj.type === 'terrain' && obj.terrain) {
-    return new THREE.Mesh(buildTerrainGeometry(obj.terrain), createTerrainMaterial());
+    const mesh = new THREE.Mesh(buildTerrainGeometry(obj.terrain), createTerrainMaterial());
+    syncTerrainWaterSurface(mesh, obj.terrain);
+    return mesh;
   }
   // Non-geometry containers and attached runtime components carry no solid mesh.
   if (

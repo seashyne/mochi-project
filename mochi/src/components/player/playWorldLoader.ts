@@ -79,6 +79,13 @@ export function mountPlayableWorldSession(params: {
     const current = attachWorld(scene, manifestJson, physics, { renderer: engine.getRenderer() ?? undefined });
     attachment = current;
     runtime.setAnimationBridge(current.animationBridge);
+    const runtimeWithDeps = runtime as unknown as {
+      deps?: { onTerrainUpdated?: (obj: import('../../engine/studio/types').StudioObject) => void };
+    };
+    if (runtimeWithDeps.deps && current.features) {
+      const feat = current.features;
+      runtimeWithDeps.deps.onTerrainUpdated = (obj) => feat.rebuildTerrain(obj);
+    }
     runtime.setLightingBridge(current.environment, engine.getPostProcessingPipeline(), current.environmentState);
     runtime.setViewportCamera({
       getCamera: () => engine.getCamera(),

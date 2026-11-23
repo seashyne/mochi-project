@@ -48,6 +48,8 @@ export interface WorldAttachment {
   getAnimationState?: () => string | null;
   /** Same controls in the shape Lua's `animation.*` expects. */
   animationBridge: AnimationBridge;
+  /** Live advanced features runtime (terrain colliders, water buoyancy, joints, particles). */
+  features?: AdvancedFeatureRuntime;
   dispose: () => void;
 }
 
@@ -172,6 +174,7 @@ export function attachWorld(
     return {
       ...animationControls,
       animationBridge,
+      features,
       environmentState,
       environment,
       getObjects: () => result.objects,
@@ -210,6 +213,7 @@ export function attachWorld(
   return {
     ...animationControls,
     animationBridge,
+    features,
     environmentState,
     environment,
     scriptCode: chunked.scriptCode,

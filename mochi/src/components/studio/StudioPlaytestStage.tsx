@@ -20,19 +20,22 @@ export interface StudioPlaytestStageProps {
   objects: StudioObject[];
   title: string;
   environment?: EnvironmentState;
+  scriptCode?: string;
   onStop: () => void;
   onLog?: (level: PlaytestLogLevel, message: string) => void;
 }
 
 const LEVEL_MAP: Record<string, PlaytestLogLevel> = { error: 'error', warn: 'warn', info: 'info', success: 'info' };
 
-export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ objects, title, environment, onStop, onLog }) => {
+export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ objects, title, environment, scriptCode, onStop, onLog }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runtimeRef = useRef<PlaytestRuntime | null>(null);
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
   const environmentRef = useRef(environment);
   environmentRef.current = environment;
+  const scriptCodeRef = useRef(scriptCode);
+  scriptCodeRef.current = scriptCode;
   const settings = useGameSettingsStore();
 
   const [hudState, setHudState] = useState<GameState | null>(null);
@@ -52,7 +55,8 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
       canvas,
       objects: objectsRef.current,
       title,
-      environment: environmentRef.current
+      environment: environmentRef.current,
+      scriptCode: scriptCodeRef.current
     });
     runtimeRef.current = runtime;
     setHudState(runtime.state);

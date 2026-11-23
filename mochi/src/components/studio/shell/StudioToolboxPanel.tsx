@@ -12,7 +12,12 @@ import { StudioServerScriptsPanel } from '../StudioServerScriptsPanel';
 import { StudioModelImport } from '../StudioModelImport';
 import { useUploadedTextures } from '../assets/useUploadedTextures';
 import type { ServerManifestController } from '../useServerManifest';
-import type { ConstraintKind, TerrainBrush } from '@/engine/studio/advancedTypes';
+import type {
+  ConstraintKind,
+  TerrainBiomeId,
+  TerrainBrush,
+  TerrainMaterialId
+} from '@/engine/studio/advancedTypes';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 
 export type StudioToolboxTab = 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
@@ -22,6 +27,8 @@ export interface StudioToolboxPanelProps {
   onTab: (tab: StudioToolboxTab) => void;
   token: string | null;
   onAddObject: (type: StudioObjectType, preset?: StudioObject) => void;
+  selectedObject?: StudioObject | null;
+  objects?: StudioObject[];
   brush: TerrainBrush;
   onBrushChange: (patch: Partial<TerrainBrush>) => void;
   isSculpting: boolean;
@@ -32,6 +39,10 @@ export interface StudioToolboxPanelProps {
   activeTexture?: string | null;
   activeAccessId?: string | null;
   onApplyMaterial: (selection: MaterialSelection) => void;
+  waterLevel?: number;
+  onWaterLevelChange?: (level: number) => void;
+  onGenerateBiome?: (biome: TerrainBiomeId) => void;
+  onFillMaterial?: (material: TerrainMaterialId) => void;
 }
 
 const TABS: { id: StudioToolboxTab; label: string; icon: React.ReactNode }[] = [
@@ -49,6 +60,8 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   onTab,
   token,
   onAddObject,
+  selectedObject,
+  objects,
   brush,
   onBrushChange,
   isSculpting,
@@ -58,7 +71,11 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   serverManifest,
   activeTexture,
   activeAccessId,
-  onApplyMaterial
+  onApplyMaterial,
+  waterLevel,
+  onWaterLevelChange,
+  onGenerateBiome,
+  onFillMaterial
 }) => {
   const { uploads, hiddenPrivateCount } = useUploadedTextures(token);
 
@@ -90,7 +107,14 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
 
       <div className="flex-1 overflow-y-auto p-1.5">
         {tab === 'assets' && <StudioAssetLibraryPanel token={token} />}
-        {tab === 'community' && <StudioPublicToolboxPanel token={token} onInsertObject={onAddObject} />}
+        {tab === 'community' && (
+          <StudioPublicToolboxPanel
+            token={token}
+            selectedObject={selectedObject}
+            objects={objects}
+            onInsertObject={onAddObject}
+          />
+        )}
         {tab === 'insert' && <StudioObjectPalette onAddObject={onAddObject} />}
         {tab === 'terrain' && (
           <StudioTerrainTools
@@ -102,6 +126,10 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             onAddParticle={() => onAddObject('particle')}
             onCreateConstraint={onCreateConstraint}
             selectionCount={selectionCount}
+            waterLevel={waterLevel}
+            onWaterLevelChange={onWaterLevelChange}
+            onGenerateBiome={onGenerateBiome}
+            onFillMaterial={onFillMaterial}
           />
         )}
         {tab === 'materials' && (

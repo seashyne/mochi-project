@@ -9,6 +9,8 @@ import { StudioSettingsMenu } from './StudioSettingsMenu';
 export interface StudioMenuActions {
   onNewProject?: () => void;
   onSave?: () => void;
+  onImportProject?: () => void;
+  onExportProject?: () => void;
   onPublish?: () => void;
   onExit?: () => void;
   canUndo?: boolean;
@@ -23,6 +25,7 @@ export interface StudioMenuActions {
   onTogglePanel?: (panel: 'toolbox' | 'explorer' | 'properties' | 'output') => void;
   onPlaytest?: () => void;
   onRunScript?: () => void;
+  onBakeLightmap?: () => void;
   onFocusSelection?: () => void;
   onResetPanels?: () => void;
 }
@@ -52,6 +55,8 @@ function buildMenus(actions: StudioMenuActions): { label: string; items: MenuIte
       items: [
         { label: 'New Project', shortcut: 'Ctrl+N', onSelect: actions.onNewProject },
         { label: 'Save Draft', shortcut: 'Ctrl+S', onSelect: actions.onSave },
+        { label: 'Import Project (.mochi)...', onSelect: actions.onImportProject },
+        { label: 'Export Project (.mochi)...', onSelect: actions.onExportProject },
         { label: 'Publish Release...', onSelect: actions.onPublish },
         { label: '', separator: true },
         { label: 'Close Project', onSelect: actions.onExit }
@@ -84,7 +89,8 @@ function buildMenus(actions: StudioMenuActions): { label: string; items: MenuIte
       label: 'Test',
       items: [
         { label: 'Playtest Scene', shortcut: 'F5', onSelect: actions.onPlaytest },
-        { label: 'Run Lua Script', onSelect: actions.onRunScript }
+        { label: 'Run Lua Script', onSelect: actions.onRunScript },
+        { label: 'Bake Lightmap (UV2)', onSelect: actions.onBakeLightmap }
       ]
     }
   ];

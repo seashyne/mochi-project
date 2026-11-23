@@ -84,6 +84,7 @@ export interface RuntimeApiDeps {
   seats?: import('./seatRuntime').SeatRuntime;
   controller?: import('../physics').CharacterPhysicsController;
   platformBridge?: import('./luaPlatformApi').PlatformBridgeCallbacks;
+  onTerrainUpdated?: (obj: import('../studio/types').StudioObject) => void;
 }
 
 /** Maps a Lua userdata proxy back to the node it represents. */

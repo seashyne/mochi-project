@@ -2,7 +2,7 @@
 // Rendered below the standard transform inspector only for those types.
 
 import React from 'react';
-import { Mountain, Link2, Sparkles } from 'lucide-react';
+import { Mountain, Link2, Sparkles, Waves } from 'lucide-react';
 import type { StudioObject } from '../../engine/studio/types';
 import {
   CONSTRAINT_KINDS,
@@ -14,6 +14,11 @@ import {
 } from '../../engine/studio/advancedTypes';
 import { createTerrainData } from '../../engine/studio/terrainCodec';
 import { terrainStats } from '../../engine/studio/terrainEdit';
+import {
+  fillTerrainMaterial,
+  generateTerrainBiome,
+  TERRAIN_BIOMES
+} from '../../engine/studio/terrainBiomesAndWater';
 
 export interface StudioAdvancedInspectorProps {
   selectedObject: StudioObject | null;
@@ -22,7 +27,8 @@ export interface StudioAdvancedInspectorProps {
 }
 
 const labelClass = 'text-[10px] font-mono text-studio-muted uppercase font-bold';
-const inputClass = 'w-full px-2 py-1 text-[11px] rounded-lg bg-studio-bg border border-studio-border text-studio-text focus:outline-none focus:border-studio-accent';
+const inputClass =
+  'w-full px-2 py-1 text-[11px] rounded-lg bg-studio-bg border border-studio-border text-studio-text focus:outline-none focus:border-studio-accent';
 
 const NumberField: React.FC<{
   label: string; value: number; min: number; max: number; step: number;
@@ -49,6 +55,8 @@ const TerrainSection: React.FC<{ obj: StudioObject; onUpdate: StudioAdvancedInsp
   const data = obj.terrain ?? createTerrainData();
   const stats = terrainStats(data);
   const patch = (next: Partial<typeof data>) => onUpdate(obj.id, { terrain: { ...data, ...next } });
+  const waterLevel = data.waterLevel ?? 0;
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-1.5 text-center">
@@ -67,6 +75,52 @@ const TerrainSection: React.FC<{ obj: StudioObject; onUpdate: StudioAdvancedInsp
         <NumberField label="Cell Size" value={data.cellSize} min={0.5} max={16} step={0.5} onChange={(cellSize) => patch({ cellSize })} />
         <NumberField label="Voxel Height" value={data.voxelHeight} min={0.5} max={16} step={0.5} onChange={(voxelHeight) => patch({ voxelHeight })} />
       </div>
+
+      <label className="space-y-1 block">
+        <span className="flex items-center justify-between text-[10px] font-mono text-studio-info uppercase font-bold">
+          <span className="flex items-center gap-1"><Waves className="w-3 h-3" /><span>Water Level</span></span>
+          <span>{waterLevel.toFixed(1)}</span>
+        </span>
+        <input
+          type="range" min="0" max="10" step="0.2" value={waterLevel}
+          onChange={(e) => patch({ waterLevel: Number(e.target.value) })}
+          className="w-full accent-studio-info"
+        />
+      </label>
+
+      <div className="space-y-1">
+        <span className={labelClass}>Biome Presets</span>
+        <div className="grid grid-cols-2 gap-1">
+          {TERRAIN_BIOMES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => onUpdate(obj.id, { terrain: generateTerrainBiome(b.id, data.width, data.depth, data.cellSize, data.voxelHeight) })}
+              className="px-2 py-1 rounded-lg bg-studio-card border border-studio-border text-[9px] font-mono text-studio-text hover:border-studio-accent/60 truncate"
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        <span className={labelClass}>Fill All Material</span>
+        <div className="flex flex-wrap gap-1">
+          {(['grass', 'dirt', 'sand', 'rock', 'water', 'asphalt', 'snow'] as const).map((mat) => (
+            <button
+              key={mat}
+              type="button"
+              onClick={() => onUpdate(obj.id, { terrain: fillTerrainMaterial(data, mat) })}
+              className="px-2 py-0.5 rounded bg-studio-card border border-studio-border text-[9px] font-mono text-studio-text hover:border-studio-accent/60 flex items-center gap-1"
+            >
+              <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: TERRAIN_MATERIAL_COLORS[mat] }} />
+              {mat}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex flex-wrap gap-1.5">
         {TERRAIN_MATERIALS.map((id) => (
           <span key={id} className="flex items-center gap-1 text-[9px] font-mono text-studio-muted">

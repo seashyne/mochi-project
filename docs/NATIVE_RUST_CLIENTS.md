@@ -45,7 +45,7 @@ Mochi Project/
 |       `-- src/                       # physics_primitives, broadphase, solver, terrain,
 |                                      # lightmap, navigation, mesh_simplify, occlusion,
 |                                      # particles, replication, media
-|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 36 exports)
+|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 37 exports)
 |   |-- Cargo.toml                     # Depends on mochi-kernel (default-features = false)
 |   `-- src/                           # memory.rs (scratch arena) + extern "C" FFI glue (`lib.rs`, `ugc_ffi.rs`)
 |-- mochi-native/                      # Tauri v2 native host (Windows, Linux, Android)

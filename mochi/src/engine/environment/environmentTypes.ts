@@ -38,6 +38,12 @@ export interface EnvironmentState {
   brightness: number;
   diffuseScale: number;
   specularScale: number;
+  bloomEnabled?: boolean;
+  bloomIntensity?: number;
+  bloomThreshold?: number;
+  saturation?: number;
+  contrast?: number;
+  tintColor?: string;
 }
 
 export const DEFAULT_SKYBOX_ID: SkyboxPresetId = 'day_clear';
@@ -111,6 +117,12 @@ export function normalizeEnvironmentState(
     outdoorAmbientColor: normalizeHexColor(raw.outdoorAmbientColor, STARTER_ENVIRONMENT.outdoorAmbientColor),
     brightness: clampNumber(raw.brightness, MIN_BRIGHTNESS, MAX_BRIGHTNESS, STARTER_ENVIRONMENT.brightness),
     diffuseScale: clampNumber(raw.diffuseScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.diffuseScale),
-    specularScale: clampNumber(raw.specularScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.specularScale)
+    specularScale: clampNumber(raw.specularScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.specularScale),
+    ...(raw.bloomEnabled !== undefined ? { bloomEnabled: Boolean(raw.bloomEnabled) } : {}),
+    ...(raw.bloomIntensity !== undefined ? { bloomIntensity: clampNumber(raw.bloomIntensity, 0, 3, 0.35) } : {}),
+    ...(raw.bloomThreshold !== undefined ? { bloomThreshold: clampNumber(raw.bloomThreshold, 0, 1, 0.82) } : {}),
+    ...(raw.saturation !== undefined ? { saturation: clampNumber(raw.saturation, 0, 2, 1) } : {}),
+    ...(raw.contrast !== undefined ? { contrast: clampNumber(raw.contrast, 0.5, 2, 1) } : {}),
+    ...(raw.tintColor !== undefined ? { tintColor: normalizeHexColor(raw.tintColor, '#ffffff') } : {})
   };
 }
