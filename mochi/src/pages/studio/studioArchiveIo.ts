@@ -26,8 +26,28 @@ export interface StudioArchivePayload {
   objects: StudioObject[];
   scriptCode: string;
   environment: EnvironmentState;
+  serverScripts?: unknown[];
+  remoteEvents?: unknown[];
   animations?: MochiAnimationClip[];
   animationStateMachine?: AnimStateMachineDef | null;
+  thumbnailUrl?: string;
+}
+
+export function slugifyProjectTitle(title: string): string {
+  const clean = title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return clean || 'mochi-world';
+}
+
+export function formatProjectSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export async function exportStudioProjectFile(
@@ -82,8 +102,13 @@ export function parseStudioArchiveJson(
       objects: parsed.objects,
       scriptCode: typeof parsed.scriptCode === 'string' ? parsed.scriptCode : '',
       environment: normalizeEnvironmentState(parsed.environment, isValidSkybox),
+      serverScripts: Array.isArray(parsed.serverScripts) ? parsed.serverScripts : undefined,
+      remoteEvents: Array.isArray(parsed.remoteEvents) ? parsed.remoteEvents : undefined,
       animations: Array.isArray(parsed.animations) ? parsed.animations : undefined,
-      animationStateMachine: parsed.animationStateMachine ?? undefined
+      animationStateMachine: parsed.animationStateMachine ?? undefined,
+      thumbnailUrl: typeof parsed.thumbnailUrl === 'string' && parsed.thumbnailUrl.startsWith('data:image/')
+        ? parsed.thumbnailUrl
+        : undefined
     };
   } catch {
     return null;

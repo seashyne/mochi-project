@@ -8,7 +8,10 @@ import { StudioSettingsMenu } from './StudioSettingsMenu';
 
 export interface StudioMenuActions {
   onNewProject?: () => void;
+  onOpenProjectManager?: () => void;
   onSave?: () => void;
+  onSaveSnapshot?: () => void;
+  onSaveAsCopy?: () => void;
   onImportProject?: () => void;
   onExportProject?: () => void;
   onPublish?: () => void;
@@ -54,9 +57,14 @@ function buildMenus(actions: StudioMenuActions): { label: string; items: MenuIte
       label: 'File',
       items: [
         { label: 'New Project', shortcut: 'Ctrl+N', onSelect: actions.onNewProject },
-        { label: 'Save Draft', shortcut: 'Ctrl+S', onSelect: actions.onSave },
-        { label: 'Import Project (.mochi)...', onSelect: actions.onImportProject },
-        { label: 'Export Project (.mochi)...', onSelect: actions.onExportProject },
+        { label: 'Project Manager & Snapshots...', onSelect: actions.onOpenProjectManager },
+        { label: '', separator: true },
+        { label: 'Save Project', shortcut: 'Ctrl+S', onSelect: actions.onSave },
+        { label: 'Save Checkpoint Snapshot', onSelect: actions.onSaveSnapshot },
+        { label: 'Save As / Duplicate', onSelect: actions.onSaveAsCopy },
+        { label: '', separator: true },
+        { label: 'Import Project (.mochi)...', shortcut: 'Ctrl+O', onSelect: actions.onImportProject },
+        { label: 'Export Project (.mochi)...', shortcut: 'Ctrl+Shift+S', onSelect: actions.onExportProject },
         { label: 'Publish Release...', onSelect: actions.onPublish },
         { label: '', separator: true },
         { label: 'Close Project', onSelect: actions.onExit }
@@ -135,10 +143,15 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
           <span className="w-4 h-4 rounded-[3px] bg-studio-accent flex items-center justify-center">
             <Box className="w-2.5 h-2.5 text-studio-on-accent" />
           </span>
-          <span className="text-[11px] font-bold text-studio-text whitespace-nowrap">
+          <button
+            type="button"
+            onClick={actions.onOpenProjectManager}
+            title="Open Project File Manager & Snapshots"
+            className="text-[11px] font-bold text-studio-text hover:text-studio-accent whitespace-nowrap transition-colors"
+          >
             {documentName}
             {isDirty ? ' *' : ''}
-          </span>
+          </button>
           <span className="text-[11px] text-studio-muted whitespace-nowrap hidden sm:inline">
             - Mochi Studio
           </span>

@@ -23,6 +23,7 @@ export class ParticleEmitter {
   private readonly life: Float32Array | null;
   private readonly maxLife: Float32Array | null;
   private readonly baseColor: THREE.Color;
+  private readonly endColor: THREE.Color | null;
   private readonly capacity: number;
   private readonly def: ParticleDef;
   private readonly origin: THREE.Vector3;
@@ -39,6 +40,7 @@ export class ParticleEmitter {
     this.objectId = obj.id;
     this.def = def;
     this.baseColor = new THREE.Color(def.color);
+    this.endColor = def.endColor ? new THREE.Color(def.endColor) : null;
     this.origin = new THREE.Vector3(obj.position.x, obj.position.y, obj.position.z);
     this.capacity = Math.min(MAX_PARTICLES, Math.max(1, Math.ceil(def.rate * def.lifetime) + 8));
 
@@ -61,19 +63,25 @@ export class ParticleEmitter {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
+    const useAdditive = def.blending ? def.blending === 'additive' : def.shape === 'spark';
+    const opacity = typeof def.opacity === 'number' ? def.opacity : (def.shape === 'spark' ? 0.9 : 0.55);
     const material = new THREE.PointsMaterial({
       size: def.size,
       vertexColors: true,
       transparent: true,
-      opacity: def.shape === 'spark' ? 0.9 : 0.55,
+      opacity,
       depthWrite: false,
       sizeAttenuation: true,
-      blending: def.shape === 'spark' ? THREE.AdditiveBlending : THREE.NormalBlending
+      blending: useAdditive ? THREE.AdditiveBlending : THREE.NormalBlending
     });
     this.points = new THREE.Points(geometry, material);
     this.points.frustumCulled = false;
     this.points.name = `particles_${obj.id}`;
     this.scene.add(this.points);
+  }
+
+  syncOrigin(pos: { x: number; y: number; z: number }): void {
+    this.origin.set(pos.x, pos.y, pos.z);
   }
 
   update(dt: number): void {
@@ -125,6 +133,19 @@ export class ParticleEmitter {
       );
       this.cursor = res.cursor;
       this.seed = res.seed;
+    }
+
+    if (this.endColor) {
+      const baseMax = Math.max(this.baseColor.r, this.baseColor.g, this.baseColor.b, 0.001);
+      for (let i = 0; i < this.capacity; i++) {
+        const i3 = i * 3;
+        if (this.positions[i3 + 1] <= PARTICLE_HIDDEN_Y + 1) continue;
+        const lifeFrac = Math.min(1, Math.max(0, Math.max(this.colors[i3], this.colors[i3 + 1], this.colors[i3 + 2]) / baseMax));
+        const inv = 1 - lifeFrac;
+        this.colors[i3] = (this.baseColor.r * lifeFrac + this.endColor.r * inv) * lifeFrac;
+        this.colors[i3 + 1] = (this.baseColor.g * lifeFrac + this.endColor.g * inv) * lifeFrac;
+        this.colors[i3 + 2] = (this.baseColor.b * lifeFrac + this.endColor.b * inv) * lifeFrac;
+      }
     }
 
     posAttr.needsUpdate = true;

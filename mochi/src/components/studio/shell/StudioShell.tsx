@@ -60,6 +60,9 @@ export interface StudioShellProps {
   onToggleObjectSelect: (id: string) => void;
   onCreateConstraint: (kind: ConstraintKind) => void;
   onSave: () => void;
+  onOpenProjectManager?: () => void;
+  onSaveSnapshot?: () => void;
+  onSaveAsCopy?: () => void;
   onImportProject?: () => void;
   onExportProject?: () => void;
   onBakeLightmap?: () => void;
@@ -85,7 +88,8 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     ribbonTab, onRibbonTab, toolboxTab, onToolboxTab, onOpenToolboxTab, gizmoMode,
     onGizmoMode, snapping, onToggleSnap, brush, onBrushChange, isSculpting,
     onToggleSculpting, selectedService, onSelectService, onSelectObject,
-    onToggleObjectSelect, onCreateConstraint, onSave, onImportProject, onExportProject,
+    onToggleObjectSelect, onCreateConstraint, onSave, onOpenProjectManager, onSaveSnapshot,
+    onSaveAsCopy, onImportProject, onExportProject,
     onBakeLightmap, onOpenInScriptEditor, onPlaytest, onPublish,
     onRunScript, onCommand, onResetPanels, onFocusSelection, onExit, teamAccessory, viewport,
     clockLabel, skyLabel
@@ -148,7 +152,10 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
 
   const menuActions: StudioMenuActions = {
     onNewProject: onExit,
+    onOpenProjectManager,
     onSave,
+    onSaveSnapshot,
+    onSaveAsCopy,
     onImportProject,
     onExportProject,
     onPublish,

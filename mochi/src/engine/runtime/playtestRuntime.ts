@@ -28,6 +28,8 @@ import { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
 import { BackpackRuntime } from './backpackRuntime';
 import { SeatRuntime } from './seatRuntime';
 import { WorldUiRuntime } from './worldUiRuntime';
+import { PlaytestSoundLoop } from './playtestSoundLoop';
+import { PlaytestProfiler, type PlaytestPerfStats } from './playtestProfiler';
 
 export interface PlaytestRuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -42,6 +44,8 @@ export class PlaytestRuntime {
   readonly state = new GameState();
   readonly consoleSession = new SessionConsole();
   private readonly audio = new AudioBus();
+  private readonly sounds = new PlaytestSoundLoop(this.audio);
+  private readonly profiler = new PlaytestProfiler();
   private readonly physics = new PhysicsWorld();
   private readonly options: PlaytestRuntimeOptions;
   private readonly contexts: ScriptContext[] = [];
@@ -109,12 +113,16 @@ export class PlaytestRuntime {
     world.relinkParents();
     this.features = new AdvancedFeatureRuntime(bundle.scene, this.physics);
     this.features.mount(objects);
+    this.sounds.mount(objects);
+    this.profiler.reset();
     this.spawnPoint = this.features.resolveSafeSpawnPosition(this.spawnPoint);
     this.worldUi = new WorldUiRuntime(world, this.physics);
 
     const player = new PlaytestPlayer(this.physics, bundle.scene, this.spawnPoint);
     this.player = player;
     this.backpack = new BackpackRuntime(world);
+    this.backpack.attachAvatar(player.avatar);
+    player.bindBackpack(this.backpack);
     this.backpack.syncFromWorld();
     this.seats = new SeatRuntime(world);
     bundle.followCamera.setTarget(player.getPosition());
@@ -152,12 +160,8 @@ export class PlaytestRuntime {
     this.deps = deps;
 
     await startPlaytestScripts({
-      world,
-      deps,
-      consoleSession: this.consoleSession,
-      contexts: this.contexts,
-      state: this.bundle.environment.getState(),
-      mainScriptCode: this.options.scriptCode
+      world, deps, consoleSession: this.consoleSession, contexts: this.contexts,
+      state: this.bundle.environment.getState(), mainScriptCode: this.options.scriptCode
     });
 
     this.running = true;
@@ -197,12 +201,11 @@ export class PlaytestRuntime {
     return next;
   }
 
+  getPerformanceStats(): PlaytestPerfStats { return this.profiler.snapshot(); }
+
   dispose(): void {
-    this.teardown();
-    this.consoleSession.clearCommandHandler();
-    this.audio.dispose();
-    this.state.dispose();
-    this.consoleSession.dispose();
+    this.teardown(); this.consoleSession.clearCommandHandler();
+    this.audio.dispose(); this.state.dispose(); this.consoleSession.dispose();
   }
 
   private teardown(): void {
@@ -216,18 +219,14 @@ export class PlaytestRuntime {
     this.agents?.stopAll(); this.agents = null;
     this.player?.dispose(); this.player = null;
     this.features?.dispose(); this.features = null;
+    this.sounds.dispose(); this.profiler.reset();
     this.backpack?.dispose(); this.backpack = null;
     this.seats?.dispose(); this.seats = null;
     this.worldUi?.dispose(); this.worldUi = null;
-    this.deps?.inputService?.dispose();
-    this.deps?.camera?.bind(null);
-    this.world?.clear();
-    this.world = null;
-    this.physics.clear();
-    this.bundle?.dispose();
-    this.bundle = null;
-    this.deps = null;
-    this.simTime = 0;
+    this.deps?.inputService?.dispose(); this.deps?.camera?.bind(null);
+    this.world?.clear(); this.world = null;
+    this.physics.clear(); this.bundle?.dispose(); this.bundle = null;
+    this.deps = null; this.simTime = 0;
   }
 
   private tick = (now: number): void => {
@@ -239,41 +238,38 @@ export class PlaytestRuntime {
     const bundle = this.bundle;
     if (!world || !player || !bundle) return;
 
+    const tFrame = performance.now();
     const dt = Math.min(Math.max((now - this.lastTime) / 1000, 0), 0.05);
     this.lastTime = now;
     this.simTime += dt;
+    const tScript0 = performance.now();
     (this.deps?.playerApi as { pollSignals?: () => void } | undefined)?.pollSignals?.();
     this.contexts.forEach((context) => context.advance());
-
     world.applyAuthoritativeTransforms();
+    const tPhys0 = performance.now();
     this.physics.step(dt);
     world.syncFromPhysics();
-    // Scripted walks (player and NPCs) advance here, before node updates, so a
-    // script reading `player.position` this tick sees the moved position.
+    const physicsMs = performance.now() - tPhys0;
     this.navigation?.update(dt);
     this.agents?.update(dt);
     this.features?.update(dt);
-
     for (const node of world.getAll()) {
       node.dispatchUpdate(dt);
       if (node.def.type === 'coin' && node.visible) node.def.rotation.y += dt * 2.2;
     }
+    const scriptMs = Math.max(0, performance.now() - tScript0 - physicsMs);
 
     const swimUp = player.isSwimKeyHeld();
     player.update(dt, bundle.followCamera.getYaw(), this.seats);
     this.features?.applyPlayerSurfacePhysics(
-      {
-        getPosition: () => player.getPosition(),
-        getVelocity: () => player.getVelocity(),
-        setVelocity: (v) => player.setVelocity(v.x, v.y, v.z)
-      },
-      dt,
-      { swimUp }
+      { getPosition: () => player.getPosition(), getVelocity: () => player.getVelocity(), setVelocity: (v) => player.setVelocity(v.x, v.y, v.z) },
+      dt, { swimUp }
     );
     this.backpack?.step(dt);
     const position = player.getPosition();
+    this.features?.updateStreamingFocus(position.x, position.z);
+    this.sounds.update(dt, position);
     bundle.followCamera.setTarget(position);
-    // Yaw comes from the follow camera, so panning matches what the player sees.
     this.audio.setListener(position, bundle.followCamera.getYaw());
     bundle.followCamera.update(bundle.camera, dt);
     this.worldUi?.update({
@@ -281,6 +277,12 @@ export class PlaytestRuntime {
       viewportWidth: this.options.canvas.clientWidth || 800, viewportHeight: this.options.canvas.clientHeight || 500, playerBodyId: PLAYER_BODY_ID
     });
     bundle.pipeline.render();
+    const info = bundle.renderer.info.render;
+    this.profiler.recordFrame({
+      dtSec: dt, frameMs: performance.now() - tFrame, physicsMs, scriptMs,
+      drawCalls: info.calls, triangles: info.triangles,
+      objectCount: world.count(), bodyCount: this.physics.getAllBodies().length, activeScripts: this.contexts.length
+    });
   };
 
   private handleTrigger = (event: TriggerEvent): void => {

@@ -8,6 +8,8 @@ import { createTerrainData } from './terrainCodec';
 import { buildTerrainGeometry, createTerrainMaterial } from './terrainMesh';
 import { syncTerrainWaterSurface } from './terrainWaterAndPhysics';
 import { buildSeatVisualMesh } from '../scene/objectMeshes';
+import { buildLightObject } from './lightTypes';
+import { buildCharacterRigMesh, buildToolStudioVisual } from './rigMeshBuilder';
 
 function buildJointMarker(): THREE.Object3D {
   const group = new THREE.Group();
@@ -32,6 +34,23 @@ function buildEmitterMarker(color: THREE.Color): THREE.Object3D {
     new THREE.SphereGeometry(0.16, 10, 8),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
   ));
+  return group;
+}
+
+function buildSoundMarker(color: THREE.Color): THREE.Object3D {
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 14, 12),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.65, roughness: 0.25 })
+  ));
+  for (const radius of [0.55, 0.85]) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.03, 8, 24),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: radius < 0.7 ? 0.8 : 0.4 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+  }
   return group;
 }
 
@@ -122,34 +141,24 @@ function buildWedgeGeometry(): THREE.BufferGeometry {
 export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
   const color = new THREE.Color(obj.color);
 
-  if (
-    obj.type === 'model' ||
-    obj.type === 'tool' ||
-    obj.type === 'folder' ||
-    obj.type === 'proximity_prompt' ||
-    obj.type === 'billboard_gui' ||
-    obj.type === 'surface_gui' ||
-    obj.type === 'highlight' ||
-    obj.type === 'module_script' ||
-    obj.type === 'remote_event' ||
-    obj.type === 'remote_function' ||
-    obj.type === 'bindable_event'
-  ) {
-    return new THREE.Group();
-  }
+  const isGroupOnly = obj.type === 'model' || obj.type === 'folder' || obj.type === 'proximity_prompt'
+    || obj.type === 'billboard_gui' || obj.type === 'surface_gui' || obj.type === 'highlight'
+    || obj.type === 'module_script' || obj.type === 'remote_event' || obj.type === 'remote_function'
+    || obj.type === 'bindable_event';
+  if (isGroupOnly) return new THREE.Group();
+  if (obj.type === 'tool') return buildToolStudioVisual(obj);
   if (obj.type === 'terrain') {
     const terrainData = obj.terrain ?? createTerrainData();
-    const geometry = buildTerrainGeometry(terrainData);
-    const mesh = new THREE.Mesh(geometry, createTerrainMaterial());
+    if (terrainData.streaming?.enabled) return new THREE.Group();
+    const mesh = new THREE.Mesh(buildTerrainGeometry(terrainData), createTerrainMaterial());
     syncTerrainWaterSurface(mesh, terrainData);
     return mesh;
   }
-  if (obj.type === 'constraint') {
-    return buildJointMarker();
-  }
-  if (obj.type === 'particle') {
-    return buildEmitterMarker(color);
-  }
+  if (obj.type === 'constraint') return buildJointMarker();
+  if (obj.type === 'particle') return buildEmitterMarker(color);
+  if (obj.type === 'sound') return buildSoundMarker(color);
+  if (obj.type === 'light') return buildLightObject(obj.light, true);
+  if (obj.type === 'agent') return buildCharacterRigMesh(obj);
 
   const baseMaterial = createStudioMaterial(
     color,
@@ -231,13 +240,8 @@ function buildPrimitiveMesh(
       return new THREE.Mesh(geom, baseMaterial);
     }
     case 'seat':
-    case 'vehicle_seat': {
+    case 'vehicle_seat':
       return buildSeatVisualMesh(baseMaterial, obj.type === 'vehicle_seat', obj.castShadow !== false);
-    }
-    case 'agent': {
-      const geom = new THREE.CapsuleGeometry(0.35, 0.9, 4, 12);
-      return new THREE.Mesh(geom, baseMaterial);
-    }
     default:
       return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), baseMaterial);
   }

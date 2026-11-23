@@ -5,6 +5,7 @@ import { useCallback, useEffect } from 'react';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
 import type { StudioAnimationsApi } from '../../components/studio/useStudioAnimations';
+import type { ServerManifestController } from '../../components/studio/useServerManifest';
 import type { StudioRibbonTab } from '../../components/studio/shell/ribbonTypes';
 import { DEFAULT_CONSTRAINT, type ConstraintKind } from '../../engine/studio/advancedTypes';
 import type { StudioObject } from '../../engine/studio/types';
@@ -13,12 +14,14 @@ import {
   exportStudioProjectFile,
   importStudioProjectFile,
   runStudioLightmapBake,
-  type LogFn
+  type LogFn,
+  type StudioArchivePayload
 } from './studioPageActions';
 
 export interface UseStudioPageOpsParams {
   doc: StudioDocumentApi;
   animation: StudioAnimationsApi;
+  serverManifest: ServerManifestController;
   environment: EnvironmentState;
   updateEnvironment: (patch: Partial<EnvironmentState>) => void;
   replaceEnvironment: (next: EnvironmentState) => void;
@@ -44,7 +47,7 @@ export interface UseStudioPageOpsParams {
 
 export function useStudioPageOps(params: UseStudioPageOpsParams) {
   const {
-    doc, animation, environment, updateEnvironment, replaceEnvironment,
+    doc, animation, serverManifest, environment, updateEnvironment, replaceEnvironment,
     title, slug, versionNumber, description, scriptCode,
     setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
     isPlaying, setIsPlaying, setRibbonTab, setActiveScriptTargetId,
@@ -92,29 +95,36 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
     void runStudioLightmapBake({ objects, environment, log: logPush });
   }, [objects, environment, logPush]);
 
+  const applyArchive = useCallback((loaded: Omit<StudioArchivePayload, 'format'>) => {
+    setTitle(loaded.title);
+    setSlug(loaded.slug);
+    setVersionNumber(loaded.versionNumber);
+    setDescription(loaded.description);
+    doc.replaceObjects(loaded.objects);
+    setScriptCode(loaded.scriptCode);
+    replaceEnvironment(loaded.environment);
+    serverManifest.replaceManifest({
+      serverScripts: loaded.serverScripts ?? [],
+      remoteEvents: loaded.remoteEvents ?? []
+    });
+    if (loaded.animations) animation.replaceClips(loaded.animations);
+    if (loaded.animationStateMachine !== undefined) animation.setGraph(loaded.animationStateMachine ?? null);
+  }, [doc, replaceEnvironment, serverManifest, animation, setTitle, setSlug, setVersionNumber, setDescription, setScriptCode]);
+
   const handleExportProject = useCallback(() => {
     void exportStudioProjectFile(
       {
         title, slug, versionNumber, description, objects, scriptCode,
-        environment, animations: animation.clips, animationStateMachine: animation.graph
+        environment, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
+        animations: animation.clips, animationStateMachine: animation.graph
       },
       logPush
     );
-  }, [title, slug, versionNumber, description, objects, scriptCode, environment, animation, logPush]);
+  }, [title, slug, versionNumber, description, objects, scriptCode, environment, serverManifest, animation, logPush]);
 
   const handleImportProject = useCallback(() => {
-    void importStudioProjectFile((loaded) => {
-      setTitle(loaded.title);
-      setSlug(loaded.slug);
-      setVersionNumber(loaded.versionNumber);
-      setDescription(loaded.description);
-      doc.replaceObjects(loaded.objects);
-      setScriptCode(loaded.scriptCode);
-      replaceEnvironment(loaded.environment);
-      if (loaded.animations) animation.replaceClips(loaded.animations);
-      if (loaded.animationStateMachine !== undefined) animation.setGraph(loaded.animationStateMachine ?? null);
-    }, logPush);
-  }, [doc, replaceEnvironment, animation, logPush, setTitle, setSlug, setVersionNumber, setDescription, setScriptCode]);
+    void importStudioProjectFile(applyArchive, logPush);
+  }, [applyArchive, logPush]);
 
   const handleOpenInScriptEditor = useCallback((objectId: string) => {
     setActiveScriptTargetId(objectId);
@@ -148,6 +158,7 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
   ]);
 
   return {
+    applyArchive,
     handleCreateConstraint,
     handleBakeLightmap,
     handleExportProject,

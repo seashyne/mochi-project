@@ -2,7 +2,9 @@
 // RuntimePlayerHandle surface that Lua scripts are allowed to drive.
 
 import * as THREE from 'three';
+import { buildHumanoidAvatar, type HumanoidAvatarInstance } from '../avatar/avatarBuilder';
 import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics';
+import type { BackpackRuntime } from './backpackRuntime';
 import type { SeatRuntime } from './seatRuntime';
 import { RuntimePlayerHandle, RuntimeVec3 } from './types';
 
@@ -13,6 +15,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   readonly name: string;
   readonly body: RigidBody;
   readonly controller: CharacterPhysicsController;
+  readonly avatar: HumanoidAvatarInstance;
   readonly mesh: THREE.Group;
 
   private readonly keys = new Set<string>();
@@ -20,6 +23,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   private health = 100;
   private jumpQueued = false;
   private spawn: RuntimeVec3;
+  private backpackRef: BackpackRuntime | null = null;
 
   constructor(physics: PhysicsWorld, scene: THREE.Scene, spawn: RuntimeVec3, name = 'Creator') {
     this.name = name;
@@ -35,18 +39,11 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.controller = new CharacterPhysicsController(this.body, physics);
     this.controller.setSpawnPoint({ x: spawn.x, y: spawn.y + 1, z: spawn.z });
 
+    this.avatar = buildHumanoidAvatar();
     this.mesh = new THREE.Group();
-    const bodyMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.5, 22, 18),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.55 })
-    );
-    this.mesh.add(bodyMesh);
-    const visor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, 0.16, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x7dd3fc, emissiveIntensity: 0.9 })
-    );
-    visor.position.set(0, 0.12, 0.44);
-    this.mesh.add(visor);
+    this.avatar.root.scale.setScalar(0.75);
+    this.avatar.root.position.set(0, -0.45, 0);
+    this.mesh.add(this.avatar.root);
     this.mesh.position.set(spawn.x, spawn.y + 1, spawn.z);
     scene.add(this.mesh);
 
@@ -54,6 +51,10 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
       window.addEventListener('keydown', this.handleKeyDown);
       window.addEventListener('keyup', this.handleKeyUp);
     }
+  }
+
+  bindBackpack(backpack: BackpackRuntime | null): void {
+    this.backpackRef = backpack;
   }
 
   getPosition(): RuntimeVec3 {
@@ -151,6 +152,11 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     const p = this.controller.getPosition();
     this.mesh.position.set(p.x, p.y, p.z);
     this.mesh.rotation.y = this.controller.getFacingAngle();
+    if (!seated) {
+      const horizSpeed = Math.hypot(this.body.velocity.x, this.body.velocity.z);
+      if (Math.abs(this.body.velocity.y) > 2.0) this.avatar.setJumpPose(true);
+      else this.avatar.stepWalkCycle(horizSpeed, dt);
+    }
   }
 
   dispose(): void {
@@ -159,14 +165,9 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
       window.removeEventListener('keyup', this.handleKeyUp);
     }
     this.keys.clear();
+    this.backpackRef = null;
+    this.avatar.dispose();
     this.mesh.removeFromParent();
-    this.mesh.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      mesh.geometry?.dispose?.();
-      const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(material)) material.forEach((mat) => mat.dispose());
-      else material?.dispose?.();
-    });
   }
 
   private handleKeyDown = (event: KeyboardEvent): void => {
@@ -177,6 +178,9 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     const key = event.key.toLowerCase();
     if (key === ' ' || key.startsWith('arrow')) event.preventDefault();
     if (key === ' ' && !this.keys.has(' ')) this.jumpQueued = true;
+    if (this.backpackRef && key >= '1' && key <= '9') this.backpackRef.equipSlot(Number(key) - 1);
+    else if (this.backpackRef && key === 'f') this.backpackRef.activateEquipped();
+    else if (this.backpackRef && key === 'q') this.backpackRef.dropEquipped(this.getPosition(), this.controller.getFacingAngle());
     this.keys.add(key);
   };
 

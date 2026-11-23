@@ -19,6 +19,8 @@ export interface StudioShortcutsOptions {
   onPaste?: () => void;
   onFocus?: () => void;
   onSave?: () => void;
+  onImportProject?: () => void;
+  onExportProject?: () => void;
   onPlaytest?: () => void;
 }
 
@@ -38,6 +40,8 @@ export function useStudioShortcuts({
   onPaste,
   onFocus,
   onSave,
+  onImportProject,
+  onExportProject,
   onPlaytest
 }: StudioShortcutsOptions): void {
   useEffect(() => {
@@ -93,9 +97,15 @@ export function useStudioShortcuts({
         if (selectedId && onToggleAnchor) {
           onToggleAnchor(selectedId);
         }
+      } else if (isCtrl && key === 's' && e.shiftKey) {
+        e.preventDefault();
+        onExportProject?.();
       } else if (isCtrl && key === 's') {
         e.preventDefault();
         onSave?.();
+      } else if (isCtrl && key === 'o') {
+        e.preventDefault();
+        onImportProject?.();
       } else if (e.key === 'F5') {
         e.preventDefault();
         onPlaytest?.();
@@ -125,6 +135,8 @@ export function useStudioShortcuts({
     onPaste,
     onFocus,
     onSave,
+    onImportProject,
+    onExportProject,
     onPlaytest
   ]);
 }

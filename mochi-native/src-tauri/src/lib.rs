@@ -5,6 +5,7 @@ mod cache;
 mod compute;
 mod deep_link;
 pub mod platform;
+mod project_store;
 mod studio_io;
 mod updater;
 
@@ -15,6 +16,9 @@ use compute::{
 };
 use deep_link::{dispatch_deep_link, mochi_consume_deep_link, DeepLinkState};
 use platform::mochi_platform_info;
+use project_store::{
+    mochi_project_delete, mochi_project_list, mochi_project_read, mochi_project_write,
+};
 use std::sync::Arc;
 use studio_io::{mochi_studio_open_file, mochi_studio_save_file};
 use updater::mochi_check_update;
@@ -81,6 +85,10 @@ pub fn run() {
             mochi_build_terrain_colliders,
             mochi_studio_save_file,
             mochi_studio_open_file,
+            mochi_project_list,
+            mochi_project_read,
+            mochi_project_write,
+            mochi_project_delete,
             mochi_check_update,
         ])
         .run(tauri::generate_context!())

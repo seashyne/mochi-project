@@ -28,7 +28,7 @@ function readStudioMapId(): string | null {
 }
 
 export const StudioApp: React.FC = () => {
-  const { user, isInitialized } = useAppBootstrap();
+  const { isInitialized } = useAppBootstrap();
   const onStudioHost = typeof window !== 'undefined' && isStudioSubdomain(window.location.hostname);
 
   const [mapId, setMapId] = useState<string | null>(readStudioMapId);
@@ -58,14 +58,6 @@ export const StudioApp: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isInitialized) return;
-    if (mapId && !user) {
-      setAuthMode('signin');
-      setIsAuthOpen(true);
-    }
-  }, [isInitialized, mapId, user]);
-
   const navigateToMap = useCallback((nextId: string | null) => {
     if (typeof window !== 'undefined' && window.history?.pushState) {
       const target = onStudioHost ? (nextId ? `/${nextId}` : '/') : nextId ? `/studio/${nextId}` : '/studio';
@@ -94,11 +86,6 @@ export const StudioApp: React.FC = () => {
   };
 
   const handleOpenMap = (nextId: string) => {
-    if (!user) {
-      setAuthMode('signin');
-      setIsAuthOpen(true);
-      return;
-    }
     navigateToMap(nextId);
   };
 
@@ -132,6 +119,7 @@ export const StudioApp: React.FC = () => {
               key={mapId}
               mapId={mapId}
               onGamePublished={handleGamePublished}
+              onOpenProject={navigateToMap}
               onExit={() => navigateToMap(null)}
             />
           </Suspense>

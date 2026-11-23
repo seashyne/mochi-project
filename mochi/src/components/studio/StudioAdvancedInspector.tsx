@@ -2,8 +2,9 @@
 // Rendered below the standard transform inspector only for those types.
 
 import React from 'react';
-import { Mountain, Link2, Sparkles, Waves } from 'lucide-react';
+import { Mountain, Link2, Sparkles, Volume2, Waves } from 'lucide-react';
 import type { StudioObject } from '../../engine/studio/types';
+import { StudioSoundInspector } from './StudioSoundInspector';
 import {
   CONSTRAINT_KINDS,
   ConstraintKind,
@@ -208,18 +209,21 @@ const ParticleSection: React.FC<{ obj: StudioObject; onUpdate: StudioAdvancedIns
 export const StudioAdvancedInspector: React.FC<StudioAdvancedInspectorProps> = ({ selectedObject, objects, onUpdate }) => {
   if (!selectedObject) return null;
   const { type } = selectedObject;
-  if (type !== 'terrain' && type !== 'constraint' && type !== 'particle') return null;
+  if (type !== 'terrain' && type !== 'constraint' && type !== 'particle' && type !== 'sound') return null;
   const header = type === 'terrain'
     ? <Header icon={<Mountain className="w-3.5 h-3.5 studio-type-terrain" />} title="Terrain Grid" type={type} />
     : type === 'constraint'
       ? <Header icon={<Link2 className="w-3.5 h-3.5 studio-type-constraint" />} title="Joint Settings" type={type} />
-      : <Header icon={<Sparkles className="w-3.5 h-3.5 studio-type-particle" />} title="Emitter Settings" type={type} />;
+      : type === 'sound'
+        ? <Header icon={<Volume2 className="w-3.5 h-3.5 text-studio-info" />} title="3D Spatial Sound" type={type} />
+        : <Header icon={<Sparkles className="w-3.5 h-3.5 studio-type-particle" />} title="Emitter Settings" type={type} />;
   return (
     <div className="space-y-3 p-3.5 rounded-xl bg-studio-panel border border-studio-border text-studio-text">
       {header}
       {type === 'terrain' && <TerrainSection obj={selectedObject} onUpdate={onUpdate} />}
       {type === 'constraint' && <ConstraintSection obj={selectedObject} objects={objects} onUpdate={onUpdate} />}
       {type === 'particle' && <ParticleSection obj={selectedObject} onUpdate={onUpdate} />}
+      {type === 'sound' && <StudioSoundInspector obj={selectedObject} onUpdate={onUpdate} />}
     </div>
   );
 };

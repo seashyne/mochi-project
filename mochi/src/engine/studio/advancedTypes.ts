@@ -1,6 +1,10 @@
 // Advanced authoring contracts: voxel terrain, physics constraints, particle emitters, world UI.
 // Kept separate from types.ts so each module stays within the SRP line ceiling.
 
+import type { TerrainStreamingConfig } from './terrainStreamingTypes';
+export type { TerrainStreamingConfig, TerrainStreamingStats } from './terrainStreamingTypes';
+export { DEFAULT_TERRAIN_STREAMING, normalizeTerrainStreaming } from './terrainStreamingTypes';
+
 export type TerrainMaterialId =
   | 'grass' | 'rock' | 'sand' | 'snow' | 'mud' | 'lava' | 'water'
   | 'dirt' | 'asphalt' | 'ice' | 'basalt';
@@ -25,17 +29,11 @@ export const TERRAIN_MAX_HEIGHT = 32;
 
 /** heights/materials/caveFloors/caveCeilings are RLE strings: "value*count" pairs. */
 export interface TerrainData {
-  width: number;
-  depth: number;
-  cellSize: number;
-  voxelHeight: number;
-  heights: string;
-  materials: string;
-  waterLevel?: number;
-  waterWaveSpeed?: number;
-  waterWaveHeight?: number;
-  caveFloors?: string;
-  caveCeilings?: string;
+  width: number; depth: number; cellSize: number; voxelHeight: number;
+  heights: string; materials: string;
+  waterLevel?: number; waterWaveSpeed?: number; waterWaveHeight?: number;
+  caveFloors?: string; caveCeilings?: string;
+  streaming?: TerrainStreamingConfig;
 }
 
 export type TerrainTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'paint' | 'erase' | 'cave' | 'water';
@@ -85,29 +83,17 @@ export const DEFAULT_CONSTRAINT: ConstraintDef = {
 };
 
 export type ParticleShape = 'spark' | 'smoke' | 'droplet';
+export type ParticleBlending = 'additive' | 'normal';
 
 export interface ParticleDef {
-  rate: number;
-  lifetime: number;
-  speed: number;
-  spread: number;
-  size: number;
-  color: string;
-  gravity: number;
-  shape: ParticleShape;
-  enabled: boolean;
+  rate: number; lifetime: number; speed: number; spread: number; size: number;
+  color: string; endColor?: string; gravity: number; shape: ParticleShape;
+  opacity?: number; blending?: ParticleBlending; enabled: boolean;
 }
 
 export const DEFAULT_PARTICLE: ParticleDef = {
-  rate: 24,
-  lifetime: 1.6,
-  speed: 3,
-  spread: 0.6,
-  size: 0.18,
-  color: '#ffb347',
-  gravity: -2.5,
-  shape: 'spark',
-  enabled: true
+  rate: 24, lifetime: 1.6, speed: 3, spread: 0.6, size: 0.18,
+  color: '#ffb347', gravity: -2.5, shape: 'spark', opacity: 0.9, blending: 'additive', enabled: true
 };
 
 export type SurfaceFace = 'Front' | 'Back' | 'Left' | 'Right' | 'Top' | 'Bottom';
@@ -217,17 +203,21 @@ export function normalizeParticle(raw: unknown): ParticleDef {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_PARTICLE };
   const rec = raw as Record<string, unknown>;
   const shape = rec.shape === 'smoke' || rec.shape === 'droplet' ? rec.shape : 'spark';
+  const hex = (v: unknown, fb: string) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb);
   return {
     rate: clampNumber(rec.rate, 0, 400, DEFAULT_PARTICLE.rate),
     lifetime: clampNumber(rec.lifetime, 0.1, 20, DEFAULT_PARTICLE.lifetime),
     speed: clampNumber(rec.speed, 0, 100, DEFAULT_PARTICLE.speed),
     spread: clampNumber(rec.spread, 0, 4, DEFAULT_PARTICLE.spread),
     size: clampNumber(rec.size, 0.01, 4, DEFAULT_PARTICLE.size),
-    color: typeof rec.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(rec.color)
-      ? rec.color
-      : DEFAULT_PARTICLE.color,
+    color: hex(rec.color, DEFAULT_PARTICLE.color),
+    ...(typeof rec.endColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(rec.endColor) ? { endColor: rec.endColor } : {}),
     gravity: clampNumber(rec.gravity, -100, 100, DEFAULT_PARTICLE.gravity),
     shape,
+    opacity: clampNumber(rec.opacity, 0.05, 1, shape === 'spark' ? 0.9 : 0.55),
+    blending: rec.blending === 'normal' || rec.blending === 'additive'
+      ? rec.blending
+      : (shape === 'spark' ? 'additive' : 'normal'),
     enabled: rec.enabled !== false
   };
 }

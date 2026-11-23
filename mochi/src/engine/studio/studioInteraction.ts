@@ -107,3 +107,29 @@ export function selectionIdAt(
   const pick = pickStudioObject(camera, meshesOf(entries), canvas, clientX, clientY);
   return pick?.root.userData.id as string | undefined;
 }
+
+/** Renders one fresh frame and scales it down to a compact JPEG data URL thumbnail. */
+export function captureRendererThumbnail(
+  renderer: THREE.WebGLRenderer | null,
+  scene: THREE.Scene | null,
+  camera: THREE.Camera | null,
+  maxWidth = 320,
+  maxHeight = 180
+): string | null {
+  if (!renderer || !scene || !camera || typeof document === 'undefined') return null;
+  try {
+    renderer.render(scene, camera);
+    const src = renderer.domElement;
+    if (!src || !src.width || !src.height) return null;
+    const out = document.createElement('canvas');
+    out.width = maxWidth;
+    out.height = maxHeight;
+    const ctx = out.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(src, 0, 0, maxWidth, maxHeight);
+    const url = out.toDataURL('image/jpeg', 0.72);
+    return url.startsWith('data:image/') ? url : null;
+  } catch {
+    return null;
+  }
+}

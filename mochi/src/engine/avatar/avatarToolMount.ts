@@ -36,6 +36,8 @@ export function buildToolDisplayGroup(toolNode: LiveNode): THREE.Group {
 
   const grip = toolNode.def.gripOffset ?? { x: 0, y: -0.75, z: 0.35 };
   container.position.set(grip.x, grip.y, grip.z);
+  const gripRot = toolNode.def.gripRotation;
+  if (gripRot) container.rotation.set(gripRot.x, gripRot.y, gripRot.z);
 
   const visualChildren: LiveNode[] = [];
   const collect = (node: LiveNode) => {

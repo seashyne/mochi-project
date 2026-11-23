@@ -14,7 +14,9 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
     'dist',
     '.wrangler',
     '.tmp',
-    'coverage'
+    'coverage',
+    'target',
+    'gen'
   ]);
 
   beforeEach(() => {

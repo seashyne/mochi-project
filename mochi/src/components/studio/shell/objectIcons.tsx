@@ -18,6 +18,7 @@ import {
   PersonStanding,
   Sparkles,
   Triangle,
+  Volume2,
   Wrench,
   Zap
 } from 'lucide-react';
@@ -53,6 +54,8 @@ export function objectTypeIcon(type: StudioObjectType, className = 'w-3.5 h-3.5'
       return <Link2 className={`${className} studio-type-constraint`} />;
     case 'particle':
       return <Sparkles className={`${className} studio-type-particle`} />;
+    case 'sound':
+      return <Volume2 className={`${className} text-studio-info`} />;
     case 'tool':
       return <Wrench className={`${className} text-studio-success`} />;
     case 'seat':

@@ -41,7 +41,14 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
   const camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 400);
   camera.position.set(0, 9, 15);
 
-  const pipeline = new PostProcessingPipeline(renderer, scene, camera);
+  const pipeline = new PostProcessingPipeline(renderer, scene, camera, {
+    bloomEnabled: state.bloomEnabled,
+    bloomIntensity: state.bloomIntensity,
+    bloomThreshold: state.bloomThreshold,
+    contrast: state.contrast,
+    saturation: state.saturation,
+    tintColor: state.tintColor
+  });
 
   const grid = new THREE.GridHelper(80, 80, 0x6366f1, 0x334155);
   // Sit just above the plate top so the two coplanar surfaces never z-fight.

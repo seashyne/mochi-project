@@ -2,6 +2,9 @@
 // Defines placed 3D primitives, gizmo transform coordinates, and script associations
 
 import type { ConstraintDef, ParticleDef, TerrainData, ProximityPromptDef, BillboardGuiDef, SurfaceGuiDef, HighlightDef } from './advancedTypes';
+import type { SoundDef } from './soundTypes';
+import type { LightDef } from './lightTypes';
+import type { CharacterRigDef } from './rigTypes';
 
 export type StudioObjectType =
   | 'block'
@@ -18,6 +21,8 @@ export type StudioObjectType =
   | 'terrain'
   | 'constraint'
   | 'particle'
+  | 'sound'
+  | 'light'
   | 'folder'
   | 'proximity_prompt'
   | 'billboard_gui'
@@ -65,6 +70,9 @@ export interface StudioObject {
   terrain?: TerrainData; // Voxel heightfield, RLE encoded (see terrainCodec.ts)
   constraint?: ConstraintDef; // Joint linking two other object ids
   particle?: ParticleDef; // Emitter settings
+  sound?: SoundDef; // 3D spatial sound emitter settings
+  light?: LightDef; // 3D dynamic PointLight / SpotLight settings
+  rig?: CharacterRigDef; // 6-part humanoid dummy rig customization
   proximityPrompt?: ProximityPromptDef;
   billboardGui?: BillboardGuiDef;
   surfaceGui?: SurfaceGuiDef;
@@ -80,6 +88,7 @@ export interface StudioObject {
   canBeDropped?: boolean;
   requiresHandle?: boolean;
   gripOffset?: StudioVec3;
+  gripRotation?: StudioVec3;
   maxSpeed?: number;
   torque?: number;
   turnSpeed?: number;
@@ -185,6 +194,18 @@ export const OBJECT_TYPE_DEFAULTS: Record<
     defaultColor: '#ffb347',
     defaultScale: { x: 1, y: 1, z: 1 },
     defaultScript: '-- Point emitter; configure rate and lifetime'
+  },
+  sound: {
+    label: 'Sound 3D',
+    defaultColor: '#38bdf8',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- 3D spatial audio source'
+  },
+  light: {
+    label: 'Light 3D',
+    defaultColor: '#ffd699',
+    defaultScale: { x: 1, y: 1, z: 1 },
+    defaultScript: '-- 3D dynamic PointLight / SpotLight'
   },
   folder: {
     label: 'Folder',

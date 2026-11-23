@@ -69,10 +69,10 @@ describe('Studio ribbon', () => {
 describe('Ribbon catalog', () => {
   it('lists one entry per insertable part type', () => {
     const types = PART_MENU.map((item) => item.type);
-    expect(types).toHaveLength(18);
-    expect(new Set(types).size).toBe(18);
+    expect(types).toHaveLength(19);
+    expect(new Set(types).size).toBe(19);
     expect(types).toEqual(
-      expect.arrayContaining(['block', 'sphere', 'cylinder', 'ramp', 'platform', 'terrain', 'constraint', 'particle', 'agent', 'folder', 'model', 'tool', 'seat', 'vehicle_seat'])
+      expect.arrayContaining(['block', 'sphere', 'cylinder', 'ramp', 'platform', 'terrain', 'constraint', 'particle', 'sound', 'agent', 'folder', 'model', 'tool', 'seat', 'vehicle_seat'])
     );
   });
 

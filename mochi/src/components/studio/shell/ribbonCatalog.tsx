@@ -27,6 +27,7 @@ import {
   RotateCw,
   Sparkles,
   Triangle,
+  Volume2,
   Waves,
   Wrench,
   Zap
@@ -49,6 +50,7 @@ export const PART_MENU: { type: StudioObjectType; label: string; icon: React.Rea
   { type: 'terrain', label: 'Terrain', icon: <Mountain className="w-3.5 h-3.5 studio-type-terrain" /> },
   { type: 'constraint', label: 'Joint', icon: <Link2 className="w-3.5 h-3.5 studio-type-constraint" /> },
   { type: 'particle', label: 'Emitter', icon: <Sparkles className="w-3.5 h-3.5 studio-type-particle" /> },
+  { type: 'sound', label: 'Sound 3D', icon: <Volume2 className="w-3.5 h-3.5 text-studio-info" /> },
   { type: 'folder', label: 'Folder', icon: <Folder className="w-3.5 h-3.5 text-studio-warning" /> },
   { type: 'model', label: 'Model', icon: <Layers className="w-3.5 h-3.5 text-studio-info" /> },
   { type: 'tool', label: 'Tool', icon: <Wrench className="w-3.5 h-3.5 text-studio-success" /> },

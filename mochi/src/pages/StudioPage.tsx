@@ -33,6 +33,7 @@ import { getSkyboxPreset } from '../engine/environment/skyboxPresets';
 import type { GizmoMode } from '../engine/studio/transformGizmo';
 import { DEFAULT_TERRAIN_BRUSH, type TerrainBrush, type TerrainData } from '../engine/studio/advancedTypes';
 import { StudioViewport, VIEW_BY_TAB } from './studio/StudioViewport';
+import { StudioProjectManagerModal } from '../components/studio/StudioProjectManagerModal';
 import { useStudioSavePublish } from './studio/useStudioSavePublish';
 import { useStudioScriptRunner } from './studio/useStudioScriptRunner';
 import { useStudioPageOps } from './studio/useStudioPageOps';
@@ -41,10 +42,11 @@ export interface StudioPageProps {
   onGamePublished: (newGame: GameSummary) => void;
   initialProjectId?: string | null;
   mapId?: string | null;
+  onOpenProject?: (projectId: string) => void;
   onExit?: () => void;
 }
 
-export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initialProjectId, mapId, onExit }) => {
+export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initialProjectId, mapId, onOpenProject, onExit }) => {
   const { t } = useI18n();
   const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
@@ -65,6 +67,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [activeScriptTargetId, setActiveScriptTargetId] = useState<string | null>(null);
+  const [isProjectManagerOpen, setIsProjectManagerOpen] = useState(false);
 
   const view = VIEW_BY_TAB[ribbonTab];
 
@@ -109,70 +112,41 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   });
 
   const persistence = useStudioSavePublish({
-    token, userId: user?.id ?? null, activeMapId, draftId, setDraftId, setLastSavedAt, setIsSaving: setIsSavingDraft, serverManifest, log, markSaved, isTeamLive: team.isLive, saveToTeam: team.save, publish, setPublishError,
+    token, userId: user?.id ?? null, activeMapId, draftId, isDirty, setDraftId, setLastSavedAt, setIsSaving: setIsSavingDraft, serverManifest, log, markSaved, isTeamLive: team.isLive, saveToTeam: team.save, captureThumbnail: () => sceneEngine.captureThumbnail(), publish, setPublishError,
     target: { title, slug, description, versionNumber, objects, scriptCode, environment, animations: animation.clips, animationStateMachine: animation.graph }
   });
 
-  useStudioShortcuts({
-    enabled: view === 'builder' && !isPlaying,
-    selectedId, selectedIds,
-    onDuplicate: duplicateObjects, onDelete: deleteObjects, onGroup: groupSelected,
-    onToggleAnchor: toggleAnchor, onUndo: undo, onRedo: redo, onSelectAll: selectAll
-  });
-
-  const togglePanel = useCallback((panel: StudioPanelName) => {
-    setPanels((prev) => ({ ...prev, [panel]: !prev[panel] }));
-  }, []);
-
-  const openToolboxTab = useCallback((tab: string) => {
-    setToolboxTab(tab as StudioToolboxTab);
-    setPanels((prev) => ({ ...prev, toolbox: true }));
-  }, []);
-
-  const handleSelectService = useCallback((id: StudioServiceId) => {
-    setSelectedService(id);
-    select([]);
-  }, [select]);
-
-  const handleSelectObject = useCallback((id: string) => {
-    setSelectedService(null);
-    select([id]);
-  }, [select]);
-
-  const handleToggleObjectSelect = useCallback((id: string) => {
-    setSelectedService(null);
-    toggleSelect(id);
-  }, [toggleSelect]);
-
-  const handleCanvasSelect = useCallback((id: string | null) => {
-    if (id) handleSelectObject(id);
-  }, [handleSelectObject]);
-
-  const handleBrushChange = useCallback((patch: Partial<TerrainBrush>) => {
-    setBrush((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  const handleTerrainEdit = useCallback((id: string, terrain: TerrainData) => {
-    updateObject(id, { terrain }, { mergeKey: `terrain:${id}` });
-  }, [updateObject]);
-
   const {
-    handleCreateConstraint,
-    handleBakeLightmap,
-    handleExportProject,
-    handleImportProject,
-    handleOpenInScriptEditor,
-    handleCommand
+    applyArchive, handleCreateConstraint, handleBakeLightmap,
+    handleExportProject, handleImportProject, handleOpenInScriptEditor, handleCommand
   } = useStudioPageOps({
-    doc, animation, environment, updateEnvironment, replaceEnvironment,
+    doc, animation, serverManifest, environment, updateEnvironment, replaceEnvironment,
     title, slug, versionNumber, description, scriptCode,
     setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
     isPlaying, setIsPlaying, setRibbonTab, setActiveScriptTargetId,
-    saveDraft: persistence.saveDraft,
-    runLuaTest: (code) => scriptRunner.runTest(code),
-    clearLogs: log.clear,
-    logPush: log.push
+    saveDraft: persistence.saveDraft, runLuaTest: (code) => scriptRunner.runTest(code),
+    clearLogs: log.clear, logPush: log.push
   });
+
+  useStudioShortcuts({
+    enabled: view === 'builder' && !isPlaying && !isProjectManagerOpen,
+    selectedId, selectedIds,
+    onDuplicate: duplicateObjects, onDelete: deleteObjects, onGroup: groupSelected,
+    onToggleAnchor: toggleAnchor, onUndo: undo, onRedo: redo, onSelectAll: selectAll,
+    onSave: () => void persistence.saveDraft(),
+    onImportProject: handleImportProject,
+    onExportProject: handleExportProject,
+    onPlaytest: () => { setIsPlaying(true); log.push('info', 'Test', 'Playtest session started'); }
+  });
+
+  const togglePanel = useCallback((panel: StudioPanelName) => setPanels((prev) => ({ ...prev, [panel]: !prev[panel] })), []);
+  const openToolboxTab = useCallback((tab: string) => { setToolboxTab(tab as StudioToolboxTab); setPanels((prev) => ({ ...prev, toolbox: true })); }, []);
+  const handleSelectService = useCallback((id: StudioServiceId) => { setSelectedService(id); select([]); }, [select]);
+  const handleSelectObject = useCallback((id: string) => { setSelectedService(null); select([id]); }, [select]);
+  const handleToggleObjectSelect = useCallback((id: string) => { setSelectedService(null); toggleSelect(id); }, [toggleSelect]);
+  const handleCanvasSelect = useCallback((id: string | null) => { if (id) handleSelectObject(id); }, [handleSelectObject]);
+  const handleBrushChange = useCallback((patch: Partial<TerrainBrush>) => setBrush((prev) => ({ ...prev, ...patch })), []);
+  const handleTerrainEdit = useCallback((id: string, terrain: TerrainData) => updateObject(id, { terrain }, { mergeKey: `terrain:${id}` }), [updateObject]);
 
   const canvas = (
     <Studio3DCanvas
@@ -261,6 +235,9 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onToggleObjectSelect={handleToggleObjectSelect}
         onCreateConstraint={handleCreateConstraint}
         onSave={() => void persistence.saveDraft()}
+        onOpenProjectManager={() => setIsProjectManagerOpen(true)}
+        onSaveSnapshot={() => void persistence.saveSnapshot()}
+        onSaveAsCopy={() => void persistence.saveAsCopy()}
         onImportProject={handleImportProject}
         onExportProject={handleExportProject}
         onBakeLightmap={handleBakeLightmap}
@@ -278,6 +255,26 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         skyLabel={skybox.label}
       />
       <StudioTeamControls team={team} />
+      <StudioProjectManagerModal
+        isOpen={isProjectManagerOpen}
+        onClose={() => setIsProjectManagerOpen(false)}
+        projectId={activeMapId || draftId}
+        title={title} slug={slug} versionNumber={versionNumber} description={description}
+        objectCount={objects.length}
+        onUpdateMeta={(patch) => {
+          if (patch.title !== undefined) setTitle(patch.title);
+          if (patch.slug !== undefined) setSlug(patch.slug);
+          if (patch.versionNumber !== undefined) setVersionNumber(patch.versionNumber);
+          if (patch.description !== undefined) setDescription(patch.description);
+        }}
+        onSaveNow={() => persistence.saveDraft()}
+        onSaveSnapshot={(label) => persistence.saveSnapshot(label)}
+        onSaveAsCopy={() => persistence.saveAsCopy()}
+        onRestoreArchive={(arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); }}
+        onImportFile={handleImportProject}
+        onExportFile={handleExportProject}
+        onOpenProject={onOpenProject}
+      />
     </>
   );
 };

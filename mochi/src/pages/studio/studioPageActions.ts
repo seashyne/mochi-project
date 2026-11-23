@@ -45,6 +45,7 @@ const INSERT_ALIASES: Record<string, StudioObjectType> = {
   terrain: 'terrain',
   joint: 'constraint', constraint: 'constraint',
   emitter: 'particle', particle: 'particle', particleemitter: 'particle',
+  sound: 'sound', audio: 'sound', sfx: 'sound',
   folder: 'folder',
   model: 'model',
   tool: 'tool',

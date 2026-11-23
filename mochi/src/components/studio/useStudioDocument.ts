@@ -6,6 +6,7 @@ import { StudioScene } from '../../engine/studio/studioScene';
 import { OBJECT_TYPE_DEFAULTS, StudioObject, StudioObjectType, StudioVec3 } from '../../engine/studio/types';
 import { createTerrainData } from '../../engine/studio/terrainCodec';
 import { DEFAULT_CONSTRAINT, DEFAULT_PARTICLE } from '../../engine/studio/advancedTypes';
+import { DEFAULT_SOUND } from '../../engine/studio/soundTypes';
 import { collectClipboard, offsetClipboard, remapClipboard } from '../../engine/studio/studioClipboard';
 import type { TransformUpdate } from '../../engine/studio/multiTransform';
 import { useStudioPatchHistory, type CommitOptions } from './useStudioPatchHistory';
@@ -111,7 +112,8 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
       luaScript: def.defaultScript,
       ...(type === 'terrain' ? { terrain: createTerrainData(24, 24) } : {}),
       ...(type === 'constraint' ? { constraint: { ...DEFAULT_CONSTRAINT } } : {}),
-      ...(type === 'particle' ? { particle: { ...DEFAULT_PARTICLE } } : {})
+      ...(type === 'particle' ? { particle: { ...DEFAULT_PARTICLE } } : {}),
+      ...(type === 'sound' ? { sound: { ...DEFAULT_SOUND }, canCollide: false } : {})
     };
     const newObj: StudioObject = preset ? { ...baseObj, ...preset, id: newId } : baseObj;
     commit((prev) => [...prev, newObj]);

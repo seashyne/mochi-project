@@ -20,6 +20,12 @@ export interface StudioProjectDraft {
   updatedAt: string;
   /** Present when the draft was shared through Team Create. */
   accessRole?: 'owner' | 'editor' | 'viewer';
+  /** Storage badge for unified Local Disk / IndexedDB / Cloud project manager. */
+  storageSource?: 'local' | 'cloud' | 'synced';
+  sizeBytes?: number;
+  objectCount?: number;
+  filePath?: string;
+  thumbnailUrl?: string;
 }
 
 export interface SaveDraftPayload {

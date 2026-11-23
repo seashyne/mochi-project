@@ -5,7 +5,7 @@
 // the same console the creator already watches.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Square, Volume2, VolumeX, Loader2, LocateFixed } from 'lucide-react';
+import { Activity, Play, RotateCcw, Square, Volume2, VolumeX, Loader2, LocateFixed } from 'lucide-react';
 import { GameState, PlaytestRuntime, SessionConsole } from '../../engine/runtime';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import type { StudioObject } from '../../engine/studio/types';
@@ -13,6 +13,7 @@ import { useGameSettingsStore } from '../../store/useGameSettingsStore';
 import { LuaOverlays } from '../player/LuaOverlays';
 import { GameHud } from '../runtime/GameHud';
 import { StudioMultiPlaytest } from './StudioMultiPlaytest';
+import { StudioPlaytestProfiler } from './StudioPlaytestProfiler';
 
 export type PlaytestLogLevel = 'info' | 'warn' | 'error';
 
@@ -44,6 +45,15 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
   const [isStarting, setIsStarting] = useState(true);
   const [runId, setRunId] = useState(0);
   const [multiCount, setMultiCount] = useState<number>(1);
+  const [showProfiler, setShowProfiler] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F3') { e.preventDefault(); setShowProfiler((prev) => !prev); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -116,7 +126,8 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
     <div className="flex-1 flex flex-col min-h-0 bg-studio-bg">
       <div className="relative flex-1 min-h-0 bg-studio-bg">
       <canvas key={runId} ref={canvasRef} className="w-full h-full block touch-none" />
-      {hudState && <GameHud state={hudState} hint="WASD move - Space jump - Shift sprint - Drag to orbit" />}
+      {hudState && <GameHud state={hudState} hint="WASD move - Space jump/swim - Shift sprint - F3 profiler" />}
+      {showProfiler && <StudioPlaytestProfiler getStats={() => runtimeRef.current?.getPerformanceStats() ?? null} />}
       <LuaOverlays />
 
       <div className="absolute top-2 start-2 flex items-center gap-1.5 pointer-events-auto">
@@ -148,6 +159,19 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
       </div>
 
       <div className="absolute top-2 end-2 flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setShowProfiler((v) => !v)}
+          title="Toggle Performance Profiler (F3)"
+          aria-label="Toggle performance profiler"
+          className={`p-1.5 rounded-md border transition-colors backdrop-blur-md ${
+            showProfiler
+              ? 'bg-studio-accent/20 border-studio-accent text-studio-accent'
+              : 'bg-studio-panel/90 border-studio-border text-studio-muted hover:text-studio-text'
+          }`}
+        >
+          <Activity className="w-3.5 h-3.5" />
+        </button>
         <button
           type="button"
           onClick={toggleMute}

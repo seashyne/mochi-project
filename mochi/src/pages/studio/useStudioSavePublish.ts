@@ -1,10 +1,8 @@
-// Draft save + publish submission for the Studio page.
-//
-// The page owns the document and draft-identity state; this hook owns the
-// network round-trips plus the log lines that go with them, so `StudioPage` only
-// wires surfaces together.
+// Unified Local + Cloud draft save, 30s crash-recovery autosave, and publish submission.
+// Always persists to local project storage (Native Rust Disk / IndexedDB) immediately so
+// Ctrl+S works offline and online, then syncs to Cloud Drafts when signed in.
 
-import type { FormEvent } from 'react';
+import { useEffect, useRef, type FormEvent } from 'react';
 import { studioDraftsApi } from '../../api/studioDrafts';
 import type { StudioPublishInput } from '../../components/studio/useStudioPublish';
 import type { ServerManifestController } from '../../components/studio/useServerManifest';
@@ -13,6 +11,13 @@ import type { EnvironmentState } from '../../engine/environment/environmentTypes
 import type { AnimStateMachineDef } from '../../engine/animation/stateMachine';
 import type { MochiAnimationClip } from '../../engine/animation/clip';
 import type { StudioObject } from '../../engine/studio/types';
+import {
+  getProjectStorageLabel,
+  saveLocalProject,
+  saveProjectSnapshot
+} from '../../engine/studio/projectFileStore';
+import { generateMapId } from '../../routes/studioRouting';
+import { slugifyProjectTitle, type StudioArchivePayload } from './studioArchiveIo';
 
 export interface StudioSaveTarget {
   title: string;
@@ -31,6 +36,7 @@ export interface UseStudioSavePublishInput {
   userId: string | null;
   activeMapId: string | null;
   draftId: string | null;
+  isDirty?: boolean;
   setDraftId: (id: string | null) => void;
   setLastSavedAt: (at: string | null) => void;
   setIsSaving: (saving: boolean) => void;
@@ -40,58 +46,133 @@ export interface UseStudioSavePublishInput {
   markSaved: () => void;
   isTeamLive: boolean;
   saveToTeam: () => void;
+  captureThumbnail?: () => string | null;
   publish: (input: StudioPublishInput) => Promise<boolean>;
   setPublishError: (message: string) => void;
 }
 
 export interface StudioSavePublishApi {
-  saveDraft: () => Promise<void>;
+  saveDraft: (opts?: { isAutosave?: boolean }) => Promise<void>;
+  saveSnapshot: (label?: string) => Promise<void>;
+  saveAsCopy: () => Promise<string | null>;
   submitPublish: (event: FormEvent) => Promise<void>;
 }
 
 export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSavePublishApi {
   const {
-    token, userId, activeMapId, draftId, setDraftId, setLastSavedAt, setIsSaving,
-    target, serverManifest, log, markSaved, isTeamLive, saveToTeam, publish, setPublishError
+    token, userId, activeMapId, draftId, isDirty = false, setDraftId, setLastSavedAt, setIsSaving,
+    target, serverManifest, log, markSaved, isTeamLive, saveToTeam, captureThumbnail, publish, setPublishError
   } = input;
 
-  const saveDraft = async () => {
-    if (!token || !userId) {
-      log.push('warn', 'Cloud', 'Sign in to save this draft');
-      return;
-    }
-    if (isTeamLive) {
-      saveToTeam();
-      return;
-    }
-    setIsSaving(true);
+  const buildArchive = (): Omit<StudioArchivePayload, 'format'> => {
+    const cleanTitle = target.title.trim() || 'Untitled Experience';
+    const thumb = captureThumbnail?.() ?? undefined;
+    return {
+      title: cleanTitle,
+      slug: target.slug.trim() || slugifyProjectTitle(cleanTitle),
+      versionNumber: target.versionNumber || '1.0.0',
+      description: target.description.trim(),
+      objects: target.objects,
+      scriptCode: target.scriptCode,
+      environment: target.environment,
+      serverScripts: serverManifest.serverScripts,
+      remoteEvents: serverManifest.remoteEvents,
+      animations: target.animations,
+      animationStateMachine: target.animationStateMachine,
+      ...(thumb ? { thumbnailUrl: thumb } : {})
+    };
+  };
+
+  const resolveProjectId = (): string => activeMapId || draftId || generateMapId();
+
+  const saveDraft = async (opts?: { isAutosave?: boolean }) => {
+    const isAutosave = Boolean(opts?.isAutosave);
+    const projectId = resolveProjectId();
+    const archive = buildArchive();
+    if (!isAutosave) setIsSaving(true);
     try {
-      const res = await studioDraftsApi.save({
-        id: activeMapId || draftId || undefined,
-        title: target.title.trim() || 'My Cyber Obby',
-        slug: target.slug.trim() || undefined,
-        description: target.description.trim() || undefined,
-        objects: target.objects,
-        scriptCode: target.scriptCode,
-        environment: target.environment,
-        serverScripts: serverManifest.serverScripts,
-        remoteEvents: serverManifest.remoteEvents,
-        animations: target.animations,
-        animationStateMachine: target.animationStateMachine ?? undefined,
-        versionNumber: target.versionNumber
-      }, token);
-      if (res?.draft?.id) {
-        setDraftId(res.draft.id);
-        setLastSavedAt(new Date().toLocaleTimeString());
-        markSaved();
-        log.push('success', 'Cloud', `Draft saved (${target.objects.length} parts)`);
+      await saveLocalProject({ id: projectId, archive, isAutosave });
+      if (!draftId) setDraftId(projectId);
+      setLastSavedAt(new Date().toLocaleTimeString());
+
+      if (!isAutosave) markSaved();
+
+      if (token && userId) {
+        if (isTeamLive) {
+          if (!isAutosave) saveToTeam();
+          return;
+        }
+        try {
+          const res = await studioDraftsApi.save({
+            id: projectId,
+            title: archive.title,
+            slug: archive.slug,
+            description: archive.description || undefined,
+            objects: archive.objects,
+            scriptCode: archive.scriptCode,
+            environment: archive.environment,
+            serverScripts: serverManifest.serverScripts,
+            remoteEvents: serverManifest.remoteEvents,
+            animations: target.animations,
+            animationStateMachine: target.animationStateMachine ?? undefined,
+            versionNumber: archive.versionNumber,
+            isAutosave
+          }, token);
+          if (res?.draft?.id) setDraftId(res.draft.id);
+          if (!isAutosave) {
+            log.push('success', 'File', `Saved to ${getProjectStorageLabel()} & Cloud (${archive.objects.length} parts)`);
+          }
+        } catch {
+          if (!isAutosave) {
+            log.push('info', 'File', `Saved locally to ${getProjectStorageLabel()} (Cloud offline)`);
+          }
+        }
+      } else if (!isAutosave) {
+        log.push('success', 'File', `Saved locally to ${getProjectStorageLabel()} (${archive.objects.length} parts)`);
       }
     } catch (err) {
-      log.push('error', 'Cloud', err instanceof Error ? err.message : 'Draft save failed');
+      if (!isAutosave) {
+        log.push('error', 'File', err instanceof Error ? err.message : 'Project save failed');
+      }
     } finally {
-      setIsSaving(false);
+      if (!isAutosave) setIsSaving(false);
     }
   };
+
+  const saveSnapshot = async (label?: string) => {
+    const projectId = resolveProjectId();
+    const archive = buildArchive();
+    const saved = await saveProjectSnapshot(projectId, label || '', archive);
+    if (!draftId) setDraftId(saved.id);
+    setLastSavedAt(new Date().toLocaleTimeString());
+    markSaved();
+    log.push('success', 'Snapshot', `Saved checkpoint (${saved.snapshots?.length ?? 1} total)`);
+  };
+
+  const saveAsCopy = async (): Promise<string | null> => {
+    const copyId = generateMapId();
+    const archive = buildArchive();
+    const copyTitle = `${archive.title} (Copy)`;
+    await saveLocalProject({
+      id: copyId,
+      archive: { ...archive, title: copyTitle, slug: slugifyProjectTitle(copyTitle) },
+      isAutosave: false
+    });
+    log.push('success', 'File', `Duplicated project as "${copyTitle}" (${copyId})`);
+    return copyId;
+  };
+
+  const saveRef = useRef(saveDraft);
+  saveRef.current = saveDraft;
+
+  // Crash-recovery local autosave every 30s while document has unsaved edits.
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const timer = setTimeout(() => {
+      void saveRef.current({ isAutosave: true });
+    }, 30_000);
+    return () => clearTimeout(timer);
+  }, [isDirty, target.objects, target.scriptCode, target.title, target.environment]);
 
   const submitPublish = async (event: FormEvent) => {
     event.preventDefault();
@@ -120,5 +201,5 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
     }
   };
 
-  return { saveDraft, submitPublish };
+  return { saveDraft, saveSnapshot, saveAsCopy, submitPublish };
 }

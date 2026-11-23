@@ -31,6 +31,8 @@ const CLASSES: Record<StudioObjectType, string[]> = {
   folder: ['Folder', 'Instance'],
   constraint: ['Constraint', 'Instance'],
   particle: ['ParticleEmitter', 'Instance'],
+  sound: ['Sound', 'Instance'],
+  light: ['PointLight', 'SpotLight', 'Light', 'Instance'],
   proximity_prompt: ['ProximityPrompt', 'Instance'],
   billboard_gui: ['BillboardGui', 'Instance'],
   surface_gui: ['SurfaceGui', 'Instance'],
