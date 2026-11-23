@@ -6,6 +6,7 @@ import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { useI18n } from '../i18n/context';
 import { useAuthStore } from '../store/useAuthStore';
+import { EMPTY_ANNOUNCEMENTS } from '../store/socialTypes';
 import { useSocialStore } from '../store/useSocialStore';
 
 const TAG_STYLES: Record<string, string> = {
@@ -25,7 +26,7 @@ export const NewsPage: React.FC = () => {
   const { t } = useI18n();
   const p = t.pages;
   const token = useAuthStore((state) => state.token);
-  const announcements = useSocialStore((state) => state.announcements ?? []);
+  const announcements = useSocialStore((state) => state.announcements ?? EMPTY_ANNOUNCEMENTS);
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
   const markCloudNoticeRead = useSocialStore((state) => state.markCloudNoticeRead);
   const markAllCloudNoticesRead = useSocialStore((state) => state.markAllCloudNoticesRead);

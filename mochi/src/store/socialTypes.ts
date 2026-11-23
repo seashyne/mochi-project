@@ -71,12 +71,14 @@ export interface TradeOffer {
   at: string;
 }
 
+export const EMPTY_ANNOUNCEMENTS: SocialAnnouncement[] = [];
+
 export interface PersistedSocial {
   friends: SocialFriend[];
   threads: ChatThread[];
   groups: SocialGroup[];
   offers: TradeOffer[];
   readNoticeIds: string[];
-  announcements?: SocialAnnouncement[];
+  announcements: SocialAnnouncement[];
   isPlusMember: boolean;
 }

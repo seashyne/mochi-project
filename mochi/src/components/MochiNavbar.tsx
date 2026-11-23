@@ -7,6 +7,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { UserProfile } from '../api/types';
 import { canAccessAdminPortal } from '../api/admin';
 import { useThemeStore } from '../store/useThemeStore';
+import { EMPTY_ANNOUNCEMENTS } from '../store/socialTypes';
 import { useSocialStore } from '../store/useSocialStore';
 
 export type MochiNavTab =
@@ -52,7 +53,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   const { t } = useI18n();
   const { theme, toggleTheme } = useThemeStore();
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
-  const announcements = useSocialStore((state) => state.announcements ?? []);
+  const announcements = useSocialStore((state) => state.announcements ?? EMPTY_ANNOUNCEMENTS);
   const [searchDraft, setSearchDraft] = useState('');
   const isAdmin = canAccessAdminPortal(user);
   const coinBalance = user?.coins ?? 100;

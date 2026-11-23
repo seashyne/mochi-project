@@ -39,6 +39,7 @@ export function loadPersistedSocial(): PersistedSocial {
     groups: [],
     offers: [],
     readNoticeIds: [],
+    announcements: [],
     isPlusMember: false
   };
   const storage = readStorage();

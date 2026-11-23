@@ -19,6 +19,7 @@ import {
   updateOcclusionCulling
 } from '@/engine/scene/occlusionCulling';
 import { VIEWPOINTS, buildManifest } from './world';
+import { runCrowdBenchmark, type CrowdBenchmarkResult } from './crowdPass';
 
 const WARMUP_FRAMES = 20;
 const MEASURE_FRAMES = 120;
@@ -45,6 +46,7 @@ interface BenchmarkResult {
   objects: number;
   occluders: number;
   viewpoints: ViewpointResult[];
+  crowd30: CrowdBenchmarkResult;
 }
 
 
@@ -157,6 +159,9 @@ async function run(): Promise<BenchmarkResult> {
     });
   }
 
+  setOccludersFromPhysics(physics);
+  const crowd30 = await runCrowdBenchmark(renderer, scene, camera);
+
   const gl = renderer.getContext();
   const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
   const rendererName = debugInfo
@@ -172,7 +177,8 @@ async function run(): Promise<BenchmarkResult> {
     chunks,
     objects: objectCount,
     occluders,
-    viewpoints
+    viewpoints,
+    crowd30
   };
 }
 
@@ -195,6 +201,10 @@ run()
           `${viewpoint.withoutOcclusion.drawCalls.toFixed(0)} -> ${viewpoint.withOcclusion.drawCalls.toFixed(0)} draw calls`
         );
       }
+      lines.push(
+        `crowd30: ${result.crowd30.players} avatars, ${result.crowd30.fps.toFixed(1)} fps, ` +
+        `${result.crowd30.drawCalls.toFixed(0)} draw calls, median ${result.crowd30.medianSubmitMs.toFixed(2)} ms`
+      );
       output.textContent = lines.join('\n');
     }
   })

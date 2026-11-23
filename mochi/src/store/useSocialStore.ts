@@ -5,7 +5,7 @@ import { authApi } from '../api/auth';
 import { communitySocialApi } from '../api/communitySocial';
 import { socialApi, type CloudFriend, type CloudTradeOffer } from '../api/social';
 import { fetchCommunitySnapshot } from './socialCommunityActions';
-import { ChatThread, PersistedSocial, SocialFriend, SocialTier, TradeOffer, TradeStatus } from './socialTypes';
+import { ChatThread, EMPTY_ANNOUNCEMENTS, PersistedSocial, SocialFriend, SocialTier, TradeOffer, TradeStatus } from './socialTypes';
 import { clearPersistedSocial, loadPersistedSocial, newSocialId, nowIso, persistSocial, SOCIAL_GRADIENTS } from './socialPersistence';
 
 export type { ChatMessage, ChatThread, SocialFriend, SocialGroup, SocialPresence, SocialTier, TradeOffer, TradeStatus } from './socialTypes';
@@ -72,7 +72,9 @@ function mapOffer(o: CloudTradeOffer): TradeOffer {
 function toPersisted(state: SocialState): PersistedSocial {
   return {
     friends: state.friends, threads: state.threads, groups: state.groups,
-    offers: state.offers, readNoticeIds: state.readNoticeIds, isPlusMember: state.isPlusMember
+    offers: state.offers, readNoticeIds: state.readNoticeIds,
+    announcements: state.announcements ?? EMPTY_ANNOUNCEMENTS,
+    isPlusMember: state.isPlusMember
   };
 }
 

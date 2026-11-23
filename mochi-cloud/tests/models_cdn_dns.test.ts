@@ -151,6 +151,18 @@ describe('CDN Models and Assets Subdomain Routing', () => {
       env
     );
     expect(res.status).toBe(404);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it('serves mutable releases/latest.json with short revalidation cache and CORS', async () => {
+    const res = await app.request(
+      'https://assets-game.lenout.com/releases/latest.json',
+      { method: 'GET' },
+      env
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=60, must-revalidate');
   });
 
   it('rejects access to private drafts without a valid token (Mode 2)', async () => {

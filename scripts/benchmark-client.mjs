@@ -69,6 +69,7 @@ function formatRow(label, before, after, digits = 0) {
 }
 
 async function main() {
+  const useGpu = process.argv.includes('--gpu');
   const chrome = findChrome();
   const server = startDevServer();
   let browser;
@@ -76,17 +77,16 @@ async function main() {
   try {
     await waitForHttp(URL);
     console.log(`Browser: ${chrome}`);
+    console.log(`Mode:    ${useGpu ? 'hardware-gpu (DISPLAY=:0)' : 'headless (SwiftShader)'}`);
     console.log(`Page:    ${URL}\n`);
 
     browser = await chromium.launch({
       executablePath: chrome,
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-dev-shm-usage',
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader'
-      ]
+      headless: !useGpu,
+      env: useGpu ? { ...process.env, DISPLAY: process.env.DISPLAY || ':0' } : undefined,
+      args: useGpu
+        ? ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--ignore-gpu-blocklist']
+        : ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
     });
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.on('pageerror', (error) => console.error(`page error: ${error.message}`));
@@ -123,9 +123,19 @@ async function main() {
       }
     }
 
-    console.log('  submit ms is CPU command submission, not frame rate: the headless');
-    console.log('  browser rasterises in software (SwiftShader). Draw calls and triangle');
-    console.log('  counts are exact and hardware independent.');
+    if (result.crowd30) {
+      const c = result.crowd30;
+      console.log(`  crowd30 (Gate G2): ${c.players} animated avatars`);
+      console.log(`    draw calls ${c.drawCalls.toFixed(0)}, triangles ${c.triangles.toFixed(0)}`);
+      console.log(`    rAF FPS    ${c.fps.toFixed(1)} fps (median ${c.medianFrameMs.toFixed(2)} ms, p95 ${c.p95FrameMs.toFixed(2)} ms)`);
+      console.log(`    CPU submit median ${c.medianSubmitMs.toFixed(3)} ms, p95 ${c.p95SubmitMs.toFixed(3)} ms\n`);
+    }
+
+    console.log(
+      useGpu
+        ? '  Hardware GPU run completed (verify renderer line above is not SwiftShader).'
+        : '  submit ms is CPU command submission, not frame rate: the headless\n  browser rasterises in software (SwiftShader). Draw calls and triangle\n  counts are exact and hardware independent.'
+    );
 
     if (regressed) {
       console.error('\nFAILED: the occlusion pass increased draw calls');

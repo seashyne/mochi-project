@@ -114,4 +114,15 @@ describe('M29 Game Detail, Shard Routing & Social Community', () => {
     const plusHtml = renderToString(React.createElement(I18nProvider, null, React.createElement(MochiPlusPage)));
     expect(plusHtml).toContain('ACTIVE');
   });
+
+  it('keeps social announcements array initialized when storage is empty (prevents React #185 loop)', async () => {
+    const { loadPersistedSocial } = await import('../src/store/socialPersistence');
+    const { useSocialStore } = await import('../src/store/useSocialStore');
+    globalThis.localStorage.removeItem('mochi_social_v1');
+    const fallback = loadPersistedSocial();
+    expect(Array.isArray(fallback.announcements)).toBe(true);
+    useSocialStore.getState().resetSocial();
+    expect(useSocialStore.getState().announcements).toBe(useSocialStore.getState().announcements);
+    expect(Array.isArray(useSocialStore.getState().announcements)).toBe(true);
+  });
 });

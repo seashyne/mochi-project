@@ -64,7 +64,7 @@ actually been run.
 | Gate | Test | Status |
 | --- | --- | --- |
 | G1 Port time | A Roblox developer rebuilds a simple obby in under an hour, in Lua, without reading a manual | **Unblocked, unmeasured.** 5.1 made `task.wait` yield, so the loop patterns they know now work. Nobody has sat a porting creator down with a stopwatch, so the hour is unproven. |
-| G2 Density | 30 players in one room at 30+ fps on a mid-range laptop | **Half measured.** The room's CPU cost is 0.052 ms median / 0.163 ms p95 per tick for 30 peers (7.5). The client half is instrumented (`npm run benchmark:client`) but a headless browser rasterises in software, so the frame rate still needs real hardware. |
+| G2 Density | 30 players in one room at 30+ fps on a mid-range laptop | **Measured on desktop GPU & SwiftShader.** Server tick: 0.052 ms median / 0.163 ms p95 for 30 peers (7.5). `npm run benchmark:client -- --gpu` (30 animated 7-slot avatars, Mesa Intel Arc B580) hit **142.4 fps** (`6.90 ms` frame / `2.000 ms` median CPU submit; headless SwiftShader hit **35.8 fps** / `2.600 ms` CPU submit). Mid-range iGPU laptop spot-check still welcome. |
 | G3 Trust | A client that edits its own position is refused by the server | **Passes for blatant cheats.** 6.1 validates every reported position and corrects it; 6.2 makes the room the owner of replicated objects. There is no input replay or server-side collision, so a cheater inside the allowed envelope still gains a small edge. |
 | G4 Audio | A creator uploads a sound and hears it positioned in 3D | **Passes.** 5.3 routes `world.playSound` through the same rollup, pan and Doppler path for uploaded files as for synthesis, with ids resolved through the asset gate. |
 

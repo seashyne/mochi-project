@@ -67,9 +67,28 @@ function resolveContentType(key: string, storedType?: string): string {
     wasm: 'application/wasm',
     zip: 'application/zip',
     json: 'application/json',
+    txt: 'text/plain; charset=utf-8',
+    apk: 'application/vnd.android.package-archive',
+    aab: 'application/octet-stream',
+    exe: 'application/octet-stream',
+    msi: 'application/octet-stream',
+    deb: 'application/vnd.debian.binary-package',
+    rpm: 'application/x-rpm',
+    appimage: 'application/octet-stream',
     mochi: 'application/x-mochi'
   };
   return map[ext] || 'application/octet-stream';
+}
+
+function resolveCacheControl(rawPath: string): string {
+  if (isPrivateAssetPath(rawPath)) {
+    return 'private, no-cache, no-store';
+  }
+  const clean = rawPath.replace(/^\/+/, '');
+  if (clean === 'releases/latest.json' || clean.endsWith('/SHA256SUMS.txt') || clean === 'releases/SHA256SUMS.txt') {
+    return 'public, max-age=60, must-revalidate';
+  }
+  return 'public, max-age=31536000, immutable';
 }
 
 export async function serveCdnRequest(
@@ -138,7 +157,11 @@ export async function serveCdnRequest(
   }
 
   if (!head) {
-    return c.json({ error: 'Asset not found', key: rawPath }, 404);
+    return c.json(
+      { error: 'Asset not found', key: rawPath },
+      404,
+      { 'Access-Control-Allow-Origin': '*' }
+    );
   }
 
   const totalSize = head.size;
@@ -173,9 +196,7 @@ export async function serveCdnRequest(
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges, ETag',
     'Accept-Ranges': 'bytes',
-    'Cache-Control': isPrivateAssetPath(rawPath)
-      ? 'private, no-cache, no-store'
-      : 'public, max-age=31536000, immutable',
+    'Cache-Control': resolveCacheControl(rawPath),
     'X-Content-Type-Options': 'nosniff',
     ETag: object.httpEtag || object.etag
   };
