@@ -2,7 +2,7 @@
 // presets, server scripts and model import behind one tab strip.
 
 import React from 'react';
-import { Box, Brush, Code2, Globe, Layers, Mountain, UploadCloud } from 'lucide-react';
+import { Box, Brush, Code2, Globe, Layers, Map as MapIcon, Mountain, UploadCloud } from 'lucide-react';
 import { StudioAssetLibraryPanel } from '../assets/StudioAssetLibraryPanel';
 import { StudioObjectPalette } from '../StudioObjectPalette';
 import { StudioPublicToolboxPanel } from '../StudioPublicToolboxPanel';
@@ -10,6 +10,8 @@ import { StudioTerrainTools } from '../StudioTerrainTools';
 import { StudioMaterialLibraryPanel, type MaterialSelection } from '../StudioMaterialLibraryPanel';
 import { StudioServerScriptsPanel } from '../StudioServerScriptsPanel';
 import { StudioModelImport } from '../StudioModelImport';
+import { StudioMapDesignerPanel } from '../StudioMapDesignerPanel';
+import type { StudioMapDesignerController } from '@/pages/studio/useStudioMapDesigner';
 import { useUploadedTextures } from '../assets/useUploadedTextures';
 import type { ServerManifestController } from '../useServerManifest';
 import type {
@@ -20,7 +22,7 @@ import type {
 } from '@/engine/studio/advancedTypes';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 
-export type StudioToolboxTab = 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
+export type StudioToolboxTab = 'map' | 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
 
 export interface StudioToolboxPanelProps {
   tab: StudioToolboxTab;
@@ -43,9 +45,12 @@ export interface StudioToolboxPanelProps {
   onWaterLevelChange?: (level: number) => void;
   onGenerateBiome?: (biome: TerrainBiomeId) => void;
   onFillMaterial?: (material: TerrainMaterialId) => void;
+  selectedIds?: string[];
+  mapDesigner?: StudioMapDesignerController;
 }
 
 const TABS: { id: StudioToolboxTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'map', label: 'Map', icon: <MapIcon className="w-3.5 h-3.5" /> },
   { id: 'assets', label: 'Assets', icon: <Box className="w-3.5 h-3.5" /> },
   { id: 'community', label: 'Toolbox', icon: <Globe className="w-3.5 h-3.5" /> },
   { id: 'insert', label: 'Insert', icon: <Layers className="w-3.5 h-3.5" /> },
@@ -75,7 +80,9 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   waterLevel,
   onWaterLevelChange,
   onGenerateBiome,
-  onFillMaterial
+  onFillMaterial,
+  selectedIds = [],
+  mapDesigner
 }) => {
   const { uploads, hiddenPrivateCount } = useUploadedTextures(token);
 
@@ -106,6 +113,19 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto p-1.5">
+        {tab === 'map' && mapDesigner && (
+          <StudioMapDesignerPanel
+            objects={objects ?? []}
+            selectedIds={selectedIds}
+            placement={mapDesigner.placement}
+            onPlacementChange={mapDesigner.setPlacement}
+            onGenerateBlueprint={mapDesigner.handleGenerateBlueprint}
+            onDropSelectedToGround={mapDesigner.handleDropSelectedToGround}
+            onRotateSelected90={mapDesigner.handleRotateSelected90}
+            onSnapSelectedToGrid={mapDesigner.handleSnapSelectedToGrid}
+            onFocusWorldPoint={mapDesigner.handleFocusWorldPoint}
+          />
+        )}
         {tab === 'assets' && <StudioAssetLibraryPanel token={token} />}
         {tab === 'community' && (
           <StudioPublicToolboxPanel

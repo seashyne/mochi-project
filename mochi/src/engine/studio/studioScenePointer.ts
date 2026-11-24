@@ -3,10 +3,11 @@
 
 import * as THREE from 'three';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
-import type { StudioObject } from './types';
+import type { StudioObject, StudioVec3 } from './types';
 import { StudioCameraRig, attachStudioPointer } from './studioViewportInput';
 import { hoverTerrainAt, sculptTerrainAt, selectionIdAt } from './studioInteraction';
 import { updateTerrainBrushCursor } from './terrainWaterAndPhysics';
+import { raycastMapSurface, updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
 
 export interface StudioScenePointerHost {
   canvas: HTMLCanvasElement;
@@ -14,6 +15,8 @@ export interface StudioScenePointerHost {
   getCamera: () => THREE.PerspectiveCamera | null;
   getEntries: () => Map<string, { data: StudioObject; mesh: THREE.Object3D }>;
   getBrush: () => TerrainBrush | null;
+  getMapPlacement?: () => MapPlacementConfig | null;
+  onMapPlace?: (pos: StudioVec3, yawRad: number, kitId: string) => void;
   isGizmoBusy: () => boolean;
   onDragEnd: () => void;
   getCameraRig: () => StudioCameraRig | null;
@@ -37,17 +40,36 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
 
   const onMove = (e: PointerEvent) => {
     const brush = host.getBrush();
-    if (!brush) return;
-    const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY);
-    updateTerrainBrushCursor(host.getScene(), hover, brush);
+    if (brush) {
+      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY);
+      updateTerrainBrushCursor(host.getScene(), hover, brush);
+      return;
+    }
+    const placement = host.getMapPlacement?.();
+    if (placement) {
+      const hit = raycastMapSurface(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY, placement.gridSnap);
+      updateMapPlacementGhost(host.getScene(), hit, placement);
+    }
+  };
+
+  const onLeave = () => {
+    updateTerrainBrushCursor(host.getScene(), null, null);
+    updateMapPlacementGhost(host.getScene(), null, null);
   };
 
   canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerleave', onLeave);
   const detachBase = attachStudioPointer(canvas, {
     isGizmoBusy: host.isGizmoBusy,
     onPrimaryDown: (event) => {
       if (host.getBrush()) {
         sculptAt(event.clientX, event.clientY);
+        return true;
+      }
+      const placement = host.getMapPlacement?.();
+      if (placement) {
+        const hit = raycastMapSurface(host.getCamera(), host.getEntries(), canvas, event.clientX, event.clientY, placement.gridSnap);
+        if (hit) host.onMapPlace?.(hit, (placement.rotationDeg * Math.PI) / 180, placement.kitId);
         return true;
       }
       const id = selectionIdAt(host.getCamera(), host.getEntries(), canvas, event.clientX, event.clientY);
@@ -74,6 +96,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
 
   return () => {
     canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerleave', onLeave);
     detachBase();
   };
 }

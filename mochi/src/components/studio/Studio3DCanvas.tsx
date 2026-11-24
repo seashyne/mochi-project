@@ -9,7 +9,8 @@ import { STARTER_ENVIRONMENT, type EnvironmentState } from '../../engine/environ
 import { resolveAssetBase } from '../../config/assets';
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
 import type { TerrainBrush, TerrainData } from '../../engine/studio/advancedTypes';
-import type { StudioObject } from '../../engine/studio/types';
+import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
+import type { StudioObject, StudioVec3 } from '../../engine/studio/types';
 import { StudioViewportOverlay } from './StudioViewportOverlay';
 import { useJointOverlay } from './useJointOverlay';
 
@@ -37,13 +38,18 @@ export interface Studio3DCanvasProps {
   /** Controlled grid snapping so the ribbon and the overlay stay in sync. */
   snapping?: boolean;
   onSnappingChange?: (snapping: boolean) => void;
+  mapPlacement?: MapPlacementConfig | null;
+  onMapPlace?: (pos: StudioVec3, yawRad: number, kitId: string) => void;
+  onRotatePlacement?: () => void;
+  onCancelPlacement?: () => void;
 }
 
 export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
   sceneEngine, onSelect, onSelectionSet, onTransform, onTransformSet,
   environment = STARTER_ENVIRONMENT, brush = null, onTerrainEdit,
   objects = [], selectedIds = [], onCopy, onCut, onPaste, clipboardCount = 0,
-  variant = 'card', gizmoMode, onGizmoModeChange, snapping, onSnappingChange
+  variant = 'card', gizmoMode, onGizmoModeChange, snapping, onSnappingChange,
+  mapPlacement = null, onMapPlace, onRotatePlacement, onCancelPlacement
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const environmentRef = useRef<SceneEnvironment | null>(null);
@@ -61,9 +67,15 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
   const [flyMode, setFlyMode] = useState(false);
   const [snapConfig, setSnapConfig] = useState<GizmoSnapConfig>(DEFAULT_SNAP_CONFIG);
   const flyModeRef = useRef(flyMode);
+  const placementRef = useRef(mapPlacement);
+  const rotatePlacementRef = useRef(onRotatePlacement);
+  const cancelPlacementRef = useRef(onCancelPlacement);
 
   latestEnvironment.current = environment;
   flyModeRef.current = flyMode;
+  placementRef.current = mapPlacement;
+  rotatePlacementRef.current = onRotatePlacement;
+  cancelPlacementRef.current = onCancelPlacement;
 
   const handleSetGizmoMode = useCallback((mode: GizmoMode) => {
     setInternalGizmoMode(mode);
@@ -113,8 +125,12 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = document.activeElement;
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target as HTMLElement)?.isContentEditable) return;
-      if (e.key === 'Escape') sceneEngine.clearSelection();
-      else if (!flyModeRef.current && (e.key === 'w' || e.key === 'W')) handleSetGizmoMode('translate');
+      if (e.key === 'Escape') {
+        if (placementRef.current) cancelPlacementRef.current?.();
+        else sceneEngine.clearSelection();
+      } else if (placementRef.current && (e.key === 'r' || e.key === 'R')) {
+        rotatePlacementRef.current?.();
+      } else if (!flyModeRef.current && (e.key === 'w' || e.key === 'W')) handleSetGizmoMode('translate');
       else if (!flyModeRef.current && (e.key === 'e' || e.key === 'E')) handleSetGizmoMode('rotate');
       else if (!flyModeRef.current && (e.key === 'r' || e.key === 'R')) handleSetGizmoMode('scale');
     };
@@ -134,6 +150,8 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
 
   useEffect(() => { sceneEngine.setTerrainBrush(brush); }, [sceneEngine, brush]);
   useEffect(() => { sceneEngine.setTerrainEditCallback(onTerrainEdit ?? null); }, [sceneEngine, onTerrainEdit]);
+  useEffect(() => { sceneEngine.setMapPlacement?.(mapPlacement); }, [sceneEngine, mapPlacement]);
+  useEffect(() => { sceneEngine.setMapPlaceCallback?.(onMapPlace ?? null); }, [sceneEngine, onMapPlace]);
   useEffect(() => { sceneEngine.setFlyMode?.(flyMode); }, [sceneEngine, flyMode]);
   useEffect(() => { sceneEngine.setSnapConfig?.(snapConfig); }, [sceneEngine, snapConfig]);
   useEffect(() => {
@@ -168,6 +186,9 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
         onCopy={onCopy} onCut={onCut} onPaste={onPaste}
         clipboardCount={clipboardCount}
         brush={brush}
+        mapPlacement={mapPlacement}
+        onRotatePlacement={onRotatePlacement}
+        onCancelPlacement={onCancelPlacement}
       />
       {!isDocked && (
         <div className="absolute bottom-3 start-3 flex flex-wrap items-center gap-2 pointer-events-none text-[10px] font-mono text-studio-muted">

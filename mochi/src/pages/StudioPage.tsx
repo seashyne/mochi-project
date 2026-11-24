@@ -37,6 +37,7 @@ import { StudioProjectManagerModal } from '../components/studio/StudioProjectMan
 import { useStudioSavePublish } from './studio/useStudioSavePublish';
 import { useStudioScriptRunner } from './studio/useStudioScriptRunner';
 import { useStudioPageOps } from './studio/useStudioPageOps';
+import { useStudioMapDesigner } from './studio/useStudioMapDesigner';
 
 export interface StudioPageProps {
   onGamePublished: (newGame: GameSummary) => void;
@@ -54,7 +55,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
 
   const [ribbonTab, setRibbonTab] = useState<StudioRibbonTab>('home');
   const [panels, setPanels] = useState<Record<StudioPanelName, boolean>>(DEFAULT_PANELS);
-  const [toolboxTab, setToolboxTab] = useState<StudioToolboxTab>('assets');
+  const [toolboxTab, setToolboxTab] = useState<StudioToolboxTab>('map');
   const [outputFilter, setOutputFilter] = useState<StudioOutputFilter>('all');
   const [outputCollapsed, setOutputCollapsed] = useState(false);
   const [gizmoMode, setGizmoMode] = useState<GizmoMode>('translate');
@@ -148,6 +149,11 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const handleBrushChange = useCallback((patch: Partial<TerrainBrush>) => setBrush((prev) => ({ ...prev, ...patch })), []);
   const handleTerrainEdit = useCallback((id: string, terrain: TerrainData) => updateObject(id, { terrain }, { mergeKey: `terrain:${id}` }), [updateObject]);
 
+  const mapDesigner = useStudioMapDesigner({
+    doc, sceneEngine, setTitle, setDescription, updateEnvironment,
+    onExitSculpting: () => setIsSculpting(false), logPush: log.push
+  });
+
   const canvas = (
     <Studio3DCanvas
       sceneEngine={sceneEngine}
@@ -164,6 +170,10 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
       onSnappingChange={setSnapping}
       objects={objects}
       selectedIds={selectedIds}
+      mapPlacement={mapDesigner.placement}
+      onMapPlace={mapDesigner.handleMapPlace}
+      onRotatePlacement={mapDesigner.rotatePlacement}
+      onCancelPlacement={mapDesigner.cancelPlacement}
     />
   );
 
@@ -228,7 +238,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         brush={brush}
         onBrushChange={handleBrushChange}
         isSculpting={isSculpting}
-        onToggleSculpting={() => setIsSculpting((prev) => !prev)}
+        onToggleSculpting={() => setIsSculpting((prev) => { if (!prev) mapDesigner.cancelPlacement(); return !prev; })}
         selectedService={selectedService}
         onSelectService={handleSelectService}
         onSelectObject={handleSelectObject}
@@ -253,6 +263,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         viewport={viewport}
         clockLabel={formatClockTime(clockHours)}
         skyLabel={skybox.label}
+        mapDesigner={mapDesigner}
       />
       <StudioTeamControls team={team} />
       <StudioProjectManagerModal

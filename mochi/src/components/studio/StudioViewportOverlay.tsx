@@ -10,6 +10,8 @@ import type { GizmoMode, GizmoSnapConfig } from '../../engine/studio/transformGi
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
 import { VIEW_PRESETS } from '../../engine/studio/studioCameraRig';
 import type { TerrainBrush } from '../../engine/studio/advancedTypes';
+import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
+import { getMapKitItem } from '../../engine/studio/mapKitCatalog';
 
 export interface StudioViewportOverlayProps {
   activeGizmoMode: GizmoMode;
@@ -27,6 +29,9 @@ export interface StudioViewportOverlayProps {
   onPaste?: () => void;
   clipboardCount?: number;
   brush?: TerrainBrush | null;
+  mapPlacement?: MapPlacementConfig | null;
+  onRotatePlacement?: () => void;
+  onCancelPlacement?: () => void;
 }
 
 const btn = 'px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1 transition-all';
@@ -36,7 +41,8 @@ const mini = 'px-2 py-1.5 rounded-lg text-[10px] font-mono flex items-center gap
 
 export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
   activeGizmoMode, onGizmoMode, isSnapping, onToggleSnapping, snapConfig, onSnapConfig,
-  flyMode, onToggleFly, onView, onFocus, onCopy, onCut, onPaste, clipboardCount = 0, brush
+  flyMode, onToggleFly, onView, onFocus, onCopy, onCut, onPaste, clipboardCount = 0, brush,
+  mapPlacement, onRotatePlacement, onCancelPlacement
 }) => {
   const [showSnap, setShowSnap] = useState(false);
   const gizmos: { mode: GizmoMode; key: string; icon: React.ReactNode; title: string }[] = [
@@ -109,6 +115,17 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
             <Navigation className="w-3 h-3" /><span>{flyMode ? 'Fly ON' : 'Fly'}</span>
           </button>
         </div>
+        {mapPlacement && (
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-studio-accent/20 border border-studio-accent/60 text-studio-text text-[10px] font-mono font-bold shadow-md">
+            <span>STAMP: {getMapKitItem(mapPlacement.kitId)?.name ?? mapPlacement.kitId} ({mapPlacement.rotationDeg} deg)</span>
+            <button type="button" onClick={onRotatePlacement} className="px-1.5 py-0.5 rounded bg-studio-panel border border-studio-border text-[9px] hover:border-studio-accent">
+              R +90
+            </button>
+            <button type="button" onClick={onCancelPlacement} className="px-1.5 py-0.5 rounded bg-studio-danger/20 border border-studio-danger/40 text-studio-danger text-[9px]">
+              Esc
+            </button>
+          </div>
+        )}
         {brush && (
           <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-studio-success/15 border border-studio-success/40 text-studio-success text-[10px] font-mono font-bold shadow-md">
             <Mountain className="w-3.5 h-3.5" /><span>SCULPT: {brush.tool.toUpperCase()}</span>

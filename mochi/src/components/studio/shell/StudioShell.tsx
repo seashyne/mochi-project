@@ -21,6 +21,7 @@ import {
   applyBatchOrSingleObjectUpdate,
   buildShellTerrainActions
 } from '@/pages/studio/studioPageActions';
+import type { StudioMapDesignerController } from '@/pages/studio/useStudioMapDesigner';
 
 export interface StudioShellProps {
   title: string;
@@ -78,6 +79,7 @@ export interface StudioShellProps {
   viewport: React.ReactNode;
   clockLabel: string;
   skyLabel: string;
+  mapDesigner?: StudioMapDesignerController;
 }
 
 export const StudioShell: React.FC<StudioShellProps> = (props) => {
@@ -92,7 +94,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     onSaveAsCopy, onImportProject, onExportProject,
     onBakeLightmap, onOpenInScriptEditor, onPlaytest, onPublish,
     onRunScript, onCommand, onResetPanels, onFocusSelection, onExit, teamAccessory, viewport,
-    clockLabel, skyLabel
+    clockLabel, skyLabel, mapDesigner
   } = props;
 
   const { selectedObject, selectedId, selectedIds, objects } = doc;
@@ -209,6 +211,8 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           onWaterLevelChange={handleWaterLevelChange}
           onGenerateBiome={handleGenerateBiome}
           onFillMaterial={handleFillMaterial}
+          selectedIds={selectedIds}
+          mapDesigner={mapDesigner}
         />
       }
       viewport={viewport}

@@ -2,7 +2,7 @@
 // Supports object placement, raycast selection, batch selection, and orbit viewing
 
 import * as THREE from 'three';
-import { StudioObject, StudioSceneSnapshot } from './types';
+import { StudioObject, StudioSceneSnapshot, StudioVec3 } from './types';
 import { applyMeshAppearance, buildObjectMesh } from './studioMeshBuilder';
 import { configureModelLoader, mountModel } from '../assets/modelLoader';
 import { TransformGizmoController, GizmoMode, GizmoTransformEvent, GizmoSnapConfig } from './transformGizmo';
@@ -17,12 +17,14 @@ import type { TerrainBrush, TerrainData } from './advancedTypes';
 import { frameObjects } from './sceneFraming';
 import { StudioSceneFxManager, replaceSceneObjectMesh } from './studioSceneFx';
 import { attachStudioScenePointer } from './studioScenePointer';
+import { updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
 
 export type SelectionCallback = (selectedId: string | null) => void;
 export type SelectionSetCallback = (selectedIds: string[]) => void;
 export type TransformCallback = (id: string, transform: GizmoTransformEvent) => void;
 export type TerrainEditCallback = (id: string, terrain: TerrainData) => void;
 export type TransformSetCallback = (updates: TransformUpdate[]) => void;
+export type MapPlaceCallback = (pos: StudioVec3, yawRad: number, kitId: string) => void;
 
 export class StudioScene {
   private renderer: THREE.WebGLRenderer | null = null;
@@ -44,6 +46,8 @@ export class StudioScene {
   private detachPointer: (() => void) | null = null;
   private brush: TerrainBrush | null = null;
   private onTerrainEdit: TerrainEditCallback | null = null;
+  private mapPlacement: MapPlacementConfig | null = null;
+  private onMapPlace: MapPlaceCallback | null = null;
   private flyMode = false;
   private lastFrameTime = 0;
   private hasFramedScene = false;
@@ -108,19 +112,22 @@ export class StudioScene {
     this.brush = brush;
     if (!brush) updateTerrainBrushCursor(this.scene, null, null);
   }
+  public setMapPlacement(config: MapPlacementConfig | null): void {
+    this.mapPlacement = config;
+    if (!config) updateMapPlacementGhost(this.scene, null, null);
+  }
+  public setMapPlaceCallback(cb: MapPlaceCallback | null): void { this.onMapPlace = cb; }
+  public focusWorldPoint(x: number, y: number, z: number): void { this.cameraRig?.focus({ x, y, z }, 26); }
   public setTerrainEditCallback(cb: TerrainEditCallback | null): void { this.onTerrainEdit = cb; }
   public setTransformSetCallback(cb: TransformSetCallback | null): void { this.onTransformSetChange = cb; }
   public getCameraRig(): StudioCameraRig | null { return this.cameraRig; }
   public setFlyMode(enabled: boolean): void { this.flyMode = enabled; if (!enabled) this.cameraRig?.clearKeys(); }
   public setSnapConfig(patch: Partial<GizmoSnapConfig>): void { this.gizmo.setSnapConfig(patch); }
   public getSnapConfig(): GizmoSnapConfig { return this.gizmo.getSnapConfig(); }
-
-  /** Frames every selected object; falls back to the current view when empty. */
   public focusSelection(): void {
     const meshes = this.selectedIds.map((id) => this.objectEntries.get(id)?.mesh);
     if (this.cameraRig) frameObjects(this.cameraRig, meshes.filter((m): m is THREE.Object3D => Boolean(m)));
   }
-
   public setSelectionSetCallback(cb?: SelectionSetCallback): void { this.onSelectionSetChange = cb || null; }
   public addObject(obj: StudioObject): void { this.addObjectInternal(obj, true); }
 
@@ -254,6 +261,8 @@ export class StudioScene {
       getCamera: () => this.camera,
       getEntries: () => this.objectEntries,
       getBrush: () => this.brush,
+      getMapPlacement: () => this.mapPlacement,
+      onMapPlace: (pos, yawRad, kitId) => this.onMapPlace?.(pos, yawRad, kitId),
       isGizmoBusy: () => this.gizmo.isHovered() || this.gizmo.isDragging() || this.isGizmoDragging,
       onDragEnd: () => { this.isGizmoDragging = false; },
       getCameraRig: () => this.cameraRig,

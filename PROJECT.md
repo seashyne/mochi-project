@@ -248,6 +248,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi/src/engine/studio/hierarchy.ts` - Pure parent-chain helpers (`isDescendant`, `childMap`, `rootObjects`)
 - `mochi/src/components/studio/Studio3DCanvas.tsx` - Three.js canvas viewport container
 - `mochi/src/components/studio/StudioObjectPalette.tsx` - Object palette used by the toolbox Insert tab
+- `mochi/src/components/studio/StudioMapDesignerPanel.tsx` / `StudioMapMinimap.tsx` & `engine/studio/{mapKitCatalog,mapBlueprints,mapPlacement,mapLayoutOps}.ts` - Interactive 3D Map Designer, 2D Blueprint minimap, grouped layout ops, and 1-click playable map blueprints
 - `mochi/src/components/studio/ScriptConsole.tsx` - Lua script editor and console body
 - `mochi/src/components/studio/editor/CodeMirrorEditor.tsx` - CodeMirror 6 editor wrapper with SSR fallback and line jump
 - `mochi/src/components/studio/editor/cmStudioTheme.ts` - CodeMirror 6 styling with `--studio-*` CSS variables
