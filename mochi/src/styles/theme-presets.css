@@ -4,7 +4,7 @@
  * and provides Forced Colors Mode system fallbacks. */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
   --mochi-accent-secondary: #6d5fd6;
   --mochi-hud-accent: #38bdf8;
   --mochi-on-accent: #ffffff;
@@ -15,6 +15,14 @@
   --mochi-scrollbar-track: rgba(9, 11, 16, 0.45);
   accent-color: var(--mochi-blue);
   scrollbar-color: var(--mochi-scrollbar-thumb) var(--mochi-scrollbar-track);
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
 }
 
 html.light {

@@ -279,5 +279,7 @@ export const enPages: PagesTranslations = {
   walletPayoutSubmit: 'Request Cashout',
   walletPayoutDestPlaceholder: 'PromptPay ID / Bank Account',
   nativeUpdateReady: 'Update available',
-  nativeUpdateBtn: 'Download Update'
+  nativeUpdateBtn: 'Download Update',
+  themeSystem: 'System',
+  themePresetLabel: 'Theme Pack'
 };

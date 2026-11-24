@@ -1,0 +1,130 @@
+/*
+ * Bridges every official Mochi Theme Preset ([data-mochi-theme="..."]) onto
+ * --studio-*-rgb tokens so Studio Hub, Editor docks, CodeMirror, and shared
+ * studio-* overlays adapt live alongside the Portal surface system.
+ * Includes prefers-contrast & forced-colors accessibility fallbacks.
+ */
+
+:root[data-mochi-theme='theme_cyber_neon'] {
+  --studio-bg-rgb: 5 8 20;
+  --studio-surface-rgb: 10 16 36;
+  --studio-panel-rgb: 14 22 48;
+  --studio-ribbon-rgb: 12 19 42;
+  --studio-card-rgb: 16 24 51;
+  --studio-border-rgb: 22 78 128;
+  --studio-muted-rgb: 142 180 230;
+  --studio-text-rgb: 232 244 255;
+  --studio-accent-rgb: 0 212 255;
+  --studio-info-rgb: 92 228 255;
+  --studio-violet-rgb: 124 58 237;
+  --studio-on-accent-rgb: 5 18 28;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
+}
+
+:root[data-mochi-theme='theme_nordic_frost'] {
+  --studio-bg-rgb: 234 243 250;
+  --studio-surface-rgb: 244 250 254;
+  --studio-panel-rgb: 249 253 255;
+  --studio-ribbon-rgb: 220 234 245;
+  --studio-card-rgb: 235 245 252;
+  --studio-border-rgb: 182 211 232;
+  --studio-muted-rgb: 74 108 134;
+  --studio-text-rgb: 15 37 55;
+  --studio-accent-rgb: 2 132 199;
+  --studio-info-rgb: 14 165 233;
+  --studio-on-accent-rgb: 255 255 255;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.35);
+}
+
+:root[data-mochi-theme='theme_sakura_mochi'] {
+  --studio-bg-rgb: 19 11 21;
+  --studio-surface-rgb: 27 16 31;
+  --studio-panel-rgb: 34 20 39;
+  --studio-ribbon-rgb: 29 17 34;
+  --studio-card-rgb: 38 23 43;
+  --studio-border-rgb: 92 48 84;
+  --studio-muted-rgb: 204 166 190;
+  --studio-text-rgb: 252 238 245;
+  --studio-accent-rgb: 244 114 182;
+  --studio-info-rgb: 249 168 212;
+  --studio-violet-rgb: 192 132 252;
+  --studio-on-accent-rgb: 32 8 24;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
+}
+
+:root[data-mochi-theme='theme_emerald_matrix'] {
+  --studio-bg-rgb: 6 17 13;
+  --studio-surface-rgb: 11 27 21;
+  --studio-panel-rgb: 15 36 28;
+  --studio-ribbon-rgb: 12 30 23;
+  --studio-card-rgb: 17 40 32;
+  --studio-border-rgb: 31 84 65;
+  --studio-muted-rgb: 148 196 178;
+  --studio-text-rgb: 230 247 240;
+  --studio-accent-rgb: 16 185 129;
+  --studio-info-rgb: 52 211 153;
+  --studio-on-accent-rgb: 5 24 17;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
+}
+
+:root[data-mochi-theme='theme_sunset_synth'] {
+  --studio-bg-rgb: 17 10 28;
+  --studio-surface-rgb: 24 15 40;
+  --studio-panel-rgb: 32 20 53;
+  --studio-ribbon-rgb: 27 17 45;
+  --studio-card-rgb: 36 22 59;
+  --studio-border-rgb: 96 52 104;
+  --studio-muted-rgb: 205 180 227;
+  --studio-text-rgb: 250 240 255;
+  --studio-accent-rgb: 251 113 133;
+  --studio-warning-rgb: 245 158 11;
+  --studio-info-rgb: 253 164 175;
+  --studio-on-accent-rgb: 28 8 18;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
+}
+
+:root[data-mochi-theme='theme_royal_gold'] {
+  --studio-bg-rgb: 11 10 8;
+  --studio-surface-rgb: 19 17 13;
+  --studio-panel-rgb: 26 23 17;
+  --studio-ribbon-rgb: 22 20 14;
+  --studio-card-rgb: 31 27 20;
+  --studio-border-rgb: 94 75 26;
+  --studio-muted-rgb: 203 187 160;
+  --studio-text-rgb: 248 242 228;
+  --studio-accent-rgb: 234 179 8;
+  --studio-info-rgb: 250 204 21;
+  --studio-on-accent-rgb: 24 18 5;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
+}
+
+/* Strengthen subtle divider & muted-ink contrast when OS higher contrast is requested */
+@media (prefers-contrast: more) {
+  :root,
+  .dark {
+    --mochi-border: rgba(255, 255, 255, 0.24);
+    --mochi-border-light: rgba(255, 255, 255, 0.38);
+    --studio-border-rgb: 108 112 130;
+    --studio-muted-rgb: 204 206 218;
+  }
+
+  html.light,
+  .light {
+    --mochi-border: rgba(15, 23, 42, 0.28);
+    --mochi-border-light: rgba(15, 23, 42, 0.45);
+    --studio-border-rgb: 132 142 162;
+    --studio-muted-rgb: 62 72 90;
+  }
+}
+
+/* Forced Colors (Windows High Contrast): keep interactive bounds & primary buttons distinct */
+@media (forced-colors: active) {
+  .mochi-btn-primary,
+  .mochi-btn-secondary,
+  .mochi-panel,
+  .mochi-card-soft,
+  .mochi-glass-panel,
+  .studio-chip {
+    border: 1px solid ButtonBorder;
+  }
+}

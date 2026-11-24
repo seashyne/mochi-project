@@ -116,14 +116,14 @@
 }
 
 .mochi-row:hover {
-  border-color: rgba(111, 158, 245, 0.28);
+  border-color: var(--mochi-border-light);
 }
 
 .mochi-empty {
   padding: 44px 24px;
   border-radius: 18px;
   border: 1px dashed var(--mochi-border-light);
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--mochi-surface);
   text-align: center;
   color: var(--mochi-text-muted);
 }
@@ -154,7 +154,7 @@ textarea:where(.mochi-input-soft),
 .mochi-input-soft:focus {
   outline: none;
   border-color: var(--mochi-blue);
-  box-shadow: 0 0 0 3px rgba(111, 158, 245, 0.14);
+  box-shadow: 0 0 0 3px var(--mochi-glow-cyan);
 }
 
 .mochi-btn-ghost {

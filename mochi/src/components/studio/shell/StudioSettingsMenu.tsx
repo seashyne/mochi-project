@@ -2,9 +2,10 @@
 // Anchored to the title-bar overflow button; closes on outside click or Escape.
 
 import React, { useEffect, useRef } from 'react';
-import { Check, Moon, RotateCcw, Sun } from 'lucide-react';
+import { Check, Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
-import { useThemeStore, type MochiTheme } from '@/store/useThemeStore';
+import { useThemeStore, type MochiThemePreference } from '@/store/useThemeStore';
+import { THEME_PRESETS, type ThemePresetId } from '@/theme/themeCatalog';
 import type { StudioPanelName } from './ribbonTypes';
 
 export interface StudioSettingsMenuProps {
@@ -14,6 +15,7 @@ export interface StudioSettingsMenuProps {
   panels: Record<StudioPanelName, boolean>;
   onTogglePanel: (panel: StudioPanelName) => void;
   onResetPanels: () => void;
+  ownedPresetIds?: ThemePresetId[];
 }
 
 /** Panel labels match the ribbon captions, so both surfaces read the same. */
@@ -41,11 +43,15 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
   anchorRef,
   panels,
   onTogglePanel,
-  onResetPanels
+  onResetPanels,
+  ownedPresetIds: ownedPresetIdsProp
 }) => {
   const { t } = useI18n();
-  const theme = useThemeStore((state) => state.theme);
-  const setTheme = useThemeStore((state) => state.setTheme);
+  const preference = useThemeStore((state) => state.preference);
+  const activePresetId = useThemeStore((state) => state.activePresetId);
+  const ownedPresetIds = useThemeStore((state) => state.ownedPresetIds);
+  const setThemePreference = useThemeStore((state) => state.setThemePreference);
+  const selectPreset = useThemeStore((state) => state.selectPreset);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -68,22 +74,25 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
     };
   }, [onClose, anchorRef]);
 
-  const themeButton = (id: MochiTheme, label: string, icon: React.ReactNode) => (
+  const themeButton = (id: MochiThemePreference, label: string, icon: React.ReactNode) => (
     <button
       key={id}
       type="button"
-      onClick={() => setTheme(id)}
-      aria-pressed={theme === id}
-      className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded-[3px] border text-[11px] transition-colors ${
-        theme === id
+      onClick={() => setThemePreference(id)}
+      aria-pressed={preference === id}
+      className={`flex-1 flex items-center justify-center gap-1 px-1.5 py-1 rounded-[3px] border text-[11px] transition-colors ${
+        preference === id
           ? 'border-studio-accent bg-studio-accent/20 text-studio-text'
           : 'border-studio-border text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
       }`}
     >
       {icon}
-      <span>{label}</span>
+      <span className="truncate">{label}</span>
     </button>
   );
+
+  const effectiveOwnedIds = ownedPresetIdsProp ?? ownedPresetIds;
+  const ownedPresets = THEME_PRESETS.filter((preset) => effectiveOwnedIds.includes(preset.id));
 
   return (
     <div
@@ -94,13 +103,43 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
         {t.pages.studioSettings}
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="text-[9px] font-mono uppercase tracking-wider text-studio-muted/80">
           {t.pages.appearance}
         </div>
         <div className="flex items-center gap-1">
-          {themeButton('dark', t.pages.themeDark, <Moon className="w-3 h-3" />)}
-          {themeButton('light', t.pages.themeLight, <Sun className="w-3 h-3" />)}
+          {themeButton('dark', t.pages.themeDark, <Moon className="w-3 h-3 shrink-0" />)}
+          {themeButton('light', t.pages.themeLight, <Sun className="w-3 h-3 shrink-0" />)}
+          {themeButton('system', t.pages.themeSystem, <Monitor className="w-3 h-3 shrink-0" />)}
+        </div>
+        <div className="pt-1 space-y-1">
+          <div className="text-[9px] font-mono uppercase tracking-wider text-studio-muted/80">
+            {t.pages.themePresetLabel}
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            {ownedPresets.map((preset) => {
+              const active = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => selectPreset(preset.id)}
+                  aria-pressed={active}
+                  className={`flex items-center gap-1.5 px-1.5 py-1 rounded-[3px] border text-[10px] transition-colors ${
+                    active
+                      ? 'border-studio-accent bg-studio-accent/15 text-studio-text'
+                      : 'border-studio-border text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
+                  }`}
+                >
+                  <span
+                    className="mochi-theme-swatch w-2.5 h-2.5 rounded-full shrink-0 border border-studio-border"
+                    style={{ backgroundColor: preset.palette.accent }}
+                  />
+                  <span className="truncate">{preset.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

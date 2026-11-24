@@ -279,5 +279,7 @@ export const idPages: PagesTranslations = {
   walletPayoutSubmit: 'Ajukan Penarikan',
   walletPayoutDestPlaceholder: 'Rekening / PromptPay ID',
   nativeUpdateReady: 'Pembaruan tersedia',
-  nativeUpdateBtn: 'Unduh Pembaruan'
+  nativeUpdateBtn: 'Unduh Pembaruan',
+  themeSystem: 'Sistem',
+  themePresetLabel: 'Paket Tema'
 };

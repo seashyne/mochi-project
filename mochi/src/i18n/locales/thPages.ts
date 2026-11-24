@@ -279,5 +279,7 @@ export const thPages: PagesTranslations = {
   walletPayoutSubmit: 'ส่งคำขอถอนรายได้',
   walletPayoutDestPlaceholder: 'พร้อมเพย์ / เลขบัญชีธนาคาร',
   nativeUpdateReady: 'มีอัปเดตเวอร์ชันใหม่',
-  nativeUpdateBtn: 'ดาวน์โหลดอัปเดต'
+  nativeUpdateBtn: 'ดาวน์โหลดอัปเดต',
+  themeSystem: 'ตามระบบ',
+  themePresetLabel: 'ชุดธีม'
 };

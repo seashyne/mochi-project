@@ -2,8 +2,10 @@
 // Template chooser, unified Local Disk + Cloud project file manager, and `.mochi` file import.
 
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, FolderOpen } from 'lucide-react';
+import { ArrowLeft, FolderOpen, Moon, Sun } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useThemeStore } from '../../store/useThemeStore';
+import { getThemePreset } from '../../theme/themeCatalog';
 import { STUDIO_TEMPLATES, StudioTemplateDefinition } from './templates/studioTemplates';
 import { StudioHubTemplates } from './StudioHubTemplates';
 import { StudioHubRecentList } from './StudioHubRecentList';
@@ -24,6 +26,10 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   onBackToPortal
 }) => {
   const { token } = useAuthStore();
+  const theme = useThemeStore((s) => s.theme);
+  const activePresetId = useThemeStore((s) => s.activePresetId);
+  const toggleTheme = useThemeStore((s) => s.toggleTheme);
+  const activePreset = getThemePreset(activePresetId);
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState<ProjectSourceFilter>('all');
 
@@ -98,6 +104,22 @@ export const StudioHub: React.FC<StudioHubProps> = ({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </div>
+
+            <button
+              type="button"
+              data-testid="studio-hub-theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch theme (${activePreset.name})`}
+              title={activePreset.name}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-studio-accent/60 text-studio-text flex items-center gap-1.5 transition-colors"
+            >
+              {theme === 'dark' ? (
+                <Moon className="w-3.5 h-3.5 text-studio-accent" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 text-studio-warning" />
+              )}
+              <span className="hidden md:inline">{activePreset.name}</span>
+            </button>
 
             <button
               type="button"

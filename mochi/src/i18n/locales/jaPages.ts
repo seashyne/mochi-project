@@ -279,5 +279,7 @@ export const jaPages: PagesTranslations = {
   walletPayoutSubmit: '出金申請',
   walletPayoutDestPlaceholder: '送金先口座 / PromptPay ID',
   nativeUpdateReady: '新しいアップデートがあります',
-  nativeUpdateBtn: '更新をダウンロード'
+  nativeUpdateBtn: '更新をダウンロード',
+  themeSystem: 'システム設定',
+  themePresetLabel: 'テーマパック'
 };

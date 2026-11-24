@@ -186,6 +186,7 @@ The web client builds as two independent apps that share one engine and one API 
 - Soft primary text: `text-studio-text` (`#ededf2`)
 - Soft muted text: `text-studio-muted` (`#a0a0ab`)
 - Modal scrims: `bg-studio-overlay/60` (`--studio-overlay-rgb`, dark `6 8 14` / light `15 23 42`). All Studio UI must use `studio-*` tokens only.
+- M37 Unified Theme System: `useThemeStore.ts` adds `'system' | 'dark' | 'light'` preference synced to `<meta name="color-scheme">`, `matchMedia('(prefers-color-scheme: light)')`, cross-tab `storage` events, and inline head FOUC scripts (`index.html` & `apps/studio/index.html`); `styles/studio-presets.css` bridges all 6 custom `[data-mochi-theme]` packs onto `--studio-*-rgb` with `prefers-contrast: more` and `forced-colors: active` fallbacks.
 
 ## Server Scripting Contracts
 
@@ -254,7 +255,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi/src/components/studio/editor/luaLinter.ts` - CodeMirror 6 linter extension, error diagnostics, and jump-to-line navigation
 - `mochi/src/components/studio/editor/luaCompletions.ts` - Context-aware autocomplete for Mochi globals and members
 - `mochi/src/components/studio/editor/luaSnippets.ts` - Built-in game mechanic snippets (hazard, coin, dialogue, door)
-- `mochi/src/index.css` - Global CSS custom properties (--studio-*)
+- `mochi/src/index.css` & `styles/{theme-presets,studio-presets,studio-theme}.css` - Unified `--mochi-*` / `--studio-*-rgb` theme tokens and 6 custom theme pack bridges
 - `mochi/tailwind.config.js` - Tailwind theme tokens (colors.studio)
 - `mochi/src/components/studio/team/` - Team Create hooks, transport, op helpers and token-only UI
 - `mochi/src/api/studioTeam.ts` - Typed Team Create REST SDK and WebSocket URL builder
@@ -264,7 +265,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi-cloud/src/routes/social.ts` & `reports.ts` - Real D1 friends, direct messages, trades, and player/map reports
 - `mochi-cloud/src/routes/payments.ts` & `do/movementAudit.ts` - M34 Coin top-ups/DevEx payouts (`0029`) and M36 DO movement-envelope Trust Queue audit
 - `mochi/src/components/common/NativeUpdateBanner.tsx` & `scripts/load-rooms.mjs` - M35 native HTTPS updater banner and M36 live multi-room WebSocket bench
-- `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` / `docs/ROADMAP_M34_M36.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M36 specs
+- `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` / `docs/ROADMAP_M34_M36.md` / `docs/ROADMAP_M37_THEME.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M37 specs
 
 ## Invariants & Compliance Rules
 

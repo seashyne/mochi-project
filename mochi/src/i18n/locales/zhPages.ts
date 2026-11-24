@@ -279,5 +279,7 @@ export const zhPages: PagesTranslations = {
   walletPayoutSubmit: '提交提现申请',
   walletPayoutDestPlaceholder: '收款账号 / PromptPay ID',
   nativeUpdateReady: '发现新版本',
-  nativeUpdateBtn: '下载更新'
+  nativeUpdateBtn: '下载更新',
+  themeSystem: '跟随系统',
+  themePresetLabel: '主题套装'
 };

@@ -19,19 +19,19 @@ export interface ThemePreviewCardProps {
 const RARITY_STYLES: Record<ThemeRarity, { label: string; className: string }> = {
   starter: {
     label: 'STARTER',
-    className: 'bg-slate-500/15 text-slate-300 border-slate-400/30'
+    className: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30'
   },
   rare: {
     label: 'RARE',
-    className: 'bg-sky-500/15 text-sky-400 border-sky-400/35'
+    className: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35'
   },
   epic: {
     label: 'EPIC',
-    className: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-400/35'
+    className: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/35'
   },
   legendary: {
     label: 'LEGENDARY',
-    className: 'bg-amber-500/15 text-amber-400 border-amber-400/40'
+    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
   }
 };
 
@@ -189,7 +189,7 @@ export const ThemePreviewCard: React.FC<ThemePreviewCardProps> = ({
                 <span
                   key={`${preset.id}-${idx}`}
                   style={{ backgroundColor: hex }}
-                  className="mochi-theme-swatch w-4 h-4 rounded-full border border-white/25 shadow-sm"
+                  className="mochi-theme-swatch w-4 h-4 rounded-full border border-black/20 dark:border-white/25 shadow-sm"
                 />
               ))}
             </div>

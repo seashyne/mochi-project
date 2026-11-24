@@ -1,7 +1,7 @@
 // Polished Appearance, Owned Theme Visual Cards, Language, Motion Switch, and Device Preferences
 
 import React from 'react';
-import { Check, Info, Moon, Palette, Sun, Trash2 } from 'lucide-react';
+import { Check, Info, Monitor, Moon, Palette, Sun, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import { Language, SUPPORTED_LANGUAGES } from '../../i18n/types';
 import { usePreferenceStore } from '../../store/usePreferenceStore';
@@ -22,9 +22,10 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
   const { t, lang, setLang } = useI18n();
   const p = t.pages;
   const theme = useThemeStore((state) => state.theme);
+  const preference = useThemeStore((state) => state.preference);
   const activePresetId = useThemeStore((state) => state.activePresetId);
   const ownedPresetIds = useThemeStore((state) => state.ownedPresetIds);
-  const setTheme = useThemeStore((state) => state.setTheme);
+  const setThemePreference = useThemeStore((state) => state.setThemePreference);
   const selectPreset = useThemeStore((state) => state.selectPreset);
   const reduceMotion = usePreferenceStore((state) => state.reduceMotion);
   const setReduceMotion = usePreferenceStore((state) => state.setReduceMotion);
@@ -42,7 +43,7 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
       // Ignore storage errors
     }
     resetSocial();
-    setTheme('dark');
+    setThemePreference('system');
     setReduceMotion(false);
     setDensity('comfortable');
     setCleared(true);
@@ -61,14 +62,15 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
           )}
         </div>
 
-        {/* Display Mode */}
+        {/* Display Mode (Dark, Light, System OS sync) */}
         <div className="space-y-2">
           <span className="mochi-meta block">{p.theme}</span>
-          <div className="grid grid-cols-2 sm:inline-grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-3 sm:inline-grid gap-2.5 sm:grid-cols-3">
             <button
               type="button"
-              onClick={() => setTheme('dark')}
-              data-active={theme === 'dark'}
+              onClick={() => setThemePreference('dark')}
+              data-active={preference === 'dark'}
+              aria-pressed={preference === 'dark'}
               className="mochi-tab justify-center sm:px-5 py-2.5"
             >
               <Moon className="w-4 h-4" />
@@ -76,12 +78,24 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
             </button>
             <button
               type="button"
-              onClick={() => setTheme('light')}
-              data-active={theme === 'light'}
+              onClick={() => setThemePreference('light')}
+              data-active={preference === 'light'}
+              aria-pressed={preference === 'light'}
               className="mochi-tab justify-center sm:px-5 py-2.5"
             >
               <Sun className="w-4 h-4" />
               <span>{p.themeLight}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setThemePreference('system')}
+              data-active={preference === 'system'}
+              aria-pressed={preference === 'system'}
+              title={`${p.themeSystem} (${theme === 'light' ? p.themeLight : p.themeDark})`}
+              className="mochi-tab justify-center sm:px-5 py-2.5"
+            >
+              <Monitor className="w-4 h-4" />
+              <span>{p.themeSystem}</span>
             </button>
           </div>
         </div>
@@ -105,15 +119,15 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
                   }`}
                 >
                   <div
-                    className="w-full h-11 rounded-xl border border-slate-300/60 dark:border-white/15 p-2 flex items-center justify-between"
+                    className="w-full h-11 rounded-xl border border-black/15 dark:border-white/15 p-2 flex items-center justify-between"
                     style={{ backgroundColor: preset.palette.bg }}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="w-5 h-2 rounded-full" style={{ backgroundColor: preset.palette.accent }} />
+                      <span className="mochi-theme-swatch w-5 h-2 rounded-full" style={{ backgroundColor: preset.palette.accent }} />
                       <span className="w-8 h-2 rounded-full opacity-45" style={{ backgroundColor: preset.palette.text }} />
                     </div>
                     <span
-                      className="w-3.5 h-3.5 rounded-full border border-white/30"
+                      className="mochi-theme-swatch w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/30"
                       style={{ backgroundColor: preset.palette.accent }}
                     />
                   </div>

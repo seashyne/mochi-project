@@ -34,8 +34,11 @@ export const ThemePreviewBanner: React.FC<ThemePreviewBannerProps> = ({
       <div className="pointer-events-auto mochi-glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 max-w-2xl w-full shadow-2xl border border-[color:var(--mochi-border-light)]">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            style={{ backgroundColor: preset.palette.accent }}
-            className="mochi-theme-swatch w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow"
+            style={{
+              backgroundColor: preset.palette.accent,
+              color: preset.id === 'theme_royal_gold' ? '#181205' : '#ffffff'
+            }}
+            className="mochi-theme-swatch w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow"
           >
             <Eye className="w-4 h-4" aria-hidden="true" />
           </span>
@@ -44,7 +47,7 @@ export const ThemePreviewBanner: React.FC<ThemePreviewBannerProps> = ({
               <span className="text-xs font-extrabold text-[color:var(--mochi-text)] truncate">
                 {preset.name}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 dark:text-amber-300 font-mono text-[10px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono text-[10px] font-bold">
                 <Coins className="w-3 h-3" aria-hidden="true" />
                 <span>{preset.price} MC</span>
               </span>

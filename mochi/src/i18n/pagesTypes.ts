@@ -277,4 +277,6 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   walletPayoutDestPlaceholder: string;
   nativeUpdateReady: string;
   nativeUpdateBtn: string;
+  themeSystem: string;
+  themePresetLabel: string;
 }
