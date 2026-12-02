@@ -5,6 +5,8 @@
 import type { AnimationKeyframe, AnimationTrack, AnimationVec3 } from './clip';
 import { cubicBezierEase, DEFAULT_EASE } from './bezier';
 
+export { sampleClipTracks } from './clipBatchSampler';
+
 export interface SampledTransform {
   position?: AnimationVec3;
   rotation?: AnimationVec3;

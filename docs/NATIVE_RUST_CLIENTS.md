@@ -45,9 +45,9 @@ Mochi Project/
 |       `-- src/                       # physics_primitives, broadphase, solver, terrain,
 |                                      # lightmap, navigation, mesh_simplify, occlusion,
 |                                      # particles, replication, media
-|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 37 exports)
+|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 44 exports)
 |   |-- Cargo.toml                     # Depends on mochi-kernel (default-features = false)
-|   `-- src/                           # memory.rs (scratch arena) + extern "C" FFI glue (`lib.rs`, `ugc_ffi.rs`)
+|   `-- src/                           # memory.rs (scratch arena) + extern "C" FFI glue (`lib.rs`, `core_ffi.rs`, `ugc_ffi.rs`)
 |-- mochi-native/                      # Tauri v2 native host (Windows, Linux, Android)
 |   |-- tauri.player.conf.json         # Mochi Player bundle (dist/, com.mochi.player)
 |   |-- tauri.studio.conf.json         # Mochi Studio bundle (dist-studio/, com.mochi.studio)
@@ -113,10 +113,10 @@ Mochi Project/
 
 - **`mochi-cloud/wrangler.jsonc`:** Add Tauri origins (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`) to `ALLOWED_ORIGINS` and deploy `mochi-cloud-api`.
 - **Release Hosting (R2):** Store versioned installers + Ed25519-signed updater JSON under `mochi-assets` (`releases/player/latest.json`, `releases/studio/latest.json`) served via `https://assets-game.lenout.com/releases/...`.
-- **Download UI & i18n:** Add `/download` portal section detecting OS (Windows / Linux / Android / Web) with direct links; add copy to `mochi/src/i18n/locales/<lang>Pages.ts` across all four locales (`en`, `th`, `ja`, `zh`) + `pagesTypes.ts`.
+- **Download UI & i18n:** Add `/download` portal section detecting OS (Windows / Linux / Android / Web) with direct links; add copy to `mochi/src/i18n/locales/<lang>Pages.ts` across all five locales (`en`, `th`, `ja`, `zh`, `id`) + `pagesTypes.ts`.
 - **Repo Guardrails:**
   - `scripts/check-line-counts.mjs`: ignore Rust `target` and Tauri generated `gen` directories while keeping every authored web/doc file `<= 300` lines and `.rs` files `<= 350` lines.
-  - `scripts/build-physics-wasm.mjs`: read workspace `target/wasm32-unknown-unknown/release/mochi_physics_wasm.wasm`, preserving all 36 export assertions and `< 100 KB` binary cap (`tests/tier5_physics_kernel.test.ts`).
+  - `scripts/build-physics-wasm.mjs`: read workspace `target/wasm32-unknown-unknown/wasm-release/mochi_physics_wasm.wasm`, preserving all 44 export assertions and `< 100 KB` binary cap (`tests/tier5_physics_kernel.test.ts`).
   - `scripts/gen-notices.mjs`: include MIT/Apache-2.0 attributions for Tauri npm + Rust dependencies; block any GPL/LGPL crate in CI (`cargo metadata` license check).
 
 ---

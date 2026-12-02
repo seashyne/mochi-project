@@ -3,17 +3,21 @@
 
 mod cache;
 mod compute;
+mod compute_csg;
 mod deep_link;
 pub mod platform;
 mod project_store;
 mod studio_io;
 mod updater;
+mod window_ctrl;
 
 use cache::{mochi_cache_clear, mochi_cache_fetch, mochi_cache_stats, AssetCache};
 use compute::{
     mochi_bake_lightmap, mochi_build_terrain_colliders, mochi_build_terrain_mesh,
-    mochi_pack_lightmap_atlas,
+    mochi_generate_terrain_chunk, mochi_generate_terrain_chunks_batch, mochi_pack_lightmap_atlas,
+    mochi_simplify_mesh,
 };
+use compute_csg::mochi_csg_boolean;
 use deep_link::{dispatch_deep_link, mochi_consume_deep_link, DeepLinkState};
 use platform::mochi_platform_info;
 use project_store::{
@@ -22,6 +26,10 @@ use project_store::{
 use std::sync::Arc;
 use studio_io::{mochi_studio_open_file, mochi_studio_save_file};
 use updater::mochi_check_update;
+use window_ctrl::{
+    mochi_window_close, mochi_window_is_maximized, mochi_window_minimize,
+    mochi_window_start_drag, mochi_window_toggle_maximize,
+};
 use tauri::Manager;
 use tauri_plugin_deep_link::DeepLinkExt;
 
@@ -83,6 +91,10 @@ pub fn run() {
             mochi_bake_lightmap,
             mochi_build_terrain_mesh,
             mochi_build_terrain_colliders,
+            mochi_generate_terrain_chunk,
+            mochi_generate_terrain_chunks_batch,
+            mochi_simplify_mesh,
+            mochi_csg_boolean,
             mochi_studio_save_file,
             mochi_studio_open_file,
             mochi_project_list,
@@ -90,6 +102,11 @@ pub fn run() {
             mochi_project_write,
             mochi_project_delete,
             mochi_check_update,
+            mochi_window_minimize,
+            mochi_window_toggle_maximize,
+            mochi_window_is_maximized,
+            mochi_window_close,
+            mochi_window_start_drag,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mochi native client");

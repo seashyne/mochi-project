@@ -3,7 +3,11 @@
 // to WebAssembly via mochi-physics-wasm.
 // Proprietary and Confidential - Copyright (c) 2026 Mochi Platform
 
+pub mod animation;
 pub mod broadphase;
+pub mod constraints;
+pub mod csg;
+pub mod culling;
 pub mod lightmap;
 pub mod media;
 pub mod mesh_simplify;

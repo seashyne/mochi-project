@@ -12,3 +12,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

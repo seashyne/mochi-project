@@ -5,12 +5,15 @@
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use mochi_kernel::native_api::{
     bake_lightmap_safe, build_terrain_colliders_safe, build_terrain_mesh_safe,
-    pack_lightmap_atlas_safe,
+    generate_terrain_chunk_safe, generate_terrain_chunks_batch_safe, pack_lightmap_atlas_safe,
+    simplify_mesh_safe, TerrainChunkSpec,
 };
 use serde::{Deserialize, Serialize};
 
 const MAX_ATLAS_SIZE: usize = 4096;
 const MAX_TERRAIN_DIM: usize = 512;
+const MAX_CHUNK_BATCH: usize = 64;
+const MAX_MESH_INDICES: usize = 3_000_000;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,6 +79,43 @@ pub struct TerrainCollidersRequest {
     pub heights: Vec<u8>,
     pub width: usize,
     pub depth: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TerrainChunkRequest {
+    pub start_x: i32,
+    pub start_z: i32,
+    pub cells: usize,
+    pub step: i32,
+    pub biome: u32,
+    pub seed: i32,
+    pub water_level: f32,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TerrainChunkResponse {
+    pub heights: Vec<u8>,
+    pub materials: Vec<u8>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SimplifyMeshRequest {
+    pub positions: Vec<f32>,
+    pub indices: Vec<u32>,
+    pub cell_size: f32,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SimplifyMeshResponse {
+    pub positions: Vec<f32>,
+    pub indices: Vec<u32>,
+    pub sources: Vec<u32>,
+    pub vertex_count: u32,
+    pub index_count: u32,
 }
 
 #[tauri::command]
@@ -154,6 +194,74 @@ pub async fn mochi_build_terrain_colliders(req: TerrainCollidersRequest) -> Resu
     tokio::task::spawn_blocking(move || build_terrain_colliders_safe(&req.heights, req.width, req.depth))
         .await
         .map_err(|e| format!("Terrain collider worker failed: {e}"))
+}
+
+#[tauri::command]
+pub async fn mochi_generate_terrain_chunk(req: TerrainChunkRequest) -> Result<TerrainChunkResponse, String> {
+    if req.cells == 0 || req.cells > MAX_TERRAIN_DIM {
+        return Err(format!("Chunk cells must be in 1..={MAX_TERRAIN_DIM}"));
+    }
+    tokio::task::spawn_blocking(move || {
+        let (heights, materials) = generate_terrain_chunk_safe(
+            req.start_x, req.start_z, req.cells, req.step, req.biome, req.seed, req.water_level,
+        );
+        TerrainChunkResponse { heights, materials }
+    })
+    .await
+    .map_err(|e| format!("Terrain chunk worker failed: {e}"))
+}
+
+#[tauri::command]
+pub async fn mochi_generate_terrain_chunks_batch(
+    chunks: Vec<TerrainChunkRequest>,
+) -> Result<Vec<TerrainChunkResponse>, String> {
+    if chunks.len() > MAX_CHUNK_BATCH {
+        return Err(format!("Batch size exceeds cap ({MAX_CHUNK_BATCH})"));
+    }
+    for req in &chunks {
+        if req.cells == 0 || req.cells > MAX_TERRAIN_DIM {
+            return Err(format!("Chunk cells must be in 1..={MAX_TERRAIN_DIM}"));
+        }
+    }
+    tokio::task::spawn_blocking(move || {
+        let specs: Vec<TerrainChunkSpec> = chunks
+            .iter()
+            .map(|r| TerrainChunkSpec {
+                start_x: r.start_x,
+                start_z: r.start_z,
+                cells: r.cells,
+                step: r.step,
+                biome: r.biome,
+                seed: r.seed,
+                water_level: r.water_level,
+            })
+            .collect();
+        generate_terrain_chunks_batch_safe(&specs)
+            .into_iter()
+            .map(|out| TerrainChunkResponse { heights: out.heights, materials: out.materials })
+            .collect()
+    })
+    .await
+    .map_err(|e| format!("Terrain batch worker failed: {e}"))
+}
+
+#[tauri::command]
+pub async fn mochi_simplify_mesh(req: SimplifyMeshRequest) -> Result<SimplifyMeshResponse, String> {
+    if req.indices.len() > MAX_MESH_INDICES {
+        return Err(format!("Mesh index count exceeds cap ({MAX_MESH_INDICES})"));
+    }
+    tokio::task::spawn_blocking(move || {
+        let res = simplify_mesh_safe(&req.positions, &req.indices, req.cell_size);
+        SimplifyMeshResponse {
+            positions: res.positions,
+            indices: res.indices,
+            sources: res.sources,
+            vertex_count: res.vertex_count,
+            index_count: res.index_count,
+        }
+    })
+    .await
+    .map_err(|e| format!("Mesh simplification worker failed: {e}"))
 }
 
 #[cfg(test)]

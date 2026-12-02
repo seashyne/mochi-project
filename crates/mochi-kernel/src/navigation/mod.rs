@@ -1,8 +1,12 @@
 // Navigation grid bake and convex rectangle navmesh decomposition.
 
+mod astar;
 mod orca;
+mod smooth;
 
+pub use astar::astar_find_path;
 pub use orca::{orca_solve, resolve_overlaps};
+pub use smooth::smooth_nav_path;
 
 /// Bakes a walkability bitmap plus 4-way connected walkable regions from box footprints.
 pub fn bake_nav_grid(

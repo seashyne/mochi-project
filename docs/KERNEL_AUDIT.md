@@ -12,7 +12,7 @@ Reproduce with `npm run benchmark:kernel` (2026-11-13).
 | --- | --- | --- | --- | --- |
 | `test_aabb_aabb`, 1 call | 14.2 ns | 8.0 ns | **1.77x slower** | per broadphase pair, per step |
 | `resolve_overlaps`, 64 bodies | 0.04 ms | 0.09 ms | 2.1x faster | per tick |
-| `simplify_mesh`, 12k triangles | 0.81 ms | 3.17 ms | 3.9x faster | once per model load |
+| `simplify_mesh`, 12k triangles | 0.49 ms | 2.40 ms | 4.94x faster | once per model load (zero-HashBrown FlatTripleMap; -5.7 KB WASM) |
 | `rasterize_occluders`, 256 boxes | 0.96 ms | 1.04 ms | 1.08x faster | on camera move |
 | `test_occlusion`, 36 boxes | 0.008 ms | 0.008 ms | level | every frame |
 | `scan_json_array`, 400 objects | 0.03 ms | 0.05 ms | 1.8x faster | per network chunk |
@@ -33,6 +33,16 @@ Reproduce with `npm run benchmark:kernel` (2026-11-13).
 | `solve_velocity_contacts`, 64m x 4p | 0.01 ms | 0.02 ms | 2.9x faster | 4 velocity passes per substep |
 | `filter_transform_deltas`, 256 objs | 0.02 ms | 0.03 ms | 1.4x faster | 10 Hz delta quantize & filter |
 | `reconcile_movement_batch`, 128 steps | 0.004 ms | 0.007 ms | 1.8x faster | movement authority envelope |
+| `cull_and_lod_batch`, 2000 objs + 6 planes | 0.012 ms | 0.027 ms | 2.37x faster | SoA frustum + distance LOD pass |
+| `astar_find_path`, 256x256 maze | 6.98 ms | 13.65 ms | 1.95x faster | generation-stamped zero-GC A* |
+| `sample_animation_batch`, 512 tracks x 8 keys | 0.017 ms | 0.027 ms | 1.56x faster | SoA cubic-bezier/linear/step batch |
+| `generate_terrain_chunk`, 64x64 fBM | 0.318 ms | 0.423 ms | 1.33x faster | 8-biome chunk gen (+Rayon batch native) |
+| `apply_terrain_brush`, 64x64 smooth r=14 | 0.176 ms | 0.181 ms | 1.03x faster | 8 brush tools (end-to-end w/ RLE) |
+| `smooth_nav_path`, 96x96 maze (168 pts) | 0.047 ms | 0.144 ms | 3.08x faster | fused 4-sample LoS string-pull + collinear cleanup |
+| `sampleClipTracks`, 64 bones x 2 ch | 0.011 ms | 0.034 ms | 3.00x faster | WeakMap-cached SoA batch (emotes + Studio timeline) |
+| `solve_constraints`, 64 joints x 6 iters | 0.034 ms | 0.056 ms | 1.65x faster | multi-pass joints (>= 4 iters; 1-pass stays inline TS) |
+| `surface_drag_bp`, 2000 parts x 200 moves | 1.25 ms | 11.51 ms | **9.21x faster** | Studio surface-snap drag collisions (>= 64 parts; reuses `bp_*`, +0 B WASM) |
+| `csg_boolean_safe`, wall minus sphere | 0.34 ms (native) | 8.58 ms | **~25x faster** | Native Tauri `spawn_blocking` CSG Union/Subtract (Web falls back to TS; +0 B WASM) |
 
 ## What earns its keep
 

@@ -13,14 +13,14 @@ const workspaceArtifact = path.join(
   root,
   'target',
   'wasm32-unknown-unknown',
-  'release',
+  'wasm-release',
   'mochi_physics_wasm.wasm'
 );
 const crateArtifact = path.join(
   crateDir,
   'target',
   'wasm32-unknown-unknown',
-  'release',
+  'wasm-release',
   'mochi_physics_wasm.wasm'
 );
 const destination = path.join(root, 'mochi', 'public', 'wasm', 'mochi_physics_wasm.wasm');
@@ -30,10 +30,24 @@ if (!fs.existsSync(path.join(crateDir, 'Cargo.toml'))) {
   process.exit(1);
 }
 
-console.log('Building mochi-physics-wasm (release, wasm32-unknown-unknown)...');
-execFileSync('cargo', ['build', '-p', 'mochi-physics-wasm', '--release', '--target', 'wasm32-unknown-unknown'], {
+console.log('Building mochi-physics-wasm (wasm-release, wasm32-unknown-unknown)...');
+const wasmRustFlags = [
+  '-C',
+  'target-feature=+bulk-memory,+nontrapping-fptoint,+sign-ext',
+  '-C',
+  'link-arg=--strip-all',
+  '-C',
+  'link-arg=--gc-sections',
+  '--remap-path-prefix=crates/mochi-kernel/src=k',
+  '--remap-path-prefix=mochi-physics-wasm/src=w'
+];
+execFileSync('cargo', ['build', '-p', 'mochi-physics-wasm', '--profile', 'wasm-release', '--target', 'wasm32-unknown-unknown'], {
   cwd: root,
-  stdio: 'inherit'
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    CARGO_ENCODED_RUSTFLAGS: wasmRustFlags.join('\x1f')
+  }
 });
 
 const artifact = fs.existsSync(workspaceArtifact) ? workspaceArtifact : crateArtifact;
@@ -86,7 +100,14 @@ const expected = [
   'step_vehicle_suspension',
   'filter_transform_deltas',
   'reconcile_movement_batch',
-  'audit_accessory_mesh'
+  'audit_accessory_mesh',
+  'generate_terrain_chunk',
+  'apply_terrain_brush',
+  'astar_find_path',
+  'sample_animation_batch',
+  'cull_and_lod_batch',
+  'solve_constraints',
+  'smooth_nav_path'
 ];
 
 const module = await WebAssembly.instantiate(fs.readFileSync(destination), {});

@@ -1,6 +1,80 @@
 // Vertex-clustering mesh decimation for level-of-detail (LOD) generation.
+// Uses a deterministic flat open-addressed table instead of std::collections::HashMap
+// so the WASM kernel carries zero hashbrown/SipHash/TLS overhead.
 
-use std::collections::{HashMap, HashSet};
+const EMPTY_KEY: [u32; 3] = [u32::MAX, u32::MAX, u32::MAX];
+
+#[inline(always)]
+fn hash_triple(k: [u32; 3]) -> usize {
+    let mut h = (k[0] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ (k[1] as u64).wrapping_mul(0xbf58_476d_1ce4_e5b9)
+        ^ (k[2] as u64).wrapping_mul(0x94d0_49bb_1331_11eb);
+    h ^= h >> 30;
+    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    (h ^ (h >> 27)) as usize
+}
+
+struct FlatTripleMap {
+    keys: Vec<[u32; 3]>,
+    vals: Vec<u32>,
+    len: usize,
+}
+
+impl FlatTripleMap {
+    fn with_capacity(expected: usize) -> Self {
+        let cap = expected.saturating_mul(2).next_power_of_two().max(64);
+        Self {
+            keys: vec![EMPTY_KEY; cap],
+            vals: vec![0u32; cap],
+            len: 0,
+        }
+    }
+
+    fn grow(&mut self) {
+        let new_cap = (self.keys.len() * 2).max(64);
+        let mask = new_cap - 1;
+        let mut new_keys = vec![EMPTY_KEY; new_cap];
+        let mut new_vals = vec![0u32; new_cap];
+        for i in 0..self.keys.len() {
+            let k = self.keys[i];
+            if k == EMPTY_KEY {
+                continue;
+            }
+            let mut slot = hash_triple(k) & mask;
+            while new_keys[slot] != EMPTY_KEY {
+                slot = (slot + 1) & mask;
+            }
+            new_keys[slot] = k;
+            new_vals[slot] = self.vals[i];
+        }
+        self.keys = new_keys;
+        self.vals = new_vals;
+    }
+
+    /// Returns `(value, inserted)` — if `key` exists returns existing value and `false`,
+    /// otherwise inserts `new_val` and returns `(new_val, true)`.
+    #[inline]
+    fn get_or_insert(&mut self, key: [u32; 3], new_val: u32) -> (u32, bool) {
+        if self.len.saturating_mul(2) >= self.keys.len() {
+            self.grow();
+        }
+        let mask = self.keys.len() - 1;
+        let mut slot = hash_triple(key) & mask;
+        loop {
+            let cur = self.keys[slot];
+            if cur == key {
+                return (self.vals[slot], false);
+            }
+            if cur == EMPTY_KEY {
+                self.keys[slot] = key;
+                self.vals[slot] = new_val;
+                self.len += 1;
+                return (new_val, true);
+            }
+            slot = (slot + 1) & mask;
+        }
+    }
+}
 
 pub fn simplify_mesh(
     positions: *const f32,
@@ -47,13 +121,13 @@ pub fn simplify_mesh(
         }
     }
 
-    let mut clusters: HashMap<(u32, u32, u32), u32> = HashMap::new();
+    let mut clusters = FlatTripleMap::with_capacity(vertex_count.min(4096));
     let mut cluster_of_vertex = vec![0u32; vertex_count];
     let mut sums: Vec<[f64; 3]> = Vec::new();
     let mut counts: Vec<u32> = Vec::new();
 
     for index in 0..vertex_count {
-        let mut key = (0u32, 0u32, 0u32);
+        let mut key = [0u32; 3];
         for axis in 0..3 {
             let raw = (verts[index * 3 + axis] - min[axis]) / cell_size;
             let cell = if !(raw > 0.0) {
@@ -63,24 +137,15 @@ pub fn simplify_mesh(
             } else {
                 raw
             };
-            let cell = cell.floor() as u32;
-            match axis {
-                0 => key.0 = cell,
-                1 => key.1 = cell,
-                _ => key.2 = cell,
-            }
+            key[axis] = cell.floor() as u32;
         }
 
-        let slot = match clusters.get(&key) {
-            Some(found) => *found,
-            None => {
-                let id = sums.len() as u32;
-                clusters.insert(key, id);
-                sums.push([0.0; 3]);
-                counts.push(0);
-                id
-            }
-        };
+        let next_id = sums.len() as u32;
+        let (slot, inserted) = clusters.get_or_insert(key, next_id);
+        if inserted {
+            sums.push([0.0; 3]);
+            counts.push(0);
+        }
 
         cluster_of_vertex[index] = slot;
         let base = index * 3;
@@ -118,7 +183,7 @@ pub fn simplify_mesh(
         }
     }
 
-    let mut seen: HashSet<(u32, u32, u32)> = HashSet::new();
+    let mut seen = FlatTripleMap::with_capacity((index_count / 3).min(4096));
     let out_idx = unsafe { std::slice::from_raw_parts_mut(out_indices, index_count) };
     let mut written = 0usize;
     for tri in 0..(index_count / 3) {
@@ -136,7 +201,7 @@ pub fn simplify_mesh(
         }
         let mut key = corners;
         key.sort_unstable();
-        if !seen.insert((key[0], key[1], key[2])) {
+        if !seen.get_or_insert(key, 1).1 {
             continue;
         }
         out_idx[written] = corners[0];

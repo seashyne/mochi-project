@@ -3,8 +3,13 @@
 // strips exports, while sharing 100% of compute code with native clients.
 // Proprietary and Confidential - Copyright (c) 2026 Mochi Platform
 
+mod core_ffi;
 mod memory;
 mod ugc_ffi;
+pub use core_ffi::{
+    apply_terrain_brush, astar_find_path, cull_and_lod_batch, generate_terrain_chunk,
+    sample_animation_batch, smooth_nav_path, solve_constraints,
+};
 pub use ugc_ffi::audit_accessory_mesh;
 pub use memory::{
     alloc_f32_buffer, alloc_u8_buffer, free_f32_buffer, free_u8_buffer, scratch_alloc,

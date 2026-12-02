@@ -1,10 +1,14 @@
 // Voxel terrain mesh generator (exposed-face and 2D greedy meshing) and
 // scanline-merged static collider builder.
 
+mod chunk_gen;
 mod colliders;
 mod greedy;
+mod sculpt;
 
+pub use chunk_gen::{evaluate_world_cell, generate_terrain_chunk};
 pub use colliders::build_terrain_colliders;
+pub use sculpt::apply_terrain_brush;
 
 pub(super) const SIDE_SHADE: f32 = 0.72;
 pub(super) const BOTTOM_SHADE: f32 = 0.48;
