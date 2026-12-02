@@ -9,7 +9,8 @@ export type CoreWorldCategory = Exclude<WorldCategory, 'All' | 'Featured'>;
 const CATEGORY_THUMBS = [
   '/landing/thumb-obby.jpg',
   '/landing/thumb-tycoon.jpg',
-  '/landing/thumb-arena.jpg'
+  '/landing/thumb-arena.jpg',
+  '/landing/thumb-rpg.jpg'
 ] as const;
 
 export function inferWorldCategory(game: GameSummary): CoreWorldCategory {
@@ -21,6 +22,10 @@ export function inferWorldCategory(game: GameSummary): CoreWorldCategory {
 
 export function resolveGameThumbnail(game: GameSummary, index = 0): string {
   if (game.thumbnailUrl) return game.thumbnailUrl;
+  const haystack = `${game.genre || ''} ${game.slug} ${game.title} ${game.description || ''}`.toLowerCase();
+  if (haystack.includes('village') || haystack.includes('castle') || haystack.includes('fortress') || haystack.includes('island') || haystack.includes('rpg')) {
+    return '/landing/thumb-rpg.jpg';
+  }
   const cat = inferWorldCategory(game);
   if (cat === 'Parkour') return '/landing/thumb-obby.jpg';
   if (cat === 'Tycoon') return '/landing/thumb-tycoon.jpg';

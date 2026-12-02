@@ -123,7 +123,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
       {/* Hero Stage */}
       <section className="mochi-glass-panel rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] border border-[color:var(--mochi-border-light)] shadow-xl">
         <div className="relative min-h-[220px] sm:min-h-[280px] bg-[#0a0d14]">
-          <img src={resolveGameThumbnail(game, 0)} alt={game.title} className="w-full h-full object-cover" />
+          <img src={resolveGameThumbnail(game, 0)} alt={game.title} fetchPriority="high" decoding="async" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
           <div className="absolute bottom-3 start-4 flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1.5">

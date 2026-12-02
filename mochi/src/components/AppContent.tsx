@@ -5,6 +5,8 @@
 
 import React, { Suspense, useState } from 'react';
 import { LandingHero } from './LandingHero';
+import { NativePlayerWelcome } from './player/NativePlayerWelcome';
+import { isTauri } from '../native/tauriBridge';
 import { DashboardHome } from './DashboardHome';
 import { GameCatalog } from './GameCatalog';
 import { AdminForbidden } from './admin/AdminForbidden';
@@ -20,6 +22,7 @@ const PlayerViewport = React.lazy(() => import('./PlayerViewport'));
 const AdminPortal = React.lazy(() => import('./admin/AdminPortal'));
 const ShopPage = React.lazy(() => import('./shop/ShopPage').then((m) => ({ default: m.ShopPage })));
 const ThemeStorePage = React.lazy(() => import('../pages/ThemeStorePage'));
+const AvatarPage = React.lazy(() => import('../pages/AvatarPage'));
 const FriendsPage = React.lazy(() => import('../pages/FriendsPage'));
 const MessagesPage = React.lazy(() => import('../pages/MessagesPage'));
 const InventoryPage = React.lazy(() => import('../pages/InventoryPage'));
@@ -119,12 +122,13 @@ export const AppContent: React.FC<AppContentProps> = ({
         <ShopPage
           onOpenAuth={() => onOpenAuth('signin')}
           onOpenThemeStore={() => onNavigateTab('themes')}
+          onNavigateTab={(tab) => onNavigateTab(tab)}
         />
       );
     }
 
     if (activeTab === 'themes') {
-      return <ThemeStorePage onOpenAuth={() => onOpenAuth('signin')} />;
+      return <ThemeStorePage onOpenAuth={() => onOpenAuth('signin')} onNavigateTab={(tab) => onNavigateTab(tab)} />;
     }
 
     if (activeTab === 'profile') {
@@ -178,6 +182,17 @@ export const AppContent: React.FC<AppContentProps> = ({
           </div>
         );
       }
+      if (isTauri()) {
+        return (
+          <NativePlayerWelcome
+            games={games}
+            onOpenSignIn={() => onOpenAuth('signin')}
+            onOpenSignUp={() => onOpenAuth('signup')}
+            onRequestPlay={onPlayGame}
+            onBrowseCatalog={() => onNavigateTab('catalog')}
+          />
+        );
+      }
       return (
         <LandingHero
           games={games}
@@ -205,15 +220,14 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'game':
         return detailGame ? (
           <GameDetailPage
-            game={detailGame}
-            onBack={() => onNavigateTab('catalog')}
-            onPlayGame={onPlayGame}
-            onOpenCreator={onOpenCreator}
-            onRequireAuth={() => onOpenAuth('signin')}
+            game={detailGame} onBack={() => onNavigateTab('catalog')} onPlayGame={onPlayGame}
+            onOpenCreator={onOpenCreator} onRequireAuth={() => onOpenAuth('signin')}
           />
         ) : (
-          <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onNavigateTab={onNavigateTab} />
+          <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onFollowFriend={onFollowFriend} onNavigateTab={onNavigateTab} />
         );
+      case 'avatar':
+        return <AvatarPage />;
       case 'catalog':
         return (
           <div className="max-w-7xl mx-auto w-full px-2 sm:px-4 py-4">
@@ -227,23 +241,16 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'inventory':
         return <InventoryPage onGoShop={() => onNavigateTab('shop')} />;
       case 'trade':
-        return (
-          <TradePage
-            onGoShop={() => onNavigateTab('shop')}
-            onOpenFriends={() => onNavigateTab('friends')}
-          />
-        );
+        return <TradePage onGoShop={() => onNavigateTab('shop')} onOpenFriends={() => onNavigateTab('friends')} />;
       case 'groups':
         return <GroupsPage />;
       case 'news':
         return <NewsPage />;
       case 'plus':
-        return <MochiPlusPage />;
+        return <MochiPlusPage onNavigateTab={(tab) => onNavigateTab(tab)} />;
       case 'home':
       default:
-        return (
-          <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onNavigateTab={onNavigateTab} />
-        );
+        return <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onFollowFriend={onFollowFriend} onNavigateTab={onNavigateTab} />;
     }
   };
 

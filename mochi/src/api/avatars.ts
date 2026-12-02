@@ -17,7 +17,7 @@ export class AvatarsApi {
   // Retrieves the public accessory catalog of equippable hats and shirts
   public async getCatalog(): Promise<AvatarCatalogItem[]> {
     const res = await this.client.get<AvatarCatalogResponse>('/api/v1/avatars/catalog');
-    return res.items;
+    return Array.isArray(res?.items) ? res.items : [];
   }
 
   // Retrieves the current authenticated user's 3D avatar

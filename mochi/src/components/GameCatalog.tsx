@@ -67,7 +67,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[color:var(--mochi-text)] tracking-tight">
                 {t.catalog.title}
               </h1>
               <PresenceBadge
@@ -76,7 +76,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
                 size="sm"
               />
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+            <p className="text-xs sm:text-sm text-[color:var(--mochi-text-sub)] max-w-2xl">
               {t.catalog.subtitle}
             </p>
           </div>
@@ -143,10 +143,10 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-all inline-flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-all inline-flex items-center gap-1.5 border ${
                   isSelected
-                    ? 'mochi-btn-primary shadow-mochi-cyan'
-                    : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
+                    ? 'mochi-btn-primary border-transparent shadow-mochi-cyan'
+                    : 'bg-[var(--mochi-surface)] hover:bg-[var(--mochi-card-hover)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] border-[color:var(--mochi-border)]'
                 }`}
               >
                 {category === 'Featured' && <Sparkles className="w-3 h-3" />}

@@ -7,7 +7,7 @@ import { gamesApi } from '../../api/games';
 import type { GameSummary } from '../../api/types';
 import { FollowCamera } from '../../engine/camera/followCamera';
 import { PhysicsWorld } from '../../engine/physics';
-import { GameRuntime } from '../../engine/runtime';
+import { GameRuntime, type ExperienceSettings } from '../../engine/runtime';
 import { resolveWorldScript } from '../../engine/runtime/playerSession';
 import { attachWorld, WorldAttachment } from '../../engine/scene/attachWorld';
 import { RuntimeEngine } from '../../engine/runtimeEngine';
@@ -64,11 +64,12 @@ export function mountPlayableWorldSession(params: {
   followCamera: FollowCamera;
   physics: PhysicsWorld;
   onGameResolved: (meta: GameSummary) => void;
+  onExperienceSettings?: (settings: ExperienceSettings) => void;
   onSpawn: (point: { x: number; y: number; z: number } | null) => void;
   onReady: () => void;
   onApplySettings: () => void;
 }): MountedWorldHandle {
-  const { activeGame, scene, engine, runtime, canvas, followCamera, physics, onGameResolved, onSpawn, onReady, onApplySettings } = params;
+  const { activeGame, scene, engine, runtime, canvas, followCamera, physics, onGameResolved, onExperienceSettings, onSpawn, onReady, onApplySettings } = params;
   let attachment: WorldAttachment | null = null;
   let ready = false;
   let disposed = false;
@@ -93,12 +94,14 @@ export function mountPlayableWorldSession(params: {
       followCamera
     });
     runtime.sync(current.getObjects(), current.getBindings());
+    onExperienceSettings?.(current.experienceSettings);
     onSpawn(current.immediateSpawn ?? null);
 
     current.ready
       .then((point) => {
         if (disposed) return;
         runtime.sync(current.getObjects(), current.getBindings());
+        onExperienceSettings?.(current.experienceSettings);
         onSpawn(point);
         ready = Boolean(point);
         onApplySettings();
@@ -131,10 +134,11 @@ export function mountPlayableWorldSession(params: {
 export function usePlayerGameplayHotkeys(params: {
   isSettingsOpen: boolean;
   isChatOpen: boolean;
+  canOpenChat?: boolean;
   onToggleTabRoster: () => void;
   onOpenChat: () => void;
 }): void {
-  const { isSettingsOpen, isChatOpen, onToggleTabRoster, onOpenChat } = params;
+  const { isSettingsOpen, isChatOpen, canOpenChat = true, onToggleTabRoster, onOpenChat } = params;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isSettingsOpen) return;
@@ -144,12 +148,12 @@ export function usePlayerGameplayHotkeys(params: {
       if (event.key === 'Tab') {
         event.preventDefault();
         onToggleTabRoster();
-      } else if (event.key === '/' && !isChatOpen) {
+      } else if (event.key === '/' && canOpenChat && !isChatOpen) {
         event.preventDefault();
         onOpenChat();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSettingsOpen, isChatOpen, onToggleTabRoster, onOpenChat]);
+  }, [isSettingsOpen, isChatOpen, canOpenChat, onToggleTabRoster, onOpenChat]);
 }

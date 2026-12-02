@@ -86,11 +86,8 @@ export function applyGameSettingsToSession(
 
   const pipeline = targets.engine?.getPostProcessingPipeline();
   if (pipeline) {
-    const intensityScale = (settings.bloomIntensity ?? 0.8) / 0.8;
-    pipeline.setConfig({
-      bloomEnabled: profile.bloom,
-      bloomIntensity: profile.bloom ? Number((profile.bloomIntensity * intensityScale).toFixed(2)) : 0
-    });
+    const intensityScale = (settings.bloomIntensity ?? 0.35) / 0.35;
+    pipeline.setUserBloomOverride(profile.bloom, intensityScale);
   }
 
   targets.engine?.setMaxFps(settings.targetFps ?? 0);

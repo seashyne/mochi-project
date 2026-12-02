@@ -8,7 +8,7 @@ import type { ReportTargetType } from '../../api/reports';
 import type { InputController } from '../../engine/inputController';
 import type { AudioBus } from '../../engine/runtime/audioBus';
 import type { BackpackRuntime } from '../../engine/runtime/backpackRuntime';
-import type { GameState, SessionConsole } from '../../engine/runtime';
+import type { GameState, RuntimeExperienceCapabilities, SessionConsole } from '../../engine/runtime';
 import type { GameSettingsValues } from '../../store/useGameSettingsStore';
 import { PlayerControlsBar } from './PlayerControlsBar';
 import { PlayerStageOverlays } from './PlayerStageOverlays';
@@ -46,6 +46,7 @@ export interface PlayerViewportHudProps {
   pauseLabel: string;
   resumeLabel: string;
   resetLabel: string;
+  experienceCapabilities?: RuntimeExperienceCapabilities;
   inputRef: React.MutableRefObject<InputController | null>;
   onTogglePause: () => void;
   onRestart: () => void;
@@ -70,11 +71,15 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
   isPaused, isFullscreen, isChatOpen, isSidebarOpen, isSettingsOpen, isTabRosterOpen,
   settings, perfStats, hudState, backpack, consoleSession, activeRoomClient, audioBus,
   peers, selfId, shard, inviteUrl, mutedPeerIds, speakingPeerIds, activeInputSummary,
-  initialReportTarget, pauseLabel, resumeLabel, resetLabel, inputRef,
+  initialReportTarget, pauseLabel, resumeLabel, resetLabel, experienceCapabilities, inputRef,
   onTogglePause, onRestart, onToggleFullscreen, onToggleChat, onCloseChat,
   onToggleTabRoster, onCloseTabRoster, onToggleSidebar, onOpenSettings, onCloseSettings,
   onLeaveGame, onToggleMutePeer, onOpenReportPeer, onUpdateSettings, onSetQualityLevel, onResetDefaults
-}) => (
+}) => {
+  const allowShiftLock = experienceCapabilities?.allowShiftLock ?? true;
+  const classicChatEnabled = experienceCapabilities?.classicChatEnabled ?? true;
+  const voiceChatEnabled = experienceCapabilities?.voiceChatEnabled ?? true;
+  return (
   <>
     <PlayerControlsBar
       variant="floating" title={title} description={description}
@@ -82,6 +87,7 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       isMenuOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
       isTouchPadVisible={settings.showTouchPad} micMuted={settings.micMuted} cameraLockMode={settings.cameraLockMode}
       playerCount={peers.length}
+      allowShiftLock={allowShiftLock} classicChatEnabled={classicChatEnabled} voiceChatEnabled={voiceChatEnabled}
       onToggleMicMute={() => onUpdateSettings({ micMuted: !settings.micMuted })}
       onToggleShiftLock={() => onUpdateSettings({ cameraLockMode: settings.cameraLockMode === 'shift_lock' ? 'free' : 'shift_lock' })}
       pauseLabel={pauseLabel} resumeLabel={resumeLabel} resetLabel={resetLabel}
@@ -94,6 +100,7 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       roomId={roomId} showTouchPad={settings.showTouchPad} showPerfStats={settings.showPerfStats}
       showControlHints={settings.showControlHints} showDevConsole={settings.showDevConsole}
       perfStats={perfStats} hudState={hudState} backpack={backpack} cameraLockMode={settings.cameraLockMode}
+      allowShiftLock={allowShiftLock} classicChatEnabled={classicChatEnabled}
       consoleSession={consoleSession} roomClient={activeRoomClient} peers={peers} selfId={selfId}
       creatorId={displayGame?.creatorId} creatorName={displayGame?.creatorName}
       mutedPeerIds={mutedPeerIds} speakingPeerIds={speakingPeerIds} isChatOpen={isChatOpen}
@@ -108,7 +115,9 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       creatorId={displayGame?.creatorId} creatorName={displayGame?.creatorName}
       initialReportTarget={initialReportTarget} settings={settings} isFullscreen={isFullscreen}
       isPaused={isPaused} peers={peers} selfId={selfId} shard={shard} inviteUrl={inviteUrl ?? undefined}
-      mutedPeerIds={mutedPeerIds} audioBus={audioBus} onToggleMutePeer={onToggleMutePeer}
+      mutedPeerIds={mutedPeerIds} audioBus={audioBus}
+      allowShiftLock={allowShiftLock} voiceChatEnabled={voiceChatEnabled}
+      onToggleMutePeer={onToggleMutePeer}
       onTogglePause={onTogglePause} onClose={onCloseSettings} onUpdateSettings={onUpdateSettings}
       onSetQualityLevel={onSetQualityLevel} onResetDefaults={onResetDefaults}
       onToggleFullscreen={onToggleFullscreen} onRestartScene={onRestart}
@@ -119,4 +128,5 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       onToggleMenu={onToggleSidebar} onLeaveGame={onLeaveGame}
     />
   </>
-);
+  );
+};

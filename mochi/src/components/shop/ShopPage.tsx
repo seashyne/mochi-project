@@ -13,6 +13,7 @@ import { ShopItemCard } from './ShopItemCard';
 import { WalletModal } from './WalletModal';
 import { UploadUgcModal } from './UploadUgcModal';
 import { ShopActionModals } from './ShopActionModals';
+import { CommerceTabsBar, type CommerceSection } from './CommerceTabsBar';
 
 const CATEGORY_KEYS: { id: 'all' | CosmeticSlot; keyName: 'shopCatAll' | 'shopCatHat' | 'shopCatShirt' | 'shopCatPants' | 'shopCatFace' | 'shopCatHair' | 'shopCatBack' | 'shopCatEmote' }[] = [
   { id: 'all', keyName: 'shopCatAll' },
@@ -28,9 +29,10 @@ const CATEGORY_KEYS: { id: 'all' | CosmeticSlot; keyName: 'shopCatAll' | 'shopCa
 export interface ShopPageProps {
   onOpenAuth?: () => void;
   onOpenThemeStore?: () => void;
+  onNavigateTab?: (tab: CommerceSection) => void;
 }
 
-export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore }) => {
+export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore, onNavigateTab }) => {
   const { t } = useI18n();
   const p = t.pages;
   const { user, token, updateUser } = useAuthStore();
@@ -141,6 +143,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
 
   return (
     <div data-testid="shop-page" className="mochi-page">
+      <CommerceTabsBar active="shop" onNavigateTab={onNavigateTab} />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="mochi-icon-badge"><ShoppingBag className="w-5 h-5" /></span>

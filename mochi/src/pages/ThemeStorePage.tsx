@@ -12,16 +12,18 @@ import { THEME_PRESETS, ThemePreset } from '../theme/themeCatalog';
 import { ThemePreviewCard } from '../components/theme/ThemePreviewCard';
 import { ThemeBuyModal } from '../components/theme/ThemeBuyModal';
 import { WalletModal } from '../components/shop/WalletModal';
+import { CommerceTabsBar, type CommerceSection } from '../components/shop/CommerceTabsBar';
 import { PageHeader } from '../components/pages/PageHeader';
 
 export interface ThemeStorePageProps {
   onOpenAuth?: () => void;
+  onNavigateTab?: (tab: CommerceSection) => void;
 }
 
 type ThemeFilter = 'all' | 'dark' | 'light' | 'owned';
 type ThemeSort = 'featured' | 'price_asc' | 'price_desc';
 
-export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth }) => {
+export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNavigateTab }) => {
   const { t } = useI18n();
   const p = t.pages;
   const user = useAuthStore((s) => s.user);
@@ -153,6 +155,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth }) =>
 
   return (
     <div data-testid="theme-store-page" className="mochi-page">
+      <CommerceTabsBar active="themes" onNavigateTab={onNavigateTab} />
       <PageHeader
         title={p.themeStoreTitle}
         subtitle={p.themeStoreSubtitle}

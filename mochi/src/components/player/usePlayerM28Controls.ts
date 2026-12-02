@@ -21,6 +21,8 @@ export interface PlayerM28ControlsOptions {
   mutedPeerIds: Set<string>;
   settings: GameSettingsValues;
   isModalOpen: boolean;
+  allowShiftLock?: boolean;
+  voiceChatEnabled?: boolean;
   onUpdateSettings: (patch: Partial<GameSettingsValues>) => void;
   onToggleEmoteWheel?: () => void;
 }
@@ -37,6 +39,8 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
     mutedPeerIds,
     settings,
     isModalOpen,
+    allowShiftLock = true,
+    voiceChatEnabled = true,
     onUpdateSettings
   } = opts;
 
@@ -46,12 +50,12 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
   useEffect(() => {
     const voice = voiceRef.current;
     if (!voice) return;
-    if (activeRoomClient && selfId) {
+    if (voiceChatEnabled && activeRoomClient && selfId) {
       voice.attach(activeRoomClient, selfId);
     } else {
       voice.detach();
     }
-  }, [activeRoomClient, selfId]);
+  }, [voiceChatEnabled, activeRoomClient, selfId]);
 
   useEffect(() => {
     voiceRef.current?.updatePeerList(peers.map((p) => p.id));
@@ -70,9 +74,19 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
   }, [settings.audioOutputDeviceId]);
 
   useEffect(() => {
-    if (!activeRoomClient || !selfId) return;
+    if (!voiceChatEnabled || !activeRoomClient || !selfId) return;
     void voiceRef.current?.setMicState(settings.micMuted, settings.micInputDeviceId);
-  }, [activeRoomClient, selfId, settings.micMuted, settings.micInputDeviceId]);
+  }, [voiceChatEnabled, activeRoomClient, selfId, settings.micMuted, settings.micInputDeviceId]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if ((isModalOpen || !allowShiftLock) && document.pointerLockElement) {
+      try { document.exitPointerLock(); } catch { /* ignore */ }
+    }
+    if (!allowShiftLock && settings.cameraLockMode === 'shift_lock') {
+      onUpdateSettings({ cameraLockMode: 'free' });
+    }
+  }, [isModalOpen, allowShiftLock, settings.cameraLockMode, onUpdateSettings]);
 
   useEffect(() => () => {
     voiceRef.current?.dispose();
@@ -118,11 +132,24 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
         return;
       }
 
-      if (event.code === 'AltLeft' && !event.repeat) {
+      if ((event.code === 'AltLeft' || event.code === 'ControlLeft') && !event.repeat) {
+        if (!allowShiftLock) return;
         event.preventDefault();
-        onUpdateSettings({
-          cameraLockMode: settings.cameraLockMode === 'shift_lock' ? 'free' : 'shift_lock'
-        });
+        const nextMode = settings.cameraLockMode === 'shift_lock' ? 'free' : 'shift_lock';
+        onUpdateSettings({ cameraLockMode: nextMode });
+        const canvasEl = canvasRef.current;
+        if (nextMode === 'shift_lock' && canvasEl && typeof canvasEl.requestPointerLock === 'function') {
+          try { canvasEl.requestPointerLock(); } catch { /* ignore */ }
+        } else if (nextMode !== 'shift_lock' && typeof document !== 'undefined' && document.pointerLockElement) {
+          try { document.exitPointerLock(); } catch { /* ignore */ }
+        }
+      }
+    };
+
+    const onPointerLockChange = () => {
+      if (typeof document === 'undefined') return;
+      if (!document.pointerLockElement && settings.cameraLockMode === 'shift_lock') {
+        onUpdateSettings({ cameraLockMode: 'free' });
       }
     };
 
@@ -137,10 +164,12 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
     };
 
     window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerlockchange', onPointerLockChange);
     canvas?.addEventListener('mousedown', onPointerDown);
     window.addEventListener('mouseup', onPointerUp);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
       canvas?.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('mouseup', onPointerUp);
     };
@@ -150,6 +179,7 @@ export function usePlayerM28Controls(opts: PlayerM28ControlsOptions) {
     controllerRef,
     followCameraRef,
     isModalOpen,
+    allowShiftLock,
     settings.cameraLockMode,
     onUpdateSettings
   ]);

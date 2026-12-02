@@ -39,6 +39,8 @@ export interface PlayerSettingsModalProps {
   inviteUrl?: string;
   mutedPeerIds?: Set<string>;
   audioBus?: AudioBus | null;
+  allowShiftLock?: boolean;
+  voiceChatEnabled?: boolean;
   onToggleMutePeer?: (peerId: string) => void;
   onTogglePause?: () => void;
   onClose: () => void;
@@ -74,6 +76,8 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
   inviteUrl = '',
   mutedPeerIds = new Set<string>(),
   audioBus = null,
+  allowShiftLock = true,
+  voiceChatEnabled = true,
   onToggleMutePeer = () => {},
   onTogglePause,
   onClose,
@@ -249,11 +253,12 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
             />
           )}
           {activeTab === 'audio' && (
-            <PlayerAudioPanel settings={settings} audioBus={audioBus} onUpdate={onUpdateSettings} />
+            <PlayerAudioPanel settings={settings} audioBus={audioBus} voiceChatEnabled={voiceChatEnabled} onUpdate={onUpdateSettings} />
           )}
           {activeTab === 'controls' && (
             <PlayerControlsPanel
               settings={settings}
+              allowShiftLock={allowShiftLock}
               onUpdate={onUpdateSettings}
               onResetDefaults={onResetDefaults}
             />

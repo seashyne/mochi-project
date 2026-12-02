@@ -24,3 +24,18 @@ export type {
   IapNativeHandler,
   IapFailureReason
 } from './iap';
+
+export {
+  generateTerrainChunkNative,
+  generateTerrainChunksBatchNative,
+  simplifyMeshNative,
+  csgBooleanNative
+} from './tauriComputeBridge';
+export type {
+  TerrainChunkNativeRequest,
+  TerrainChunkNativeResult,
+  SimplifyMeshNativeRequest,
+  SimplifyMeshNativeResult,
+  CsgMeshNativeInput,
+  CsgBooleanNativeResult
+} from './tauriComputeBridge';

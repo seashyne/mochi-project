@@ -5,6 +5,10 @@ import { StudioObject } from '../engine/studio/types';
 import type { EnvironmentState } from '../engine/environment/environmentTypes';
 import type { AnimStateMachineDef } from '../engine/animation/stateMachine';
 import type { MochiAnimationClip } from '../engine/animation/clip';
+import {
+  normalizeExperienceSettings,
+  type ExperienceSettings
+} from '../engine/studio/experienceSettings';
 
 export interface StudioProjectDraft {
   id: string;
@@ -15,6 +19,11 @@ export interface StudioProjectDraft {
   slug: string | null;
   manifestJson: string;
   versionNumber: string;
+  saveVersion?: number;
+  gameVersion?: string;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
+  experienceSettings?: ExperienceSettings;
   isAutosave: boolean;
   createdAt: string;
   updatedAt: string;
@@ -33,13 +42,18 @@ export interface SaveDraftPayload {
   title: string;
   description?: string;
   slug?: string;
-  gameId?: string;
+  gameId?: string | null;
   objects: StudioObject[];
   scriptCode: string;
   language?: string;
   versionNumber?: string;
+  saveVersion?: number;
+  gameVersion?: string;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
   isAutosave?: boolean;
   environment?: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   serverScripts?: unknown[];
   remoteEvents?: unknown[];
   animations?: MochiAnimationClip[];
@@ -56,12 +70,26 @@ export class StudioDraftsApi {
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
+    const normalizedExperienceSettings = payload.experienceSettings
+      ? normalizeExperienceSettings(payload.experienceSettings)
+      : undefined;
+    const versionNumber = payload.versionNumber?.trim() || payload.gameVersion?.trim() || '0.1.0';
+    const gameVersion = payload.gameVersion?.trim() || payload.versionNumber?.trim() || '1.0.0';
+
     const manifestJson = JSON.stringify({
       objects: payload.objects,
       scriptCode: payload.scriptCode,
       language: payload.language || 'lua',
-      version: payload.versionNumber || '0.1.0',
+      version: versionNumber,
+      gameVersion,
+      ...(payload.saveVersion !== undefined ? { saveVersion: payload.saveVersion } : {}),
+      ...(payload.publishVersion !== undefined ? { publishVersion: payload.publishVersion } : {}),
+      ...(payload.publishedVersionId !== undefined
+        ? { publishedVersionId: payload.publishedVersionId }
+        : {}),
+      ...(payload.gameId !== undefined ? { gameId: payload.gameId } : {}),
       ...(payload.environment ? { environment: payload.environment } : {}),
+      ...(normalizedExperienceSettings ? { experienceSettings: normalizedExperienceSettings } : {}),
       ...(payload.serverScripts ? { serverScripts: payload.serverScripts } : {}),
       ...(payload.remoteEvents ? { remoteEvents: payload.remoteEvents } : {}),
       ...(payload.animations?.length ? { animations: payload.animations } : {}),
@@ -78,6 +106,13 @@ export class StudioDraftsApi {
         gameId: payload.gameId,
         manifestJson,
         versionNumber: payload.versionNumber,
+        ...(payload.saveVersion !== undefined ? { saveVersion: payload.saveVersion } : {}),
+        ...(payload.gameVersion !== undefined ? { gameVersion: payload.gameVersion } : {}),
+        ...(payload.publishVersion !== undefined ? { publishVersion: payload.publishVersion } : {}),
+        ...(payload.publishedVersionId !== undefined
+          ? { publishedVersionId: payload.publishedVersionId }
+          : {}),
+        ...(normalizedExperienceSettings ? { experienceSettings: normalizedExperienceSettings } : {}),
         isAutosave: payload.isAutosave
       },
       { headers }

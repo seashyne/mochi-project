@@ -43,6 +43,9 @@ export interface FloatingPlayerHudProps {
   onToggleTouchPad?: () => void;
   onToggleMicMute?: () => void;
   onToggleShiftLock?: () => void;
+  allowShiftLock?: boolean;
+  classicChatEnabled?: boolean;
+  voiceChatEnabled?: boolean;
 }
 
 export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
@@ -60,7 +63,10 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
   onToggleMenu,
   onOpenSettings,
   onToggleMicMute,
-  onToggleShiftLock
+  onToggleShiftLock,
+  allowShiftLock = true,
+  classicChatEnabled = true,
+  voiceChatEnabled = true
 }) => {
   const { t } = useI18n();
 
@@ -98,23 +104,25 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={onToggleChat}
-          aria-pressed={isChatOpen}
-          aria-label={t.pages.messagesTitle}
-          title={`${t.pages.messagesTitle} (/)`}
-          className={`mochi-hud-btn px-2.5 text-xs font-bold ${
-            isChatOpen
-              ? 'mochi-hud-accent-btn shadow-md'
-              : 'text-slate-100 hover:text-white hover:bg-white/10'
-          }`}
-        >
-          <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-          <span className="mochi-hud-label-wide">{t.pages.messagesTitle}</span>
-        </button>
+        {classicChatEnabled && (
+          <button
+            type="button"
+            onClick={onToggleChat}
+            aria-pressed={isChatOpen}
+            aria-label={t.pages.messagesTitle}
+            title={`${t.pages.messagesTitle} (/)`}
+            className={`mochi-hud-btn px-2.5 text-xs font-bold ${
+              isChatOpen
+                ? 'mochi-hud-accent-btn shadow-md'
+                : 'text-slate-100 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="mochi-hud-label-wide">{t.pages.messagesTitle}</span>
+          </button>
+        )}
 
-        {onToggleMicMute && (
+        {voiceChatEnabled && onToggleMicMute && (
           <button
             type="button"
             onClick={onToggleMicMute}
@@ -131,7 +139,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
           </button>
         )}
 
-        {onToggleShiftLock && (
+        {allowShiftLock && onToggleShiftLock && (
           <button
             type="button"
             onClick={onToggleShiftLock}

@@ -36,6 +36,30 @@ export interface UploadedAsset {
   contentType: string;
   etag: string;
   sha256: string;
+  fileId?: string;
+  accessKey?: string;
+}
+
+const MIME_BY_EXT: Record<string, string> = {
+  exr: 'image/x-exr',
+  hdr: 'image/vnd.radiance',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  ktx2: 'image/ktx2',
+  glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json'
+};
+
+export function inferAssetMimeType(filename: string, rawType?: string): string {
+  const trimmed = (rawType || '').split(';')[0].trim().toLowerCase();
+  if (trimmed && trimmed !== 'application/octet-stream' && trimmed !== 'binary/octet-stream') {
+    return trimmed;
+  }
+  const clean = filename.split('?')[0].split('#')[0];
+  const ext = clean.includes('.') ? clean.slice(clean.lastIndexOf('.') + 1).toLowerCase() : '';
+  return MIME_BY_EXT[ext] || trimmed || 'application/octet-stream';
 }
 
 const DEFAULT_CONCURRENCY = 3;
@@ -56,7 +80,7 @@ export class MultipartUploader {
     options: UploadBlobOptions = {}
   ): Promise<UploadedAsset> {
     const filename = options.filename || 'asset.bin';
-    const contentType = options.contentType || data.type || 'application/octet-stream';
+    const contentType = inferAssetMimeType(filename, options.contentType || data.type);
     const report = options.onProgress;
 
     report?.({ phase: 'hashing', uploadedBytes: 0, totalBytes: data.size });
@@ -79,9 +103,11 @@ export class MultipartUploader {
         assetKey: session.assetKey,
         publicUrl: session.publicUrl,
         sizeBytes: data.size,
-        contentType,
+        contentType: session.contentType || contentType,
         etag: 'existing',
-        sha256
+        sha256,
+        ...(session.fileId ? { fileId: session.fileId } : {}),
+        ...(session.accessKey ? { accessKey: session.accessKey } : {})
       };
     }
 
@@ -122,7 +148,9 @@ export class MultipartUploader {
         sizeBytes: completed.sizeBytes,
         contentType: completed.contentType,
         etag: completed.etag,
-        sha256
+        sha256,
+        ...(completed.fileId ? { fileId: completed.fileId } : {}),
+        ...(completed.accessKey ? { accessKey: completed.accessKey } : {})
       };
     } catch (error) {
       await this.abort(session.assetKey, uploadId, uploadToken);

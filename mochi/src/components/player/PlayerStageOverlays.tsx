@@ -27,6 +27,8 @@ export interface PlayerStageOverlaysProps {
   hudState: GameState | null;
   backpack?: BackpackRuntime | null;
   cameraLockMode?: CameraLockMode;
+  allowShiftLock?: boolean;
+  classicChatEnabled?: boolean;
   consoleSession: SessionConsole;
   roomClient: RealtimeRoomClient | null;
   peers?: PlayerPresence[];
@@ -56,6 +58,8 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
   hudState,
   backpack = null,
   cameraLockMode = 'free',
+  allowShiftLock = true,
+  classicChatEnabled = true,
   consoleSession,
   roomClient,
   peers = [],
@@ -98,15 +102,17 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
         />
       )}
 
-      <PlayerChatDrawer
-        roomId={roomId}
-        isOpen={isChatOpen}
-        onClose={onCloseChat}
-        roomClient={roomClient}
-        mutedPeerIds={mutedPeerIds}
-        creatorId={creatorId}
-        creatorName={creatorName}
-      />
+      {classicChatEnabled && (
+        <PlayerChatDrawer
+          roomId={roomId}
+          isOpen={isChatOpen}
+          onClose={onCloseChat}
+          roomClient={roomClient}
+          mutedPeerIds={mutedPeerIds}
+          creatorId={creatorId}
+          creatorName={creatorName}
+        />
+      )}
 
       <PlayerLeaderboardOverlay
         isOpen={isTabRosterOpen}
@@ -122,7 +128,7 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
         onReportPeer={onReportPeer}
       />
 
-      {cameraLockMode === 'shift_lock' && (
+      {allowShiftLock && cameraLockMode === 'shift_lock' && (
         <div className="pointer-events-none absolute inset-0 z-15 flex items-center justify-center" aria-hidden="true">
           <div className="w-2.5 h-2.5 rounded-full border-2 border-sky-300/90 bg-white/80 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
         </div>

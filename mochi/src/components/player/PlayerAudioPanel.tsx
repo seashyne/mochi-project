@@ -11,6 +11,7 @@ import { PlayerAudioDevicesCard } from './PlayerAudioDevicesCard';
 export interface PlayerAudioPanelProps {
   settings: GameSettingsValues;
   audioBus?: AudioBus | null;
+  voiceChatEnabled?: boolean;
   onUpdate: (patch: Partial<GameSettingsValues>) => void;
 }
 
@@ -25,6 +26,7 @@ interface ChannelConfig {
 export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
   settings,
   audioBus,
+  voiceChatEnabled = true,
   onUpdate
 }) => {
   const { t } = useI18n();
@@ -69,7 +71,7 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      <PlayerAudioDevicesCard settings={settings} onUpdate={onUpdate} />
+      <PlayerAudioDevicesCard settings={settings} voiceChatEnabled={voiceChatEnabled} onUpdate={onUpdate} />
 
       {/* Master Bus */}
       <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">

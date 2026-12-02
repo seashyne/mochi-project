@@ -1,8 +1,10 @@
-// Mochi Game Client Home Lobby: full-bleed interactive game selector with zero duplicate rows or technical jargon.
+// Mochi Game Client Home Lobby: Friends Online Carousel, focused Spotlight Hero,
+// category filter bar, and full-width world discovery grid.
 
 import React, { useMemo, useState } from 'react';
-import { Compass, Flame, Palette, Play, Plus, Users, Wrench } from 'lucide-react';
+import { Compass, Flame, Info, Play } from 'lucide-react';
 import { GameCard3D } from './home/GameCard3D';
+import { HomeFriendsCarousel } from './home/HomeFriendsCarousel';
 import {
   deduplicateGames,
   formatCompactCount,
@@ -20,12 +22,19 @@ export interface DashboardHomeProps {
   games: GameSummary[];
   onPlayGame: (game: GameSummary) => void;
   onInspectGame?: (game: GameSummary) => void;
+  onFollowFriend?: (gameId: string, shard?: number | null, accessCode?: string) => void;
   onNavigateTab?: (tab: MochiNavTab) => void;
 }
 
 const HOME_FILTERS: WorldCategory[] = ['All', 'Parkour', 'Tycoon', 'Arena'];
 
-export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame, onInspectGame, onNavigateTab }) => {
+export const DashboardHome: React.FC<DashboardHomeProps> = ({
+  games,
+  onPlayGame,
+  onInspectGame,
+  onFollowFriend,
+  onNavigateTab
+}) => {
   const { t } = useI18n();
   const socialFriends = useSocialStore((state) => state.friends);
   const [selectedCategory, setSelectedCategory] = useState<WorldCategory>('All');
@@ -49,18 +58,19 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
     return visibleGames[0] ?? uniqueGames[0] ?? null;
   }, [hoveredId, uniqueGames, visibleGames]);
 
-  const onlineFriends = useMemo(
-    () => socialFriends.filter((f) => f.presence !== 'offline'),
-    [socialFriends]
-  );
-
   const genreLabelFor = (game: GameSummary) => getCategoryLabel(inferWorldCategory(game), t.pages);
 
   return (
     <div className="mochi-game-lobby mochi-ambient-mesh">
-      {/* Interactive Full-Bleed Featured World Stage */}
+      <HomeFriendsCarousel
+        friends={socialFriends}
+        onFollowFriend={onFollowFriend}
+        onOpenFriends={onNavigateTab ? () => onNavigateTab('friends') : undefined}
+      />
+
+      {/* Focused Spotlight Hero Stage (Single Primary Play CTA) */}
       {activeHero && (
-        <section className="relative overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-[#0a0d14] min-h-[195px] sm:min-h-[220px] flex items-end shadow-2xl">
+        <section className="relative overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-[#0a0d14] min-h-[185px] sm:min-h-[210px] flex items-end shadow-xl">
           <img
             src={resolveGameThumbnail(activeHero, 0)}
             alt={activeHero.title}
@@ -73,12 +83,12 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(96deg, rgba(6,9,15,0.94) 0%, rgba(6,9,15,0.74) 48%, rgba(6,9,15,0.22) 100%), linear-gradient(0deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.12) 65%)'
+                'linear-gradient(96deg, rgba(6,9,15,0.94) 0%, rgba(6,9,15,0.72) 48%, rgba(6,9,15,0.2) 100%), linear-gradient(0deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.12) 65%)'
             }}
           />
 
-          <div className="relative z-10 w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-end justify-between gap-5">
-            <div className="space-y-2.5 max-w-2xl">
+          <div className="relative z-10 w-full p-5 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] font-bold text-amber-200">
                   <Flame className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
@@ -95,14 +105,14 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
                 {activeHero.title}
               </h1>
               <p className="text-xs sm:text-sm text-slate-200/90 max-w-xl line-clamp-2">
                 {activeHero.description || t.catalog.defaultDesc}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => onPlayGame(activeHero)}
@@ -112,25 +122,14 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
                   <span>{t.catalog.playNow}</span>
                 </button>
 
-                {onNavigateTab && (
+                {onInspectGame && (
                   <button
                     type="button"
-                    onClick={() => onNavigateTab('studio')}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
+                    onClick={() => onInspectGame(activeHero)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
                   >
-                    <Wrench className="w-4 h-4" aria-hidden="true" />
-                    <span>{t.nav.create}</span>
-                  </button>
-                )}
-
-                {onNavigateTab && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateTab('themes')}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
-                  >
-                    <Palette className="w-4 h-4 text-[color:var(--mochi-blue)]" aria-hidden="true" />
-                    <span>{t.pages.themeStoreNav}</span>
+                    <Info className="w-4 h-4" aria-hidden="true" />
+                    <span>{t.pages.gameDetailsBtn}</span>
                   </button>
                 )}
               </div>
@@ -139,9 +138,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
         </section>
       )}
 
-      {/* Sleek Single Control Strip: Genre Filters + Compact Online Friends Pill */}
+      {/* Clean Genre Filter Strip & Discovery Grid Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.catalog.title}>
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-sm font-extrabold text-[color:var(--mochi-text)]">
+            {t.pages.homeRecommendedTitle}
+          </h2>
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] text-[11px] font-semibold text-[color:var(--mochi-text-muted)] tabular-nums">
+            {visibleGames.length} {t.pages.worldsCountSuffix}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.catalog.title}>
           {HOME_FILTERS.map((cat) => {
             const isActive = selectedCategory === cat;
             return (
@@ -160,32 +168,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ games, onPlayGame,
               </button>
             );
           })}
-          <span className="px-2.5 py-1 rounded-full bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] text-[11px] font-semibold text-[color:var(--mochi-text-muted)] tabular-nums">
-            {visibleGames.length} {t.pages.worldsCountSuffix}
-          </span>
         </div>
-
-        {onNavigateTab && (
-          <button
-            type="button"
-            onClick={() => onNavigateTab('friends')}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] text-xs font-semibold text-[color:var(--mochi-text)] transition-colors"
-          >
-            <Users className="w-3.5 h-3.5 text-[color:var(--mochi-blue)]" aria-hidden="true" />
-            <span>{t.nav.friends}</span>
-            {onlineFriends.length > 0 ? (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                {onlineFriends.length}
-              </span>
-            ) : (
-              <Plus className="w-3.5 h-3.5 text-[color:var(--mochi-text-muted)]" aria-hidden="true" />
-            )}
-          </button>
-        )}
       </div>
 
-      {/* Unified Full-Width Game Selector Grid (Zero Duplicate Cards) */}
+      {/* Unified Responsive Game Grid */}
       {visibleGames.length === 0 ? (
         <section className="mochi-empty py-12 space-y-3">
           <div className="mochi-icon-badge mx-auto">

@@ -1,5 +1,5 @@
-// Luminous 3D Gaming Card Component
-// Semantic <article> card with 16:10 3D cover artwork, clean genre pills, and theme-reactive play trigger
+// Clean 3D Game Card: unobstructed key art cover, clean hover Play trigger,
+// and bottom metadata row (Genre + Like/Player counts) with accessible full-card button trigger.
 
 import React from 'react';
 import { Play, ThumbsUp, Users, Sparkles } from 'lucide-react';
@@ -48,28 +48,17 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
         <img
           src={coverSrc}
           alt={game.title}
-          decoding="sync"
+          loading={index > 3 ? 'lazy' : undefined}
+          decoding="async"
           className="mochi-game-card-img"
         />
         <div className="mochi-game-card-scrim" />
 
-        <div className="absolute top-2.5 start-2.5 z-10 flex items-center gap-1.5">
-          {tag && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#090b10]/80 backdrop-blur-md border border-white/15 text-[11px] font-bold text-slate-100">
-              {tag}
-            </span>
-          )}
-          {game.isFeatured && (
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/25 backdrop-blur-md border border-amber-400/45 text-amber-200">
-              <Sparkles className="w-3 h-3" aria-hidden="true" />
-            </span>
-          )}
-        </div>
-
-        <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#090b10]/80 backdrop-blur-md border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 tabular-nums">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-          <span>{displayPlayers}</span>
-        </div>
+        {game.isFeatured && (
+          <div className="absolute top-2.5 start-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 backdrop-blur-md border border-amber-400/45 text-[10px] font-bold text-amber-200">
+            <Sparkles className="w-3 h-3" aria-hidden="true" />
+          </div>
+        )}
 
         <div className="absolute bottom-2.5 end-2.5 z-20 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
           <button
@@ -87,10 +76,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
 
         {typeof progressPct === 'number' && (
           <div className="absolute bottom-0 inset-x-0 h-1 bg-white/10">
-            <div
-              style={{ width: `${progressPct}%` }}
-              className="h-full bg-[var(--mochi-blue)]"
-            />
+            <div style={{ width: `${progressPct}%` }} className="h-full bg-[var(--mochi-blue)]" />
           </div>
         )}
       </div>
@@ -107,6 +93,11 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
               {game.title}
             </button>
           </h3>
+          {tag && (
+            <div className="text-[11px] font-semibold text-[color:var(--mochi-text-muted)] truncate">
+              {tag}
+            </div>
+          )}
           <p className="mochi-game-desc">
             {game.description || t.catalog.defaultDesc}
           </p>

@@ -32,6 +32,8 @@ export interface LoginRequest {
   password: string;
 }
 
+export type GamePlayability = 'public' | 'friends' | 'private';
+
 export interface GameSummary {
   id: string;
   slug: string;
@@ -47,6 +49,12 @@ export interface GameSummary {
   currentVersion?: string;
   isFeatured?: boolean;
   genre?: string;
+  playability?: GamePlayability;
+  maxPlayers?: number;
+  allowPrivateServers?: boolean;
+  allowCopying?: boolean;
+  paidAccessEnabled?: boolean;
+  paidAccessPrice?: number;
 }
 
 // Admin Backoffice telemetry metrics returned by GET /api/v1/admin/stats
@@ -131,6 +139,21 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  playability?: GamePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
+}
+
+export interface UpdateGameRequest {
+  title?: string;
+  slug?: string;
+  description?: string;
+  thumbnailUrl?: string;
+  playability?: GamePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
 }
 
 export interface PublishVersionRequest {
@@ -138,6 +161,14 @@ export interface PublishVersionRequest {
   changelog?: string;
   bundleUrl: string;
   manifestJson: string;
+  title?: string;
+  description?: string;
+  thumbnailUrl?: string;
+  playability?: GamePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
+  draftId?: string;
 }
 
 export interface AssetUploadRequest {
@@ -163,6 +194,10 @@ export interface MultipartCreateResponse {
   existing: boolean;
   assetKey: string;
   publicUrl: string;
+  contentType?: string;
+  registered?: boolean;
+  fileId?: string;
+  accessKey?: string;
   uploadId?: string;
   uploadToken?: string;
   partSize?: number;
@@ -181,6 +216,9 @@ export interface MultipartCompleteResponse {
   sizeBytes: number;
   contentType: string;
   etag: string;
+  registered?: boolean;
+  fileId?: string;
+  accessKey?: string;
 }
 
 export * from './roomTypes';

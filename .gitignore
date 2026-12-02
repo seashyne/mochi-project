@@ -30,6 +30,7 @@ mochi-native/src-tauri/gen/
 
 # Cloudflare Wrangler
 .wrangler/
+.cdn-stage/
 
 # Environment files
 .env

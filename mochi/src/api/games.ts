@@ -7,7 +7,8 @@ import {
   GameDetailResponse,
   GameListResponse,
   GameVersion,
-  PublishVersionRequest
+  PublishVersionRequest,
+  UpdateGameRequest
 } from './types';
 
 export interface GameEngagementResponse {
@@ -82,9 +83,11 @@ export class GamesApi {
     return this.client.get<GameListResponse>(endpoint);
   }
 
-  public async get(id: string): Promise<GameDetailResponse> {
+  public async get(id: string, token?: string | null): Promise<GameDetailResponse> {
     const endpoint = `/api/v1/games/${encodeURIComponent(id)}`;
-    return this.client.get<GameDetailResponse>(endpoint);
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    return this.client.get<GameDetailResponse>(endpoint, token ? { headers } : undefined);
   }
 
   public async create(
@@ -98,17 +101,29 @@ export class GamesApi {
     return this.client.post<{ game: GameDetail }>('/api/v1/games', data, { headers });
   }
 
+  public async update(
+    gameId: string,
+    data: UpdateGameRequest,
+    token: string
+  ): Promise<{ game: GameDetail }> {
+    return this.client.patch<{ game: GameDetail }>(
+      `/api/v1/games/${encodeURIComponent(gameId)}`,
+      data,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+  }
+
   public async publish(
     gameId: string,
     data: PublishVersionRequest,
     token?: string
-  ): Promise<{ version: GameVersion }> {
+  ): Promise<{ version: GameVersion; game?: GameDetail | null }> {
     const endpoint = `/api/v1/games/${encodeURIComponent(gameId)}/publish`;
     const headers: Record<string, string> = {};
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    return this.client.post<{ version: GameVersion }>(endpoint, data, { headers });
+    return this.client.post<{ version: GameVersion; game?: GameDetail | null }>(endpoint, data, { headers });
   }
 
   public async recordPlay(

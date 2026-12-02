@@ -20,7 +20,8 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
   onSelect
 }) => {
   const { t } = useI18n();
-  const options = items.filter((item) => item.kind === kind);
+  const safeItems = Array.isArray(items) ? items : [];
+  const options = safeItems.filter((item) => item.kind === kind);
   const heading = kind === 'hat' ? t.avatarEditor.hats : t.avatarEditor.shirts;
 
   return (

@@ -15,6 +15,7 @@ const IMMUTABLE_PREFIXES = ['/assets/', '/draco/', '/basis/'];
 // Creator media keeps stable paths, so it is served from cache and refreshed in
 // the background instead of being trusted forever.
 const MEDIA_PREFIXES = ['/models/', '/skyboxes/', '/materials/', '/wasm/', '/fonts/'];
+const PUBLIC_CDN_ORIGIN = 'https://assets-game.lenout.com';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -82,7 +83,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    if (url.origin === PUBLIC_CDN_ORIGIN && url.pathname.startsWith('/catalog/')) {
+      const strategy = url.pathname.endsWith('/index.json') ? staleWhileRevalidate : cacheFirst;
+      event.respondWith(strategy(request).catch(() => caches.match(request)));
+    }
+    return;
+  }
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {

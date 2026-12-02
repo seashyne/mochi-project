@@ -6,8 +6,9 @@ import { PageHeader } from '../components/pages/PageHeader';
 import { useI18n } from '../i18n/context';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSocialStore } from '../store/useSocialStore';
+import { CommerceTabsBar, type CommerceSection } from '../components/shop/CommerceTabsBar';
 
-export const MochiPlusPage: React.FC = () => {
+export const MochiPlusPage: React.FC<{ onNavigateTab?: (tab: CommerceSection) => void }> = ({ onNavigateTab }) => {
   const { t } = useI18n();
   const p = t.pages;
   const token = useAuthStore((state) => state.token);
@@ -18,6 +19,7 @@ export const MochiPlusPage: React.FC = () => {
 
   return (
     <div className="mochi-page">
+      <CommerceTabsBar active="plus" onNavigateTab={onNavigateTab} />
       <PageHeader
         eyebrow="MOCHI PLUS"
         icon={Crown}

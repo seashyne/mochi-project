@@ -8,6 +8,7 @@ import { SettingsSwitchRow } from './PlayerGraphicsPanel';
 
 export interface PlayerControlsPanelProps {
   settings: GameSettingsValues;
+  allowShiftLock?: boolean;
   onUpdate: (patch: Partial<GameSettingsValues>) => void;
   onResetDefaults: () => void;
 }
@@ -26,6 +27,7 @@ const CONTROL_KEYS: {
 
 export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
   settings,
+  allowShiftLock = true,
   onUpdate,
   onResetDefaults
 }) => {
@@ -98,12 +100,14 @@ export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
           checked={settings.cameraLockMode === 'follow'}
           onChange={(follow) => onUpdate({ cameraLockMode: follow ? 'follow' : 'free' })}
         />
-        <SettingsSwitchRow
-          id="mochi-ctrl-shift-lock"
-          label={t.pages.cameraShiftLock}
-          checked={settings.cameraLockMode === 'shift_lock'}
-          onChange={(locked) => onUpdate({ cameraLockMode: locked ? 'shift_lock' : 'free' })}
-        />
+        {allowShiftLock && (
+          <SettingsSwitchRow
+            id="mochi-ctrl-shift-lock"
+            label={t.pages.cameraShiftLock}
+            checked={settings.cameraLockMode === 'shift_lock'}
+            onChange={(locked) => onUpdate({ cameraLockMode: locked ? 'shift_lock' : 'free' })}
+          />
+        )}
         <SettingsSwitchRow
           id="mochi-ctrl-touchpad"
           label={t.pages.playerTouchControls}

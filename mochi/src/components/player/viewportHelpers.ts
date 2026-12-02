@@ -6,14 +6,16 @@ import { NormalizedInputState } from '../../engine/inputController';
 import { RuntimeEngine } from '../../engine/runtimeEngine';
 import { CharacterPhysicsController, RigidBody } from '../../engine/physics';
 import { FollowCamera } from '../../engine/camera/followCamera';
-import { MultiplayerManager } from '../../engine/multiplayerManager';
-import { HumanoidAvatarInstance } from '../../engine/avatar/avatarBuilder';
 import { GameRuntime, RuntimePlayerHandle } from '../../engine/runtime';
 import { respawnCharacterAtWorldSpawn } from '../../engine/runtime/respawnPlayer';
-import type { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
-import type { CameraLockMode } from '../../store/useGameSettingsStore';
 import { PlayerPerfSnapshot } from './PlayerPerfStatsBar';
 import { ComputedRenderProfile } from './applyGameSettings';
+
+export {
+  applyWorldExperienceSettings,
+  stepPlayerFrame,
+  type PlayerFrameContext
+} from './playerFrameStep';
 
 export interface InputLabels {
   move: string;
@@ -96,10 +98,10 @@ export function handleRespawnPlayer(params: {
     controller.setFacingAngle(0);
     const landed = controller.getPosition();
     followCamera.theta = 0;
-    followCamera.phi = Math.PI / 4;
+    followCamera.phi = 1.12;
     followCamera.setTarget(landed);
     followCamera.teleportToTarget();
-    avatarRoot.position.set(landed.x, landed.y, landed.z);
+    avatarRoot.position.set(landed.x, landed.y - 0.6, landed.z);
     avatarRoot.rotation.y = 0;
     localPos.set(landed.x, landed.y, landed.z);
     multiplayer?.notifyRespawn(landed, 0);
@@ -147,79 +149,14 @@ export function observeViewportResize(
   };
 }
 
-export interface PlayerFrameContext {
-  state: NormalizedInputState;
-  dt: number;
-  worldReady: boolean;
-  worldUpdate: (position: { x: number; y: number; z: number }) => boolean;
-  playerBody: RigidBody;
-  controller: CharacterPhysicsController;
-  followCamera: FollowCamera;
-  avatar: HumanoidAvatarInstance;
-  localPos: THREE.Vector3;
-  multiplayer: MultiplayerManager;
-  runtime: GameRuntime | null;
-  pausedVelocity: { x: number; y: number; z: number } | null;
-  invertCameraY?: boolean;
-  cameraLockMode?: CameraLockMode;
-  voiceClient?: VoiceChatClient | null;
-}
-
-export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number; z: number } | null {
-  const { state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar, localPos, multiplayer, runtime, cameraLockMode, voiceClient } = ctx;
-  let pausedVelocity = ctx.pausedVelocity;
-
-  followCamera.shoulderOffset = cameraLockMode === 'shift_lock' ? 1.25 : 0;
-
-  if (state.pointer.isDown && (state.pointer.dx !== 0 || state.pointer.dy !== 0)) {
-    followCamera.orbit(state.pointer.dx, state.pointer.dy);
-  } else if (cameraLockMode === 'follow' && Math.abs(state.axes.x) > 0.25) {
-    followCamera.theta -= state.axes.x * dt * 1.15;
-  }
-  const terrainReady = worldReady && worldUpdate(controller.getPosition());
-  if (!terrainReady && playerBody.type === 'dynamic') {
-    pausedVelocity = { ...playerBody.velocity };
-    playerBody.type = 'kinematic';
-    playerBody.setVelocity(0, 0, 0);
-  } else if (terrainReady && playerBody.type === 'kinematic') {
-    playerBody.type = 'dynamic';
-    if (pausedVelocity) playerBody.setVelocity(pausedVelocity.x, pausedVelocity.y, pausedVelocity.z);
-    pausedVelocity = null;
-  }
-
-  const seated = Boolean(
-    terrainReady &&
-      runtime?.seats.stepSeatedFrame(dt, state.axes, state.actions.jump, controller, avatar)
-  );
-  if (terrainReady && !seated) {
-    controller.update(state.axes, state.actions.jump, state.actions.sprint, dt, followCamera.getYaw());
-  }
-
-  const pos = controller.getPosition();
-  localPos.set(pos.x, pos.y, pos.z);
-  const yaw = !seated && cameraLockMode === 'shift_lock' ? followCamera.getYaw() : controller.getFacingAngle();
-  if (!seated) {
-    avatar.root.position.set(pos.x, pos.y, pos.z);
-    avatar.root.rotation.y = yaw;
-    const moveMag = Math.hypot(state.axes.x, state.axes.y);
-    if (!controller.getGrounded()) avatar.setJumpPose(true);
-    else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? 9.6 : 6.0), dt);
-  }
-
-  followCamera.setTarget(pos);
-  multiplayer.updateLocalPlayer(localPos, yaw);
-  runtime?.update(dt);
-  voiceClient?.updateSpatial(pos, followCamera.getYaw(), multiplayer.getPeerPositions());
-  return pausedVelocity;
-}
-
 export function createPlayerRigidBody(playerId: string): RigidBody {
   return new RigidBody({
     id: playerId,
     type: 'dynamic',
     position: { x: 0, y: 1.0, z: 0 },
     shape: { type: 'sphere', radius: 0.6 },
-    material: { friction: 0.4, restitution: 0.0 }
+    material: { friction: 0.4, restitution: 0.0 },
+    userData: { isPlayer: true }
   });
 }
 

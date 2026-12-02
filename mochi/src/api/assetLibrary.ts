@@ -71,6 +71,7 @@ export interface AccessKeyRecord {
   createdAt: string;
   name?: string;
   kind?: AssetKind;
+  contentType?: string;
   objectKey?: string;
   visibility?: AssetVisibility;
   url?: string;

@@ -8,16 +8,19 @@ import { useAudioDevices } from './useAudioDevices';
 
 export interface PlayerAudioDevicesCardProps {
   settings: GameSettingsValues;
+  voiceChatEnabled?: boolean;
   onUpdate: (patch: Partial<GameSettingsValues>) => void;
 }
 
 export const PlayerAudioDevicesCard: React.FC<PlayerAudioDevicesCardProps> = ({
   settings,
+  voiceChatEnabled = true,
   onUpdate
 }) => {
   const { t } = useI18n();
   const baseId = useId();
   const devices = useAudioDevices(t.pages.audioDeviceDefault);
+  const micMuted = !voiceChatEnabled || settings.micMuted;
 
   return (
     <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3.5">
@@ -27,12 +30,12 @@ export const PlayerAudioDevicesCard: React.FC<PlayerAudioDevicesCardProps> = ({
           <span className="text-xs font-extrabold text-white">{t.pages.audioDevicesTitle}</span>
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-              settings.micMuted
+              micMuted
                 ? 'bg-rose-500/15 text-rose-200 border-rose-500/30'
                 : 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30'
             }`}
           >
-            {settings.micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
+            {micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
           </span>
         </div>
         <button
@@ -82,6 +85,7 @@ export const PlayerAudioDevicesCard: React.FC<PlayerAudioDevicesCardProps> = ({
           <div className="relative">
             <select
               id={`${baseId}-mic`}
+              disabled={!voiceChatEnabled}
               value={settings.micInputDeviceId}
               onChange={(e) => {
                 onUpdate({ micInputDeviceId: e.target.value });
@@ -109,26 +113,27 @@ export const PlayerAudioDevicesCard: React.FC<PlayerAudioDevicesCardProps> = ({
       <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
         <button
           type="button"
+          disabled={!voiceChatEnabled}
           onClick={() => {
             const nextMuted = !settings.micMuted;
             onUpdate({ micMuted: nextMuted });
             if (nextMuted && devices.isMicTesting) devices.stopMicTest();
           }}
-          aria-pressed={settings.micMuted}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
-            settings.micMuted
+          aria-pressed={micMuted}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors disabled:opacity-40 ${
+            micMuted
               ? 'bg-rose-500/20 text-rose-200 border-rose-500/35'
               : 'bg-white/[0.06] text-slate-200 border-white/10 hover:bg-white/10'
           }`}
         >
-          {settings.micMuted ? <MicOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Mic className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />}
+          {micMuted ? <MicOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Mic className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />}
           <span>{t.pages.audioMicMute}</span>
         </button>
 
         <button
           type="button"
-          disabled={settings.micMuted}
-          onClick={() => void devices.toggleMicTest(settings.micInputDeviceId, settings.micMuted)}
+          disabled={micMuted}
+          onClick={() => void devices.toggleMicTest(settings.micInputDeviceId, micMuted)}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors disabled:opacity-40 ${
             devices.isMicTesting
               ? 'mochi-hud-accent-btn border-transparent'

@@ -28,8 +28,11 @@ import { AppLoadingScreen } from './apps/shared/AppLoadingScreen';
 import { useM29PortalSync, usePortalPopStateSync } from './hooks/useM29PortalSync';
 import { usePortalAuthModal } from './hooks/usePortalAuthModal';
 import { NativeUpdateBanner } from './components/common/NativeUpdateBanner';
+import { NativeWindowBar } from './components/common/NativeWindowBar';
+import { useDesktopShellGuard } from './native/useDesktopShellGuard';
 
 export const App: React.FC = () => {
+  const isNativeDesktop = useDesktopShellGuard();
   const installPrompt = useInstallPrompt();
   const { user, token, isInitialized, logout } = useAppBootstrap();
 
@@ -201,13 +204,14 @@ export const App: React.FC = () => {
   }
 
   const isPlayerMode = activeTab === 'player' && Boolean(user);
-  const isAppShell = Boolean(user);
+  const isAppShell = Boolean(user) || isNativeDesktop;
   const shellClass = isPlayerMode
     ? 'h-screen h-[100dvh] overflow-hidden bg-[#090b10] text-white flex flex-col font-sans relative'
     : `${isAppShell ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen min-h-[100dvh]'} bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] flex flex-col font-sans transition-colors`;
 
   return (
     <div className={shellClass}>
+      <NativeWindowBar appMode="player" subtitle={isPlayerMode ? currentPlayGame?.title : activeTab.toUpperCase()} />
       {!isPlayerMode && (
         <MochiNavbar
           user={user}
@@ -215,6 +219,7 @@ export const App: React.FC = () => {
           onOpenAuth={() => handleOpenAuth('signin')}
           onOpenProfile={handleOpenProfile}
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+          onLogout={() => { logout(); navigateToTab('home'); }}
           onNavigateTab={(tab) => {
             if (tab === 'studio') {
               if (!user) { handleOpenAuth('signin'); return; }
@@ -281,12 +286,9 @@ export const App: React.FC = () => {
 
       <AuthModal isOpen={isAuthModalOpen} onClose={handleCloseAuth} onSuccess={handleAuthSuccess} initialMode={authMode} />
       {!isAppShell && <Footer onNavigateLegal={navigateToLegal} />}
-      <InstallPrompt
-        {...installPrompt}
-        hidden={activeTab === 'player' || isAuthModalOpen}
-        onInstall={installPrompt.install}
-        onDismiss={installPrompt.dismiss}
-      />
+      {!isNativeDesktop && (
+        <InstallPrompt {...installPrompt} hidden={activeTab === 'player' || isAuthModalOpen} onInstall={installPrompt.install} onDismiss={installPrompt.dismiss} />
+      )}
     </div>
   );
 };

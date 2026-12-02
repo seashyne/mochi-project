@@ -1,12 +1,12 @@
-// Mochi Top Navigation Bar with Dark Glassmorphism, Brand Mark, Coin Pill, and Admin RBAC Tab
+// Mochi Top Navigation Bar with Compact 3-Control Account Cluster, Primary Nav, and Search
 
-import React, { useState } from 'react';
-import { Search, Bell, Settings, Coins, Menu, Shield, Sun, Moon, Palette } from 'lucide-react';
+import React, { useId, useRef, useState } from 'react';
+import { Search, Bell, Coins, Menu, Shield, ChevronDown } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { NavbarAccountPopover } from './NavbarAccountPopover';
 import { UserProfile } from '../api/types';
 import { canAccessAdminPortal } from '../api/admin';
-import { useThemeStore } from '../store/useThemeStore';
 import { EMPTY_ANNOUNCEMENTS } from '../store/socialTypes';
 import { useSocialStore } from '../store/useSocialStore';
 
@@ -15,6 +15,7 @@ export type MochiNavTab =
   | 'player'
   | 'studio'
   | 'catalog'
+  | 'avatar'
   | 'game'
   | 'shop'
   | 'themes'
@@ -36,25 +37,28 @@ export interface MochiNavbarProps {
   onOpenProfile: () => void;
   onToggleSidebar: () => void;
   onNavigateTab: (tab: MochiNavTab) => void;
+  onLogout?: () => void;
   onSearch?: (query: string) => void;
   activeTab: MochiNavTab;
 }
 
-// Primary top navigation shell with multi-language switcher, coin balance, and admin entry point
 export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   user,
   onOpenAuth,
   onOpenProfile,
   onToggleSidebar,
   onNavigateTab,
+  onLogout,
   onSearch,
   activeTab
 }) => {
   const { t } = useI18n();
-  const { theme, toggleTheme } = useThemeStore();
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
   const announcements = useSocialStore((state) => state.announcements ?? EMPTY_ANNOUNCEMENTS);
   const [searchDraft, setSearchDraft] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountBtnRef = useRef<HTMLButtonElement | null>(null);
+  const accountMenuId = useId();
   const isAdmin = canAccessAdminPortal(user);
   const coinBalance = user?.coins ?? 100;
   const unreadCount = announcements.filter((item) => !readNoticeIds.includes(item.id)).length;
@@ -65,9 +69,8 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   };
 
   return (
-    <header className="mochi-theme-topbar sticky top-0 z-40 backdrop-blur-xl border-b px-4 py-2.5 flex items-center justify-between transition-colors">
-      {/* Left: Sidebar Toggle, Geometric Brand Emblem, and Primary Nav Tabs */}
-      <div className="flex items-center gap-x-3.5">
+    <header className="mochi-theme-topbar sticky top-0 z-40 backdrop-blur-xl border-b px-4 py-2 flex items-center justify-between gap-3 transition-colors">
+      <div className="flex items-center gap-x-3 shrink-0">
         {user && (
           <button
             type="button"
@@ -75,14 +78,14 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
             aria-label={t.nav.toggleSidebar}
             className="p-1.5 text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] rounded-lg hover:bg-[var(--mochi-card)] transition-colors"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
 
         <button
           type="button"
           onClick={() => onNavigateTab('home')}
-          className="group flex items-center gap-x-2.5 select-none"
+          className="group flex items-center gap-x-2 select-none"
         >
           <span className="w-8 h-8 rounded-[11px] bg-[#d9536f] border border-[#d9536f] flex items-center justify-center transition-colors group-hover:bg-[#c94763]">
             <svg
@@ -106,7 +109,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
           </span>
         </button>
 
-        <nav className="hidden md:flex items-center gap-x-1 ps-2 text-xs font-semibold">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-x-1 ps-2 text-xs font-bold">
           {(['home', 'catalog', 'shop', 'studio'] as const).map((tabId) => {
             const label =
               tabId === 'home'
@@ -116,15 +119,17 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
                   : tabId === 'shop'
                     ? t.nav.marketplace
                     : t.nav.create;
+            const current = activeTab === tabId;
             return (
               <button
                 key={tabId}
                 type="button"
+                aria-current={current ? 'page' : undefined}
                 onClick={() => onNavigateTab(tabId)}
-                className={`px-3 py-1.5 rounded-lg transition-colors ${
-                  activeTab === tabId
-                    ? 'text-[color:var(--mochi-text)] bg-[var(--mochi-card)] border border-[color:var(--mochi-border-light)]'
-                    : 'text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-card)]'
+                className={`px-3 py-1.5 rounded-xl border transition-colors ${
+                  current
+                    ? 'text-[color:var(--mochi-text)] bg-[var(--mochi-card)] border-[color:var(--mochi-blue)]'
+                    : 'border-transparent text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-card)]'
                 }`}
               >
                 {label}
@@ -135,24 +140,24 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
           {isAdmin && (
             <button
               type="button"
+              aria-current={activeTab === 'admin' ? 'page' : undefined}
               onClick={() => onNavigateTab('admin')}
-              className={`inline-flex items-center gap-x-1.5 px-3 py-1.5 rounded-lg border transition-colors ${
+              className={`inline-flex items-center gap-x-1.5 px-3 py-1.5 rounded-xl border transition-colors ${
                 activeTab === 'admin'
                   ? 'bg-[#00a2ff]/20 border-[#00a2ff]/40 text-[#00a2ff]'
-                  : 'border-[#00a2ff]/20 bg-[#00a2ff]/5 text-sky-300 hover:bg-[#00a2ff]/15 hover:text-white'
+                  : 'border-[#00a2ff]/20 bg-[#00a2ff]/5 text-sky-500 dark:text-sky-300 hover:bg-[#00a2ff]/15'
               }`}
             >
-              <Shield className="w-3.5 h-3.5" />
+              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.admin.navLabel}</span>
             </button>
           )}
         </nav>
       </div>
 
-      {/* Middle: Global Discovery Search Bar */}
-      <form onSubmit={submitSearch} className="flex-1 max-w-md mx-4 hidden sm:block">
+      <form onSubmit={submitSearch} className="flex-1 max-w-md mx-2 hidden sm:block">
         <div className="relative">
-          <Search className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             type="search"
             value={searchDraft}
@@ -164,44 +169,17 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
         </div>
       </form>
 
-      {/* Right: Language Switcher, Theme Toggle, Coin Pill, and Account Controls */}
-      <div className="flex items-center gap-x-2.5">
-        <LanguageSwitcher />
-
-        <button
-          type="button"
-          onClick={() => onNavigateTab('themes')}
-          aria-label={t.pages.themeStoreNav}
-          title={t.pages.themeStoreNav}
-          className={`p-1.5 rounded-lg transition-colors ${
-            activeTab === 'themes'
-              ? 'mochi-btn-primary'
-              : 'text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-card)]'
-          }`}
-        >
-          <Palette className="w-4 h-4" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="p-1.5 text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] rounded-lg hover:bg-[var(--mochi-card)] transition-colors"
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-[color:var(--mochi-blue)]" />}
-        </button>
-
+      <div className="flex items-center gap-x-2 shrink-0 relative">
         {user ? (
           <>
             <button
               type="button"
               onClick={() => onNavigateTab('shop')}
-              title="Mochi Coins Wallet"
+              title={t.pages.shopWalletBtn}
               className="flex items-center gap-x-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-xs font-mono font-bold text-amber-600 dark:text-amber-300 shadow-sm hover:border-amber-500/50 transition-colors cursor-pointer"
             >
-              <Coins className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-              <span>{coinBalance.toLocaleString()}</span>
+              <Coins className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+              <span className="tabular-nums">{coinBalance.toLocaleString()}</span>
             </button>
 
             <button
@@ -211,7 +189,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
               title={t.nav.notifications}
               className="relative p-1.5 text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] rounded-lg hover:bg-[var(--mochi-card)] transition-colors"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-4 h-4" aria-hidden="true" />
               {unreadCount > 0 && (
                 <span className="mochi-btn-primary absolute -top-0.5 -end-0.5 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center">
                   {unreadCount}
@@ -220,36 +198,45 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
             </button>
 
             <button
+              ref={accountBtnRef}
               type="button"
-              onClick={() => onNavigateTab('settings')}
-              aria-label={t.nav.settings}
-              title={t.nav.settings}
-              className="p-1.5 text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] rounded-lg hover:bg-[var(--mochi-card)] transition-colors"
+              aria-expanded={accountOpen}
+              aria-controls={accountMenuId}
+              aria-label={t.pages.navAccountMenu}
+              onClick={() => setAccountOpen((open) => !open)}
+              className="flex items-center gap-x-2 ps-1 pe-2 py-1 rounded-full border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:border-[color:var(--mochi-blue)] transition-colors text-start"
             >
-              <Settings className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              className="flex items-center gap-x-2 ps-1 group text-start"
-            >
-              <div className="mochi-btn-primary w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border border-white/20 group-hover:brightness-110 transition-all">
+              <div className="mochi-btn-primary w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">
                 {user.displayName?.[0]?.toUpperCase() || user.username[0]?.toUpperCase()}
               </div>
-              <span className="hidden lg:inline text-xs font-bold font-mono text-[color:var(--mochi-text-sub)] group-hover:text-[color:var(--mochi-blue)] transition-colors">
-                #{user.numericId}
+              <span className="hidden lg:inline text-xs font-bold truncate max-w-[100px] text-[color:var(--mochi-text)]">
+                {user.displayName || user.username}
               </span>
+              <ChevronDown className="w-3.5 h-3.5 text-[color:var(--mochi-text-muted)]" aria-hidden="true" />
             </button>
+
+            <NavbarAccountPopover
+              id={accountMenuId}
+              user={user}
+              isOpen={accountOpen}
+              triggerRef={accountBtnRef}
+              onClose={() => setAccountOpen(false)}
+              onOpenProfile={onOpenProfile}
+              onNavigateTab={onNavigateTab}
+              onLogout={onLogout}
+            />
           </>
         ) : (
-          <button
-            type="button"
-            onClick={onOpenAuth}
-            className="px-4 py-1.5 bg-[#241f33] text-[#faf4e8] dark:bg-[#f4ede1] dark:text-[#241f33] hover:bg-[#3a3350] dark:hover:bg-white rounded-xl text-xs font-bold tracking-wide transition-colors"
-          >
-            {t.nav.signIn}
-          </button>
+          <>
+            <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="px-4 py-1.5 bg-[#241f33] text-[#faf4e8] dark:bg-[#f4ede1] dark:text-[#241f33] hover:bg-[#3a3350] dark:hover:bg-white rounded-xl text-xs font-bold tracking-wide transition-colors"
+            >
+              {t.nav.signIn}
+            </button>
+          </>
         )}
       </div>
     </header>

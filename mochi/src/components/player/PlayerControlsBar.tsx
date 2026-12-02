@@ -42,6 +42,9 @@ export interface PlayerControlsBarProps {
   onToggleMicMute?: () => void;
   onToggleShiftLock?: () => void;
   playerCount?: number;
+  allowShiftLock?: boolean;
+  classicChatEnabled?: boolean;
+  voiceChatEnabled?: boolean;
 }
 
 const KEYBIND_HINTS: { keyLabel: string; action: string }[] = [
@@ -78,7 +81,10 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
   cameraLockMode,
   onToggleMicMute,
   onToggleShiftLock,
-  playerCount
+  playerCount,
+  allowShiftLock = true,
+  classicChatEnabled = true,
+  voiceChatEnabled = true
 }) => {
   if (variant === 'floating') {
     return (
@@ -98,6 +104,9 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
         onToggleShiftLock={onToggleShiftLock}
         onToggleTabRoster={onToggleTabRoster}
         playerCount={playerCount}
+        allowShiftLock={allowShiftLock}
+        classicChatEnabled={classicChatEnabled}
+        voiceChatEnabled={voiceChatEnabled}
         pauseLabel={pauseLabel}
         resumeLabel={resumeLabel}
         resetLabel={resetLabel}
@@ -148,16 +157,18 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
             <span>{resetLabel}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleChat}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-              isChatOpen ? 'mochi-btn-primary' : 'mochi-btn-secondary'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Room Chat</span>
-          </button>
+          {classicChatEnabled && (
+            <button
+              type="button"
+              onClick={onToggleChat}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                isChatOpen ? 'mochi-btn-primary' : 'mochi-btn-secondary'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Room Chat</span>
+            </button>
+          )}
 
           <button
             type="button"

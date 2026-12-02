@@ -1,0 +1,142 @@
+// Per-frame player physics/camera/avatar step and ExperienceSettings application
+// extracted from viewportHelpers.ts to keep every file strictly <= 300 lines.
+
+import * as THREE from 'three';
+import type { NormalizedInputState } from '../../engine/inputController';
+import type { RuntimeEngine } from '../../engine/runtimeEngine';
+import type { CharacterPhysicsController, RigidBody } from '../../engine/physics';
+import type { FollowCamera } from '../../engine/camera/followCamera';
+import type { MultiplayerManager } from '../../engine/multiplayerManager';
+import {
+  applyExperienceSettingsToRuntime,
+  FallRespawnTracker,
+  type ExperienceSettings,
+  type GameRuntime,
+  type RuntimeExperienceCapabilities
+} from '../../engine/runtime';
+import type { HumanoidAvatarInstance } from '../../engine/avatar/avatarBuilder';
+import type { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
+import type { CameraLockMode } from '../../store/useGameSettingsStore';
+
+export interface PlayerFrameContext {
+  state: NormalizedInputState;
+  dt: number;
+  worldReady: boolean;
+  worldUpdate: (position: { x: number; y: number; z: number }) => boolean;
+  playerBody: RigidBody;
+  controller: CharacterPhysicsController;
+  followCamera: FollowCamera;
+  avatar: HumanoidAvatarInstance;
+  localPos: THREE.Vector3;
+  multiplayer: MultiplayerManager;
+  runtime: GameRuntime | null;
+  pausedVelocity: { x: number; y: number; z: number } | null;
+  invertCameraY?: boolean;
+  cameraLockMode?: CameraLockMode;
+  voiceClient?: VoiceChatClient | null;
+  experienceCapabilities?: RuntimeExperienceCapabilities;
+  fallRespawn?: FallRespawnTracker;
+  onFallRespawn?: () => void;
+  onFallCountdown?: (sec: number) => void;
+}
+
+function lerpAngle(current: number, target: number, factor: number): number {
+  let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * Math.min(1, Math.max(0, factor));
+}
+
+export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number; z: number } | null {
+  const {
+    state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar,
+    localPos, multiplayer, runtime, cameraLockMode, voiceClient, experienceCapabilities: caps,
+    fallRespawn, onFallRespawn, onFallCountdown
+  } = ctx;
+  let pausedVelocity = ctx.pausedVelocity;
+
+  const effectiveLockMode: CameraLockMode =
+    caps && (!caps.allowShiftLock || caps.cameraMode === 'lock_first_person')
+      ? 'free'
+      : caps?.cameraMode === 'orbital' && (!cameraLockMode || cameraLockMode === 'free')
+        ? 'follow'
+        : (cameraLockMode ?? 'free');
+
+  followCamera.shoulderOffset = effectiveLockMode === 'shift_lock' ? 1.25 : 0;
+
+  if ((state.pointer.isDown || state.pointer.isLocked) && (state.pointer.dx !== 0 || state.pointer.dy !== 0)) {
+    followCamera.orbit(state.pointer.dx, state.pointer.dy);
+  } else if (effectiveLockMode === 'follow' && Math.abs(state.axes.x) > 0.25) {
+    followCamera.theta -= state.axes.x * dt * 1.15;
+  }
+  if (state.pointer.wheelDelta !== 0) {
+    followCamera.zoom(state.pointer.wheelDelta);
+  }
+  const terrainReady = worldReady && worldUpdate(controller.getPosition());
+  if (!terrainReady && playerBody.type === 'dynamic') {
+    pausedVelocity = { ...playerBody.velocity };
+    playerBody.type = 'kinematic';
+    playerBody.setVelocity(0, 0, 0);
+  } else if (terrainReady && playerBody.type === 'kinematic') {
+    playerBody.type = 'dynamic';
+    if (pausedVelocity) playerBody.setVelocity(pausedVelocity.x, pausedVelocity.y, pausedVelocity.z);
+    pausedVelocity = null;
+  }
+
+  const posBefore = controller.getPosition();
+  const isRespawning = Boolean(
+    terrainReady && fallRespawn && onFallRespawn && fallRespawn.step(dt, posBefore.y, onFallRespawn, onFallCountdown)
+  );
+  if (isRespawning) playerBody.setVelocity(0, 0, 0);
+
+  const seated = Boolean(
+    terrainReady && !isRespawning &&
+      runtime?.seats.stepSeatedFrame(dt, state.axes, state.actions.jump, controller, avatar)
+  );
+  if (terrainReady && !isRespawning && !seated) {
+    controller.update(state.axes, state.actions.jump, state.actions.sprint, dt, followCamera.getYaw());
+  }
+
+  const pos = controller.getPosition();
+  localPos.set(pos.x, pos.y, pos.z);
+  const targetYaw = !seated && effectiveLockMode === 'shift_lock' ? followCamera.getYaw() : controller.getFacingAngle();
+  const smoothYaw = effectiveLockMode === 'shift_lock'
+    ? targetYaw
+    : lerpAngle(avatar.root.rotation.y, targetYaw, dt * 14);
+  if (!seated) {
+    avatar.root.position.set(pos.x, pos.y - 0.6, pos.z);
+    avatar.root.rotation.y = smoothYaw;
+    const walkSpeed = caps?.walkSpeed ?? 7.5;
+    const sprintSpeed = walkSpeed * (caps?.sprintMultiplier ?? 1.55);
+    const moveMag = Math.hypot(state.axes.x, state.axes.y);
+    if (!controller.getGrounded()) avatar.setJumpPose(true);
+    else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? sprintSpeed : walkSpeed), dt);
+  }
+
+  followCamera.setTarget(pos);
+  multiplayer.updateLocalPlayer(localPos, smoothYaw);
+  runtime?.update(dt);
+  if (caps?.voiceChatEnabled !== false) {
+    voiceClient?.updateSpatial(pos, followCamera.getYaw(), multiplayer.getPeerPositions());
+  }
+  return pausedVelocity;
+}
+
+export function applyWorldExperienceSettings(params: {
+  exp: ExperienceSettings;
+  engine: RuntimeEngine;
+  controller: CharacterPhysicsController;
+  followCamera: FollowCamera;
+  avatarRoot: THREE.Object3D;
+  runtime: GameRuntime | null;
+  fallRespawn: FallRespawnTracker;
+}): RuntimeExperienceCapabilities {
+  params.fallRespawn.configure(params.exp);
+  return applyExperienceSettingsToRuntime({
+    settings: params.exp,
+    physics: params.engine.getPhysicsWorld(),
+    controller: params.controller,
+    followCamera: params.followCamera,
+    avatarRoot: params.avatarRoot,
+    runtime: params.runtime ?? undefined
+  });
+}
