@@ -23,6 +23,8 @@ export class PhysicsWorld {
   public solverIterations = 4;
   /** Positional passes; each one re-derives depth so contacts converge. */
   public positionIterations = 3;
+  /** Constraint passes per substep; >= 4 auto-routes 16+ joints to Rust/WASM. */
+  public constraintIterations = 1;
   /** Impacts slower than this (m/s) do not bounce, which removes resting jitter. */
   public restitutionThreshold = 0.75;
   /** Penetration left untouched so contacts stay warm instead of oscillating. */
@@ -41,6 +43,8 @@ export class PhysicsWorld {
   private wasmBroadphase = new WasmSpatialIndex();
   /** Set false to force the pure TypeScript SpatialHash (tests & benchmarks). */
   public useWasmBroadphase = true;
+  /** When false, rigid bodies tagged `userData.isPlayer === true` pass through each other. */
+  public allowPlayerCollisions = true;
   private cachedList: RigidBody[] | null = null;
 
   constructor(gravity: PhysicsVec3 = { x: 0, y: -18.0, z: 0 }) {
@@ -129,18 +133,27 @@ export class PhysicsWorld {
 
     for (const body of bodiesList) body.integrateVelocity(dt, this.gravity);
     for (const body of bodiesList) body.integratePosition(dt);
-    this.constraintSolver.solve(this.bodies, dt);
+    this.constraintSolver.solve(this.bodies, dt, this.constraintIterations);
 
     const manifolds: CollisionManifold[] = [];
     const visitPair = (a: RigidBody, b: RigidBody) => {
-      const manifold = CollisionDetector.testCollision(a, b);
-      if (!manifold) return;
+      if (!this.allowPlayerCollisions && a.userData?.isPlayer === true && b.userData?.isPlayer === true) {
+        return;
+      }
       if (a.isTrigger || b.isTrigger) {
+        const manifold = CollisionDetector.testCollision(a, b);
+        if (!manifold) return;
+        if (!a.canTouch || !b.canTouch) return;
         const trigger = a.isTrigger ? a : b;
         const visitor = a.isTrigger ? b : a;
         overlaps.add(`${trigger.id}__${visitor.id}`);
         return;
       }
+      // A pass-through body is raycastable but never solid, so it produces no
+      // contact manifold and cannot stop an actor.
+      if (a.isPassThrough || b.isPassThrough) return;
+      const manifold = CollisionDetector.testCollision(a, b);
+      if (!manifold) return;
       manifolds.push(manifold);
     };
 

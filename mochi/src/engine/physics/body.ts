@@ -22,6 +22,10 @@ export class RigidBody {
   public linearDamping: number;
   public isTrigger: boolean;
   public canQuery: boolean;
+  public canTouch: boolean;
+  /** Raycastable but never solid: skipped when the solver builds contact manifolds. */
+  public isPassThrough: boolean;
+  public isClimbable: boolean;
   public userData: Record<string, unknown>;
   /** Euler XYZ radians. Only box colliders use it for narrowphase orientation. */
   public rotation: PhysicsVec3;
@@ -51,6 +55,9 @@ export class RigidBody {
     this.shape = options.shape;
     this.isTrigger = Boolean(options.isTrigger);
     this.canQuery = options.canQuery !== false;
+    this.canTouch = options.canTouch !== false;
+    this.isPassThrough = Boolean(options.isPassThrough);
+    this.isClimbable = Boolean(options.isClimbable);
     this.userData = options.userData ? { ...options.userData } : {};
 
     // Static and kinematic bodies have 0 inverse mass (infinite effective mass)

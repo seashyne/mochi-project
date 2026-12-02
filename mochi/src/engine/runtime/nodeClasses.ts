@@ -19,7 +19,9 @@ const CLASSES: Record<StudioObjectType, string[]> = {
   block: PART,
   sphere: PART,
   cylinder: PART,
-  ramp: PART,
+  ramp: ['WedgePart', ...PART],
+  corner_wedge: ['CornerWedgePart', ...PART],
+  truss: ['TrussPart', ...PART],
   platform: PART,
   coin: PART,
   jump_pad: PART,
@@ -37,6 +39,8 @@ const CLASSES: Record<StudioObjectType, string[]> = {
   billboard_gui: ['BillboardGui', 'Instance'],
   surface_gui: ['SurfaceGui', 'Instance'],
   highlight: ['Highlight', 'Instance'],
+  script: ['Script', 'BaseScript', 'LuaSourceContainer', 'Instance'],
+  local_script: ['LocalScript', 'BaseScript', 'LuaSourceContainer', 'Instance'],
   module_script: ['ModuleScript', 'LuaSourceContainer', 'Instance'],
   remote_event: ['RemoteEvent', 'Instance'],
   remote_function: ['RemoteFunction', 'Instance'],
@@ -56,6 +60,16 @@ export function isA(type: string, className: string): boolean {
   const names = CLASSES[type as StudioObjectType];
   if (!names) return normalize(type) === wanted;
   return names.some((name) => normalize(name) === wanted);
+}
+
+/**
+ * The canonical class name of a type — the first entry of its class list. A script
+ * reading `script.ClassName` should see the same class the Explorer shows, so
+ * `ModuleScript` must not answer as `Script`.
+ */
+export function primaryClassName(type: string): string {
+  const names = CLASSES[type as StudioObjectType];
+  return names ? names[0] : type;
 }
 
 /**

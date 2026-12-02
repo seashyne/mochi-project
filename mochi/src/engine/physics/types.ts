@@ -57,6 +57,16 @@ export interface RigidBodyOptions {
   isTrigger?: boolean;
   /** When false, raycasts ignore this body even when it collides physically. Default true. */
   canQuery?: boolean;
+  /** When false, trigger / touch events do not fire for this body. Default true. */
+  canTouch?: boolean;
+  /**
+   * When true the body stays raycastable but never blocks an actor: it is skipped
+   * when the solver builds solid contact manifolds. This is how a part with
+   * `canCollide: false` stays selectable without acting as a wall.
+   */
+  isPassThrough?: boolean;
+  /** When true (e.g. Truss ladders), characters can climb vertical faces of this body. Default false. */
+  isClimbable?: boolean;
   userData?: Record<string, unknown>;
 }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PhysicsWorld, RigidBody } from '../physics';
 import { StudioMaterial, StudioObject, StudioSceneSnapshot, StudioVec3 } from '../studio/types';
+import { isStudioServiceId } from '../studio/services';
 import { attachModelObject } from './modelCollider';
 import { registerCullTarget } from './distanceCulling';
 import { registerOcclusionTarget } from './occlusionCulling';
@@ -79,6 +80,7 @@ function sanitizeStudioObject(raw: unknown, index: number): StudioObject | null 
   const rotation = sanitizeVec3(rec.rotation, DEFAULT_POS_ROT);
   const scale = sanitizeVec3(rec.scale, DEFAULT_SCALE);
   const luaScript = typeof rec.luaScript === 'string' ? rec.luaScript : undefined;
+  const serviceId = typeof rec.serviceId === 'string' ? rec.serviceId.trim() : '';
 
   return {
     id,
@@ -91,12 +93,17 @@ function sanitizeStudioObject(raw: unknown, index: number): StudioObject | null 
     ...(luaScript ? { luaScript } : {}),
     ...(typeof rec.canCollide === 'boolean' ? { canCollide: rec.canCollide } : {}),
     ...(typeof rec.anchored === 'boolean' ? { anchored: rec.anchored } : {}),
+    ...(typeof rec.visible === 'boolean' ? { visible: rec.visible } : {}),
     // Hierarchy: the runtime links children through `parentId`, and the Studio writes
     // it when objects are dragged together, so dropping it here flattens every
     // published world's tree.
     ...(typeof rec.parentId === 'string' && rec.parentId.trim()
       ? { parentId: rec.parentId.trim() }
       : {}),
+    // The service an object belongs to. Without it the published world loses the
+    // `game:GetService("ReplicatedStorage")` tree, because the service lookup has
+    // no way to tell which children belong to it.
+    ...(isStudioServiceId(serviceId) ? { serviceId } : {}),
     ...sanitizeSurfaceFields(rec),
     ...sanitizeAssetFields(rec),
     ...sanitizeAdvancedFields(rec),
@@ -104,29 +111,32 @@ function sanitizeStudioObject(raw: unknown, index: number): StudioObject | null 
   };
 }
 
-const STUDIO_MATERIALS: StudioMaterial[] = ['plastic', 'neon', 'metal', 'glass', 'wood'];
+const STUDIO_MATERIALS: StudioMaterial[] = [
+  'plastic', 'smooth_plastic', 'neon', 'metal', 'glass', 'wood', 'wood_planks',
+  'brick', 'concrete', 'cobblestone', 'slate', 'marble', 'diamond_plate', 'ice', 'force_field'
+];
 
 /**
  * The surface a creator chose. These were missing from the whitelist, so a world
  * looked one way in the Studio and another once published: the fields were written,
  * serialised, and dropped on load.
  */
+const SURFACE_STRING_KEYS = [
+  'materialTexture', 'textureAccessId', 'textureUrl',
+  'normalTextureAccessId', 'normalTextureUrl', 'roughnessTextureAccessId', 'roughnessTextureUrl',
+  'metalnessTextureAccessId', 'metalnessTextureUrl', 'aoTextureAccessId', 'aoTextureUrl'
+] as const;
+
 function sanitizeSurfaceFields(rec: Record<string, unknown>): Partial<StudioObject> {
   const material = STUDIO_MATERIALS.includes(rec.material as StudioMaterial)
     ? (rec.material as StudioMaterial)
     : undefined;
-  const text = (value: unknown): string | null =>
-    typeof value === 'string' && value.trim() ? value.trim() : null;
-
-  const preset = text(rec.materialTexture);
-  const accessId = text(rec.textureAccessId);
-  const url = text(rec.textureUrl);
-  return {
-    ...(material ? { material } : {}),
-    ...(preset ? { materialTexture: preset } : {}),
-    ...(accessId ? { textureAccessId: accessId } : {}),
-    ...(url ? { textureUrl: url } : {})
-  };
+  const out: Partial<StudioObject> = material ? { material } : {};
+  for (const key of SURFACE_STRING_KEYS) {
+    const val = rec[key];
+    if (typeof val === 'string' && val.trim()) out[key] = val.trim();
+  }
+  return out;
 }
 
 /** Validates advanced payloads so a hostile manifest cannot smuggle huge grids. */
@@ -202,10 +212,11 @@ export function loadWorldFromManifest(
   const spawnPoints = collectSpawnPoints(objects);
   const spawnPoint = resolveSpawnPoint(spawnPoints, { rng: () => 0 });
 
-  // Scripted objects get their own mesh: instanced batches cannot be moved or hidden
-  // per instance, and scripts need both.
-  const isScripted = (obj: StudioObject) => Boolean(obj.luaScript?.trim());
-  createInstancedBatches(objects.filter((obj) => !isScripted(obj)))
+  // Scripted objects and CSG boolean solids get their own mesh: instanced batches
+  // share unit primitive geometry and cannot be moved or hidden per instance.
+  const needsDedicatedMesh = (obj: StudioObject) =>
+    Boolean(obj.luaScript?.trim() || obj.csgMesh || obj.visible === false);
+  createInstancedBatches(objects.filter((obj) => !needsDedicatedMesh(obj)))
     .forEach((batch) => {
       scene.add(batch);
       meshes.push(batch);
@@ -215,12 +226,13 @@ export function loadWorldFromManifest(
     });
 
   for (const obj of objects) {
-    if (!instancedKindFor(obj.type) || isScripted(obj)) {
+    if (!instancedKindFor(obj.type) || needsDedicatedMesh(obj)) {
       const mesh = buildObjectMesh(obj);
       mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
       mesh.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
       mesh.scale.set(obj.scale.x, obj.scale.y, obj.scale.z);
       mesh.userData = { id: obj.id, type: obj.type };
+      if (obj.visible === false) mesh.visible = false;
 
       scene.add(mesh);
       meshes.push(mesh);

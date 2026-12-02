@@ -1,8 +1,8 @@
 // Translates declarative specs (Studio objects, Instance.new calls) into live nodes:
 // builds the mesh, derives a collider, and keeps the genre-standard class aliases in one place.
 
-import * as THREE from 'three';
 import { RigidBody } from '../physics';
+import { computeRampSlopeCollider, partColliderMode, resolvePartPhysicsProps } from '../scene/sceneBodies';
 import { buildObjectMesh } from '../studio/studioMeshBuilder';
 import { OBJECT_TYPE_DEFAULTS, StudioObject, StudioObjectType } from '../studio/types';
 import { LiveNode } from './liveNode';
@@ -21,8 +21,14 @@ const CLASS_ALIASES: Record<string, StudioObjectType> = {
   column: 'cylinder',
   tube: 'cylinder',
   wedge: 'ramp',
+  wedgepart: 'ramp',
   ramp: 'ramp',
   slope: 'ramp',
+  cornerwedge: 'corner_wedge',
+  cornerwedgepart: 'corner_wedge',
+  truss: 'truss',
+  trusspart: 'truss',
+  ladder: 'truss',
   platform: 'platform',
   movingplatform: 'platform',
   coin: 'coin',
@@ -52,6 +58,9 @@ const CLASS_ALIASES: Record<string, StudioObjectType> = {
   billboardgui: 'billboard_gui',
   surfacegui: 'surface_gui',
   highlight: 'highlight',
+  script: 'script',
+  serverscript: 'script',
+  localscript: 'local_script',
   modulescript: 'module_script',
   remoteevent: 'remote_event',
   remotefunction: 'remote_function',
@@ -116,29 +125,6 @@ function halfExtentsOf(def: StudioObject): RuntimeVec3 {
   };
 }
 
-/** A ramp walks on its slope, so its collider is a thin box laid along the hypotenuse. */
-function rampSlopeCollider(def: StudioObject): { halfExtents: RuntimeVec3; rotation: RuntimeVec3 } {
-  const sx = Math.max(0.1, def.scale.x);
-  const sy = Math.max(0.1, def.scale.y);
-  const sz = Math.max(0.1, def.scale.z);
-  const slopeLength = Math.hypot(sx, sy);
-  const tilt = Math.atan2(sy, sx);
-
-  const quaternion = new THREE.Quaternion()
-    .setFromEuler(new THREE.Euler(def.rotation.x, def.rotation.y, def.rotation.z, 'XYZ'))
-    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
-  const euler = new THREE.Euler().setFromQuaternion(quaternion, 'XYZ');
-
-  return {
-    halfExtents: {
-      x: Math.max(0.05, slopeLength / 2),
-      y: 0.15,
-      z: Math.max(0.05, sz / 2)
-    },
-    rotation: { x: euler.x, y: euler.y, z: euler.z }
-  };
-}
-
 /** Derives the collider for a node, mirroring the behaviour of the Studio playtest rules. */
 export function buildNodeBody(def: StudioObject): RigidBody | null {
   if (
@@ -160,13 +146,19 @@ export function buildNodeBody(def: StudioObject): RigidBody | null {
   ) {
     return null;
   }
-  if (def.canCollide === false) return null;
+  const mode = partColliderMode(def);
+  if (mode === 'inert') return null;
 
+  const phys = resolvePartPhysicsProps(def);
   const base = {
     id: def.id,
     position: { ...def.position },
     rotation: { ...def.rotation },
-    canQuery: def.canQuery !== false
+    canQuery: def.canQuery !== false,
+    canTouch: mode === 'pass-through' ? false : phys.canTouch,
+    isPassThrough: mode === 'pass-through',
+    isClimbable: phys.isClimbable,
+    material: { friction: phys.friction, restitution: phys.restitution }
   };
 
   if (def.type === 'coin') {
@@ -203,7 +195,7 @@ export function buildNodeBody(def: StudioObject): RigidBody | null {
   }
 
   if (def.type === 'ramp') {
-    const slope = rampSlopeCollider(def);
+    const slope = computeRampSlopeCollider(def);
     return new RigidBody({
       ...base,
       rotation: slope.rotation,

@@ -54,6 +54,10 @@ export class LiveNode {
     this.def = def;
     this.mesh = mesh;
     this.body = body;
+    // Visibility is part of the data model, so a node that was authored hidden has
+    // to stay hidden at runtime instead of reappearing as a visible default.
+    this.visible = def.visible !== false;
+    this.mesh.visible = this.visible;
     this.applyTransform();
   }
 

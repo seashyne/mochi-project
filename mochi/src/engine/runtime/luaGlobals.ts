@@ -17,6 +17,7 @@ import { createGuiInstance } from './luaGuiApi';
 import { createReactApi } from './luaReactApi';
 import { createClientPlatformServices } from './luaPlatformApi';
 import { resolveLuaClass } from './nodeFactory';
+import { primaryClassName } from './nodeClasses';
 import { LiveNode } from './liveNode';
 import { parseColor, readProp, toVec3 } from './types';
 
@@ -237,12 +238,21 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
     LocalPlayer: playerApi
   };
   const m30 = createClientPlatformServices(() => deps.platformBridge);
+  const isDedicatedScriptNode = node.type === 'script' || node.type === 'local_script';
+  const resolvedParentNode =
+    isDedicatedScriptNode && node.def.parentId
+      ? deps.world.get(node.def.parentId) ?? node
+      : node;
+  const scriptParentLua =
+    resolvedParentNode === node ? luaNode : createLuaNode(resolvedParentNode, deps);
+
   return {
     script: {
-      Name: 'Script',
-      parent: luaNode,
-      Parent: luaNode,
-      onUpdate: luaNode.onUpdate,
+      Name: node.name || 'Script',
+      ClassName: primaryClassName(node.type),
+      parent: scriptParentLua,
+      Parent: scriptParentLua,
+      onUpdate: scriptParentLua.onUpdate,
       Destroy: () => deps.world.destroy(node.id)
     },
     world: worldApi,
