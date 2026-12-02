@@ -10,6 +10,12 @@ import {
 } from './advancedTypes';
 import { encodeTerrainGrid } from './terrainCodec';
 import type { TerrainStreamingConfig } from './terrainStreamingTypes';
+import { BIOME_TO_CODE, generateTerrainChunkWasm } from './terrainWasmOps';
+import { isTauri } from '../../native/tauriBridge';
+import {
+  generateTerrainChunkNative,
+  generateTerrainChunksBatchNative
+} from '../../native/tauriComputeBridge';
 
 function hash2d(ix: number, iz: number, seed: number): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 1442695041);
@@ -99,8 +105,8 @@ export function evaluateWorldCell(
   return { height: clamped, material: mat };
 }
 
-/** Generates a single chunk's TerrainData (lodStep=1 full detail, lodStep=2 half-res LOD). */
-export function generateStreamChunkData(
+/** TypeScript reference generator for a single streamed chunk (fallback & parity oracle). */
+export function generateStreamChunkDataTypeScript(
   config: TerrainStreamingConfig,
   cx: number,
   cz: number,
@@ -137,4 +143,145 @@ export function generateStreamChunkData(
     materials,
     waterLevel
   });
+}
+
+/** Generates a single chunk's TerrainData via Rust/WASM kernel with TypeScript fallback. */
+export function generateStreamChunkData(
+  config: TerrainStreamingConfig,
+  cx: number,
+  cz: number,
+  cellSize: number,
+  voxelHeight: number,
+  waterLevel: number,
+  lodStep: 1 | 2 = 1
+): TerrainData {
+  const step = lodStep;
+  const cells = Math.max(4, Math.floor(config.chunkSize / step));
+  const effCellSize = cellSize * step;
+  const startX = cx * config.chunkSize;
+  const startZ = cz * config.chunkSize;
+
+  const wasm = generateTerrainChunkWasm(
+    startX,
+    startZ,
+    cells,
+    step,
+    config.biome,
+    config.seed,
+    waterLevel
+  );
+  if (wasm) {
+    return encodeTerrainGrid({
+      width: cells,
+      depth: cells,
+      cellSize: effCellSize,
+      voxelHeight,
+      heights: wasm.heights,
+      materials: wasm.materials,
+      waterLevel
+    });
+  }
+
+  return generateStreamChunkDataTypeScript(
+    config,
+    cx,
+    cz,
+    cellSize,
+    voxelHeight,
+    waterLevel,
+    lodStep
+  );
+}
+
+/**
+ * Asynchronous single-chunk generator: uses Rayon multi-core native Rust on Desktop
+ * and falls back cleanly to WASM/TS on web.
+ */
+export async function generateStreamChunkDataAsync(
+  config: TerrainStreamingConfig,
+  cx: number,
+  cz: number,
+  cellSize: number,
+  voxelHeight: number,
+  waterLevel: number,
+  lodStep: 1 | 2 = 1
+): Promise<TerrainData> {
+  const step = lodStep;
+  const cells = Math.max(4, Math.floor(config.chunkSize / step));
+  if (isTauri()) {
+    try {
+      const native = await generateTerrainChunkNative({
+        startX: cx * config.chunkSize,
+        startZ: cz * config.chunkSize,
+        cells,
+        step,
+        biome: BIOME_TO_CODE[config.biome] ?? 0,
+        seed: config.seed | 0,
+        waterLevel
+      });
+      if (native && native.heights.length === cells * cells) {
+        return encodeTerrainGrid({
+          width: cells,
+          depth: cells,
+          cellSize: cellSize * step,
+          voxelHeight,
+          heights: native.heights,
+          materials: native.materials,
+          waterLevel
+        });
+      }
+    } catch {
+      // Fall back to in-process WASM/TS generator.
+    }
+  }
+  return generateStreamChunkData(config, cx, cz, cellSize, voxelHeight, waterLevel, lodStep);
+}
+
+/**
+ * Generates a batch of open-world chunks in parallel across CPU cores (Rayon on Desktop)
+ * or sequentially via WASM on web.
+ */
+export async function generateStreamChunksBatchAsync(
+  config: TerrainStreamingConfig,
+  coords: ReadonlyArray<{ cx: number; cz: number; lodStep?: 1 | 2 }>,
+  cellSize: number,
+  voxelHeight: number,
+  waterLevel: number
+): Promise<TerrainData[]> {
+  if (coords.length === 0) return [];
+  if (isTauri()) {
+    try {
+      const specs = coords.map((item) => {
+        const step = item.lodStep ?? 1;
+        return {
+          startX: item.cx * config.chunkSize,
+          startZ: item.cz * config.chunkSize,
+          cells: Math.max(4, Math.floor(config.chunkSize / step)),
+          step,
+          biome: BIOME_TO_CODE[config.biome] ?? 0,
+          seed: config.seed | 0,
+          waterLevel
+        };
+      });
+      const native = await generateTerrainChunksBatchNative(specs);
+      if (native && native.length === coords.length) {
+        return native.map((out, i) =>
+          encodeTerrainGrid({
+            width: specs[i].cells,
+            depth: specs[i].cells,
+            cellSize: cellSize * specs[i].step,
+            voxelHeight,
+            heights: out.heights,
+            materials: out.materials,
+            waterLevel
+          })
+        );
+      }
+    } catch {
+      // Fall back cleanly to WASM/TS generator.
+    }
+  }
+  return coords.map((item) =>
+    generateStreamChunkData(config, item.cx, item.cz, cellSize, voxelHeight, waterLevel, item.lodStep ?? 1)
+  );
 }

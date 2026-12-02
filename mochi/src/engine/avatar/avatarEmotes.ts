@@ -2,7 +2,7 @@
 
 import type { HumanoidAvatarInstance, HumanoidPart } from './avatarBuilder';
 import { validateClip, type MochiAnimationClip } from '../animation/clip';
-import { applySampledTransform, sampleTrack } from '../animation/sampling';
+import { applySampledTransform, sampleClipTracks } from '../animation/sampling';
 
 export interface AvatarEmoteDef {
   id: string;
@@ -54,13 +54,15 @@ export function sampleCustomEmotePose(
     ? ((elapsedSec % safeDuration) + safeDuration) % safeDuration
     : Math.max(0, Math.min(safeDuration, elapsedSec));
 
-  for (const track of clip.tracks) {
+  const sampled = sampleClipTracks(clip.tracks, sampleTime);
+  for (let i = 0; i < clip.tracks.length; i += 1) {
+    const track = clip.tracks[i];
     if (!track.target.startsWith('avatar/')) continue;
     const partName = track.target.slice('avatar/'.length);
     if (!BONE_PARTS.has(partName)) continue;
     const boneGroup = avatar.parts[partName as HumanoidPart];
     if (!boneGroup) continue;
-    applySampledTransform(boneGroup, sampleTrack(track, sampleTime));
+    applySampledTransform(boneGroup, sampled[i]);
   }
 }
 

@@ -18,3 +18,4 @@ export * from './playtestRuntime';
 export * from './gameRuntime';
 export * from './backpackRuntime';
 export * from './seatRuntime';
+export * from './experienceSettingsRuntime';

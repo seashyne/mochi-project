@@ -10,8 +10,7 @@ import { RuntimeApiDeps, createPlayerApi, type AnimationBridge } from './luaNode
 import { createRuntimeNavigation, type RuntimeNavigation } from './runtimeNavigation';
 import { createRuntimeAgents, type RuntimeAgents } from './runtimeAgents';
 import { WorldOpRelay } from './worldOpRelay';
-import { ReplicationChannel } from '../multiplayer/replication';
-import { createReplicationBridge, type ReplicationBridge } from '../multiplayer/replicationBridge';
+import type { ReplicationBridge } from '../multiplayer/replicationBridge';
 import { LiveNode } from './liveNode';
 import { RuntimeWorld } from './objectRegistry';
 import { ScriptContext } from './scriptContext';
@@ -19,7 +18,8 @@ import { SessionConsole } from './sessionConsole';
 import { handlePlayerTrigger, TouchContext } from './touchRules';
 import { RuntimeLogSink, RuntimeVec3 } from './types';
 import { GameRuntimeOptions } from './gameRuntimeTypes';
-import { adoptSyntheticScriptNode, buildTouchContext, createSessionIo, mapNodeErrorLine, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
+import { adoptSyntheticScriptNode, buildTouchContext, createOptionalReplication, createSessionIo, mapNodeErrorLine, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
+import { resolveExperienceCapabilities, type ExperienceSettings, type RuntimeExperienceCapabilities } from './experienceSettingsRuntime';
 import { createLightingApi } from './luaLightingApi';
 import { WorldUiRuntime } from './worldUiRuntime';
 import { BackpackRuntime } from './backpackRuntime';
@@ -55,6 +55,7 @@ export class GameRuntime {
   private spawnPoint: RuntimeVec3;
   private elapsed = 0;
   private disposed = false;
+  private experienceCapabilities: RuntimeExperienceCapabilities;
 
   /** Single funnel: every runtime message reaches the terminal and any host sink. */
   private readonly logSink: RuntimeLogSink = (level, message, source, meta) => {
@@ -64,6 +65,7 @@ export class GameRuntime {
 
   constructor(options: GameRuntimeOptions) {
     this.options = options;
+    this.experienceCapabilities = resolveExperienceCapabilities(options.experienceSettings);
     // Before deps: the player API hands `player.moveTo` straight to this.
     this.navigation = createRuntimeNavigation(options.player);
     this.consoleSession = options.consoleSession ?? new SessionConsole();
@@ -90,18 +92,8 @@ export class GameRuntime {
       (id) => this.disposeContext(id),
       () => this.disposed
     );
-    // Transform replication only runs when the transport carries deltas.
     const network = options.network;
-    this.replication =
-      network?.sendTransformDelta && network.onTransformDelta
-        ? createReplicationBridge({
-            channel: new ReplicationChannel(),
-            owner: options.player.id,
-            bodies: () => this.world.getAll(),
-            shouldReplicate: (node) => node.type === 'agent' || (node.dynamic && !node.remote),
-            send: (payload) => network.sendTransformDelta?.(payload)
-          })
-        : null;
+    this.replication = createOptionalReplication(network, options.player.id, this.world);
     // NPC keys are object ids or display names, both resolved against the registry.
     // The player is a static body for spacing: agents step around it, never shove it.
     this.agents = createRuntimeAgents(
@@ -164,6 +156,12 @@ export class GameRuntime {
   setViewportCamera(source: ViewportProjectionSource | null): void {
     this.viewportSource = source;
     this.deps.camera?.bind(source);
+  }
+
+  getExperienceCapabilities(): RuntimeExperienceCapabilities { return this.experienceCapabilities; }
+
+  setExperienceCapabilities(settings?: Partial<ExperienceSettings> | null): void {
+    this.experienceCapabilities = resolveExperienceCapabilities(settings);
   }
 
   /** Adopts newly resident objects and drops ones that left the world. */

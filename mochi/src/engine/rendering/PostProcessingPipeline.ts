@@ -29,9 +29,9 @@ export interface PostProcessingConfig {
 
 export const DEFAULT_POST_PROCESSING_CONFIG: PostProcessingConfig = {
   bloomEnabled: true,
-  bloomIntensity: 0.45,
+  bloomIntensity: 0.25,
   bloomRadius: 0.35,
-  bloomThreshold: 0.85,
+  bloomThreshold: 1.15,
   contrast: 1.0,
   saturation: 1.0,
   tintColor: '#ffffff'
@@ -63,7 +63,7 @@ export const COLOR_GRADING_SHADER = {
       float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
       color = mix(vec3(luma), color, uSaturation);
       color *= uTint;
-      gl_FragColor = vec4(clamp(color, 0.0, 1.0), texel.a);
+      gl_FragColor = vec4(max(color, 0.0), texel.a);
     }
   `
 };
@@ -76,7 +76,7 @@ export function normalizePostProcessingConfig(
     bloomEnabled: raw.bloomEnabled !== false,
     bloomIntensity: clampNumber(raw.bloomIntensity, 0, 3, DEFAULT_POST_PROCESSING_CONFIG.bloomIntensity),
     bloomRadius: clampNumber(raw.bloomRadius, 0, 1, DEFAULT_POST_PROCESSING_CONFIG.bloomRadius),
-    bloomThreshold: clampNumber(raw.bloomThreshold, 0, 1.5, DEFAULT_POST_PROCESSING_CONFIG.bloomThreshold),
+    bloomThreshold: clampNumber(raw.bloomThreshold, 0, 2, DEFAULT_POST_PROCESSING_CONFIG.bloomThreshold),
     contrast: clampNumber(raw.contrast, 0.5, 2, DEFAULT_POST_PROCESSING_CONFIG.contrast),
     saturation: clampNumber(raw.saturation, 0, 2, DEFAULT_POST_PROCESSING_CONFIG.saturation),
     tintColor: normalizeHexColor(raw.tintColor, DEFAULT_POST_PROCESSING_CONFIG.tintColor)
@@ -98,6 +98,8 @@ export class PostProcessingPipeline {
   private config: PostProcessingConfig;
   private budget: RenderBudget = { ...DEFAULT_RENDER_BUDGET };
   private budgetThrottled = false;
+  private userBloomAllowed = true;
+  private userBloomScale = 1;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -155,6 +157,16 @@ export class PostProcessingPipeline {
     return this.getConfig();
   }
 
+  public setUserBloomOverride(allowed: boolean, scale = 1): void {
+    this.userBloomAllowed = allowed;
+    this.userBloomScale = Number.isFinite(scale) ? Math.max(0, Math.min(3, scale)) : 1;
+    this.syncPasses();
+  }
+
+  public getEffectiveBloomIntensity(): number {
+    return this.isBloomActive() ? this.config.bloomIntensity * this.userBloomScale : 0;
+  }
+
   public setBudget(budget: Partial<RenderBudget>): void {
     this.budget = { ...this.budget, ...budget };
   }
@@ -172,7 +184,12 @@ export class PostProcessingPipeline {
   }
 
   public isBloomActive(): boolean {
-    return this.config.bloomEnabled && this.config.bloomIntensity > 0 && !this.budgetThrottled;
+    return (
+      this.config.bloomEnabled &&
+      this.userBloomAllowed &&
+      this.config.bloomIntensity * this.userBloomScale > 0 &&
+      !this.budgetThrottled
+    );
   }
 
   public isGradingActive(): boolean {
@@ -182,7 +199,7 @@ export class PostProcessingPipeline {
   private syncPasses(): void {
     if (this.bloomPass) {
       this.bloomPass.enabled = this.isBloomActive();
-      this.bloomPass.strength = this.config.bloomIntensity;
+      this.bloomPass.strength = this.config.bloomIntensity * this.userBloomScale;
       this.bloomPass.radius = this.config.bloomRadius;
       this.bloomPass.threshold = this.config.bloomThreshold;
     }

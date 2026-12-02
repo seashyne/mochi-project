@@ -8,6 +8,7 @@ import {
   TerrainData
 } from './advancedTypes';
 import { decodeTerrainGrid, encodeTerrainGrid, TerrainGrid } from './terrainCodec';
+import { applyTerrainBrushWasm } from './terrainWasmOps';
 
 function neighbourhoodAverage(grid: TerrainGrid, x: number, z: number): number {
   let sum = 0;
@@ -24,8 +25,8 @@ function neighbourhoodAverage(grid: TerrainGrid, x: number, z: number): number {
   return count > 0 ? sum / count : grid.heights[z * grid.width + x];
 }
 
-/** Applies a radial brush centred on a grid cell. Out-of-range cells are ignored. */
-export function applyTerrainBrush(
+/** TypeScript reference brush implementation (fallback & parity oracle). */
+export function applyTerrainBrushTypeScript(
   data: TerrainData,
   centreX: number,
   centreZ: number,
@@ -60,31 +61,32 @@ export function applyTerrainBrush(
       const index = z * grid.width + x;
       const current = originalHeights[index];
 
+      let nextHeight = grid.heights[index];
       switch (brush.tool) {
         case 'raise':
-          grid.heights[index] = Math.round(current + strength * falloff);
+          nextHeight = Math.round(current + strength * falloff);
           break;
         case 'lower':
-          grid.heights[index] = Math.round(current - strength * falloff);
+          nextHeight = Math.round(current - strength * falloff);
           break;
         case 'erase':
-          grid.heights[index] = 0;
+          nextHeight = 0;
           if (grid.caveFloors) grid.caveFloors[index] = 0;
           if (grid.caveCeilings) grid.caveCeilings[index] = 0;
           break;
         case 'cave': {
           const minRoof = Math.max(5, current);
-          if (grid.heights[index] < minRoof) {
-            grid.heights[index] = minRoof;
+          if (nextHeight < minRoof) {
+            nextHeight = minRoof;
             grid.materials[index] = rockIndex;
           }
-          const span = Math.max(2, Math.min(grid.heights[index] - 2, Math.round(1 + strength)));
+          const span = Math.max(2, Math.min(nextHeight - 2, Math.round(1 + strength)));
           grid.caveFloors![index] = 1;
-          grid.caveCeilings![index] = Math.min(grid.heights[index] - 1, 1 + span);
+          grid.caveCeilings![index] = Math.min(nextHeight - 1, 1 + span);
           break;
         }
         case 'flatten':
-          grid.heights[index] = Math.round(current + (brush.flattenHeight - current) * falloff);
+          nextHeight = Math.round(current + (brush.flattenHeight - current) * falloff);
           break;
         case 'smooth': {
           const average = neighbourhoodAverage(
@@ -92,7 +94,7 @@ export function applyTerrainBrush(
             x,
             z
           );
-          grid.heights[index] = Math.round(current + (average - current) * falloff);
+          nextHeight = Math.round(current + (average - current) * falloff);
           break;
         }
         case 'paint':
@@ -102,7 +104,7 @@ export function applyTerrainBrush(
           }
           break;
         case 'water':
-          grid.heights[index] = Math.max(1, Math.min(current, Math.round(2 - falloff)));
+          nextHeight = Math.max(1, Math.min(current, Math.round(2 - falloff)));
           grid.materials[index] = waterIndex;
           break;
         default:
@@ -110,12 +112,27 @@ export function applyTerrainBrush(
       }
       grid.heights[index] = Math.min(
         TERRAIN_MAX_HEIGHT,
-        Math.max(0, grid.heights[index])
+        Math.max(0, nextHeight)
       );
     }
   }
 
   return encodeTerrainGrid(grid);
+}
+
+/** Applies a radial brush via Rust/WASM kernel with TypeScript fallback. */
+export function applyTerrainBrush(
+  data: TerrainData,
+  centreX: number,
+  centreZ: number,
+  brush: TerrainBrush
+): TerrainData {
+  const grid = decodeTerrainGrid(data);
+  if (!grid) return data;
+  if (applyTerrainBrushWasm(grid, centreX, centreZ, brush)) {
+    return encodeTerrainGrid(grid);
+  }
+  return applyTerrainBrushTypeScript(data, centreX, centreZ, brush);
 }
 
 export function terrainStats(data: TerrainData): {

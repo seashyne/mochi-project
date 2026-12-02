@@ -11,6 +11,8 @@
 // compares against, so the two cannot drift silently.
 
 import { getWasmKernel } from '../physics/wasmPhysics';
+import { isTauri } from '../../native/tauriBridge';
+import { simplifyMeshNative } from '../../native/tauriComputeBridge';
 
 export interface SimplifiedMesh {
   positions: Float32Array;
@@ -120,6 +122,29 @@ export function simplifyMesh(input: SimplifyInput): SimplifiedMesh {
     kernel.free_f32_buffer(outSrcPtr, vertexCount);
     kernel.free_f32_buffer(outCountPtr, 2);
   }
+}
+
+/**
+ * Asynchronous mesh simplification: offloads large meshes (>= 3,000 indices) to the
+ * native Rust blocking thread pool on Tauri Desktop, falling back to WASM/TS on web.
+ */
+export async function simplifyMeshAsync(input: SimplifyInput): Promise<SimplifiedMesh> {
+  if (!isValidInput(input)) return emptySimplifiedMesh();
+  if (isTauri() && input.indexCount >= 3000) {
+    try {
+      const native = await simplifyMeshNative({
+        positions: input.positions,
+        indices: input.indices,
+        cellSize: input.cellSize
+      });
+      if (native && native.vertexCount > 0 && native.indexCount > 0) {
+        return native;
+      }
+    } catch {
+      // Fall back cleanly to in-process WASM/TS decimation.
+    }
+  }
+  return simplifyMesh(input);
 }
 
 /**

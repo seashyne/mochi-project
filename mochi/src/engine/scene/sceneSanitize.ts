@@ -2,12 +2,38 @@
 // attributes, tags, and attached world UI/VFX component defs) during manifest parsing.
 
 import type { StudioObject } from '../studio/types';
+import type { CsgSerializedMesh } from '../studio/partGeometries';
 import {
   normalizeBillboardGui,
   normalizeHighlight,
   normalizeProximityPrompt,
   normalizeSurfaceGui
 } from '../studio/advancedTypes';
+
+const MAX_CSG_FLOATS = 150_000;
+
+function sanitizeCsgMesh(raw: unknown): CsgSerializedMesh | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const rec = raw as Record<string, unknown>;
+  if (!Array.isArray(rec.positions) || !Array.isArray(rec.normals)) return undefined;
+  if (rec.positions.length < 9 || rec.positions.length % 9 !== 0 || rec.positions.length > MAX_CSG_FLOATS) {
+    return undefined;
+  }
+  if (rec.normals.length !== rec.positions.length) return undefined;
+  const positions: number[] = new Array(rec.positions.length);
+  const normals: number[] = new Array(rec.normals.length);
+  for (let i = 0; i < rec.positions.length; i++) {
+    const p = rec.positions[i];
+    const n = rec.normals[i];
+    if (typeof p !== 'number' || !Number.isFinite(p) || typeof n !== 'number' || !Number.isFinite(n)) {
+      return undefined;
+    }
+    positions[i] = p;
+    normals[i] = n;
+  }
+  const op = rec.op === 'subtract' ? 'subtract' : 'union';
+  return { positions, normals, op };
+}
 
 function sanitizeAttributes(raw: unknown): Record<string, string | number | boolean> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
@@ -72,10 +98,29 @@ export function sanitizeExtendedObjectFields(rec: Record<string, unknown>): Part
     typeof rec.turnSpeed === 'number' && Number.isFinite(rec.turnSpeed)
       ? Math.max(0, Math.min(20, rec.turnSpeed))
       : undefined;
+  const reflectance =
+    typeof rec.reflectance === 'number' && Number.isFinite(rec.reflectance)
+      ? Math.max(0, Math.min(1, rec.reflectance))
+      : undefined;
+  const friction =
+    typeof rec.friction === 'number' && Number.isFinite(rec.friction)
+      ? Math.max(0, Math.min(2, rec.friction))
+      : undefined;
+  const elasticity =
+    typeof rec.elasticity === 'number' && Number.isFinite(rec.elasticity)
+      ? Math.max(0, Math.min(1, rec.elasticity))
+      : undefined;
+  const csgMesh = sanitizeCsgMesh(rec.csgMesh);
   return {
     ...(transparency !== undefined ? { transparency } : {}),
     ...(typeof rec.canQuery === 'boolean' ? { canQuery: rec.canQuery } : {}),
+    ...(typeof rec.canTouch === 'boolean' ? { canTouch: rec.canTouch } : {}),
+    ...(typeof rec.locked === 'boolean' ? { locked: rec.locked } : {}),
     ...(typeof rec.castShadow === 'boolean' ? { castShadow: rec.castShadow } : {}),
+    ...(reflectance !== undefined ? { reflectance } : {}),
+    ...(friction !== undefined ? { friction } : {}),
+    ...(elasticity !== undefined ? { elasticity } : {}),
+    ...(csgMesh ? { csgMesh } : {}),
     ...(typeof rec.neutral === 'boolean' ? { neutral: rec.neutral } : {}),
     ...(spawnZone ? { spawnZone } : {}),
     ...(attributes ? { attributes } : {}),

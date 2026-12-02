@@ -33,7 +33,7 @@ export function handlePlayerTrigger(event: TriggerEvent, playerBodyId: string, c
   if (event.visitorBodyId !== playerBodyId) return;
 
   const node = ctx.world.getByBodyId(event.triggerBodyId);
-  if (!node || node.destroyed) return;
+  if (!node || node.destroyed || node.def.canTouch === false) return;
 
   if (event.type === 'exit') {
     if (touchEndedHandlerCount(node) > 0 && ctx.playerApi) emitTouchEnded(node, ctx.playerApi);

@@ -1,79 +1,51 @@
 // Materials for game geometry.
 //
-// The Studio editor has honoured `material`, `materialTexture` and an uploaded
-// `textureUrl` since the material library shipped, but the runtime never read any of
-// them: `instancedBatch` and `objectMeshes` hard-coded roughness and metalness per
-// object type, so a world looked different in the editor and in the game.
-//
-// This module is the runtime's half of that contract. It deliberately mirrors
-// `studio/studioMeshBuilder.createStudioMaterial` rather than importing it: the studio
-// builder takes a colour and returns a standalone material, while a batch needs the
-// colour left to instance colors. The two must agree on the numbers.
+// Mirrors `studio/studioMeshBuilder.createStudioMaterial` and `proceduralMaterials.ts`
+// so Studio, Playtest, and Player Runtime render matching surfaces and colors.
 
 import * as THREE from 'three';
-import type { StudioMaterial } from '../studio/types';
+import { buildProceduralStudioMaterial } from '../studio/proceduralMaterials';
+import type { MaterialTextureSet } from '../materials/materialTextures';
 import {
-  getMaterialTextureSet,
-  getTextureSetFromUrl,
-  type MaterialTextureSet
-} from '../materials/materialTextures';
+  applyTransparency,
+  clampTransparency,
+  hasCustomMaps,
+  isTransparentSurface,
+  resolveRuntimeTextures,
+  type MaterialChoice
+} from './runtimeMaterialHelpers';
 
-export interface MaterialChoice {
-  material?: StudioMaterial;
-  materialTexture?: string | null;
-  textureUrl?: string | null;
-  transparency?: number;
-}
-
-export function clampTransparency(value?: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(1, value));
-}
-
-export function isTransparentSurface(choice: MaterialChoice): boolean {
-  return clampTransparency(choice.transparency) > 0 || choice.material === 'glass';
-}
+export { clampTransparency, isTransparentSurface };
+export type { MaterialChoice };
 
 type TextureResolver = (choice: MaterialChoice) => MaterialTextureSet | null;
 
-function resolveTextures(choice: MaterialChoice): MaterialTextureSet | null {
-  return choice.textureUrl
-    ? getTextureSetFromUrl(choice.textureUrl)
-    : getMaterialTextureSet(choice.materialTexture);
-}
-
-// Test seam: texture loading needs a DOM, and the branch that applies the maps is
-// worth covering. Pass null to restore the real resolver.
-let textureResolver: TextureResolver = resolveTextures;
+let textureResolver: TextureResolver = resolveRuntimeTextures;
 
 export function setRuntimeTextureResolver(next: TextureResolver | null): void {
-  textureResolver = next ?? resolveTextures;
+  textureResolver = next ?? resolveRuntimeTextures;
 }
 
 /** What the object asks for beyond a flat colour. */
 export function surfaceKey(choice: MaterialChoice & { color?: string }): string {
   const t = clampTransparency(choice.transparency);
   const tKey = t > 0 ? `:t${t.toFixed(2)}` : '';
-  if (choice.textureUrl) return `tex:${choice.textureUrl}${tKey}`;
-  if (choice.materialTexture) return `preset:${choice.materialTexture}${tKey}`;
-  const material = choice.material ?? 'plastic';
-  // Neon bakes the colour into its emissive, which an instanced mesh cannot vary per
-  // instance, so the colour has to be part of the batch key.
-  if (material === 'neon') return `neon:${choice.color ?? ''}${tKey}`;
-  return `${material}${tKey}`;
-}
-
-function applyTransparency(
-  mat: THREE.MeshStandardMaterial,
-  transparency?: number
-): THREE.MeshStandardMaterial {
-  const t = clampTransparency(transparency);
-  if (t > 0) {
-    mat.transparent = true;
-    mat.opacity = Math.max(0, Math.min(1, 1 - t));
-    mat.depthWrite = mat.opacity >= 0.99;
+  const r = typeof choice.reflectance === 'number' && choice.reflectance > 0 ? `:r${choice.reflectance.toFixed(2)}` : '';
+  if (hasCustomMaps(choice)) {
+    const pbr = [
+      choice.textureUrl || '',
+      choice.normalTextureUrl ? `n=${choice.normalTextureUrl}` : '',
+      choice.roughnessTextureUrl ? `rg=${choice.roughnessTextureUrl}` : '',
+      choice.metalnessTextureUrl ? `m=${choice.metalnessTextureUrl}` : '',
+      choice.aoTextureUrl ? `ao=${choice.aoTextureUrl}` : ''
+    ].filter(Boolean).join('|');
+    return `tex:${pbr}${tKey}${r}`;
   }
-  return mat;
+  if (choice.materialTexture) return `preset:${choice.materialTexture}${tKey}${r}`;
+  const material = choice.material ?? 'plastic';
+  // Neon & ForceField bake the colour into emissive, so colour is part of the batch key.
+  if (material === 'neon' || material === 'force_field') return `${material}:${choice.color ?? ''}${tKey}${r}`;
+  return `${material}${tKey}${r}`;
 }
 
 /**
@@ -91,16 +63,21 @@ export function createRuntimeMaterial(
 ): THREE.Material {
   const textures = textureResolver(choice);
 
-  if (textures?.map) {
+  const hasAnyMap = Boolean(
+    textures && (textures.map || textures.normalMap || textures.roughnessMap || textures.metalnessMap || textures.aoMap)
+  );
+  if (hasAnyMap && textures) {
     return applyTransparency(
       new THREE.MeshStandardMaterial({
-        map: textures.map,
+        map: textures.map ?? undefined,
         normalMap: textures.normalMap ?? undefined,
         roughnessMap: textures.roughnessMap ?? undefined,
-        // The albedo comes from the map; instance colors still tint it.
-        color: 0xffffff,
-        roughness: 0.9,
-        metalness: 0.05
+        metalnessMap: textures.metalnessMap ?? undefined,
+        aoMap: textures.aoMap ?? undefined,
+        color: textures.map || instanced ? 0xffffff : (color ?? fallback.color ?? 0xffffff),
+        roughness: textures.roughnessMap ? 1.0 : 0.9,
+        metalness: textures.metalnessMap ? 1.0 : 0.05,
+        envMapIntensity: textures.metalnessMap ? 0.9 : 0.3
       }),
       choice.transparency
     );
@@ -111,40 +88,92 @@ export function createRuntimeMaterial(
     : { ...fallback };
 
   switch (choice.material) {
-    case 'neon':
+    case 'neon': {
+      const neonColor = color ?? (base.color ? new THREE.Color(base.color) : new THREE.Color('#ffffff'));
       return applyTransparency(
         new THREE.MeshStandardMaterial({
           ...base,
+          color: instanced ? new THREE.Color(0.25, 0.25, 0.25) : neonColor.clone().multiplyScalar(0.25),
           roughness: 0.2,
           metalness: 0.1,
-          emissive: instanced ? (color ?? new THREE.Color('#ffffff')) : (color ?? base.color),
-          emissiveIntensity: 0.85
+          envMapIntensity: 0.25,
+          emissive: neonColor,
+          emissiveIntensity: 0.58
         }),
         choice.transparency
       );
+    }
+    case 'plastic': {
+      const refl = typeof choice.reflectance === 'number' && choice.reflectance > 0
+        ? Math.max(0, Math.min(1, choice.reflectance))
+        : 0;
+      const mat = applyTransparency(
+        new THREE.MeshStandardMaterial({
+          ...base,
+          roughness: 0.45,
+          metalness: 0.08,
+          envMapIntensity: 0.22 + refl * 0.75
+        }),
+        choice.transparency
+      );
+      if (refl > 0) {
+        mat.roughness = Math.max(0.04, mat.roughness * (1 - refl * 0.85));
+        mat.metalness = Math.min(1, Math.max(mat.metalness, refl * 0.9));
+      }
+      return mat;
+    }
     case 'metal':
       return applyTransparency(
         new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, metalness: 0.95 }),
         choice.transparency
       );
-    case 'glass':
+    case 'glass': {
+      const refl = typeof choice.reflectance === 'number' && choice.reflectance > 0
+        ? Math.max(0, Math.min(1, choice.reflectance))
+        : 0;
       return applyTransparency(
         new THREE.MeshStandardMaterial({
           ...base,
-          roughness: 0.1,
-          metalness: 0.1,
+          roughness: Math.max(0.04, 0.1 * (1 - refl * 0.85)),
+          metalness: Math.min(1, Math.max(0.1, refl * 0.9)),
+          envMapIntensity: 0.22 + refl * 0.75,
           transparent: true,
           opacity: 0.5,
           depthWrite: false
         }),
         choice.transparency
       );
+    }
     case 'wood':
-      return applyTransparency(
-        new THREE.MeshStandardMaterial({ ...base, roughness: 0.85, metalness: 0 }),
+    case 'smooth_plastic':
+    case 'wood_planks':
+    case 'brick':
+    case 'concrete':
+    case 'cobblestone':
+    case 'slate':
+    case 'marble':
+    case 'diamond_plate':
+    case 'ice':
+    case 'force_field': {
+      const tint = instanced ? new THREE.Color('#ffffff') : (color ?? (base.color ? new THREE.Color(base.color) : new THREE.Color('#ffffff')));
+      const mat = buildProceduralStudioMaterial(tint, choice.material, choice.transparency, choice.reflectance);
+      if (choice.material === 'force_field' && instanced && color) mat.emissive.copy(color);
+      return mat;
+    }
+    default: {
+      const mat = applyTransparency(
+        new THREE.MeshStandardMaterial({
+          envMapIntensity: 0.22,
+          ...base
+        }),
         choice.transparency
       );
-    default:
-      return applyTransparency(new THREE.MeshStandardMaterial(base), choice.transparency);
+      if (typeof choice.reflectance === 'number' && choice.reflectance > 0) {
+        const refl = Math.max(0, Math.min(1, choice.reflectance));
+        mat.roughness = Math.max(0.04, mat.roughness * (1 - refl * 0.85));
+        mat.metalness = Math.min(1, Math.max(mat.metalness, refl * 0.9));
+      }
+      return mat;
+    }
   }
 }

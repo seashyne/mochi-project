@@ -46,7 +46,7 @@ const KINDS: Record<InstanceKind, KindConfig> = {
     useInstanceColor: true
   },
   spawn: {
-    geometry: () => new THREE.CylinderGeometry(0.7, 0.7, 0.15, 24),
+    geometry: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 28),
     material: (obj) =>
       createRuntimeMaterial(obj, { color: 0xffffff, roughness: 0.3, metalness: 0.7 }, true, new THREE.Color(obj.color)),
     castShadow: false,

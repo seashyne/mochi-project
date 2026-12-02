@@ -214,7 +214,7 @@ export function applySpawnPoint(
   controller.setFacingAngle(0);
   const landed = controller.getPosition();
   followCamera.theta = 0;
-  followCamera.phi = Math.PI / 4;
+  followCamera.phi = 1.12;
   followCamera.setTarget(landed);
   followCamera.teleportToTarget();
   multiplayer?.notifyRespawn(landed, 0);

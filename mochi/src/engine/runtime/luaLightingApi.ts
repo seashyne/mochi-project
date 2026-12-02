@@ -179,6 +179,49 @@ export function createLightingApi(
     commitPost({ tintColor: parseColor(val, postConfig.tintColor) }, 'TintColor');
   });
 
+  defineAlias(api, ['CelestialEnabled', 'celestialEnabled'], () => state.celestialEnabled !== false, (val) => {
+    commitState({ celestialEnabled: Boolean(val) }, 'CelestialEnabled');
+  });
+
+  defineAlias(api, ['CloudCover', 'cloudCover'], () => state.cloudCover ?? 0.45, (val) => {
+    commitState({ cloudCover: clampNumber(val, 0, 1, state.cloudCover ?? 0.45) }, 'CloudCover');
+  });
+
+  defineAlias(api, ['CloudSpeed', 'cloudSpeed'], () => state.cloudSpeed ?? 1.0, (val) => {
+    commitState({ cloudSpeed: clampNumber(val, 0, 4, state.cloudSpeed ?? 1.0) }, 'CloudSpeed');
+  });
+
+  defineAlias(api, ['MoonPhase', 'moonPhase'], () => state.moonPhase ?? 0.5, (val) => {
+    commitState({ moonPhase: clampNumber(val, 0, 1, state.moonPhase ?? 0.5) }, 'MoonPhase');
+  });
+
+  defineAlias(api, ['SunSize', 'sunSize'], () => state.sunSize ?? 1.0, (val) => {
+    commitState({ sunSize: clampNumber(val, 0.2, 3, state.sunSize ?? 1.0) }, 'SunSize');
+  });
+
+  defineAlias(api, ['MoonSize', 'moonSize'], () => state.moonSize ?? 1.0, (val) => {
+    commitState({ moonSize: clampNumber(val, 0.2, 3, state.moonSize ?? 1.0) }, 'MoonSize');
+  });
+
+  defineAlias(api, ['SkyZenithColor', 'skyZenithColor'], () => state.skyZenithColor ?? '', (val) => {
+    const next = val === null || val === undefined || val === '' ? undefined : parseColor(val, state.skyZenithColor ?? '#2b6fd4');
+    commitState({ skyZenithColor: next }, 'SkyZenithColor');
+  });
+
+  defineAlias(api, ['SkyHorizonColor', 'skyHorizonColor'], () => state.skyHorizonColor ?? '', (val) => {
+    const next = val === null || val === undefined || val === '' ? undefined : parseColor(val, state.skyHorizonColor ?? '#b9dcff');
+    commitState({ skyHorizonColor: next }, 'SkyHorizonColor');
+  });
+
+  defineAlias(api, ['CloudColor', 'cloudColor'], () => state.cloudColor ?? '', (val) => {
+    const next = val === null || val === undefined || val === '' ? undefined : parseColor(val, state.cloudColor ?? '#ffffff');
+    commitState({ cloudColor: next }, 'CloudColor');
+  });
+
+  defineAlias(api, ['StarIntensity', 'starIntensity'], () => state.starIntensity ?? 1.0, (val) => {
+    commitState({ starIntensity: clampNumber(val, 0, 2, state.starIntensity ?? 1.0) }, 'StarIntensity');
+  });
+
   api.Changed = {
     Connect: (...args: unknown[]) => {
       const fn = lastFunction(args) as ((prop: string) => void) | undefined;

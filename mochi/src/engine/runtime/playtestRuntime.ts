@@ -23,7 +23,8 @@ import { DEFAULT_PLAYER_SPAWN, RuntimeLogSink, RuntimeVec3 } from './types';
 import { collectSpawnPoints, resolveSpawnPoint } from '../scene/spawnResolver';
 import { respawnCharacterAtWorldSpawn } from './respawnPlayer';
 import { applySettingsToEngine, type EngineSettingsValues } from './applyEngineSettings';
-import { addPlaytestFloorBody, runAdHocPlaytestCode, startPlaytestScripts } from './playtestHelpers';
+import { addPlaytestFloorBody, applyExperienceSettingsToRuntime, FallRespawnTracker, resolveExperienceCapabilities, runAdHocPlaytestCode, startPlaytestScripts, stepPlaytestPlayerAndCamera, type RuntimeExperienceCapabilities } from './playtestHelpers';
+import type { ExperienceSettings } from '../studio/experienceSettings';
 import { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
 import { BackpackRuntime } from './backpackRuntime';
 import { SeatRuntime } from './seatRuntime';
@@ -36,6 +37,7 @@ export interface PlaytestRuntimeOptions {
   objects: StudioObject[];
   title?: string;
   environment?: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   scriptCode?: string;
   onLog?: RuntimeLogSink;
 }
@@ -66,13 +68,22 @@ export class PlaytestRuntime {
   private worldUi: WorldUiRuntime | null = null;
   private navigation: ReturnType<typeof createRuntimeNavigation> | null = null;
   private agents: RuntimeAgents | null = null;
+  private readonly fallRespawn: FallRespawnTracker;
+  private experienceCapabilities: RuntimeExperienceCapabilities;
   private readonly logSink: RuntimeLogSink = (level, message, source, meta) => {
     this.consoleSession.push(level, message, source, meta);
     this.options.onLog?.(level, message, source, meta);
   };
   constructor(options: PlaytestRuntimeOptions) {
     this.options = options;
+    this.fallRespawn = new FallRespawnTracker(options.experienceSettings);
+    this.experienceCapabilities = resolveExperienceCapabilities(options.experienceSettings);
     this.consoleSession.setCommandHandler((code) => this.executeCode(code));
+  }
+  getExperienceCapabilities(): RuntimeExperienceCapabilities { return this.experienceCapabilities; }
+  setExperienceCapabilities(s?: Partial<ExperienceSettings> | null): void {
+    this.experienceCapabilities = resolveExperienceCapabilities(s);
+    this.fallRespawn.configure(s);
   }
   async executeCode(code: string): Promise<void> {
     if (!this.world || !this.deps || !this.running || !this.bundle) return;
@@ -105,7 +116,7 @@ export class PlaytestRuntime {
     });
     this.world = world;
 
-    addPlaytestFloorBody(this.physics);
+    addPlaytestFloorBody(this.physics, objects);
 
     const spawns = collectSpawnPoints(objects);
     this.spawnPoint = spawns.length > 0 ? resolveSpawnPoint(spawns) : { ...DEFAULT_PLAYER_SPAWN };
@@ -120,6 +131,7 @@ export class PlaytestRuntime {
 
     const player = new PlaytestPlayer(this.physics, bundle.scene, this.spawnPoint);
     this.player = player;
+    applyExperienceSettingsToRuntime({ settings: this.options.experienceSettings, physics: this.physics, controller: player.controller, followCamera: bundle.followCamera, avatarRoot: player.avatar.root, runtime: this });
     this.backpack = new BackpackRuntime(world);
     this.backpack.attachAvatar(player.avatar);
     player.bindBackpack(this.backpack);
@@ -133,18 +145,12 @@ export class PlaytestRuntime {
     const navigation = createRuntimeNavigation(player, { agentRadius: 0.2 });
     navigation.setObjects(objects);
     this.navigation = navigation;
-    this.agents = createRuntimeAgents(
-      (key) => world.get(key) ?? world.findByName(key) ?? null,
-      () => navigation.grid(),
-      { staticBodies: () => [{ position: player.getPosition(), radius: 0.5 }] }
-    );
+    this.agents = createRuntimeAgents((key) => world.get(key) ?? world.findByName(key) ?? null, () => navigation.grid(), {
+      staticBodies: () => [{ position: player.getPosition(), radius: 0.5 }]
+    });
     this.agents.setObjects(objects);
     const io = createSessionIo();
-    io.camera.bind({
-      getCamera: () => bundle.camera,
-      getSize: () => ({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 500 }),
-      followCamera: bundle.followCamera
-    });
+    io.camera.bind({ getCamera: () => bundle.camera, getSize: () => ({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 500 }), followCamera: bundle.followCamera });
     const deps: RuntimeApiDeps = {
       world, player, audio: this.audio, state: this.state, log: this.logSink,
       setSpawnPoint: (position: RuntimeVec3) =>
@@ -179,6 +185,7 @@ export class PlaytestRuntime {
   /** Respawns the character cleanly at a Studio SpawnLocation without tearing down Lua/WebGL. */
   respawn(notifyMessage = 'Respawned at SpawnLocation'): void {
     if (!this.world || !this.player || !this.bundle) return;
+    this.fallRespawn.reset();
     respawnCharacterAtWorldSpawn({
       world: this.world, controller: this.player.controller, followCamera: this.bundle.followCamera,
       player: this.player, audio: this.audio, state: this.state, fallbackSpawn: this.spawnPoint,
@@ -189,24 +196,12 @@ export class PlaytestRuntime {
   /** Applies shared Player/Studio user settings (audio buses, spatial audio, camera, graphics). */
   applySettings(settings: EngineSettingsValues): void {
     if (!this.bundle) return;
-    applySettingsToEngine(settings, {
-      renderer: this.bundle.renderer, camera: this.bundle.camera, pipeline: this.bundle.pipeline,
-      followCamera: this.bundle.followCamera, audio: this.audio
-    });
+    applySettingsToEngine(settings, { renderer: this.bundle.renderer, camera: this.bundle.camera, pipeline: this.bundle.pipeline, followCamera: this.bundle.followCamera, audio: this.audio });
   }
 
-  toggleMute(): boolean {
-    const next = !this.audio.isMuted();
-    this.audio.setMuted(next);
-    return next;
-  }
-
+  toggleMute(): boolean { const next = !this.audio.isMuted(); this.audio.setMuted(next); return next; }
   getPerformanceStats(): PlaytestPerfStats { return this.profiler.snapshot(); }
-
-  dispose(): void {
-    this.teardown(); this.consoleSession.clearCommandHandler();
-    this.audio.dispose(); this.state.dispose(); this.consoleSession.dispose();
-  }
+  dispose(): void { this.teardown(); this.consoleSession.clearCommandHandler(); this.audio.dispose(); this.state.dispose(); this.consoleSession.dispose(); }
 
   private teardown(): void {
     this.running = false;
@@ -226,7 +221,7 @@ export class PlaytestRuntime {
     this.deps?.inputService?.dispose(); this.deps?.camera?.bind(null);
     this.world?.clear(); this.world = null;
     this.physics.clear(); this.bundle?.dispose(); this.bundle = null;
-    this.deps = null; this.simTime = 0;
+    this.deps = null; this.simTime = 0; this.fallRespawn.reset();
   }
 
   private tick = (now: number): void => {
@@ -259,12 +254,12 @@ export class PlaytestRuntime {
     }
     const scriptMs = Math.max(0, performance.now() - tScript0 - physicsMs);
 
-    const swimUp = player.isSwimKeyHeld();
-    player.update(dt, bundle.followCamera.getYaw(), this.seats);
-    this.features?.applyPlayerSurfacePhysics(
-      { getPosition: () => player.getPosition(), getVelocity: () => player.getVelocity(), setVelocity: (v) => player.setVelocity(v.x, v.y, v.z) },
-      dt, { swimUp }
-    );
+    stepPlaytestPlayerAndCamera({
+      dt, player, followCamera: bundle.followCamera, seats: this.seats, features: this.features,
+      fallRespawn: this.fallRespawn, capabilities: this.experienceCapabilities,
+      onRespawn: () => this.respawn('Respawned after falling'),
+      onCountdown: (sec) => this.state.notify(`Respawning in ${Math.ceil(sec)}s`, Math.min(sec, 3))
+    });
     this.backpack?.step(dt);
     const position = player.getPosition();
     this.features?.updateStreamingFocus(position.x, position.z);
@@ -272,6 +267,7 @@ export class PlaytestRuntime {
     bundle.followCamera.setTarget(position);
     this.audio.setListener(position, bundle.followCamera.getYaw());
     bundle.followCamera.update(bundle.camera, dt);
+    bundle.environment.update(dt, bundle.camera.position);
     this.worldUi?.update({
       dt, camera: bundle.camera, playerPosition: position, playerApi: this.deps?.playerApi,
       viewportWidth: this.options.canvas.clientWidth || 800, viewportHeight: this.options.canvas.clientHeight || 500, playerBodyId: PLAYER_BODY_ID

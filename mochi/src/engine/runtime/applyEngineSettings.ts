@@ -109,10 +109,7 @@ export function applySettingsToEngine(
       maxDrawCalls: profile.maxDrawCalls,
       maxTriangles: profile.maxTriangles
     });
-    targets.pipeline.setConfig({
-      bloomEnabled: profile.bloom,
-      bloomIntensity: settings.bloomIntensity ?? 0.8
-    });
+    targets.pipeline.setUserBloomOverride(profile.bloom, (settings.bloomIntensity ?? 0.35) / 0.35);
   }
 
   if (targets.followCamera) {

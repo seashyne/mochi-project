@@ -42,6 +42,8 @@ export interface MochiManifestV2 {
   manifestVersion: '2.0';
   title: string;
   version: string;
+  saveVersion?: number;
+  gameVersion?: string;
   scriptCode?: string;
   /** Server-authoritative Lua shipped with the world (executed by the room DO). */
   serverScripts?: ServerScript[];
@@ -53,6 +55,8 @@ export interface MochiManifestV2 {
   animationStateMachine?: import('../animation/stateMachine').AnimStateMachineDef;
   /** Skybox, sun, ambient and fog the creator chose. Absent means the starter scene. */
   environment?: import('../environment/environmentTypes').EnvironmentState;
+  /** Per-experience world physics, avatar, camera, permissions, and security rules. */
+  experienceSettings?: import('../studio/experienceSettings').ExperienceSettings;
   spawn?: StudioVec3;
   chunking: ManifestChunking;
   chunks?: ManifestChunkRef[];

@@ -2,17 +2,65 @@
 
 import * as THREE from 'three';
 import type { EnvironmentState } from '../environment/environmentTypes';
+import type { StudioObject } from '../studio/types';
 import { PhysicsWorld, RigidBody } from '../physics';
 import type { SceneEnvironment } from '../environment/SceneEnvironment';
 import { LiveNode } from './liveNode';
 import type { RuntimeApiDeps } from './luaNodeApi';
 import type { RuntimeWorld } from './objectRegistry';
 import { ScriptContext } from './scriptContext';
+import { isBoilerplatePartStub } from '../studio/scriptTargetHelpers';
 import type { SessionConsole } from './sessionConsole';
 
-const FLOOR_ID = 'runtime_floor';
+import type { FollowCamera } from '../camera/followCamera';
+import type { PlaytestPlayer } from './playtestPlayer';
+import type { SeatRuntime } from './seatRuntime';
+import type { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
+import { FallRespawnTracker, type RuntimeExperienceCapabilities } from './experienceSettingsRuntime';
 
-export function addPlaytestFloorBody(physics: PhysicsWorld): void {
+export {
+  applyExperienceSettingsToRuntime,
+  FallRespawnTracker,
+  resolveExperienceCapabilities,
+  type RuntimeExperienceCapabilities
+} from './experienceSettingsRuntime';
+
+export function stepPlaytestPlayerAndCamera(params: {
+  dt: number;
+  player: PlaytestPlayer;
+  followCamera: FollowCamera;
+  seats: SeatRuntime | null;
+  features: AdvancedFeatureRuntime | null;
+  fallRespawn: FallRespawnTracker;
+  capabilities: RuntimeExperienceCapabilities;
+  onRespawn: () => void;
+  onCountdown: (sec: number) => void;
+}): void {
+  const { dt, player, followCamera, seats, features, fallRespawn, capabilities, onRespawn, onCountdown } = params;
+  const respawning = fallRespawn.step(dt, player.getPosition().y, onRespawn, onCountdown);
+  if (respawning) {
+    player.setVelocity(0, 0, 0);
+    return;
+  }
+  if (capabilities.cameraMode === 'orbital') {
+    const axes = player.getMoveAxes();
+    if (Math.abs(axes.x) > 0.25) followCamera.theta -= axes.x * dt * 1.15;
+  }
+  const swimUp = player.isSwimKeyHeld();
+  player.update(dt, followCamera.getYaw(), seats);
+  features?.applyPlayerSurfacePhysics(
+    { getPosition: () => player.getPosition(), getVelocity: () => player.getVelocity(), setVelocity: (v) => player.setVelocity(v.x, v.y, v.z) },
+    dt, { swimUp }
+  );
+}
+
+const FLOOR_ID = 'runtime_floor';
+const GROUND_TYPES = new Set(['terrain', 'platform', 'block', 'ramp', 'corner_wedge']);
+
+export function addPlaytestFloorBody(physics: PhysicsWorld, objects?: StudioObject[]): void {
+  if (objects && objects.some((o) => (o.serviceId ?? 'workspace') === 'workspace' && GROUND_TYPES.has(o.type))) {
+    return;
+  }
   physics.addBody(
     new RigidBody({
       id: FLOOR_ID,
@@ -62,7 +110,12 @@ export async function startPlaytestScripts(params: {
   mainScriptCode?: string;
 }): Promise<void> {
   const { world, deps, consoleSession, contexts, state, mainScriptCode } = params;
-  const scripted = world.getAll().filter((n) => n.type !== 'module_script' && Boolean(n.def.luaScript?.trim()));
+  const scripted = world.getAll().filter((n) => {
+    if (n.type === 'module_script' || !n.def.luaScript?.trim()) return false;
+    if (isBoilerplatePartStub(n.def)) return false;
+    const svc = n.def.serviceId ?? 'workspace';
+    return svc !== 'serverstorage' && svc !== 'replicatedstorage';
+  });
   scripted.forEach((node) => {
     const code = node.def.luaScript!.trim();
     consoleSession.registerScript(node.name, code);

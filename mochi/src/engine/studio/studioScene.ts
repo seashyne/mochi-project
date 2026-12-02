@@ -1,23 +1,26 @@
 // Three.js interactive 3D scene engine for Studio World Builder
-// Supports object placement, raycast selection, batch selection, and orbit viewing
+// Supports object placement, raycast selection, batch selection, orbit viewing,
+// single-side 6-face resizing, grid toggling, and post-processing parity.
 
 import * as THREE from 'three';
 import { StudioObject, StudioSceneSnapshot, StudioVec3 } from './types';
-import { applyMeshAppearance, buildObjectMesh } from './studioMeshBuilder';
-import { configureModelLoader, mountModel } from '../assets/modelLoader';
-import { TransformGizmoController, GizmoMode, GizmoTransformEvent, GizmoSnapConfig } from './transformGizmo';
+import { TransformGizmoController, GizmoMode, GizmoSpace, GizmoTransformEvent, GizmoSnapConfig } from './transformGizmo';
 import { SelectionOverlay } from './selectionOverlay';
 import { StudioCameraRig } from './studioViewportInput';
-import { buildTerrainGeometry } from './terrainMesh';
 import { captureRendererThumbnail } from './studioInteraction';
-import { animateTerrainWater, syncTerrainWaterSurface, updateTerrainBrushCursor } from './terrainWaterAndPhysics';
+import { animateTerrainWater, updateTerrainBrushCursor } from './terrainWaterAndPhysics';
 import type { TransformUpdate } from './multiTransform';
 import { GizmoTransformBroker } from './gizmoBroker';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
-import { frameObjects } from './sceneFraming';
-import { StudioSceneFxManager, replaceSceneObjectMesh } from './studioSceneFx';
-import { attachStudioScenePointer } from './studioScenePointer';
-import { updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
+import { frameObjects, frameSelectionOrWorkspace } from './sceneFraming';
+import { StudioSceneFxManager, applyViewportPreferences, type StudioViewportPrefsInput } from './studioSceneFx';
+import { raycastMapSurface, updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
+import { FaceResizeHandlesController } from './faceResizeHandles';
+import { updateSceneEnvironment } from '../environment/SceneEnvironment';
+import type { PostProcessingConfig, PostProcessingPipeline } from '../rendering/PostProcessingPipeline';
+import { bindStudioScenePointer, createStudioViewportCore } from './studioSceneBootstrap';
+import { syncSceneFaceHandles } from './studioSceneSync';
+import { addSceneObjectEntry, updateSceneObjectEntry } from './studioSceneObjects';
 
 export type SelectionCallback = (selectedId: string | null) => void;
 export type SelectionSetCallback = (selectedIds: string[]) => void;
@@ -25,11 +28,13 @@ export type TransformCallback = (id: string, transform: GizmoTransformEvent) => 
 export type TerrainEditCallback = (id: string, terrain: TerrainData) => void;
 export type TransformSetCallback = (updates: TransformUpdate[]) => void;
 export type MapPlaceCallback = (pos: StudioVec3, yawRad: number, kitId: string) => void;
+export type ViewportContextMenuCallback = (hitObjectId: string | null, clientX: number, clientY: number) => void;
 
 export class StudioScene {
   private renderer: THREE.WebGLRenderer | null = null;
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
+  private pipeline: PostProcessingPipeline | null = null;
   private animId: number | null = null;
 
   private objectEntries: Map<string, { data: StudioObject; mesh: THREE.Object3D }> = new Map();
@@ -39,8 +44,10 @@ export class StudioScene {
   private onSelectionSetChange: SelectionSetCallback | null = null;
   private onTransformChange: TransformCallback | null = null;
   private onTransformSetChange: TransformSetCallback | null = null;
+  private onContextMenu: ViewportContextMenuCallback | null = null;
   private gizmo: TransformGizmoController = new TransformGizmoController();
   private isGizmoDragging = false;
+  private gizmoMovedIds: Set<string> = new Set();
   private broker: GizmoTransformBroker | null = null;
   private cameraRig: StudioCameraRig | null = null;
   private detachPointer: (() => void) | null = null;
@@ -49,50 +56,32 @@ export class StudioScene {
   private mapPlacement: MapPlacementConfig | null = null;
   private onMapPlace: MapPlaceCallback | null = null;
   private flyMode = false;
+  private rmbNavigating = false;
+  private collisionsEnabled = true;
+  private onDirectDragEnd: ((id: string) => void) | null = null;
+  private faceHandles: FaceResizeHandlesController = new FaceResizeHandlesController();
   private lastFrameTime = 0;
   private hasFramedScene = false;
   private fx: StudioSceneFxManager = new StudioSceneFxManager();
 
-  public init(
-    canvas: HTMLCanvasElement,
-    onSelect?: SelectionCallback,
-    onTransform?: TransformCallback
-  ): void {
-    const width = canvas.clientWidth || 800;
-    const height = canvas.clientHeight || 500;
+  public init(canvas: HTMLCanvasElement, onSelect?: SelectionCallback, onTransform?: TransformCallback): void {
     this.onSelectionChange = onSelect || null;
     this.onTransformChange = onTransform || null;
+    const core = createStudioViewportCore(canvas);
+    this.renderer = core.renderer;
+    this.scene = core.scene;
+    this.camera = core.camera;
+    this.cameraRig = core.cameraRig;
+    this.pipeline = core.pipeline;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setSize(width, height, false);
-    configureModelLoader(this.renderer);
-    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    this.renderer.setPixelRatio(Math.min(dpr, 2));
-
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x090b10);
     this.overlay.mount(this.scene);
+    this.faceHandles.mount(this.scene);
 
-    this.camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
-    this.cameraRig = new StudioCameraRig(this.camera);
-
-    // Lighting
-    const amb = new THREE.AmbientLight(0x1e293b, 1.8);
-    this.scene.add(amb);
-    const dir = new THREE.DirectionalLight(0xffffff, 2.5);
-    dir.position.set(15, 25, 15);
-    this.scene.add(dir);
-
-    // Grid
-    const grid = new THREE.GridHelper(64, 64, 0x00a2ff, 0x1e293b);
-    grid.position.y = 0;
-    this.scene.add(grid);
-
-    // Initialize Gizmo
     this.gizmo.init(this.camera, canvas, this.scene);
     this.broker = new GizmoTransformBroker({
       getSelectedIds: () => this.selectedIds,
       getObject: (id) => this.objectEntries.get(id)?.data,
+      getAllObjects: () => [...this.objectEntries.values()].map((e) => e.data),
       getMode: () => this.gizmo.getMode(),
       apply: (id, transform) => this.updateObject(id, transform)
     });
@@ -100,14 +89,26 @@ export class StudioScene {
       (id, transform) => this.onTransformChange?.(id, transform),
       (updates) => this.onTransformSetChange?.(updates)
     );
-    this.gizmo.onChange((transform) => this.broker?.change(transform));
-    this.gizmo.onDragging((dragging) => { this.isGizmoDragging = dragging; this.broker?.setDragging(dragging); });
-
+    this.gizmo.onChange((transform) => {
+      const changedIds = this.broker?.change(transform) ?? [];
+      if (this.gizmo.getMode() === 'translate') {
+        for (const id of changedIds) this.gizmoMovedIds.add(id);
+      }
+    });
+    this.gizmo.onDragging((dragging) => {
+      this.isGizmoDragging = dragging;
+      if (dragging) this.gizmoMovedIds.clear();
+      this.broker?.setDragging(dragging);
+      if (!dragging && this.gizmo.getMode() === 'translate' && this.gizmoMovedIds.size > 0) {
+        const moved = [...this.gizmoMovedIds];
+        this.gizmoMovedIds.clear();
+        for (const id of moved) this.onDirectDragEnd?.(id);
+      }
+    });
     this.attachViewportHandlers(canvas);
     this.startLoop();
   }
 
-  /** Enabling a brush switches left-drag from camera orbit to sculpting. */
   public setTerrainBrush(brush: TerrainBrush | null): void {
     this.brush = brush;
     if (!brush) updateTerrainBrushCursor(this.scene, null, null);
@@ -118,20 +119,26 @@ export class StudioScene {
   }
   public setMapPlaceCallback(cb: MapPlaceCallback | null): void { this.onMapPlace = cb; }
   public focusWorldPoint(x: number, y: number, z: number): void { this.cameraRig?.focus({ x, y, z }, 26); }
+  public pickWorldPoint(x: number, y: number, snap = 0): StudioVec3 | null { return this.renderer ? raycastMapSurface(this.camera, this.objectEntries, this.renderer.domElement, x, y, snap) : null; }
   public setTerrainEditCallback(cb: TerrainEditCallback | null): void { this.onTerrainEdit = cb; }
   public setTransformSetCallback(cb: TransformSetCallback | null): void { this.onTransformSetChange = cb; }
+  public setContextMenuCallback(cb: ViewportContextMenuCallback | null): void { this.onContextMenu = cb; }
+  public setPostProcessingConfig(patch: Partial<PostProcessingConfig>): void { this.pipeline?.setConfig(patch); }
   public getCameraRig(): StudioCameraRig | null { return this.cameraRig; }
+  public applyPreferences(prefs: StudioViewportPrefsInput): void { applyViewportPreferences(this.scene, this.camera, this.renderer, this.cameraRig, prefs); }
+  public setGridVisible(visible: boolean): void { applyViewportPreferences(this.scene, null, null, null, { showGrid: visible }); }
+  public isGridVisible(): boolean { return Boolean(this.scene?.getObjectByName('StudioGroundGrid')?.visible); }
+  public get gridVisible(): boolean { return this.isGridVisible(); }
   public setFlyMode(enabled: boolean): void { this.flyMode = enabled; if (!enabled) this.cameraRig?.clearKeys(); }
+  public isCameraNavigating(): boolean { return this.flyMode || this.rmbNavigating; }
   public setSnapConfig(patch: Partial<GizmoSnapConfig>): void { this.gizmo.setSnapConfig(patch); }
   public getSnapConfig(): GizmoSnapConfig { return this.gizmo.getSnapConfig(); }
   public focusSelection(): void {
-    const meshes = this.selectedIds.map((id) => this.objectEntries.get(id)?.mesh);
-    if (this.cameraRig) frameObjects(this.cameraRig, meshes.filter((m): m is THREE.Object3D => Boolean(m)));
+    if (this.cameraRig) frameSelectionOrWorkspace(this.cameraRig, this.objectEntries, this.selectedIds);
   }
   public setSelectionSetCallback(cb?: SelectionSetCallback): void { this.onSelectionSetChange = cb || null; }
   public addObject(obj: StudioObject): void { this.addObjectInternal(obj, true); }
 
-  /** Bulk load used by history restore and draft loading: rebuilds without selection churn. */
   public replaceAll(objects: StudioObject[]): void {
     this.clearAll(true);
     objects.forEach((obj) => this.addObjectInternal(obj, false));
@@ -141,39 +148,13 @@ export class StudioScene {
 
   private addObjectInternal(obj: StudioObject, select: boolean): void {
     if (!this.scene) return;
-    const mesh = buildObjectMesh(obj);
-    mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
-    mesh.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
-    mesh.scale.set(obj.scale.x, obj.scale.y, obj.scale.z);
-    mesh.userData = { id: obj.id };
-    applyMeshAppearance(mesh, obj);
-
-    this.scene.add(mesh);
-    this.objectEntries.set(obj.id, { data: obj, mesh });
-    this.fx.syncObject(obj, this.scene);
-    if (obj.type === 'model' && obj.assetUrl) mountModel(mesh, obj.assetUrl, { lod: false });
+    addSceneObjectEntry(this.scene, this.objectEntries, this.fx, obj);
     if (select) this.selectObject(obj.id);
   }
 
   public updateObject(id: string, updates: Partial<StudioObject>): void {
-    const entry = this.objectEntries.get(id);
-    if (!entry || !this.scene) return;
-    entry.data = { ...entry.data, ...updates };
-    if (replaceSceneObjectMesh(this.scene, entry, updates)) {
-      if (this.selectedIds[0] === id) this.gizmo.attach(entry.mesh);
-    } else {
-      if (updates.position) entry.mesh.position.set(entry.data.position.x, entry.data.position.y, entry.data.position.z);
-      if (updates.scale) entry.mesh.scale.set(entry.data.scale.x, entry.data.scale.y, entry.data.scale.z);
-      if (updates.rotation) entry.mesh.rotation.set(entry.data.rotation.x, entry.data.rotation.y, entry.data.rotation.z);
-      if (updates.terrain && entry.mesh instanceof THREE.Mesh) {
-        entry.mesh.geometry.dispose();
-        entry.mesh.geometry = buildTerrainGeometry(updates.terrain);
-        syncTerrainWaterSurface(entry.mesh, updates.terrain);
-      }
-    }
-    applyMeshAppearance(entry.mesh, entry.data);
-    if (updates.particle || updates.terrain || updates.position || updates.serviceId) this.fx.syncObject(entry.data, this.scene);
-    if (this.selectedIds.includes(id)) this.overlay.update();
+    if (!this.scene) return;
+    updateSceneObjectEntry(this.scene, this.objectEntries, this.fx, this.gizmo, this.overlay, this.selectedIds, id, updates);
   }
 
   public removeObject(id: string): void {
@@ -199,6 +180,7 @@ export class StudioScene {
     const primary = unique[0] ? this.objectEntries.get(unique[0])?.mesh : null;
     if (primary) this.gizmo.attach(primary);
     else this.gizmo.detach();
+    this.syncFaceHandles();
 
     if (changed && !silent && this.onSelectionChange) this.onSelectionChange(unique[0] ?? null);
     if (changed && !silent && this.onSelectionSetChange) this.onSelectionSetChange([...unique]);
@@ -207,25 +189,29 @@ export class StudioScene {
   public toggleSelection(id: string): void {
     this.selectObjects(this.selectedIds.includes(id) ? this.selectedIds.filter((curr) => curr !== id) : [...this.selectedIds, id]);
   }
-
   public clearSelection(): void { this.selectObjects([]); }
   public getSelectedId(): string | null { return this.selectedIds[0] ?? null; }
   public getSelectedIds(): string[] { return [...this.selectedIds]; }
   public getRenderer(): THREE.WebGLRenderer | null { return this.renderer; }
   public getScene(): THREE.Scene | null { return this.scene; }
-
-  public captureThumbnail(maxWidth = 320, maxHeight = 180): string | null {
-    return captureRendererThumbnail(this.renderer, this.scene, this.camera, maxWidth, maxHeight);
-  }
-  public setGizmoMode(mode: GizmoMode): void { this.gizmo.setMode(mode); }
+  public captureThumbnail(maxWidth = 320, maxHeight = 180): string | null { return captureRendererThumbnail(this.renderer, this.scene, this.camera, maxWidth, maxHeight); }
+  public setGizmoMode(mode: GizmoMode): void { this.gizmo.setMode(mode); this.syncFaceHandles(); }
   public getGizmoMode(): GizmoMode { return this.gizmo.getMode(); }
+  public setGizmoSpace(space: GizmoSpace): void { this.gizmo.setSpace(space); }
+  public getGizmoSpace(): GizmoSpace { return this.gizmo.getSpace(); }
+  public setCollisionsEnabled(enabled: boolean): void { this.collisionsEnabled = enabled; }
+  public isCollisionsEnabled(): boolean { return this.collisionsEnabled; }
+  public setDirectDragEndCallback(cb: ((id: string) => void) | null): void { this.onDirectDragEnd = cb; }
   public setGizmoSnapping(enabled: boolean): void { this.gizmo.setSnapping(enabled); }
   public isGizmoSnapping(): boolean { return this.gizmo.isSnapping(); }
+
+  private syncFaceHandles(): void {
+    syncSceneFaceHandles(this.objectEntries, this.selectedIds, this.gizmo, this.faceHandles, this.camera);
+  }
 
   public exportSnapshot(title: string): StudioSceneSnapshot {
     return { version: '1.0.0', title, objects: Array.from(this.objectEntries.values()).map((e) => e.data), createdAt: new Date().toISOString() };
   }
-
   public importSnapshot(snapshot: StudioSceneSnapshot): void { this.replaceAll(snapshot.objects); }
 
   public clearAll(silent = false): void {
@@ -240,40 +226,47 @@ export class StudioScene {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.pipeline?.setSize(width, height);
   }
 
   public destroy(): void {
     if (this.animId !== null && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(this.animId);
-    this.detachPointer?.();
-    this.detachPointer = null;
-    this.gizmo.dispose(this.scene);
-    this.clearAll(true);
-    this.overlay.dispose();
-    this.renderer?.dispose();
-    this.scene?.clear();
+    this.detachPointer?.(); this.detachPointer = null;
+    this.gizmoMovedIds.clear();
+    this.faceHandles.dispose(this.scene); this.gizmo.dispose(this.scene);
+    this.clearAll(true); this.overlay.dispose();
+    this.pipeline?.dispose(); this.pipeline = null;
+    this.renderer?.dispose(); this.scene?.clear();
     this.hasFramedScene = false;
   }
 
   private attachViewportHandlers(canvas: HTMLCanvasElement): void {
-    this.detachPointer = attachStudioScenePointer({
-      canvas,
-      getScene: () => this.scene,
-      getCamera: () => this.camera,
-      getEntries: () => this.objectEntries,
-      getBrush: () => this.brush,
-      getMapPlacement: () => this.mapPlacement,
+    this.detachPointer = bindStudioScenePointer({
+      canvas, getScene: () => this.scene, getCamera: () => this.camera, getEntries: () => this.objectEntries, getSelectedIds: () => this.selectedIds,
+      getBrush: () => this.brush, getMapPlacement: () => this.mapPlacement,
       onMapPlace: (pos, yawRad, kitId) => this.onMapPlace?.(pos, yawRad, kitId),
+      getGizmoMode: () => this.gizmo.getMode(),
+      getSnapStep: () => (this.gizmo.isSnapping() ? this.gizmo.getSnapConfig().translation : null),
+      getScaleSnapStep: () => (this.gizmo.isSnapping() ? this.gizmo.getSnapConfig().scale : null),
+      isCollisionsEnabled: () => this.collisionsEnabled,
+      getFaceHandles: () => this.faceHandles,
+      onFaceResize: (id, tr) => { this.updateObject(id, tr); this.onTransformChange?.(id, tr); },
+      onFaceResizeSet: (updates) => { updates.forEach((u) => this.updateObject(u.id, u.transform)); this.onTransformSetChange?.(updates); },
+      onDirectDrag: (id, position) => {
+        const entry = this.objectEntries.get(id);
+        if (!entry) return;
+        const tr = { position, rotation: { ...entry.data.rotation }, scale: { ...entry.data.scale } };
+        this.updateObject(id, tr); this.onTransformChange?.(id, tr);
+      },
+      onDirectDragEnd: (id) => this.onDirectDragEnd?.(id),
+      onContextMenu: (hitId, x, y) => this.onContextMenu?.(hitId, x, y),
       isGizmoBusy: () => this.gizmo.isHovered() || this.gizmo.isDragging() || this.isGizmoDragging,
       onDragEnd: () => { this.isGizmoDragging = false; },
-      getCameraRig: () => this.cameraRig,
-      isFlyMode: () => this.flyMode,
-      onSelectSingle: (id) => this.selectObjects([id]),
-      onToggleSelect: (id) => this.toggleSelection(id),
+      getCameraRig: () => this.cameraRig, isFlyMode: () => this.flyMode,
+      onNavigationStateChange: (active) => { this.rmbNavigating = active; },
+      onSelectSingle: (id) => this.selectObjects([id]), onToggleSelect: (id) => this.toggleSelection(id),
       onClearSelect: () => this.clearSelection(),
-      onTerrainUpdate: (id, terrain) => {
-        this.onTerrainEdit?.(id, terrain);
-        this.updateObject(id, { terrain });
-      }
+      onTerrainUpdate: (id, terrain) => { this.onTerrainEdit?.(id, terrain); this.updateObject(id, { terrain }); }
     });
   }
 
@@ -282,10 +275,16 @@ export class StudioScene {
       if (typeof requestAnimationFrame !== 'undefined') this.animId = requestAnimationFrame(tick);
       const dt = this.lastFrameTime && now ? (now - this.lastFrameTime) / 1000 : 0;
       this.lastFrameTime = now ?? 0;
-      if (this.flyMode) this.cameraRig?.advance(dt);
-      if (this.scene && now) { animateTerrainWater(this.scene, now * 0.001); this.fx.update(dt, this.scene, this.camera); }
+      this.cameraRig?.advance(dt);
+      if (this.scene && now) {
+        animateTerrainWater(this.scene, now * 0.001);
+        this.fx.update(dt, this.scene, this.camera);
+        updateSceneEnvironment(this.scene, dt, this.camera?.position, this.cameraRig?.target);
+      }
       this.overlay.update();
-      if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+      this.syncFaceHandles();
+      if (this.pipeline && this.scene && this.camera) this.pipeline.render();
+      else if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
     };
     tick();
   }

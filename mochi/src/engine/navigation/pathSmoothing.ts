@@ -4,6 +4,7 @@
 // staircase. Smoothing keeps only the corners it actually has to turn at.
 
 import { NavGrid, type NavPoint } from './navGrid';
+import { smoothPathWasm } from './wasmAstar';
 
 // Samples per cell along the test segment. 4 keeps the check within a quarter
 // cell of the true line, which is enough to catch a corner squeeze.
@@ -44,12 +45,8 @@ export function lineOfSight(grid: NavGrid, from: NavPoint, to: NavPoint): boolea
   return true;
 }
 
-/**
- * Greedy string pulling: from the current anchor, jump to the furthest cell that
- * is still in line of sight. Worst case is quadratic in path length, which is
- * fine for the path lengths a grid of this size produces.
- */
-export function smoothPath(grid: NavGrid, path: NavPoint[]): NavPoint[] {
+/** Pure TypeScript reference string-pulling (fallback & parity oracle). */
+export function smoothPathTypeScript(grid: NavGrid, path: NavPoint[]): NavPoint[] {
   if (path.length <= 2) return path.map((point) => ({ ...point }));
 
   const smoothed: NavPoint[] = [{ ...path[0] }];
@@ -68,6 +65,15 @@ export function smoothPath(grid: NavGrid, path: NavPoint[]): NavPoint[] {
   }
 
   return smoothed;
+}
+
+/**
+ * Greedy string pulling: from the current anchor, jump to the furthest cell that
+ * is still in line of sight. Uses the Rust/WASM kernel when loaded.
+ */
+export function smoothPath(grid: NavGrid, path: NavPoint[]): NavPoint[] {
+  if (path.length <= 2) return path.map((point) => ({ ...point }));
+  return smoothPathWasm(grid, path, false) ?? smoothPathTypeScript(grid, path);
 }
 
 /** Drops points that continue in the same direction as their neighbours. */
@@ -93,11 +99,13 @@ export function toWorldPath(grid: NavGrid, path: NavPoint[]): Array<{ x: number;
   return path.map((point) => grid.cellToWorld(point.x, point.y));
 }
 
-/** Convenience: A* result with smoothing applied, in cell coordinates. */
+/** Convenience: A* result with smoothing applied, in world coordinates. */
 export function smoothWorldPath(
   grid: NavGrid,
   path: NavPoint[] | null
 ): Array<{ x: number; z: number }> {
   if (!path || path.length === 0) return [];
-  return toWorldPath(grid, simplifyCollinear(smoothPath(grid, path)));
+  const fused = smoothPathWasm(grid, path, true);
+  if (fused) return toWorldPath(grid, fused);
+  return toWorldPath(grid, simplifyCollinear(smoothPathTypeScript(grid, path)));
 }

@@ -18,6 +18,24 @@ import { parseLuaErrorLine } from './sessionConsole';
 import type { RuntimeVec3 } from './types';
 import { RuntimeUserInputService } from './userInputService';
 import type { WorldUiRuntime } from './worldUiRuntime';
+import { ReplicationChannel } from '../multiplayer/replication';
+import { createReplicationBridge, type ReplicationBridge } from '../multiplayer/replicationBridge';
+import type { RuntimeNetworkAdapter } from './types';
+
+export function createOptionalReplication(
+  network: RuntimeNetworkAdapter | undefined,
+  ownerId: string,
+  world: RuntimeWorld
+): ReplicationBridge | null {
+  if (!network?.sendTransformDelta || !network.onTransformDelta) return null;
+  return createReplicationBridge({
+    channel: new ReplicationChannel(),
+    owner: ownerId,
+    bodies: () => world.getAll(),
+    shouldReplicate: (node) => node.type === 'agent' || (node.dynamic && !node.remote),
+    send: (payload) => network.sendTransformDelta?.(payload)
+  });
+}
 
 /** Maps a raw Lua error line from a node callback back to the creator's 1-based source line. */
 export function mapNodeErrorLine(node: LiveNode, message: string): number | undefined {

@@ -33,7 +33,8 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
       type: 'dynamic',
       position: { x: spawn.x, y: spawn.y + 1, z: spawn.z },
       shape: { type: 'sphere', radius: 0.5 },
-      material: { friction: 0.35, restitution: 0 }
+      material: { friction: 0.35, restitution: 0 },
+      userData: { isPlayer: true }
     });
     physics.addBody(this.body);
     this.controller = new CharacterPhysicsController(this.body, physics);
@@ -42,7 +43,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.avatar = buildHumanoidAvatar();
     this.mesh = new THREE.Group();
     this.avatar.root.scale.setScalar(0.75);
-    this.avatar.root.position.set(0, -0.45, 0);
+    this.avatar.root.position.set(0, -0.5, 0);
     this.mesh.add(this.avatar.root);
     this.mesh.position.set(spawn.x, spawn.y + 1, spawn.z);
     scene.add(this.mesh);
@@ -50,8 +51,14 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     if (typeof window !== 'undefined') {
       window.addEventListener('keydown', this.handleKeyDown);
       window.addEventListener('keyup', this.handleKeyUp);
+      window.addEventListener('blur', this.handleBlur);
     }
   }
+
+  private handleBlur = (): void => {
+    this.keys.clear();
+    this.jumpQueued = false;
+  };
 
   bindBackpack(backpack: BackpackRuntime | null): void {
     this.backpackRef = backpack;
@@ -133,6 +140,13 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     return this.keys.has(' ') || this.jumpQueued;
   }
 
+  getMoveAxes(): { x: number; y: number } {
+    return {
+      x: (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0),
+      y: (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0)
+    };
+  }
+
   update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
     const forward =
       (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) -
@@ -163,6 +177,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', this.handleKeyDown);
       window.removeEventListener('keyup', this.handleKeyUp);
+      window.removeEventListener('blur', this.handleBlur);
     }
     this.keys.clear();
     this.backpackRef = null;

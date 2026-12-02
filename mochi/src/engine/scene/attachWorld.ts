@@ -15,6 +15,10 @@ import { AnimationStateMachineRuntime } from '../animation/stateMachineRuntime';
 import { readAnimationStateMachine } from '../animation/stateMachineManifest';
 import type { AnimStateMachineDef } from '../animation/stateMachine';
 import type { AnimationBridge } from '../runtime/luaNodeApi';
+import {
+  parseExperienceSettingsFromManifest,
+  type ExperienceSettings
+} from '../runtime/experienceSettingsRuntime';
 import { validateClip, type MochiAnimationClip } from '../animation/clip';
 import type { MochiManifestV2 } from '../package/manifestV2';
 import { SceneEnvironment } from '../environment/SceneEnvironment';
@@ -30,6 +34,8 @@ export interface WorldAttachment {
   immediateSpawn?: StudioVec3;
   /** Resolved scene environment state from the manifest (or starter defaults). */
   environmentState: EnvironmentState;
+  /** Normalized per-experience rules resolved from the manifest. */
+  experienceSettings: ExperienceSettings;
   /** Live environment controller when a WebGL renderer was provided. */
   environment: SceneEnvironment | null;
   /** Objects currently resident in the scene (chunked worlds grow/shrink over time). */
@@ -119,6 +125,9 @@ export function attachWorld(
   const chunked = parseChunkedManifest(rawManifest);
   const clips = parseAnimationClips(rawManifest, chunked);
   const stateMachine = parseStateMachine(rawManifest, chunked);
+  const experienceSettings = parseExperienceSettingsFromManifest(rawManifest, chunked);
+  physicsWorld.gravity.y = -Math.abs(experienceSettings.gravity);
+  physicsWorld.allowPlayerCollisions = experienceSettings.allowPlayerCollisions;
   const player = new AnimationPlayer();
   // Owned here rather than by the viewport: the world decides how it is lit, and the
   // environment has to come and go with the world. Only built when a renderer is
@@ -176,6 +185,7 @@ export function attachWorld(
       animationBridge,
       features,
       environmentState,
+      experienceSettings,
       environment,
       getObjects: () => result.objects,
       getBindings: () => result.bindings,
@@ -215,6 +225,7 @@ export function attachWorld(
     animationBridge,
     features,
     environmentState,
+    experienceSettings,
     environment,
     scriptCode: chunked.scriptCode,
     immediateSpawn: chunked.spawn,

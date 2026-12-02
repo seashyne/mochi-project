@@ -7,6 +7,15 @@ import { PhysicsVec3 } from './types';
 import { RigidBody } from './body';
 import { PhysicsWorld } from './world';
 import { Vec3Math } from './math';
+import {
+  computeBounceVelocityY,
+  computeCameraRelativeVelocity,
+  computeGroundAccelRates,
+  stepTrussClimbing,
+  type ClimbState
+} from './characterSurfacePhysics';
+
+export { computeCameraRelativeVelocity };
 
 export interface CharacterControllerConfig {
   walkSpeed?: number;
@@ -35,17 +44,19 @@ export class CharacterPhysicsController {
   private standingOnBodyId: string | null = null;
   private spawnPoint: PhysicsVec3;
   private facingAngle = 0;
+  private lastAirFallSpeed = 0;
+  private climbState: ClimbState = { active: false, normal: null, cooldown: 0, lastVerticalDir: 0 };
 
   constructor(body: RigidBody, world: PhysicsWorld, config?: CharacterControllerConfig) {
     this.body = body;
     this.world = world;
     this.spawnPoint = Vec3Math.clone(body.position);
     this.config = {
-      walkSpeed: config?.walkSpeed ?? 6.0,
-      sprintMultiplier: config?.sprintMultiplier ?? 1.6,
-      jumpVelocity: config?.jumpVelocity ?? 9.0,
-      coyoteDurationSec: config?.coyoteDurationSec ?? 0.12,
-      jumpBufferSec: config?.jumpBufferSec ?? 0.12,
+      walkSpeed: config?.walkSpeed ?? 7.5,
+      sprintMultiplier: config?.sprintMultiplier ?? 1.55,
+      jumpVelocity: config?.jumpVelocity ?? 10.5,
+      coyoteDurationSec: config?.coyoteDurationSec ?? 0.15,
+      jumpBufferSec: config?.jumpBufferSec ?? 0.15,
       groundRayLength: config?.groundRayLength ?? 0.3,
       groundSnapDistance: config?.groundSnapDistance ?? 0.2,
       minGroundNormalY: config?.minGroundNormalY ?? 0.7
@@ -64,6 +75,8 @@ export class CharacterPhysicsController {
     this.jumpBufferTimer = 0;
     this.standingOnBodyId = null;
     this.facingAngle = 0;
+    this.lastAirFallSpeed = 0;
+    this.climbState = { active: false, normal: null, cooldown: 0, lastVerticalDir: 0 };
   }
 
   public update(
@@ -83,24 +96,38 @@ export class CharacterPhysicsController {
       currentSpeed
     );
 
-    if (moveAxes.x !== 0 || moveAxes.y !== 0) {
-      this.facingAngle = facingAngle;
+    const climb = stepTrussClimbing({
+      world: this.world, body: this.body, state: this.climbState, moveAxes,
+      targetVx, targetVz, facingAngle: this.facingAngle, wantsJump, isGrounded: this.isGrounded,
+      jumpVelocity: this.config.jumpVelocity, walkSpeed: this.config.walkSpeed,
+      halfHeight: this.halfHeight(), horizontalRadius: this.horizontalRadius(), dt
+    });
+    if (climb.climbing || climb.jumpedOff) {
+      this.facingAngle = climb.facingAngle;
+      this.isGrounded = false;
+      this.standingOnBodyId = null;
+      this.coyoteTimer = 0;
+      this.lastAirFallSpeed = 0;
+      if (climb.jumpedOff) this.jumpBufferTimer = 0;
+      return;
     }
 
-    // Responsive horizontal acceleration and ground friction
-    const accelRate = this.isGrounded ? 18.0 : 6.0;
+    if (moveAxes.x !== 0 || moveAxes.y !== 0) this.facingAngle = facingAngle;
+
+    // Horizontal grip scales with the standing body's surface friction (Ice slides, Rubber grips)
+    const isStopping = targetVx === 0 && targetVz === 0;
+    const standingBody = this.isGrounded && this.standingOnBodyId ? this.world.getBody(this.standingOnBodyId) : undefined;
+    const rates = computeGroundAccelRates(standingBody?.material.friction ?? 0.5);
+    const accelRate = this.isGrounded ? (isStopping ? rates.brake : rates.accel) : 10.0;
     this.body.velocity.x += (targetVx - this.body.velocity.x) * Math.min(1.0, accelRate * dt);
     this.body.velocity.z += (targetVz - this.body.velocity.z) * Math.min(1.0, accelRate * dt);
 
     // Platform riding: inherit moving platform velocity if standing on one
-    if (this.isGrounded && this.standingOnBodyId) {
-      const platform = this.world.getBody(this.standingOnBodyId);
-      if (platform && platform.type === 'kinematic') {
-        this.body.position.x += platform.velocity.x * dt;
-        this.body.position.y += platform.velocity.y * dt;
-        this.body.position.z += platform.velocity.z * dt;
-        this.body.updateAABB();
-      }
+    if (standingBody && standingBody.type === 'kinematic') {
+      this.body.position.x += standingBody.velocity.x * dt;
+      this.body.position.y += standingBody.velocity.y * dt;
+      this.body.position.z += standingBody.velocity.z * dt;
+      this.body.updateAABB();
     }
 
     // Jump handling with coyote time and input buffering
@@ -113,6 +140,10 @@ export class CharacterPhysicsController {
       this.isGrounded = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
+    }
+
+    if (!this.isGrounded) {
+      this.lastAirFallSpeed = this.body.velocity.y < 0 ? -this.body.velocity.y : 0;
     }
   }
 
@@ -130,6 +161,13 @@ export class CharacterPhysicsController {
     this.config.jumpVelocity = value;
   }
 
+  public applyConfig(patch: Partial<CharacterControllerConfig>): void {
+    if (patch.walkSpeed !== undefined && Number.isFinite(patch.walkSpeed) && patch.walkSpeed > 0) this.config.walkSpeed = patch.walkSpeed;
+    if (patch.sprintMultiplier !== undefined && Number.isFinite(patch.sprintMultiplier) && patch.sprintMultiplier >= 1) this.config.sprintMultiplier = patch.sprintMultiplier;
+    if (patch.jumpVelocity !== undefined && Number.isFinite(patch.jumpVelocity) && patch.jumpVelocity > 0) this.config.jumpVelocity = patch.jumpVelocity;
+    if (patch.minGroundNormalY !== undefined && Number.isFinite(patch.minGroundNormalY)) this.config.minGroundNormalY = patch.minGroundNormalY;
+  }
+
   public applyJumpPadImpulse(verticalVelocity = 18.0): void {
     this.body.velocity.y = verticalVelocity;
     this.isGrounded = false;
@@ -139,6 +177,10 @@ export class CharacterPhysicsController {
 
   public getGrounded(): boolean {
     return this.isGrounded;
+  }
+
+  public getClimbing(): boolean {
+    return this.climbState.active;
   }
 
   public getPosition(): PhysicsVec3 {
@@ -223,39 +265,33 @@ export class CharacterPhysicsController {
     }
     if (drop > this.config.groundSnapDistance) return false;
 
+    const impact = Math.max(this.lastAirFallSpeed, -this.body.velocity.y);
     this.body.position.y -= drop;
     this.body.velocity.y = 0;
     this.body.updateAABB();
-    this.stand(contact.bodyId);
+    this.stand(contact.bodyId, impact);
     return true;
   }
 
-  private stand(bodyId: string | null): void {
+  private stand(
+    bodyId: string | null,
+    impact = Math.max(this.lastAirFallSpeed, -this.body.velocity.y)
+  ): void {
+    if (!this.isGrounded && bodyId) {
+      const surface = this.world.getBody(bodyId);
+      const bounceVy = surface ? computeBounceVelocityY(impact, surface.material.restitution) : null;
+      if (bounceVy !== null) {
+        this.body.velocity.y = bounceVy;
+        this.isGrounded = false;
+        this.standingOnBodyId = null;
+        this.coyoteTimer = 0;
+        this.lastAirFallSpeed = 0;
+        return;
+      }
+    }
     this.isGrounded = true;
     this.standingOnBodyId = bodyId;
     this.coyoteTimer = this.config.coyoteDurationSec;
+    this.lastAirFallSpeed = 0;
   }
-}
-
-export function computeCameraRelativeVelocity(
-  input: { forward: number; strafe: number },
-  cameraYawRadians: number,
-  moveSpeed = 6.0
-): { vx: number; vz: number; facingAngle: number } {
-  const sinYaw = Math.sin(cameraYawRadians);
-  const cosYaw = Math.cos(cameraYawRadians);
-
-  const worldX = input.strafe * cosYaw + input.forward * sinYaw;
-  const worldZ = -input.strafe * sinYaw + input.forward * cosYaw;
-
-  const length = Math.hypot(worldX, worldZ);
-  if (length === 0) {
-    return { vx: 0, vz: 0, facingAngle: 0 };
-  }
-
-  const vx = (worldX / length) * moveSpeed;
-  const vz = (worldZ / length) * moveSpeed;
-  const facingAngle = Math.atan2(worldX, worldZ);
-
-  return { vx, vz, facingAngle };
 }

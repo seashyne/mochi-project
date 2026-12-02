@@ -1,6 +1,7 @@
 // Three.js stage for a playtest session: renderer, lit scene, grid floor and orbit camera.
 
 import * as THREE from 'three';
+import { resolveAssetBase } from '../../config/assets';
 import { FollowCamera } from '../camera/followCamera';
 import { EnvironmentState } from '../environment/environmentTypes';
 import { SceneEnvironment } from '../environment/SceneEnvironment';
@@ -30,15 +31,16 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2));
   renderer.setSize(width, height, false);
+  if (renderer.shadowMap) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
   scene.fog = new THREE.Fog(SKY, 70, 190);
 
   const environment = new SceneEnvironment(scene, state);
-  environment.applyLighting(state);
+  void environment.apply(state, renderer, { assetBase: resolveAssetBase() });
 
-  const camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 1000);
   camera.position.set(0, 9, 15);
 
   const pipeline = new PostProcessingPipeline(renderer, scene, camera, {
@@ -53,9 +55,10 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
   const grid = new THREE.GridHelper(80, 80, 0x6366f1, 0x334155);
   // Sit just above the plate top so the two coplanar surfaces never z-fight.
   grid.position.y = 0.002;
+  grid.visible = false;
   scene.add(grid);
 
-  const followCamera = new FollowCamera({ radius: 8, phi: Math.PI / 3.1, heightOffset: 1.15, smoothSpeed: 12 });
+  const followCamera = new FollowCamera({ radius: 7.5, phi: 1.12, heightOffset: 1.5, smoothSpeed: 14 });
 
   const resize = () => {
     const nextWidth = canvas.clientWidth || 800;
@@ -98,6 +101,8 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
       followCamera.zoom(Math.sign(event.deltaY) * 0.8);
     };
 
+    const onContextMenu = (event: Event) => event.preventDefault();
+    canvas.addEventListener('contextmenu', onContextMenu);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
@@ -105,6 +110,7 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     return () => {
+      canvas.removeEventListener('contextmenu', onContextMenu);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

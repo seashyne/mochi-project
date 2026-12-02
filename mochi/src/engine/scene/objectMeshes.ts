@@ -6,6 +6,12 @@ import * as THREE from 'three';
 import { StudioObject } from '../studio/types';
 import { buildTerrainGeometry, createTerrainMaterial } from '../studio/terrainMesh';
 import { syncTerrainWaterSurface } from '../studio/terrainWaterAndPhysics';
+import {
+  buildCornerWedgeGeometry,
+  buildCsgBufferGeometry,
+  buildTrussGeometry,
+  buildWedgeGeometry
+} from '../studio/partGeometries';
 import { createRuntimeMaterial } from './runtimeMaterial';
 
 // Per-type shading used when an object asks for no surface. Kept here rather than in
@@ -35,6 +41,12 @@ export function materialFor(obj: StudioObject): THREE.Material {
 }
 
 export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
+  const built = buildObjectMeshRaw(obj);
+  if (obj.visible === false) built.visible = false;
+  return built;
+}
+
+function buildObjectMeshRaw(obj: StudioObject): THREE.Object3D {
   const color = new THREE.Color(obj.color);
   if (obj.type === 'terrain' && obj.terrain) {
     const mesh = new THREE.Mesh(buildTerrainGeometry(obj.terrain), createTerrainMaterial());
@@ -50,6 +62,8 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     obj.type === 'billboard_gui' ||
     obj.type === 'surface_gui' ||
     obj.type === 'highlight' ||
+    obj.type === 'script' ||
+    obj.type === 'local_script' ||
     obj.type === 'module_script' ||
     obj.type === 'remote_event' ||
     obj.type === 'remote_function' ||
@@ -59,6 +73,12 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     return new THREE.Group();
   }
   const castsShadow = obj.castShadow !== false;
+  if (obj.csgMesh && obj.csgMesh.positions.length >= 9) {
+    const mesh = new THREE.Mesh(buildCsgBufferGeometry(obj.csgMesh), materialFor(obj));
+    mesh.castShadow = castsShadow;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
   switch (obj.type) {
     case 'platform':
     case 'block': {
@@ -95,7 +115,7 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
       return new THREE.Mesh(geom, materialFor(obj));
     }
     case 'spawn': {
-      const geom = new THREE.CylinderGeometry(0.7, 0.7, 0.15, 24);
+      const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
       return new THREE.Mesh(geom, materialFor(obj));
     }
     case 'agent': {
@@ -115,6 +135,20 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     }
     case 'cylinder': {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 24), materialFor(obj));
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    case 'ramp':
+    case 'corner_wedge':
+    case 'truss': {
+      const geom =
+        obj.type === 'ramp'
+          ? buildWedgeGeometry()
+          : obj.type === 'corner_wedge'
+            ? buildCornerWedgeGeometry()
+            : buildTrussGeometry();
+      const mesh = new THREE.Mesh(geom, materialFor(obj));
       mesh.castShadow = castsShadow;
       mesh.receiveShadow = true;
       return mesh;

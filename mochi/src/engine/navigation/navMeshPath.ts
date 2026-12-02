@@ -55,23 +55,50 @@ function searchRegions(
   const cameFrom = new Int32Array(count).fill(-1);
   const cameByPortal = new Int32Array(count).fill(-1);
   const closed = new Uint8Array(count);
-  const open: number[] = [start];
+  const heapNode: number[] = [start];
+  const heapF: number[] = [0];
   gScore[start] = 0;
 
   const heuristic = (rect: number): number => distance(centreWorld(grid, mesh, rect), goalPoint);
-
-  while (open.length > 0) {
-    let bestIndex = 0;
-    let bestScore = Infinity;
-    for (let index = 0; index < open.length; index += 1) {
-      const rect = open[index];
-      const score = gScore[rect] + heuristic(rect);
-      if (score < bestScore) {
-        bestScore = score;
-        bestIndex = index;
-      }
+  const heapPush = (node: number, f: number): void => {
+    let i = heapNode.length;
+    heapNode.push(node);
+    heapF.push(f);
+    while (i > 0) {
+      const p = (i - 1) >>> 1;
+      if (heapF[p] <= f) break;
+      heapNode[i] = heapNode[p];
+      heapF[i] = heapF[p];
+      i = p;
     }
-    const current = open.splice(bestIndex, 1)[0];
+    heapNode[i] = node;
+    heapF[i] = f;
+  };
+  const heapPop = (): number => {
+    const top = heapNode[0];
+    const lastNode = heapNode.pop()!;
+    const lastF = heapF.pop()!;
+    const len = heapNode.length;
+    if (len > 0) {
+      let i = 0;
+      while (true) {
+        const l = i * 2 + 1;
+        if (l >= len) break;
+        const r = l + 1;
+        const sm = r < len && heapF[r] < heapF[l] ? r : l;
+        if (lastF <= heapF[sm]) break;
+        heapNode[i] = heapNode[sm];
+        heapF[i] = heapF[sm];
+        i = sm;
+      }
+      heapNode[i] = lastNode;
+      heapF[i] = lastF;
+    }
+    return top;
+  };
+
+  while (heapNode.length > 0) {
+    const current = heapPop();
     if (current === goal) break;
     if (closed[current]) continue;
     closed[current] = 1;
@@ -84,7 +111,7 @@ function searchRegions(
       gScore[link.to] = tentative;
       cameFrom[link.to] = current;
       cameByPortal[link.to] = link.portal;
-      if (!open.includes(link.to)) open.push(link.to);
+      heapPush(link.to, tentative + heuristic(link.to));
     }
   }
 

@@ -4,6 +4,7 @@
 import type { ConstraintKind } from '../studio/advancedTypes';
 import { RigidBody } from './body';
 import { PhysicsVec3 } from './types';
+import { solveConstraintsWasm } from './wasmConstraints';
 
 export interface PhysicsConstraint {
   id: string;
@@ -28,26 +29,47 @@ export function resolveConstraintBody(
 
 export class ConstraintSolver {
   private readonly constraints = new Map<string, PhysicsConstraint>();
+  private cachedList: PhysicsConstraint[] | null = null;
+  /** Set false to force pure TypeScript solving (tests & benchmarks). */
+  public useKernel = true;
 
   add(constraint: PhysicsConstraint): void {
     this.constraints.set(constraint.id, constraint);
+    this.cachedList = null;
   }
 
   remove(id: string): void {
     this.constraints.delete(id);
+    this.cachedList = null;
   }
 
   clear(): void {
     this.constraints.clear();
+    this.cachedList = null;
   }
 
   list(): PhysicsConstraint[] {
-    return Array.from(this.constraints.values());
+    if (!this.cachedList) this.cachedList = Array.from(this.constraints.values());
+    return this.cachedList;
   }
 
-  solve(bodies: Map<string, RigidBody>, _dt: number): void {
-    for (const constraint of this.constraints.values()) {
-      this.solveOne(constraint, bodies);
+  solve(bodies: Map<string, RigidBody>, _dt: number, iterations = 1): void {
+    const items = this.list();
+    if (items.length === 0 || iterations <= 0) return;
+    // Per docs/KERNEL_AUDIT.md: 1-pass constraint marshalling costs more than inline
+    // scalar math, while multi-iteration passes (>= 4) amortize packing and win in Rust.
+    if (
+      this.useKernel &&
+      iterations >= 4 &&
+      items.length >= 16 &&
+      solveConstraintsWasm(items, bodies, iterations)
+    ) {
+      return;
+    }
+    for (let pass = 0; pass < iterations; pass += 1) {
+      for (let i = 0; i < items.length; i += 1) {
+        this.solveOne(items[i], bodies);
+      }
     }
   }
 

@@ -65,7 +65,7 @@ export function buildHumanoidAvatar(
   // 1. Head Group and Mesh with Cyan Cyber Visor
   const headGroup = new THREE.Group();
   headGroup.name = 'avatar_head';
-  headGroup.position.set(0, 2.2, 0);
+  headGroup.position.set(0, 2.22, 0);
 
   const headGeom = new THREE.BoxGeometry(0.55, 0.55, 0.55);
   const headMesh = new THREE.Mesh(headGeom, materials.head);
@@ -89,31 +89,31 @@ export function buildHumanoidAvatar(
   torsoMesh.castShadow = true;
   torsoGroup.add(torsoMesh);
 
-  // 3. Left Arm Group (pivot at shoulder)
+  // 3. Left Arm Group (pivot cleanly attached at torso shoulder)
   const leftArmGroup = new THREE.Group();
   leftArmGroup.name = 'avatar_left_arm';
-  leftArmGroup.position.set(-0.9, 1.4, 0);
+  leftArmGroup.position.set(-0.62, 1.84, 0);
 
-  const armGeom = new THREE.BoxGeometry(0.35, 0.8, 0.35);
+  const armGeom = new THREE.BoxGeometry(0.35, 0.85, 0.35);
   const leftArmMesh = new THREE.Mesh(armGeom, materials.leftArm);
   leftArmMesh.position.set(0, -0.4, 0);
   leftArmMesh.castShadow = true;
   leftArmGroup.add(leftArmMesh);
 
-  // 4. Right Arm Group (pivot at shoulder)
+  // 4. Right Arm Group (pivot cleanly attached at torso shoulder)
   const rightArmGroup = new THREE.Group();
   rightArmGroup.name = 'avatar_right_arm';
-  rightArmGroup.position.set(0.9, 1.4, 0);
+  rightArmGroup.position.set(0.62, 1.84, 0);
 
   const rightArmMesh = new THREE.Mesh(armGeom, materials.rightArm);
   rightArmMesh.position.set(0, -0.4, 0);
   rightArmMesh.castShadow = true;
   rightArmGroup.add(rightArmMesh);
 
-  // 5. Left Leg Group (pivot at hip)
+  // 5. Left Leg Group (pivot at hip, feet resting cleanly at y = 0.02)
   const leftLegGroup = new THREE.Group();
   leftLegGroup.name = 'avatar_left_leg';
-  leftLegGroup.position.set(-0.4, 0.5, 0);
+  leftLegGroup.position.set(-0.22, 0.92, 0);
 
   const legGeom = new THREE.BoxGeometry(0.38, 0.9, 0.38);
   const leftLegMesh = new THREE.Mesh(legGeom, materials.leftLeg);
@@ -121,10 +121,10 @@ export function buildHumanoidAvatar(
   leftLegMesh.castShadow = true;
   leftLegGroup.add(leftLegMesh);
 
-  // 6. Right Leg Group (pivot at hip)
+  // 6. Right Leg Group (pivot at hip, feet resting cleanly at y = 0.02)
   const rightLegGroup = new THREE.Group();
   rightLegGroup.name = 'avatar_right_leg';
-  rightLegGroup.position.set(0.4, 0.5, 0);
+  rightLegGroup.position.set(0.22, 0.92, 0);
 
   const rightLegMesh = new THREE.Mesh(legGeom, materials.rightLeg);
   rightLegMesh.position.set(0, -0.45, 0);

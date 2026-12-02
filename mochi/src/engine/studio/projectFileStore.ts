@@ -1,7 +1,6 @@
 // Unified Studio Project File Repository: full CRUD, duplication, renaming,
 // version checkpoints (snapshots), and local+cloud merge without duplicates.
 
-import type { StudioProjectDraft } from '../../api/studioDrafts';
 import { slugifyProjectTitle, type StudioArchivePayload } from '../../pages/studio/studioArchiveIo';
 import {
   byteLengthOf,
@@ -11,14 +10,41 @@ import {
   driverPutProject,
   getProjectStorageLabel
 } from './projectStorageDriver';
+import {
+  buildPublishedReleaseRecord,
+  buildSnapshotRecord,
+  localProjectToDraft,
+  mergeLocalAndCloudDrafts,
+  normalizeSaveVersion,
+  normalizeSemver,
+  resolveArchiveVersionMeta
+} from './projectFileStoreHelpers';
 
-export { getProjectStorageLabel };
+export {
+  getProjectStorageLabel,
+  localProjectToDraft,
+  mergeLocalAndCloudDrafts,
+  normalizeSaveVersion,
+  normalizeSemver
+};
 
 export interface StudioProjectSnapshot {
   id: string;
   label: string;
   createdAt: string;
   objectCount: number;
+  saveVersion?: number;
+  archive: StudioArchivePayload;
+}
+
+export interface StudioPublishedRelease {
+  id: string;
+  versionNumber: string;
+  releaseNotes: string;
+  publishedAt: string;
+  objectCount: number;
+  publishedVersionId?: string | null;
+  gameId?: string | null;
   archive: StudioArchivePayload;
 }
 
@@ -28,6 +54,11 @@ export interface LocalStudioProject {
   slug: string;
   description: string;
   versionNumber: string;
+  saveVersion?: number;
+  gameVersion?: string;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
+  gameId?: string | null;
   createdAt: string;
   updatedAt: string;
   isAutosave?: boolean;
@@ -37,6 +68,7 @@ export interface LocalStudioProject {
   thumbnailUrl?: string;
   archive: StudioArchivePayload;
   snapshots?: StudioProjectSnapshot[];
+  publishedReleases?: StudioPublishedRelease[];
 }
 
 const MAX_SNAPSHOTS = 15;
@@ -55,24 +87,42 @@ export async function saveLocalProject(input: {
   id: string;
   archive: Omit<StudioArchivePayload, 'format'>;
   isAutosave?: boolean;
+  incrementSaveVersion?: boolean;
   snapshots?: StudioProjectSnapshot[];
+  publishedReleases?: StudioPublishedRelease[];
 }): Promise<LocalStudioProject> {
   const existing = await getLocalProject(input.id);
   const now = new Date().toISOString();
   const title = input.archive.title.trim() || 'Untitled Experience';
   const slug = input.archive.slug.trim() || slugifyProjectTitle(title);
+
+  const { saveVersion, gameVersion, publishVersion, publishedVersionId, gameId } =
+    resolveArchiveVersionMeta(input.archive, existing, input.incrementSaveVersion);
+
   const fullArchive: StudioArchivePayload = {
     format: 'mochi-studio-project-v1',
     ...input.archive,
     title,
-    slug
+    slug,
+    versionNumber: gameVersion,
+    saveVersion,
+    gameVersion,
+    publishVersion,
+    publishedVersionId,
+    gameId
   };
+
   const record: LocalStudioProject = {
     id: input.id,
     title,
     slug,
     description: fullArchive.description,
-    versionNumber: fullArchive.versionNumber || '1.0.0',
+    versionNumber: gameVersion,
+    saveVersion,
+    gameVersion,
+    publishVersion,
+    publishedVersionId,
+    gameId,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
     isAutosave: input.isAutosave ?? false,
@@ -81,7 +131,8 @@ export async function saveLocalProject(input: {
     filePath: existing?.filePath,
     thumbnailUrl: fullArchive.thumbnailUrl ?? existing?.thumbnailUrl,
     archive: fullArchive,
-    snapshots: input.snapshots ?? existing?.snapshots ?? []
+    snapshots: input.snapshots ?? existing?.snapshots ?? [],
+    publishedReleases: input.publishedReleases ?? existing?.publishedReleases ?? []
   };
   return driverPutProject(record);
 }
@@ -120,10 +171,16 @@ export async function duplicateLocalProject(
     archive: {
       ...existing.archive,
       title: copyTitle,
-      slug: slugifyProjectTitle(copyTitle)
+      slug: slugifyProjectTitle(copyTitle),
+      saveVersion: 1,
+      publishVersion: null,
+      publishedVersionId: null,
+      gameId: null
     },
     isAutosave: false,
-    snapshots: []
+    incrementSaveVersion: false,
+    snapshots: [],
+    publishedReleases: []
   });
 }
 
@@ -137,16 +194,9 @@ export async function saveProjectSnapshot(
   archive: Omit<StudioArchivePayload, 'format'>
 ): Promise<LocalStudioProject> {
   const existing = await getLocalProject(projectId);
-  const fullArchive: StudioArchivePayload = { format: 'mochi-studio-project-v1', ...archive };
   snapshotSeq += 1;
-  const snap: StudioProjectSnapshot = {
-    id: `snap_${Date.now().toString(36)}_${snapshotSeq}`,
-    label: label.trim() || `Checkpoint ${new Date().toLocaleTimeString()}`,
-    createdAt: new Date().toISOString(),
-    objectCount: fullArchive.objects.length,
-    archive: fullArchive
-  };
-  const nextSnaps = [snap, ...(existing?.snapshots ?? [])].slice(0, MAX_SNAPSHOTS);
+  const { fullArchive, snapshot } = buildSnapshotRecord(existing, label, archive, snapshotSeq);
+  const nextSnaps = [snapshot, ...(existing?.snapshots ?? [])].slice(0, MAX_SNAPSHOTS);
   return saveLocalProject({ id: projectId, archive: fullArchive, isAutosave: false, snapshots: nextSnaps });
 }
 
@@ -161,71 +211,36 @@ export async function deleteProjectSnapshot(
     id: projectId,
     archive: existing.archive,
     isAutosave: existing.isAutosave,
-    snapshots: nextSnaps
+    incrementSaveVersion: false,
+    snapshots: nextSnaps,
+    publishedReleases: existing.publishedReleases
   });
 }
 
-export function localProjectToDraft(p: LocalStudioProject): StudioProjectDraft {
-  return {
-    id: p.id,
-    creatorId: 'local',
-    gameId: null,
-    title: p.title,
-    description: p.description || null,
-    slug: p.slug,
-    manifestJson: JSON.stringify(p.archive),
-    versionNumber: p.versionNumber,
-    isAutosave: Boolean(p.isAutosave),
-    createdAt: p.createdAt,
-    updatedAt: p.updatedAt,
-    accessRole: 'owner',
-    storageSource: 'local',
-    sizeBytes: p.sizeBytes,
-    objectCount: p.objectCount,
-    filePath: p.filePath,
-    thumbnailUrl: p.thumbnailUrl ?? p.archive.thumbnailUrl
-  };
-}
-
-/** Merges local disk/IndexedDB projects with cloud/shared drafts without duplicates. */
-export function mergeLocalAndCloudDrafts(
-  localProjects: LocalStudioProject[],
-  cloudDrafts: StudioProjectDraft[]
-): StudioProjectDraft[] {
-  const byId = new Map<string, StudioProjectDraft>();
-  for (const draft of cloudDrafts) {
-    let objCount = draft.objectCount;
-    if (objCount === undefined && draft.manifestJson) {
-      try {
-        const parsed = JSON.parse(draft.manifestJson) as { objects?: unknown[] };
-        objCount = Array.isArray(parsed.objects) ? parsed.objects.length : 0;
-      } catch {
-        objCount = 0;
-      }
-    }
-    byId.set(draft.id, {
-      ...draft,
-      storageSource: 'cloud',
-      objectCount: objCount,
-      sizeBytes: draft.sizeBytes ?? byteLengthOf(draft.manifestJson || '')
-    });
-  }
-  for (const local of localProjects) {
-    const cloud = byId.get(local.id);
-    if (!cloud) {
-      byId.set(local.id, localProjectToDraft(local));
-    } else {
-      const localNewer = (local.updatedAt || '') >= (cloud.updatedAt || '');
-      byId.set(local.id, {
-        ...(localNewer ? localProjectToDraft(local) : cloud),
-        accessRole: cloud.accessRole ?? 'owner',
-        storageSource: 'synced',
-        filePath: local.filePath,
-        thumbnailUrl: local.thumbnailUrl ?? local.archive.thumbnailUrl ?? cloud.thumbnailUrl
-      });
-    }
-  }
-  return Array.from(byId.values()).sort((a, b) =>
-    (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt)
+export async function recordPublishedRelease(
+  projectId: string,
+  versionNumber: string,
+  releaseNotes: string,
+  archive: Omit<StudioArchivePayload, 'format'>,
+  meta?: { gameId?: string | null; publishedVersionId?: string | null }
+): Promise<LocalStudioProject> {
+  const existing = await getLocalProject(projectId);
+  snapshotSeq += 1;
+  const { fullArchive, release } = buildPublishedReleaseRecord(
+    existing,
+    versionNumber,
+    releaseNotes,
+    archive,
+    snapshotSeq,
+    meta
   );
+  const nextReleases = [release, ...(existing?.publishedReleases ?? [])].slice(0, MAX_SNAPSHOTS);
+  return saveLocalProject({
+    id: projectId,
+    archive: fullArchive,
+    isAutosave: false,
+    incrementSaveVersion: false,
+    snapshots: existing?.snapshots,
+    publishedReleases: nextReleases
+  });
 }

@@ -74,6 +74,11 @@ export class NavGrid {
     return this.width * this.height;
   }
 
+  /** Direct read-only view of the blocked bitmap (`0` = walkable, `1` = blocked) for WASM A*. */
+  blockedView(): Uint8Array {
+    return this.blocked;
+  }
+
   index(x: number, y: number): number {
     return y * this.width + x;
   }

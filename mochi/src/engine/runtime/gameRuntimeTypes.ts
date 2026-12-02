@@ -6,6 +6,7 @@ import { SessionConsole } from './sessionConsole';
 import { RuntimeNetworkAdapter } from './types';
 import type { CharacterPhysicsController } from '../physics';
 import type { HumanoidAvatarInstance } from '../avatar/avatarBuilder';
+import type { ExperienceSettings } from '../studio/experienceSettings';
 
 export interface GameRuntimeOptions {
   scene: THREE.Scene;
@@ -16,6 +17,7 @@ export interface GameRuntimeOptions {
   controller?: CharacterPhysicsController;
   avatar?: HumanoidAvatarInstance;
   environmentState?: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   log?: RuntimeLogSink;
   /** Shared terminal store; when supplied the host owns its lifecycle. */
   consoleSession?: SessionConsole;

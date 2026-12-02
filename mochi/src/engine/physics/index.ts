@@ -8,6 +8,7 @@ export * from './world';
 export * from './constraints';
 export * from './triggerTracker';
 export * from './characterController';
+export * from './characterSurfacePhysics';
 export * from './wasmPhysics';
 export * from './wasmBroadphase';
 export * from './wasmSolver';

@@ -24,19 +24,22 @@ export function getProjectStorageLabel(): string {
   return 'Local Storage';
 }
 
+let memoryFallback: Record<string, LocalStudioProject> = {};
+
 function readLsMap(): Record<string, LocalStudioProject> {
-  if (typeof window === 'undefined' || !window.localStorage) return {};
+  if (typeof window === 'undefined' || !window.localStorage) return { ...memoryFallback };
   try {
     const raw = window.localStorage.getItem(LS_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, LocalStudioProject>) : {};
   } catch {
-    return {};
+    return { ...memoryFallback };
   }
 }
 
 function writeLsMap(map: Record<string, LocalStudioProject>): void {
+  memoryFallback = { ...map };
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(LS_KEY, JSON.stringify(map));

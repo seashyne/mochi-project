@@ -66,7 +66,7 @@ export function raycastMapSurface(
     const p = hits[0].point;
     return {
       x: snapCoord(p.x, gridSnap),
-      y: Number(Math.max(0, p.y).toFixed(2)),
+      y: Number(p.y.toFixed(2)),
       z: snapCoord(p.z, gridSnap)
     };
   }

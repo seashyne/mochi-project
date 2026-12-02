@@ -21,7 +21,13 @@ export interface SculptHit {
 }
 
 function meshesOf(entries: Map<string, StudioEntry>): THREE.Object3D[] {
-  return Array.from(entries.values()).map((entry) => entry.mesh);
+  const out: THREE.Object3D[] = [];
+  for (const entry of entries.values()) {
+    if ((entry.data.serviceId ?? 'workspace') !== 'workspace') continue;
+    if (entry.mesh.visible === false) continue;
+    out.push(entry.mesh);
+  }
+  return out;
 }
 
 function terrainMeshesOf(entries: Map<string, StudioEntry>): THREE.Object3D[] {
@@ -104,7 +110,17 @@ export function selectionIdAt(
   clientY: number
 ): string | undefined {
   if (!camera) return undefined;
-  const pick = pickStudioObject(camera, meshesOf(entries), canvas, clientX, clientY);
+  const pick = pickStudioObject(
+    camera,
+    meshesOf(entries),
+    canvas,
+    clientX,
+    clientY,
+    (id) => {
+      const entry = entries.get(id);
+      return Boolean(entry && !entry.data.locked && entry.data.canQuery !== false);
+    }
+  );
   return pick?.root.userData.id as string | undefined;
 }
 

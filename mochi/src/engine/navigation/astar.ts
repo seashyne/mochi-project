@@ -5,6 +5,7 @@
 // either orthogonal neighbour is blocked, so an agent never clips a corner.
 
 import { NavGrid, type NavPoint } from './navGrid';
+import { findPathWasm } from './wasmAstar';
 
 export interface PathOptions {
   /** Defaults to true. Orthogonal-only when false. */
@@ -101,11 +102,8 @@ function reconstruct(grid: NavGrid, cameFrom: Int32Array, goalIndex: number): Na
   return path.reverse();
 }
 
-/**
- * Returns the cell path from start to goal, both included, or null when the goal
- * is unreachable. Blocked endpoints return null rather than a partial path.
- */
-export function findPath(
+/** TypeScript reference A* pathfinder (fallback & parity oracle). */
+export function findPathTypeScript(
   grid: NavGrid,
   start: NavPoint,
   goal: NavPoint,
@@ -174,6 +172,21 @@ export function findPath(
   }
 
   return null;
+}
+
+/**
+ * Returns the cell path from start to goal, both included, or null when the goal
+ * is unreachable. Runs in Rust/WASM when loaded, falling back to TypeScript.
+ */
+export function findPath(
+  grid: NavGrid,
+  start: NavPoint,
+  goal: NavPoint,
+  options: PathOptions = {}
+): NavPoint[] | null {
+  const wasmResult = findPathWasm(grid, start, goal, options);
+  if (wasmResult !== undefined) return wasmResult;
+  return findPathTypeScript(grid, start, goal, options);
 }
 
 /** Total cost of a cell path, in cells (1 per orthogonal step, sqrt2 diagonal). */

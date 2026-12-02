@@ -193,4 +193,42 @@ export interface WasmPhysicsExports {
     maxTriangles: number, maxExtentX: number, maxExtentY: number, maxExtentZ: number,
     outMetricsPtr: number
   ) => number;
+  generate_terrain_chunk?: (
+    startX: number, startZ: number, cells: number, step: number,
+    biome: number, seed: number, waterLevel: number,
+    outHeightsPtr: number, outMaterialsPtr: number
+  ) => number;
+  apply_terrain_brush?: (
+    heightsPtr: number, materialsPtr: number,
+    caveFloorsPtr: number, caveCeilingsPtr: number,
+    width: number, depth: number, centreX: number, centreZ: number,
+    tool: number, radius: number, strength: number,
+    materialIndex: number, flattenHeight: number
+  ) => number;
+  astar_find_path?: (
+    walkablePtr: number, width: number, height: number,
+    startX: number, startY: number, goalX: number, goalY: number,
+    allowDiagonal: number, preventCornerCutting: number, maxIterations: number,
+    outXyPtr: number, maxPoints: number
+  ) => number;
+  sample_animation_batch?: (
+    timesPtr: number, valuesXyzPtr: number, easingsPtr: number, beziers4fPtr: number,
+    totalKeys: number, trackOffsetsPtr: number, trackCountsPtr: number,
+    evalTimesPtr: number, trackCount: number, outXyzPtr: number
+  ) => number;
+  cull_and_lod_batch?: (
+    spheresPtr: number, count: number, frustumPlanesPtr: number,
+    camX: number, camY: number, camZ: number,
+    lod0Dist: number, lod1Dist: number, outStatusPtr: number
+  ) => number;
+  solve_constraints?: (
+    posPtr: number, velPtr: number, invMassPtr: number, isDynPtr: number, bodyCount: number,
+    pairsPtr: number, kindsPtr: number, paramsPtr: number, axesPtr: number, anchorsPtr: number,
+    constraintCount: number, iterations: number
+  ) => number;
+  smooth_nav_path?: (
+    blockedPtr: number, width: number, height: number,
+    inXyPtr: number, inLen: number, simplifyCollinear: number,
+    outXyPtr: number, maxOut: number
+  ) => number;
 }

@@ -43,16 +43,16 @@ export class FollowCamera {
       config?.target?.y ?? 1.0,
       config?.target?.z ?? 0
     );
-    this.radius = config?.radius ?? 6.0;
+    this.radius = config?.radius ?? 7.5;
     this.minRadius = config?.minRadius ?? 2.0;
-    this.maxRadius = config?.maxRadius ?? 20.0;
+    this.maxRadius = config?.maxRadius ?? 22.0;
     this.theta = config?.theta ?? 0;
-    this.phi = config?.phi ?? Math.PI / 4;
+    this.phi = config?.phi ?? 1.12;
     this.minPhi = config?.minPhi ?? 0.1;
-    this.maxPhi = config?.maxPhi ?? Math.PI / 2 - 0.05;
-    this.smoothSpeed = config?.smoothSpeed ?? 10.0;
-    this.sensitivity = config?.sensitivity ?? 0.005;
-    this.heightOffset = config?.heightOffset ?? 1.2;
+    this.maxPhi = config?.maxPhi ?? Math.PI - 0.15;
+    this.smoothSpeed = config?.smoothSpeed ?? 14.0;
+    this.sensitivity = config?.sensitivity ?? 0.0055;
+    this.heightOffset = config?.heightOffset ?? 1.55;
 
     this.currentPosition = new THREE.Vector3(
       this.target.x,
@@ -73,8 +73,10 @@ export class FollowCamera {
     if (!this.enabled) return;
     const dx = this.invertX ? -deltaX : deltaX;
     const dy = this.invertY ? -deltaY : deltaY;
-    this.theta += dx * this.sensitivity;
-    this.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.phi + dy * this.sensitivity));
+    // Right-handed Three.js: moving mouse RIGHT (+dx) decreases theta so camera looks RIGHT.
+    // Moving mouse UP (-dy) increases phi (camera drops lower to look UP); DOWN (+dy) looks DOWN.
+    this.theta -= dx * this.sensitivity;
+    this.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.phi - dy * this.sensitivity));
   }
 
   public zoom(deltaZoom: number): void {
@@ -98,7 +100,8 @@ export class FollowCamera {
   }
 
   public getRightVector(): THREE.Vector3 {
-    return new THREE.Vector3(Math.cos(this.theta), 0, -Math.sin(this.theta)).normalize();
+    // True right-handed screen-right vector: forward x up = (sin(t), 0, cos(t)) x (0, 1, 0) = (-cos(t), 0, sin(t))
+    return new THREE.Vector3(-Math.cos(this.theta), 0, Math.sin(this.theta)).normalize();
   }
 
   public teleportToTarget(): void {
@@ -138,7 +141,7 @@ export class FollowCamera {
     camera.lookAt(this.target.x + rightX, centerY, this.target.z + rightZ);
   }
 
-  public reset(theta = 0, phi = Math.PI / 4, radius = 6.0): void {
+  public reset(theta = 0, phi = 1.12, radius = 7.5): void {
     this.theta = theta;
     this.phi = phi;
     this.radius = radius;

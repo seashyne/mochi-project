@@ -1,4 +1,4 @@
-// Owns the gizmo drag lifecycle: snapshots every selected transform at drag
+// Owns the gizmo drag lifecycle: snapshots every unlocked selected transform at drag
 // start, then fans the primary object's delta out to the whole selection.
 
 import type { StudioObject } from './types';
@@ -8,6 +8,7 @@ import { computeMultiTransform, TransformSnapshot, TransformUpdate } from './mul
 export interface GizmoBrokerHost {
   getSelectedIds: () => string[];
   getObject: (id: string) => StudioObject | undefined;
+  getAllObjects?: () => StudioObject[];
   getMode: () => GizmoMode;
   apply: (id: string, transform: GizmoTransformEvent) => void;
 }
@@ -31,25 +32,43 @@ export class GizmoTransformBroker {
     this.dragBase = active ? this.capture() : null;
   }
 
-  change(transform: GizmoTransformEvent): void {
+  change(transform: GizmoTransformEvent): string[] {
     const ids = this.host.getSelectedIds();
     const primaryId = ids[0];
-    if (!primaryId) return;
-    if (ids.length > 1 && this.dragBase) {
+    if (!primaryId) return [];
+    const primaryObj = this.host.getObject(primaryId);
+    if (primaryObj?.locked) return [];
+
+    if (this.dragBase && this.dragBase.size > 1) {
       const updates = computeMultiTransform(this.dragBase, primaryId, transform, this.host.getMode());
       updates.forEach((update) => this.host.apply(update.id, update.transform));
       this.onMany?.(updates);
-    } else {
-      this.host.apply(primaryId, transform);
-      this.onSingle?.(primaryId, transform);
+      return updates.map((u) => u.id);
     }
+    this.host.apply(primaryId, transform);
+    this.onSingle?.(primaryId, transform);
+    return [primaryId];
   }
 
   private capture(): TransformSnapshot {
     const snapshot: TransformSnapshot = new Map();
-    for (const id of this.host.getSelectedIds()) {
+    const ids = new Set(this.host.getSelectedIds());
+    const all = this.host.getAllObjects?.();
+    if (all && all.length > 0) {
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const obj of all) {
+          if (obj.parentId && ids.has(obj.parentId) && !ids.has(obj.id)) {
+            ids.add(obj.id);
+            grew = true;
+          }
+        }
+      }
+    }
+    for (const id of ids) {
       const obj = this.host.getObject(id);
-      if (!obj) continue;
+      if (!obj || obj.locked) continue;
       const { position, rotation, scale } = obj;
       snapshot.set(id, { position: { ...position }, rotation: { ...rotation }, scale: { ...scale } });
     }
