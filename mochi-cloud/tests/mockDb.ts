@@ -10,6 +10,7 @@ import {
   handleShopMockSelect, handleShopMockMutation
 } from './mockDbShop';
 import { StoredPlayerReport, handleReportsMockSelect, handleReportsMockMutation } from './mockDbReports';
+import { handleGamesMockSelect, handleGamesMockMutation } from './mockDbGames';
 
 export interface StoredUser {
   id: string;
@@ -48,6 +49,10 @@ export interface StoredGame {
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
   play_count: number;
+  playability?: 'public' | 'friends' | 'private';
+  max_players?: number;
+  genre?: string;
+  allow_private_servers?: number;
   is_featured?: number;
   created_at: string;
   updated_at: string;
@@ -85,8 +90,17 @@ export function createMockDb(): D1Database {
   const users = new Map<string, StoredUser>();
   const otps = new Map<string, StoredOtp>();
   const games = new Map<string, StoredGame>();
-  const versions = new Map<string, StoredVersion>();
+  const versions = new Map<string, StoredVersion & { seq?: number }>();
   const avatars = new Map<string, StoredAvatar>();
+  const friendships: Array<{ user_id: string; friend_id: string }> = [];
+  let versionSeq = 0;
+  const gamesCols = {
+    users,
+    games,
+    versions,
+    friendships,
+    nextVersionSeq: () => ++versionSeq
+  };
   const auditLogs: AdminMockAuditShape[] = [];
   const adminCols = {
     users,
@@ -151,14 +165,8 @@ export function createMockDb(): D1Database {
             return makeD1Result<T>((u ? [u] : []) as T[]);
           }
 
-          if (q.includes('FROM games g') && q.includes('WHERE g.id = ? OR g.slug = ?')) {
-            const key = String(boundParams[0]);
-            const g = Array.from(games.values()).find((x) => x.id === key || x.slug === key);
-            if (!g) return makeD1Result<T>([]);
-            const creator = users.get(g.creator_id);
-            const ver = g.current_version_id ? versions.get(g.current_version_id) : undefined;
-            return makeD1Result<T>([{ ...g, creator_name: creator?.display_name || creator?.username, current_version: ver?.version_number }] as unknown as T[]);
-          }
+          const gameSelected = handleGamesMockSelect(q, boundParams, gamesCols);
+          if (gameSelected !== null) return makeD1Result<T>(gameSelected as T[]);
 
           const adminSelected = handleAdminMockSelect(q, boundParams, adminCols);
           if (adminSelected !== null) {
@@ -171,11 +179,6 @@ export function createMockDb(): D1Database {
           const reportSelected = handleReportsMockSelect<T>(q, boundParams, reportRows);
           if (reportSelected !== null) return makeD1Result<T>(reportSelected);
 
-          if (q.includes('FROM game_versions WHERE game_id = ?')) {
-            const list = Array.from(versions.values()).filter((v) => v.game_id === String(boundParams[0]));
-            return makeD1Result<T>(list as unknown as T[]);
-          }
-
           if (q.includes('FROM user_avatars WHERE user_id = ?')) {
             const a = avatars.get(String(boundParams[0]));
             return makeD1Result<T>((a ? [a] : []) as T[]);
@@ -187,6 +190,7 @@ export function createMockDb(): D1Database {
           const q = query.trim();
 
           if (
+            handleGamesMockMutation(q, boundParams, gamesCols) ||
             handleAdminMockMutation(q, boundParams, adminCols) ||
             handleShopMockMutation(q, boundParams, shopCols) ||
             handleReportsMockMutation(q, boundParams, reportRows)
@@ -249,16 +253,6 @@ export function createMockDb(): D1Database {
               birthday: bDay, gender: gdr, coins: 100, is_banned: 0,
               created_at: cAt, updated_at: uAt, is_verified: isVer
             });
-          } else if (q.startsWith('INSERT INTO games')) {
-            const [id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, created_at, updated_at] = boundParams as [string, string, string, string | null, string, string | null, StoredGame['status'], string | null, number, string, string];
-            games.set(id, { id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, is_featured: 0, created_at, updated_at });
-          } else if (q.startsWith('INSERT INTO game_versions')) {
-            const [id, game_id, version_number, changelog, bundle_url, manifest_json, status, published_at, created_at] = boundParams as [string, string, string, string | null, string, string, 'draft' | 'published' | 'deprecated', string, string];
-            versions.set(id, { id, game_id, version_number, changelog, bundle_url, manifest_json, status, published_at, created_at });
-          } else if (q.startsWith('UPDATE games SET current_version_id = ?')) {
-            const [versionId, updatedAt, gameId] = boundParams as [string, string, string];
-            const g = games.get(gameId);
-            if (g) { g.current_version_id = versionId; g.status = 'published'; g.updated_at = updatedAt; }
           } else if (q.includes('INTO user_avatars')) {
             const uid = String(boundParams[0]);
             if (!avatars.has(uid)) {

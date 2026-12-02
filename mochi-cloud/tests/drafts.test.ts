@@ -214,6 +214,10 @@ describe('Studio Project Drafts Persistence API', () => {
       manifestHash: null,
       manifestSize: null,
       versionNumber: '0.1.0',
+      saveVersion: 1,
+      gameVersion: '0.1.0',
+      publishVersion: null,
+      publishedVersionId: null,
       isAutosave: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()

@@ -61,6 +61,8 @@ function resolveContentType(key: string, storedType?: string): string {
     jpeg: 'image/jpeg',
     webp: 'image/webp',
     ktx2: 'image/ktx2',
+    exr: 'image/x-exr',
+    hdr: 'image/vnd.radiance',
     mp3: 'audio/mpeg',
     ogg: 'audio/ogg',
     wav: 'audio/wav',
@@ -87,6 +89,9 @@ function resolveCacheControl(rawPath: string): string {
   const clean = rawPath.replace(/^\/+/, '');
   if (clean === 'releases/latest.json' || clean.endsWith('/SHA256SUMS.txt') || clean === 'releases/SHA256SUMS.txt') {
     return 'public, max-age=60, must-revalidate';
+  }
+  if (clean.startsWith('catalog/') && clean.endsWith('/index.json')) {
+    return 'public, max-age=300, stale-while-revalidate=3600';
   }
   return 'public, max-age=31536000, immutable';
 }

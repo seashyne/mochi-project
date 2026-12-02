@@ -31,6 +31,8 @@ export interface UserPublic {
   gender?: string | null;
 }
 
+export type ExperiencePlayability = 'public' | 'friends' | 'private';
+
 export interface Game {
   id: string;
   slug: string;
@@ -41,6 +43,10 @@ export interface Game {
   status: 'draft' | 'published' | 'rejected' | 'archived';
   currentVersionId: string | null;
   playCount: number;
+  playability?: ExperiencePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
   isFeatured?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -107,6 +113,21 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  playability?: ExperiencePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
+}
+
+export interface UpdateGameRequest {
+  title?: string;
+  slug?: string;
+  description?: string;
+  thumbnailUrl?: string;
+  playability?: ExperiencePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
 }
 
 export interface PublishVersionRequest {
@@ -114,6 +135,14 @@ export interface PublishVersionRequest {
   changelog?: string;
   bundleUrl: string;
   manifestJson: string;
+  title?: string;
+  description?: string;
+  thumbnailUrl?: string;
+  playability?: ExperiencePlayability;
+  maxPlayers?: number;
+  genre?: string;
+  allowPrivateServers?: boolean;
+  draftId?: string;
 }
 
 export interface GameDetailResponse {
@@ -158,6 +187,10 @@ export interface MultipartCreateResponse {
   partSize?: number;
   totalParts?: number;
   sizeBytes?: number;
+  contentType?: string;
+  registered?: boolean;
+  fileId?: string;
+  accessKey?: string;
 }
 
 export interface MultipartPartResponse {
@@ -175,6 +208,9 @@ export interface MultipartCompleteResponse {
   sizeBytes: number;
   contentType: string;
   etag: string;
+  registered?: boolean;
+  fileId?: string;
+  accessKey?: string;
   hashVerified?: boolean;
 }
 

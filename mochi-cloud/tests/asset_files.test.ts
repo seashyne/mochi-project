@@ -4,8 +4,13 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { app } from '../src/index';
 import { MochiEnv } from '../src/types/env';
 import { createMockDb } from './mockDb';
+import { createFileMockDb } from './mockFileDb';
+import { registerFile } from '../src/services/fileDb';
 import {
+  extractFileExtension,
   isAllowedContentType,
+  isInlineSafeContentType,
+  normalizeAssetContentType,
   validateAssetRequest
 } from '../src/services/assetPipeline';
 
@@ -124,6 +129,53 @@ describe('asset file serving', () => {
     );
     expect(res.status).toBe(400);
   });
+
+  it.each([
+    'image/x-exr',
+    'image/vnd.radiance',
+    'image/png',
+    'image/jpeg',
+    'image/webp'
+  ])('serves %s inline with CORS * and nosniff', async (mime) => {
+    const res = await app.request(
+      '/api/v1/assets/file/assets/sha256/abc',
+      { method: 'GET' },
+      makeEnv(mime)
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe(mime);
+    expect(res.headers.get('Content-Disposition')).toBeNull();
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+
+  it('infers inline EXR/HDR Content-Type for legacy sha256 octet-stream objects via D1 filename', async () => {
+    const legacyEnv = makeEnv('application/octet-stream');
+    legacyEnv.DB = createFileMockDb();
+    await registerFile(legacyEnv.DB, {
+      id: 'legacy-exr',
+      ownerId: 'u1',
+      folderId: null,
+      name: 'sky.exr',
+      kind: 'other',
+      objectKey: 'assets/sha256/abc',
+      hash: 'abc',
+      sizeBytes: BODY.length,
+      contentType: 'application/octet-stream',
+      visibility: 'unlisted',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z'
+    });
+    const res = await app.request(
+      '/api/v1/assets/file/assets/sha256/abc',
+      { method: 'GET' },
+      legacyEnv
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/x-exr');
+    expect(res.headers.get('Content-Disposition')).toBeNull();
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
 });
 
 describe('upload content-type policy', () => {
@@ -136,6 +188,11 @@ describe('upload content-type policy', () => {
     expect(isAllowedContentType('model/gltf-binary')).toBe(true);
     expect(isAllowedContentType('audio/mpeg')).toBe(true);
     expect(isAllowedContentType('application/json')).toBe(true);
+    expect(isAllowedContentType('image/x-exr')).toBe(true);
+    expect(isAllowedContentType('image/vnd.radiance')).toBe(true);
+    expect(isInlineSafeContentType('image/x-exr')).toBe(true);
+    expect(isInlineSafeContentType('image/vnd.radiance')).toBe(true);
+    expect(isInlineSafeContentType('image/svg+xml')).toBe(false);
 
     expect(
       validateAssetRequest({
@@ -144,5 +201,16 @@ describe('upload content-type policy', () => {
         sizeBytes: 10
       })
     ).toBe('contentType is not allowed');
+  });
+
+  it('normalizes empty and octet-stream MIME types from extension without mapping .svg', () => {
+    expect(extractFileExtension('textures/sky.EXR?v=2#main')).toBe('exr');
+    expect(normalizeAssetContentType('sky.EXR?v=1', '')).toBe('image/x-exr');
+    expect(normalizeAssetContentType('env.hdr', 'application/octet-stream')).toBe('image/vnd.radiance');
+    expect(normalizeAssetContentType('tex.png', 'binary/octet-stream')).toBe('image/png');
+    expect(normalizeAssetContentType('icon.svg', '')).toBe('application/octet-stream');
+    expect(normalizeAssetContentType('icon.svg', 'image/svg+xml')).toBe('image/svg+xml');
+    expect(normalizeAssetContentType('payload.exr', 'text/html')).toBe('text/html');
+    expect(normalizeAssetContentType('tex.png', 'image/png; charset=binary')).toBe('image/png; charset=binary');
   });
 });

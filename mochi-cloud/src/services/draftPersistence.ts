@@ -66,10 +66,13 @@ export async function persistCollabDraft(
     storedManifest = '';
   }
 
+  const gameVersion = input.versionNumber?.trim() || existing.gameVersion;
   const record: StudioDraftRecord = {
     ...existing,
     title: input.title?.trim() || existing.title,
-    versionNumber: input.versionNumber?.trim() || existing.versionNumber,
+    versionNumber: gameVersion,
+    saveVersion: existing.saveVersion + 1,
+    gameVersion,
     manifestJson: storedManifest,
     manifestKey,
     manifestHash,

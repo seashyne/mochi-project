@@ -159,6 +159,8 @@ export function createFileMockDb(): D1Database {
           const name = q.includes('name = ?') ? String(bound[index++]) : undefined;
           const folderId = q.includes('folder_id = ?') ? (bound[index++] as string | null) : undefined;
           const visibility = q.includes('visibility = ?') ? String(bound[index++]) : undefined;
+          const contentType = q.includes('content_type = ?') ? String(bound[index++]) : undefined;
+          const kind = q.includes('kind = ?') ? String(bound[index++]) : undefined;
           const updated_at = String(bound[index++]);
           const id = String(bound[index++]);
           const owner_id = String(bound[index++]);
@@ -167,6 +169,8 @@ export function createFileMockDb(): D1Database {
           if (name !== undefined) row.name = name;
           if (folderId !== undefined) row.folder_id = folderId ? String(folderId) : null;
           if (visibility !== undefined) row.visibility = visibility;
+          if (contentType !== undefined) row.content_type = contentType;
+          if (kind !== undefined) row.kind = kind;
           row.updated_at = updated_at;
           return result([], 1);
         }

@@ -180,4 +180,33 @@ describe('DraftCollabCore', () => {
     expect(snapshot.collaborators).toHaveLength(1);
     expect(snapshot.manifest).not.toBe(room.getObjects());
   });
+
+  it('allows owner-only experienceSettings manifest_patch with normalization and blocks REST-only fields', () => {
+    const room = core();
+
+    // Editors and viewers cannot patch experienceSettings
+    expect(room.applyOp({ kind: 'manifest_patch', fields: { experienceSettings: { gravity: 10 } } }, editor).ok).toBe(false);
+    expect(room.applyOp({ kind: 'manifest_patch', fields: { experienceSettings: { gravity: 10 } } }, viewer).ok).toBe(false);
+
+    // Prototype pollution inside experienceSettings is rejected
+    const evil = JSON.parse('{"__proto__":{"polluted":true}}') as Record<string, unknown>;
+    expect(room.applyOp({ kind: 'manifest_patch', fields: { experienceSettings: evil } }, owner).ok).toBe(false);
+
+    // Owner patch normalizes and clamps values
+    const ok = room.applyOp({
+      kind: 'manifest_patch',
+      fields: { experienceSettings: { gravity: 99, maxPlayers: 0, playability: 'private', allowShiftLock: false } }
+    }, owner);
+    expect(ok.ok).toBe(true);
+    const saved = JSON.parse(room.serializeManifest()).experienceSettings;
+    expect(saved.gravity).toBe(40);
+    expect(saved.maxPlayers).toBe(1);
+    expect(saved.playability).toBe('private');
+    expect(saved.allowShiftLock).toBe(false);
+
+    // REST-only versioning fields cannot be patched through collab ops
+    for (const field of ['gameId', 'saveVersion', 'publishVersion', 'publishedVersionId']) {
+      expect(room.applyOp({ kind: 'manifest_patch', fields: { [field]: 'x' } }, owner).ok).toBe(false);
+    }
+  });
 });

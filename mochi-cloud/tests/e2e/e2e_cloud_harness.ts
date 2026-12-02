@@ -41,6 +41,10 @@ export interface StoredGame {
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
   play_count: number;
+  playability?: 'public' | 'friends' | 'private';
+  max_players?: number;
+  genre?: string;
+  allow_private_servers?: number;
   is_featured: number;
   created_at: string;
   updated_at: string;
@@ -181,8 +185,8 @@ export function createE2ECloudEnv(store = new MockDataStore()): { env: MochiEnv;
               const u = store.users.get(uid);
               if (u) { u.is_verified = 1; u.updated_at = up; }
             } else if (q.startsWith('INSERT INTO games')) {
-              const [id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, created_at, updated_at] = boundParams as [string, string, string, string | null, string, string | null, StoredGame['status'], string | null, number, string, string];
-              store.games.set(id, { id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, is_featured: 0, created_at, updated_at });
+              const [id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, playability, max_players, genre, allow_private_servers, created_at, updated_at] = boundParams as [string, string, string, string | null, string, string | null, StoredGame['status'], string | null, number, 'public' | 'friends' | 'private', number, string, number, string, string];
+              store.games.set(id, { id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, playability: playability ?? 'public', max_players: Number(max_players ?? 16), genre: genre || 'All Genres', allow_private_servers: allow_private_servers ?? 1, is_featured: 0, created_at, updated_at });
             }
             return { results: [] as T[], success: true, meta };
           }

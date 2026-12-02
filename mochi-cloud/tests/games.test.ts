@@ -163,4 +163,107 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
     };
     expect(listJson.total).toBeGreaterThan(0);
   });
+
+  it('republishes to existing gameId with ordered versions, updates metadata via PATCH, and enforces playability', async () => {
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` };
+
+    // Register second user
+    await app.request('/api/v1/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'frienduser', email: 'friend@mochi.dev', password: 'secretpassword' })
+    }, env);
+    const friendOtp = await env.DB.prepare('SELECT code FROM email_verification_otps WHERE email = ?')
+      .bind('friend@mochi.dev').first<{ code: string }>();
+    const friendVerify = await app.request('/api/v1/auth/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'friend@mochi.dev', code: friendOtp!.code })
+    }, env);
+    const friendAuth = (await friendVerify.json()) as { token: string; user: { id: string } };
+
+    const createRes = await app.request('/api/v1/games', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ title: 'Multi Release Game', playability: 'public', maxPlayers: 12 })
+    }, env);
+    expect(createRes.status).toBe(201);
+    const { game } = (await createRes.json()) as { game: { id: string; creatorId: string } };
+
+    // Publish v1.0.0 with experienceSettings syncing playability='private' & maxPlayers=24
+    const p1 = await app.request(`/api/v1/games/${game.id}/publish`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        versionNumber: '1.0.0',
+        bundleUrl: 'https://assets-game.lenout.com/b1.json',
+        manifestJson: JSON.stringify({
+          entry: 'main.js',
+          experienceSettings: { playability: 'private', maxPlayers: 24, genre: 'Adventure', allowPrivateServers: false }
+        })
+      })
+    }, env);
+    expect(p1.status).toBe(200);
+    const p1Json = (await p1.json()) as { version: { id: string }; game: { playability: string; maxPlayers: number; genre: string; allowPrivateServers: boolean } };
+    expect(p1Json.game.playability).toBe('private');
+    expect(p1Json.game.maxPlayers).toBe(24);
+    expect(p1Json.game.genre).toBe('Adventure');
+    expect(p1Json.game.allowPrivateServers).toBe(false);
+
+    // Private game blocked from public catalog and unauthenticated/non-owner GET & play
+    const pubList = await app.request('/api/v1/games', {}, env);
+    const pubListJson = (await pubList.json()) as { games: Array<{ id: string }> };
+    expect(pubListJson.games.some((g) => g.id === game.id)).toBe(false);
+
+    const anonGet = await app.request(`/api/v1/games/${game.id}`, {}, env);
+    expect(anonGet.status).toBe(403);
+    const otherPlay = await app.request(`/api/v1/games/${game.id}/play`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${friendAuth.token}` }
+    }, env);
+    expect(otherPlay.status).toBe(403);
+
+    // PATCH to 'friends' and test friendship gate
+    const patchRes = await app.request(`/api/v1/games/${game.id}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ playability: 'friends', maxPlayers: 18 })
+    }, env);
+    expect(patchRes.status).toBe(200);
+    expect((await app.request(`/api/v1/games/${game.id}`, { headers: { Authorization: `Bearer ${friendAuth.token}` } }, env)).status).toBe(403);
+
+    await env.DB.prepare('INSERT INTO friendships (user_id, friend_id) VALUES (?, ?)')
+      .bind(game.creatorId, friendAuth.user.id)
+      .run();
+    expect((await app.request(`/api/v1/games/${game.id}`, { headers: { Authorization: `Bearer ${friendAuth.token}` } }, env)).status).toBe(200);
+
+    // Republish v1.1.0 to same gameId -> currentVersionId updates & versions are newest-first
+    const p2 = await app.request(`/api/v1/games/${game.id}/publish`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        versionNumber: '1.1.0',
+        bundleUrl: 'https://assets-game.lenout.com/b2.json',
+        manifestJson: JSON.stringify({ entry: 'main.js', experienceSettings: { playability: 'public', maxPlayers: 30 } })
+      })
+    }, env);
+    expect(p2.status).toBe(200);
+    const p2Json = (await p2.json()) as { version: { id: string }; game: { currentVersionId: string; playability: string; maxPlayers: number } };
+    expect(p2Json.game.currentVersionId).toBe(p2Json.version.id);
+    expect(p2Json.game.playability).toBe('public');
+    expect(p2Json.game.maxPlayers).toBe(30);
+
+    const detailRes = await app.request(`/api/v1/games/${game.id}`, {}, env);
+    expect(detailRes.status).toBe(200);
+    const detail = (await detailRes.json()) as { versions: Array<{ versionNumber: string }> };
+    expect(detail.versions.map((v) => v.versionNumber)).toEqual(['1.1.0', '1.0.0']);
+
+    // Invalid JSON on PATCH returns 400
+    const badPatch = await app.request(`/api/v1/games/${game.id}`, {
+      method: 'PATCH',
+      headers,
+      body: '{bad-json'
+    }, env);
+    expect(badPatch.status).toBe(400);
+  });
 });

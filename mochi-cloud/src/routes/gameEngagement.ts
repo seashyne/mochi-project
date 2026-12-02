@@ -68,6 +68,6 @@ gameEngagementRouter.get('/:id/servers', async (c) => {
   if (!game) return c.json({ error: 'Game not found' }, 404);
 
   const baseKey = game.slug.toLowerCase();
-  const servers = await listGameServerShards(c.env, baseKey);
+  const servers = await listGameServerShards(c.env, baseKey, game.maxPlayers);
   return c.json({ success: true, gameId: game.id, slug: game.slug, servers }, 200);
 });

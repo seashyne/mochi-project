@@ -2,6 +2,8 @@
 // metadata and visibility. R2 bytes remain content-addressed and shared;
 // these rows carry ownership and access, never the binary payload.
 
+import { normalizeAssetContentType } from './assetPipeline';
+
 export type AssetVisibility = 'private' | 'unlisted' | 'public';
 export type AssetKind = 'model' | 'image' | 'audio' | 'video' | 'script' | 'other';
 
@@ -71,8 +73,9 @@ interface FileRow {
   updated_at: string;
 }
 
-export function kindFromContentType(contentType: string): AssetKind {
-  const mime = contentType.split(';')[0].trim().toLowerCase();
+export function kindFromContentType(contentType: string, filename?: string): AssetKind {
+  const effective = filename ? normalizeAssetContentType(filename, contentType) : contentType;
+  const mime = effective.split(';')[0].trim().toLowerCase();
   if (mime === 'model/gltf-binary' || mime === 'model/gltf+json') return 'model';
   if (mime.startsWith('image/')) return 'image';
   if (mime.startsWith('audio/')) return 'audio';
@@ -184,10 +187,35 @@ export async function findFileByOwnerAndKey(db: D1Database, ownerId: string, obj
 }
 
 // Content-addressed bytes are shared; re-uploading the same object must not
-// create duplicate registry rows for the same owner.
+// create duplicate registry rows for the same owner. Heal stale generic
+// metadata when a subsequent upload provides a specific contentType/kind.
 export async function registerUploadedFile(db: D1Database, file: AssetFileRecord): Promise<AssetFileRecord> {
   const existing = await findFileByOwnerAndKey(db, file.ownerId, file.objectKey);
-  if (existing) return existing;
+  if (existing) {
+    const existingMime = existing.contentType.split(';')[0].trim().toLowerCase();
+    const nextMime = file.contentType.split(';')[0].trim().toLowerCase();
+    const existingGeneric =
+      !existingMime ||
+      existingMime === 'application/octet-stream' ||
+      existingMime === 'binary/octet-stream';
+    const nextSpecific =
+      Boolean(nextMime) &&
+      nextMime !== 'application/octet-stream' &&
+      nextMime !== 'binary/octet-stream';
+    if ((existingGeneric && nextSpecific) || (existing.kind === 'other' && file.kind !== 'other')) {
+      await db
+        .prepare('UPDATE asset_files SET content_type = ?, kind = ?, updated_at = ? WHERE id = ? AND owner_id = ?')
+        .bind(file.contentType, file.kind, file.updatedAt, existing.id, existing.ownerId)
+        .run();
+      return {
+        ...existing,
+        contentType: file.contentType,
+        kind: file.kind,
+        updatedAt: file.updatedAt
+      };
+    }
+    return existing;
+  }
   return registerFile(db, file);
 }
 

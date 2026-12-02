@@ -191,6 +191,53 @@ describe('Tier 5: Asset Access Key Hardening', () => {
         )
       ).toBe('obj_1.textureAccessId -> acc_0123456789abcdef0123: not_found');
     });
+
+    it('extracts all 5 PBR texture channels, assetAccessId, and customSkyboxAccessId', () => {
+      const ids = {
+        albedo: 'acc_00000000000000000001',
+        normal: 'acc_00000000000000000002',
+        roughness: 'acc_00000000000000000003',
+        metalness: 'acc_00000000000000000004',
+        ao: 'acc_00000000000000000005',
+        mesh: 'acc_00000000000000000006',
+        sky: 'acc_00000000000000000007'
+      };
+      const refs = collectObjectAssetRefs({
+        environment: { customSkyboxAccessId: ids.sky },
+        objects: [
+          {
+            id: 'pbr_part',
+            textureAccessId: ids.albedo,
+            normalTextureAccessId: ids.normal,
+            roughnessTextureAccessId: ids.roughness,
+            metalnessTextureAccessId: ids.metalness,
+            aoTextureAccessId: ids.ao,
+            assetAccessId: ids.mesh
+          }
+        ]
+      });
+      expect(refs).toEqual([
+        { objectId: 'environment', accessId: ids.sky, field: 'customSkyboxAccessId' },
+        { objectId: 'pbr_part', accessId: ids.albedo, field: 'textureAccessId' },
+        { objectId: 'pbr_part', accessId: ids.normal, field: 'normalTextureAccessId' },
+        { objectId: 'pbr_part', accessId: ids.roughness, field: 'roughnessTextureAccessId' },
+        { objectId: 'pbr_part', accessId: ids.metalness, field: 'metalnessTextureAccessId' },
+        { objectId: 'pbr_part', accessId: ids.ao, field: 'aoTextureAccessId' },
+        { objectId: 'pbr_part', accessId: ids.mesh, field: 'assetAccessId' }
+      ]);
+    });
+
+    it('dedupes per (objectId, field, accessId) and ignores blank skybox refs', () => {
+      const shared = 'acc_11111111111111111111';
+      const refs = collectObjectAssetRefs({
+        environment: { customSkyboxAccessId: '   ' },
+        objects: [{ id: 'obj_1', metalnessTextureAccessId: shared, aoTextureAccessId: shared }]
+      });
+      expect(refs).toEqual([
+        { objectId: 'obj_1', accessId: shared, field: 'metalnessTextureAccessId' },
+        { objectId: 'obj_1', accessId: shared, field: 'aoTextureAccessId' }
+      ]);
+    });
   });
 
   describe('Access asset domain resolution', () => {

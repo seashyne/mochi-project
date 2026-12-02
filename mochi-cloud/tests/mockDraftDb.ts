@@ -14,6 +14,10 @@ export interface StudioDraftRow {
   manifest_hash: string | null;
   manifest_size: number | null;
   version_number: string;
+  save_version: number;
+  game_version: string;
+  publish_version: string | null;
+  published_version_id: string | null;
   is_autosave: number;
   created_at: string;
   updated_at: string;
@@ -68,14 +72,16 @@ export function createDraftMockDb(): DraftMockDb {
           if (q.startsWith('INSERT INTO studio_project_drafts')) {
             const [
               id, creator_id, game_id, title, description, slug, manifest_json,
-              manifest_key, manifest_hash, manifest_size, version_number, is_autosave,
-              created_at, updated_at
+              manifest_key, manifest_hash, manifest_size, version_number,
+              save_version, game_version, publish_version, published_version_id,
+              is_autosave, created_at, updated_at
             ] = bound;
             const existing = drafts.get(String(id));
+            const incomingSave = Number(save_version) || 1;
             const row: StudioDraftRow = {
               id: String(id),
               creator_id: String(creator_id),
-              game_id: game_id ? String(game_id) : null,
+              game_id: game_id ? String(game_id) : (existing?.game_id ?? null),
               title: String(title),
               description: description ? String(description) : null,
               slug: slug ? String(slug) : null,
@@ -84,11 +90,29 @@ export function createDraftMockDb(): DraftMockDb {
               manifest_hash: manifest_hash ? String(manifest_hash) : null,
               manifest_size: manifest_size === null || manifest_size === undefined ? null : Number(manifest_size),
               version_number: String(version_number),
+              save_version: existing ? Math.max(existing.save_version + 1, incomingSave) : incomingSave,
+              game_version: String(game_version || version_number || '0.1.0'),
+              publish_version: publish_version ? String(publish_version) : (existing?.publish_version ?? null),
+              published_version_id: published_version_id
+                ? String(published_version_id)
+                : (existing?.published_version_id ?? null),
               is_autosave: Number(is_autosave),
               created_at: existing ? existing.created_at : String(created_at),
               updated_at: String(updated_at)
             };
             drafts.set(String(id), row);
+            return { results: [], success: true, meta: { changes: 1 } as D1Result<unknown>['meta'] };
+          }
+          if (q.startsWith('UPDATE studio_project_drafts')) {
+            const [game_id, publish_version, published_version_id, updated_at, id] = bound;
+            const existing = drafts.get(String(id));
+            if (!existing) return { results: [], success: true, meta: { changes: 0 } as D1Result<unknown>['meta'] };
+            existing.game_id = game_id ? String(game_id) : existing.game_id;
+            existing.publish_version = publish_version ? String(publish_version) : existing.publish_version;
+            existing.published_version_id = published_version_id
+              ? String(published_version_id)
+              : existing.published_version_id;
+            existing.updated_at = String(updated_at);
             return { results: [], success: true, meta: { changes: 1 } as D1Result<unknown>['meta'] };
           }
           if (q.startsWith('DELETE FROM studio_project_drafts')) {

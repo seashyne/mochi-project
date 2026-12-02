@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import { MochiEnv, AppVariables } from '../types/env';
 import { AssetUploadRequest, AssetUploadResponse } from '../types/api';
 import { createUploadUrl, uploadToR2 } from '../services/storage';
-import { isAllowedContentType } from '../services/assetPipeline';
+import {
+  isAllowedContentType,
+  normalizeAssetContentType
+} from '../services/assetPipeline';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import { kindFromContentType, registerUploadedFile } from '../services/fileDb';
 
@@ -51,8 +54,10 @@ assetsRouter.put('/upload', optionalAuthMiddleware, async (c) => {
       return c.json({ error: 'R2 storage bucket is not configured' }, 503);
     }
 
-    const contentType =
-      c.req.header('Content-Type') || 'application/octet-stream';
+    const contentType = normalizeAssetContentType(
+      key,
+      c.req.header('Content-Type')
+    );
     if (!isAllowedContentType(contentType)) {
       return c.json({ error: 'contentType is not allowed' }, 400);
     }
@@ -72,7 +77,7 @@ assetsRouter.put('/upload', optionalAuthMiddleware, async (c) => {
         const now = new Date().toISOString();
         await registerUploadedFile(c.env.DB, {
           id: crypto.randomUUID(), ownerId: user.id, folderId: null,
-          name: key.split('/').pop() || 'asset', kind: kindFromContentType(contentType),
+          name: key.split('/').pop() || 'asset', kind: kindFromContentType(contentType, key),
           objectKey: key, hash: '', sizeBytes: head?.size ?? 0,
           contentType, visibility: 'private', createdAt: now, updatedAt: now
         });

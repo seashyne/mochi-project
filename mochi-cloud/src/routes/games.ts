@@ -4,6 +4,7 @@ import {
   Game,
   GameVersion,
   CreateGameRequest,
+  UpdateGameRequest,
   PublishVersionRequest,
   GameListResponse,
   GameDetailResponse
@@ -13,34 +14,45 @@ import {
   findGameByIdOrSlug,
   createGame,
   createGameVersion,
-  listGameVersionsByGameId
+  listGameVersionsByGameId,
+  updateGameMetadata,
+  canAccessGamePlayability
 } from '../services/db';
-import { authMiddleware } from '../middleware/auth';
-import { inspectManifest } from '../services/manifestValidation';
-import { d1AccessRefLookup, validateAccessRefs } from '../services/assetRefs';
-import { validateManifestAssets } from '../services/manifestAssets';
+import { linkDraftPublishedVersion } from '../services/draftDb';
+import { extractGameMetaFromSettings } from '../services/experienceSettingsValidation';
+import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
+import {
+  resolveUniqueGameSlug,
+  validatePublishManifest,
+  buildGameUpdatePatch,
+  buildPublishMetadataPatch
+} from './gamesHelpers';
 
 export const gamesRouter = new Hono<{
   Bindings: MochiEnv;
   Variables: AppVariables;
 }>();
 
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
 // GET /api/v1/games - Discover and list games
-gamesRouter.get('/', async (c) => {
+gamesRouter.get('/', optionalAuthMiddleware, async (c) => {
   const page = parseInt(c.req.query('page') || '1', 10);
   const limit = parseInt(c.req.query('limit') || '20', 10);
   const status = c.req.query('status') || 'published';
   const search = c.req.query('search') || undefined;
+  const creatorId = c.req.query('creatorId') || undefined;
+  const user = c.get('user');
+  const includeUnlisted = Boolean(
+    creatorId && user && (user.id === creatorId || user.role === 'admin')
+  );
 
-  const result = await listGames(c.env.DB, { page, limit, status, search });
+  const result = await listGames(c.env.DB, {
+    page,
+    limit,
+    status,
+    search,
+    creatorId,
+    includeUnlisted
+  });
   const response: GameListResponse = {
     games: result.games,
     total: result.total,
@@ -52,7 +64,7 @@ gamesRouter.get('/', async (c) => {
 });
 
 // GET /api/v1/games/:id - Fetch game details and published versions by ID or slug
-gamesRouter.get('/:id', async (c) => {
+gamesRouter.get('/:id', optionalAuthMiddleware, async (c) => {
   const idOrSlug = c.req.param('id');
   if (!idOrSlug) {
     return c.json({ error: 'Game ID or slug is required' }, 400);
@@ -61,6 +73,11 @@ gamesRouter.get('/:id', async (c) => {
 
   if (!game) {
     return c.json({ error: 'Game not found' }, 404);
+  }
+
+  const allowed = await canAccessGamePlayability(c.env.DB, game, c.get('user'));
+  if (!allowed) {
+    return c.json({ error: 'Forbidden: This experience is restricted' }, 403);
   }
 
   const versions = await listGameVersionsByGameId(c.env.DB, game.id);
@@ -87,17 +104,9 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       return c.json({ error: 'Game title is required' }, 400);
     }
 
-    let baseSlug = body.slug ? slugify(body.slug) : slugify(title);
-    if (!baseSlug) {
-      baseSlug = `game-${Math.random().toString(36).substring(2, 8)}`;
-    }
+    const finalSlug = await resolveUniqueGameSlug(c.env.DB, body.slug, title);
 
-    // Check slug collision and append random suffix if needed
-    const existing = await findGameByIdOrSlug(c.env.DB, baseSlug);
-    const finalSlug = existing
-      ? `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`
-      : baseSlug;
-
+    const meta = extractGameMetaFromSettings(null, body);
     const now = new Date().toISOString();
     const newGame: Game = {
       id: crypto.randomUUID(),
@@ -109,6 +118,10 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       status: 'draft',
       currentVersionId: null,
       playCount: 0,
+      playability: meta.playability,
+      maxPlayers: meta.maxPlayers,
+      genre: meta.genre,
+      allowPrivateServers: meta.allowPrivateServers,
       createdAt: now,
       updatedAt: now
     };
@@ -121,6 +134,30 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       500
     );
   }
+});
+
+// PATCH /api/v1/games/:id - Update game metadata/experience settings
+gamesRouter.patch('/:id', authMiddleware, async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const idOrSlug = c.req.param('id');
+  if (!idOrSlug) return c.json({ error: 'Game ID or slug is required' }, 400);
+
+  const game = await findGameByIdOrSlug(c.env.DB, idOrSlug);
+  if (!game) return c.json({ error: 'Game not found' }, 404);
+  if (game.creatorId !== user.id && user.role !== 'admin') {
+    return c.json({ error: 'Forbidden: You do not own this game' }, 403);
+  }
+
+  const body = (await c.req.json().catch(() => null)) as UpdateGameRequest | null;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: 'Invalid JSON body' }, 400);
+  }
+  const { patch, conflictError } = await buildGameUpdatePatch(c.env.DB, game, body);
+  if (conflictError) return c.json({ error: conflictError }, 409);
+
+  const updated = await updateGameMetadata(c.env.DB, game.id, patch ?? {});
+  return c.json({ game: updated ?? game }, 200);
 });
 
 // POST /api/v1/games/:id/publish - Publish a new game release version
@@ -156,43 +193,12 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
       );
     }
 
-    const inspection = inspectManifest(manifestJson);
-    if (!inspection.valid) {
-      const syntaxError = inspection.errors.some(
-        (entry) => entry.includes('not valid JSON') || entry.includes('must be a JSON object')
-      );
-      return c.json(
-        {
-          error: syntaxError ? 'manifestJson must be valid JSON' : 'Invalid game manifest',
-          details: inspection.errors,
-          manifestVersion: inspection.manifestVersion
-        },
-        400
-      );
+    const manifestErr = await validatePublishManifest(c.env, user, manifestJson);
+    if (manifestErr) {
+      return c.json(manifestErr.body, manifestErr.status);
     }
 
-    if (inspection.manifestVersion === '2.0') {
-      const errors = await validateManifestAssets(c.env, manifestJson);
-      if (errors.length) {
-        return c.json({
-          error: 'Invalid game asset references',
-          details: errors,
-          manifestVersion: inspection.manifestVersion
-        }, 400);
-      }
-    }
-
-    // Access ids can sit in object properties or inside Lua text. A publish that
-    // references one the publisher cannot use would fail on a player's machine, so
-    // it is refused here instead.
-    const accessErrors = await validateAccessRefs(
-      d1AccessRefLookup(c.env.DB),
-      manifestJson,
-      { userId: user.id, role: user.role ?? null, shareTokenHash: null }
-    );
-    if (accessErrors.length) {
-      return c.json({ error: 'Invalid asset references', details: accessErrors }, 400);
-    }
+    const metadataPatch = buildPublishMetadataPatch(manifestJson, body);
 
     const now = new Date().toISOString();
     const newVersion: GameVersion = {
@@ -207,7 +213,17 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
       createdAt: now
     };
 
-    const publishedVersion = await createGameVersion(c.env.DB, newVersion);
+    const publishedVersion = await createGameVersion(c.env.DB, newVersion, metadataPatch);
+    if (typeof body.draftId === 'string' && body.draftId.trim()) {
+      await linkDraftPublishedVersion(c.env.DB, {
+        draftId: body.draftId.trim(),
+        creatorId: user.id,
+        isAdmin: user.role === 'admin',
+        gameId: game.id,
+        publishVersion: publishedVersion.versionNumber,
+        publishedVersionId: publishedVersion.id
+      });
+    }
     const updatedGame = await findGameByIdOrSlug(c.env.DB, game.id);
 
     return c.json(
@@ -226,11 +242,13 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
 });
 
 // POST /api/v1/games/:id/play - Increment real play count in D1
-gamesRouter.post('/:id/play', async (c) => {
+gamesRouter.post('/:id/play', optionalAuthMiddleware, async (c) => {
   const idOrSlug = c.req.param('id');
   if (!idOrSlug) return c.json({ error: 'Game ID or slug is required' }, 400);
   const game = await findGameByIdOrSlug(c.env.DB, idOrSlug);
   if (!game) return c.json({ error: 'Game not found' }, 404);
+  const allowed = await canAccessGamePlayability(c.env.DB, game, c.get('user'));
+  if (!allowed) return c.json({ error: 'Forbidden: This experience is restricted' }, 403);
 
   await c.env.DB
     .prepare('UPDATE games SET play_count = play_count + 1, updated_at = ? WHERE id = ?')

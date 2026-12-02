@@ -5,10 +5,13 @@
 import { Hono } from 'hono';
 import { MochiEnv, AppVariables } from '../types/env';
 import { optionalAuthMiddleware } from '../middleware/auth';
-import { findFilesByObjectKey } from '../services/fileDb';
+import { findFilesByObjectKey, type AssetFileRecord } from '../services/fileDb';
 import { canRead, evaluateFileAccess, hashShareToken, type Visibility } from '../services/assetAccess';
 import { listGrantsForFile } from '../services/assetAccessDb';
-import { isInlineSafeContentType } from '../services/assetPipeline';
+import {
+  isInlineSafeContentType,
+  normalizeAssetContentType
+} from '../services/assetPipeline';
 
 export const assetFilesRouter = new Hono<{ Bindings: MochiEnv; Variables: AppVariables }>();
 
@@ -53,8 +56,9 @@ assetFilesRouter.get('/file/:key{.+}', async (c) => {
   }
 
   let gated = false;
+  let registrations: AssetFileRecord[] = [];
   if (c.env.DB) {
-    const registrations = await findFilesByObjectKey(c.env.DB, key);
+    registrations = await findFilesByObjectKey(c.env.DB, key);
     const hasOpenGrant = registrations.some((file) => file.visibility !== 'private');
     if (registrations.length > 0 && !hasOpenGrant) {
       gated = true;
@@ -105,7 +109,18 @@ assetFilesRouter.get('/file/:key{.+}', async (c) => {
   );
   if (!object || !object.body) return c.json({ error: 'Asset not found' }, 404);
 
-  const contentType = object.httpMetadata?.contentType || 'application/octet-stream';
+  const storedType = object.httpMetadata?.contentType;
+  const storedBase = storedType?.split(';')[0].trim().toLowerCase();
+  const isSpecific = (val: string | undefined) =>
+    Boolean(val && val !== 'application/octet-stream' && val !== 'binary/octet-stream');
+  const dbType = registrations.find((file) =>
+    isSpecific(file.contentType?.split(';')[0].trim().toLowerCase())
+  )?.contentType;
+  const candidateName = registrations.find((file) => file.name)?.name || key;
+  const contentType = normalizeAssetContentType(
+    candidateName,
+    isSpecific(storedBase) ? storedType : dbType || storedType
+  );
   const headers: Record<string, string> = {
     'Content-Type': contentType,
     // User uploads live on their own origin, but a mislabelled file must still not

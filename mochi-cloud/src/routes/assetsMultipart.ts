@@ -12,86 +12,27 @@ import {
 } from '../types/api';
 import { authMiddleware } from '../middleware/auth';
 import {
-  AssetUploadTokenPayload,
   IMMUTABLE_CACHE_CONTROL,
   buildAssetKey,
   computePartSize,
   computeTotalParts,
+  normalizeAssetContentType,
   normalizeParts,
   resolvePublicUrl,
   signUploadToken,
-  validateAssetRequest,
-  verifyUploadToken
+  validateAssetRequest
 } from '../services/assetPipeline';
 import { hashPassThrough, verifyStoredObject } from '../services/assetIntegrity';
-import { kindFromContentType, registerUploadedFile } from '../services/fileDb';
-import { issueAccessKey } from '../services/assetAccessKeysDb';
+import {
+  guardMultipart,
+  readUploadToken,
+  registerUpload
+} from './assetsMultipart.helpers';
 
 export const assetsMultipartRouter = new Hono<{
   Bindings: MochiEnv;
   Variables: AppVariables;
 }>();
-
-function readUploadToken(c: { req: { header: (name: string) => string | undefined } }) {
-  return c.req.header('X-Upload-Token');
-}
-
-async function registerUpload(
-  env: MochiEnv,
-  info: { userId: string; key: string; filename?: string; contentType: string; sizeBytes: number; sha256?: string }
-): Promise<boolean> {
-  if (!env.DB) return false;
-  try {
-    const now = new Date().toISOString();
-    const registered = await registerUploadedFile(env.DB, {
-      id: crypto.randomUUID(), ownerId: info.userId, folderId: null,
-      name: info.filename || 'asset', kind: kindFromContentType(info.contentType),
-      objectKey: info.key, hash: info.sha256 || '', sizeBytes: info.sizeBytes,
-      contentType: info.contentType, visibility: 'private', createdAt: now, updatedAt: now
-    });
-    // Every stored object gets its access id immediately so scenes can only
-    // reference content that has actually finished uploading.
-    await issueAccessKey(env.DB, registered.id, registered.ownerId, now);
-    return true;
-  } catch {
-    // Bytes are already stored; a registry failure must not fail the upload.
-    return false;
-  }
-}
-
-async function requireUploadToken(
-  env: MochiEnv,
-  token: string | undefined,
-  key: string | undefined,
-  uploadId: string | undefined
-): Promise<AssetUploadTokenPayload | null> {
-  const payload = await verifyUploadToken(env, token);
-  if (!payload || !key || !uploadId) return null;
-  if (payload.key !== key || payload.uploadId !== uploadId) return null;
-  return payload;
-}
-
-type MultipartGuard =
-  | { ok: true; bucket: R2Bucket; payload: AssetUploadTokenPayload }
-  | { ok: false; status: 401 | 503; message: string };
-
-// Shared preamble for the part/complete/abort routes: require R2 multipart
-// support plus a token bound to the exact key and uploadId being addressed.
-async function guardMultipart(
-  env: MochiEnv,
-  token?: string,
-  key?: string,
-  uploadId?: string
-): Promise<MultipartGuard> {
-  const bucket = env.ASSETS as R2Bucket | undefined;
-  if (!bucket || typeof bucket.resumeMultipartUpload !== 'function') {
-    return { ok: false, status: 503, message: 'R2 multipart upload is not configured' };
-  }
-  const payload = await requireUploadToken(env, token, key, uploadId);
-  return payload
-    ? { ok: true, bucket, payload }
-    : { ok: false, status: 401, message: 'Invalid or expired upload token' };
-}
 
 // POST /multipart/create - Start or deduplicate a resumable asset upload
 assetsMultipartRouter.post('/multipart/create', authMiddleware, async (c) => {
@@ -105,7 +46,23 @@ assetsMultipartRouter.post('/multipart/create', authMiddleware, async (c) => {
     }
 
     const body = (await c.req.json()) as MultipartCreateRequest;
-    const validationError = validateAssetRequest(body);
+    const hasStrings =
+      typeof body.filename === 'string' && typeof body.contentType === 'string';
+    const normalizedType = hasStrings
+      ? normalizeAssetContentType(body.filename, body.contentType)
+      : '';
+    const validationContentType =
+      hasStrings &&
+      body.contentType.trim() === '' &&
+      normalizedType === 'application/octet-stream'
+        ? body.contentType
+        : hasStrings
+          ? normalizedType
+          : body.contentType;
+    const validationError = validateAssetRequest({
+      ...body,
+      contentType: validationContentType
+    });
     if (validationError) return c.json({ error: validationError }, 400);
 
     const sha256 = body.sha256?.toLowerCase();
@@ -114,23 +71,34 @@ assetsMultipartRouter.post('/multipart/create', authMiddleware, async (c) => {
 
     const existing = await bucket.head(assetKey);
     if (existing) {
-      const registered = await registerUpload(c.env, {
-        userId: user.id, key: assetKey, filename: body.filename,
-        contentType: body.contentType, sizeBytes: existing.size, sha256
+      const reg = await registerUpload(c.env, {
+        userId: user.id,
+        key: assetKey,
+        filename: body.filename,
+        contentType: normalizedType,
+        sizeBytes: existing.size,
+        sha256
       });
       const response: MultipartCreateResponse = {
         existing: true,
         assetKey,
         publicUrl,
-        sizeBytes: existing.size
+        sizeBytes: existing.size,
+        contentType: normalizedType,
+        registered: reg.registered,
+        ...(reg.fileId ? { fileId: reg.fileId } : {}),
+        ...(reg.accessKey ? { accessKey: reg.accessKey } : {})
       };
-      return c.json({ ...response, registered }, 200);
+      return c.json(response, 200);
     }
 
     const partSize = computePartSize(body.sizeBytes);
     const totalParts = computeTotalParts(body.sizeBytes, partSize);
     const upload = await bucket.createMultipartUpload(assetKey, {
-      httpMetadata: { contentType: body.contentType, cacheControl: IMMUTABLE_CACHE_CONTROL },
+      httpMetadata: {
+        contentType: normalizedType,
+        cacheControl: IMMUTABLE_CACHE_CONTROL
+      },
       customMetadata: { uploader: user.id, ...(sha256 ? { sha256 } : {}) }
     });
 
@@ -138,7 +106,7 @@ assetsMultipartRouter.post('/multipart/create', authMiddleware, async (c) => {
       key: assetKey,
       uploadId: upload.uploadId,
       sizeBytes: body.sizeBytes,
-      contentType: body.contentType,
+      contentType: normalizedType,
       userId: user.id,
       filename: body.filename,
       ...(sha256 ? { sha256 } : {})
@@ -152,7 +120,8 @@ assetsMultipartRouter.post('/multipart/create', authMiddleware, async (c) => {
       uploadToken,
       partSize,
       totalParts,
-      sizeBytes: body.sizeBytes
+      sizeBytes: body.sizeBytes,
+      contentType: normalizedType
     };
     return c.json(response, 200);
   } catch (err) {
@@ -250,9 +219,13 @@ assetsMultipartRouter.post('/multipart/complete', async (c) => {
       return c.json({ error: 'Uploaded content does not match declared sha256' }, 400);
     }
 
-    const registered = await registerUpload(c.env, {
-      userId: payload.userId, key: payload.key, filename: payload.filename,
-      contentType: payload.contentType, sizeBytes: object.size, sha256: payload.sha256
+    const reg = await registerUpload(c.env, {
+      userId: payload.userId,
+      key: payload.key,
+      filename: payload.filename,
+      contentType: payload.contentType,
+      sizeBytes: object.size,
+      sha256: payload.sha256
     });
 
     return c.json(
@@ -262,7 +235,9 @@ assetsMultipartRouter.post('/multipart/complete', async (c) => {
         sizeBytes: object.size,
         contentType: payload.contentType,
         etag: object.etag,
-        registered,
+        registered: reg.registered,
+        ...(reg.fileId ? { fileId: reg.fileId } : {}),
+        ...(reg.accessKey ? { accessKey: reg.accessKey } : {}),
         ...(verified === null ? {} : { hashVerified: verified })
       },
       200

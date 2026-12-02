@@ -123,10 +123,12 @@ export async function toggleGameFavorite(
 
 export async function listGameServerShards(
   env: MochiEnv,
-  baseRoomKey: string
+  baseRoomKey: string,
+  capacity: number = DEFAULT_ROOM_CAPACITY
 ): Promise<LiveServerShard[]> {
+  const safeCapacity = Number.isFinite(capacity) && capacity >= 1 ? Math.round(capacity) : DEFAULT_ROOM_CAPACITY;
   if (!env.GAME_ROOM || typeof env.GAME_ROOM.idFromName !== 'function') {
-    return [{ roomId: shardRoomId(baseRoomKey, 0), shard: 0, activePlayers: 0, capacity: DEFAULT_ROOM_CAPACITY, players: [] }];
+    return [{ roomId: shardRoomId(baseRoomKey, 0), shard: 0, activePlayers: 0, capacity: safeCapacity, players: [] }];
   }
 
   const probes = Array.from({ length: MAX_ROOM_SHARDS }, async (_, shard) => {
@@ -143,7 +145,7 @@ export async function listGameServerShards(
       const players = Array.isArray(data.players)
         ? data.players.slice(0, 12).map((p) => ({ id: p.id, username: p.username }))
         : [];
-      return { roomId, shard, activePlayers, capacity: DEFAULT_ROOM_CAPACITY, players };
+      return { roomId, shard, activePlayers, capacity: safeCapacity, players };
     } catch {
       return null;
     }
@@ -153,5 +155,5 @@ export async function listGameServerShards(
   const nonEmpty = resolved.filter((s) => s.activePlayers > 0 || s.shard === 0);
   return nonEmpty.length > 0
     ? nonEmpty
-    : [{ roomId: shardRoomId(baseRoomKey, 0), shard: 0, activePlayers: 0, capacity: DEFAULT_ROOM_CAPACITY, players: [] }];
+    : [{ roomId: shardRoomId(baseRoomKey, 0), shard: 0, activePlayers: 0, capacity: safeCapacity, players: [] }];
 }

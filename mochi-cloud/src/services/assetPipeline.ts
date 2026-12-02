@@ -39,6 +39,46 @@ export function isInlineSafeContentType(value: string): boolean {
   return INLINE_SAFE_PREFIXES.some((prefix) => type.startsWith(prefix));
 }
 
+// Never map .svg here so SVG uploads cannot be promoted to inline image types.
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  exr: 'image/x-exr',
+  hdr: 'image/vnd.radiance',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  ktx2: 'image/ktx2',
+  glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  json: 'application/json'
+};
+
+export function extractFileExtension(nameOrPath: string): string {
+  const clean = nameOrPath.split('?')[0].split('#')[0].trim();
+  const base = clean.split(/[/\\]/).pop() || '';
+  const dot = base.lastIndexOf('.');
+  if (dot <= 0 || dot === base.length - 1) return '';
+  return base.slice(dot + 1).toLowerCase();
+}
+
+export function normalizeAssetContentType(
+  filename: string | undefined | null,
+  contentType: string | undefined | null
+): string {
+  const raw = typeof contentType === 'string' ? contentType.trim() : '';
+  const base = raw.split(';')[0].trim().toLowerCase();
+  if (base && base !== 'application/octet-stream' && base !== 'binary/octet-stream') {
+    return raw;
+  }
+  const ext = filename ? extractFileExtension(filename) : '';
+  return (ext && EXTENSION_MIME_MAP[ext]) || 'application/octet-stream';
+}
+
 // 64 MiB parts stay under the Cloudflare Worker request body limit while
 // keeping the part count low for multi-gigabyte assets.
 export const MIN_PART_SIZE_BYTES = 64 * MIB;

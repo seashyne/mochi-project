@@ -1,7 +1,7 @@
 // M30 Cross-Game Teleportation & Private (Reserved) Server management.
 
 import { signToken, verifyToken } from '../middleware/auth';
-import { findGameByIdOrSlug } from './gameDb';
+import { canAccessGamePlayability, findGameByIdOrSlug } from './gameDb';
 import type { MochiEnv } from '../types/env';
 
 export interface PrivateServerRecord {
@@ -71,11 +71,13 @@ export async function reservePrivateServer(
 ): Promise<PrivateServerRecord | null> {
   const game = await findGameByIdOrSlug(db, gameIdOrSlug);
   if (!game) return null;
+  if (game.allowPrivateServers === false) return null;
 
   const id = `srv_${crypto.randomUUID().slice(0, 12)}`;
   const accessCode = `vip_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
   const cleanName = name.trim().slice(0, 48) || 'Private Server';
-  const clampedMax = Math.max(1, Math.min(50, Math.trunc(maxPlayers) || 12));
+  const cap = Math.min(50, game.maxPlayers ?? 50);
+  const clampedMax = Math.max(1, Math.min(cap, Math.trunc(maxPlayers) || 12));
   const now = new Date().toISOString();
 
   await db
@@ -154,6 +156,11 @@ export async function createTeleportTicket(
     }
     accessCode = priv.access_code;
     roomId = buildPrivateRoomId(roomId, accessCode);
+  } else {
+    const allowed = await canAccessGamePlayability(db, game, { id: userId });
+    if (!allowed) {
+      return { error: 'Forbidden: Target experience is restricted', status: 403 };
+    }
   }
 
   const shard =

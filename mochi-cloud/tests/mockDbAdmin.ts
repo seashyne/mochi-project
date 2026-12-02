@@ -25,6 +25,10 @@ export interface AdminMockGameShape {
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
   play_count: number;
+  playability?: 'public' | 'friends' | 'private';
+  max_players?: number;
+  genre?: string;
+  allow_private_servers?: number;
   is_featured?: number;
   created_at: string;
   updated_at: string;
@@ -66,6 +70,10 @@ function evaluateGameList<U extends AdminMockUserShape, G extends AdminMockGameS
     list = list.filter((g) => g.status === status);
   } else if (q.includes("g.status = 'published'")) {
     list = list.filter((g) => g.status === 'published');
+  }
+
+  if (q.includes("g.playability = 'public'")) {
+    list = list.filter((g) => (g.playability ?? 'public') === 'public');
   }
 
   if (q.includes('g.creator_id = ?')) {

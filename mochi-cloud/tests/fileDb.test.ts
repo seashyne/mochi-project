@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createFolder, deleteFolder, findFolderById, listFoldersByOwner, renameFolder,
-  registerFile, findFileById, findFilesByObjectKey, listFilesByOwner, updateFile, deleteFile,
+  registerFile, registerUploadedFile, findFileById, findFilesByObjectKey, listFilesByOwner, updateFile, deleteFile,
   kindFromContentType, type AssetFileRecord, type AssetFolderRecord
 } from '../src/services/fileDb';
 import { createFileMockDb } from './mockFileDb';
@@ -26,11 +26,20 @@ describe('kindFromContentType', () => {
   it.each([
     ['model/gltf-binary', 'model'], ['model/gltf+json', 'model'],
     ['image/ktx2', 'image'], ['image/png; charset=binary', 'image'],
+    ['image/x-exr', 'image'], ['image/vnd.radiance', 'image'],
+    ['image/webp', 'image'], ['image/jpeg', 'image'],
+    ['image/x-exr; charset=binary', 'image'],
     ['audio/mpeg', 'audio'], ['video/mp4', 'video'],
     ['application/lua', 'script'], ['text/x-lua', 'script'],
     ['application/octet-stream', 'other'], ['application/zip', 'other']
   ])('maps %s to %s', (mime, kind) => {
     expect(kindFromContentType(mime)).toBe(kind);
+  });
+
+  it('infers image kind from filename when mime is generic or empty', () => {
+    expect(kindFromContentType('application/octet-stream', 'sky.exr')).toBe('image');
+    expect(kindFromContentType('', 'env.hdr')).toBe('image');
+    expect(kindFromContentType('application/octet-stream', 'raw.bin')).toBe('other');
   });
 });
 
@@ -103,5 +112,19 @@ describe('asset files', () => {
     expect(await deleteFile(db, 'a1', 'u2')).toBe(false);
     expect(await deleteFile(db, 'a1', 'u1')).toBe(true);
     expect(await findFileById(db, 'a1')).toBeNull();
+  });
+
+  it('heals stale generic contentType and kind when re-registering', async () => {
+    const objectKey = `assets/sha256/${'e'.repeat(64)}`;
+    await registerUploadedFile(
+      db,
+      file('a1', 'u1', { name: 'sky.exr', kind: 'other', contentType: 'application/octet-stream', objectKey })
+    );
+    const healed = await registerUploadedFile(
+      db,
+      file('a2', 'u1', { name: 'sky.exr', kind: 'image', contentType: 'image/x-exr', objectKey, updatedAt: '2026-02-01T00:00:00Z' })
+    );
+    expect(healed).toMatchObject({ id: 'a1', kind: 'image', contentType: 'image/x-exr', updatedAt: '2026-02-01T00:00:00Z' });
+    expect(await findFileById(db, 'a1')).toMatchObject({ kind: 'image', contentType: 'image/x-exr' });
   });
 });

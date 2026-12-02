@@ -1,4 +1,17 @@
-import { Game, GameVersion, GameSession } from '../types/api';
+import { ExperiencePlayability, Game, GameVersion } from '../types/api';
+import {
+  updateGameMetadata,
+  canAccessGamePlayability,
+  recordGameSession,
+  type GameMetadataPatch
+} from './gameMetaDb';
+
+export {
+  updateGameMetadata,
+  canAccessGamePlayability,
+  recordGameSession,
+  type GameMetadataPatch
+};
 
 export interface GameRow {
   id: string;
@@ -10,6 +23,10 @@ export interface GameRow {
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
   play_count: number;
+  playability?: ExperiencePlayability | null;
+  max_players?: number | null;
+  genre?: string | null;
+  allow_private_servers?: number | null;
   is_featured?: number | null;
   created_at: string;
   updated_at: string;
@@ -30,6 +47,10 @@ export interface GameVersionRow {
 }
 
 export function mapGameRow(row: GameRow): Game {
+  const playability: ExperiencePlayability =
+    row.playability === 'friends' || row.playability === 'private' ? row.playability : 'public';
+  const rawMax = Number(row.max_players);
+  const maxPlayers = Number.isFinite(rawMax) && rawMax >= 1 ? Math.min(60, Math.round(rawMax)) : 16;
   return {
     id: row.id,
     slug: row.slug,
@@ -40,6 +61,12 @@ export function mapGameRow(row: GameRow): Game {
     status: row.status,
     currentVersionId: row.current_version_id,
     playCount: row.play_count,
+    playability,
+    maxPlayers,
+    genre: row.genre || 'All Genres',
+    allowPrivateServers: row.allow_private_servers === undefined || row.allow_private_servers === null
+      ? true
+      : Number(row.allow_private_servers) === 1,
     isFeatured: row.is_featured === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -64,7 +91,14 @@ export function mapVersionRow(row: GameVersionRow): GameVersion {
 
 export async function listGames(
   db: D1Database,
-  options: { page?: number; limit?: number; status?: string; search?: string; creatorId?: string } = {}
+  options: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+    creatorId?: string;
+    includeUnlisted?: boolean;
+  } = {}
 ): Promise<{ games: Game[]; total: number }> {
   const page = Math.max(1, options.page || 1);
   const limit = Math.min(100, Math.max(1, options.limit || 20));
@@ -78,6 +112,10 @@ export async function listGames(
     params.push(options.status);
   } else {
     whereClauses.push("g.status = 'published'");
+  }
+
+  if (!options.includeUnlisted) {
+    whereClauses.push("g.playability = 'public'");
   }
 
   if (options.creatorId) {
@@ -131,10 +169,14 @@ export async function findGameByIdOrSlug(db: D1Database, idOrSlug: string): Prom
 }
 
 export async function createGame(db: D1Database, game: Game): Promise<Game> {
+  const playability: ExperiencePlayability = game.playability ?? 'public';
+  const maxPlayers = game.maxPlayers ?? 16;
+  const genre = game.genre ?? 'All Genres';
+  const allowPrivateServers = game.allowPrivateServers !== false;
   await db
     .prepare(
-      `INSERT INTO games (id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO games (id, slug, title, description, creator_id, thumbnail_url, status, current_version_id, play_count, playability, max_players, genre, allow_private_servers, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       game.id,
@@ -146,16 +188,21 @@ export async function createGame(db: D1Database, game: Game): Promise<Game> {
       game.status,
       game.currentVersionId,
       game.playCount,
+      playability,
+      maxPlayers,
+      genre,
+      allowPrivateServers ? 1 : 0,
       game.createdAt,
       game.updatedAt
     )
     .run();
-  return game;
+  return { ...game, playability, maxPlayers, genre, allowPrivateServers };
 }
 
 export async function createGameVersion(
   db: D1Database,
-  version: GameVersion
+  version: GameVersion,
+  metadataPatch?: GameMetadataPatch
 ): Promise<GameVersion> {
   await db
     .prepare(
@@ -182,6 +229,10 @@ export async function createGameVersion(
     .bind(version.id, version.publishedAt, version.gameId)
     .run();
 
+  if (metadataPatch && Object.keys(metadataPatch).length > 0) {
+    await updateGameMetadata(db, version.gameId, metadataPatch, version.publishedAt);
+  }
+
   return version;
 }
 
@@ -190,35 +241,8 @@ export async function listGameVersionsByGameId(
   gameId: string
 ): Promise<GameVersion[]> {
   const rows = await db
-    .prepare('SELECT * FROM game_versions WHERE game_id = ? ORDER BY published_at DESC')
+    .prepare('SELECT * FROM game_versions WHERE game_id = ? ORDER BY published_at DESC, created_at DESC, rowid DESC')
     .bind(gameId)
     .all<GameVersionRow>();
   return (rows.results || []).map(mapVersionRow);
-}
-
-export async function recordGameSession(
-  db: D1Database,
-  session: GameSession
-): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO game_sessions (id, game_id, user_id, session_token, ip_hash, started_at, ended_at, duration_seconds)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .bind(
-      session.id,
-      session.gameId,
-      session.userId,
-      session.sessionToken,
-      session.ipHash,
-      session.startedAt,
-      session.endedAt,
-      session.durationSeconds
-    )
-    .run();
-
-  await db
-    .prepare('UPDATE games SET play_count = play_count + 1 WHERE id = ?')
-    .bind(session.gameId)
-    .run();
 }

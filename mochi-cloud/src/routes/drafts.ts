@@ -12,6 +12,11 @@ import { listGrantsForFile } from '../services/assetAccessDb';
 import { IMMUTABLE_CACHE_CONTROL } from '../services/assetPipeline';
 import { sha256Hex } from '../services/sha256';
 import {
+  hasUnsafeNestedKeys,
+  isSafePlainObject,
+  normalizeExperienceSettings
+} from '../services/experienceSettingsValidation';
+import {
   SaveDraftRequest,
   StudioDraftRecord,
   saveStudioDraft,
@@ -88,6 +93,27 @@ draftsRouter.post('/', authMiddleware, async (c) => {
       );
     }
 
+    if (body.experienceSettings !== undefined) {
+      if (!isSafePlainObject(body.experienceSettings) || hasUnsafeNestedKeys(body.experienceSettings)) {
+        return c.json({ error: 'Invalid experienceSettings payload' }, 400);
+      }
+    }
+
+    let effectiveManifestJson = body.manifestJson;
+    if (
+      isSafePlainObject(parsedManifest) &&
+      (body.experienceSettings !== undefined || 'experienceSettings' in parsedManifest)
+    ) {
+      const existingExp = isSafePlainObject(parsedManifest.experienceSettings)
+        ? parsedManifest.experienceSettings
+        : undefined;
+      parsedManifest.experienceSettings = normalizeExperienceSettings(
+        body.experienceSettings ?? parsedManifest.experienceSettings,
+        existingExp
+      );
+      effectiveManifestJson = JSON.stringify(parsedManifest);
+    }
+
     // Upload-before-use gate: every referenced access id must resolve to a
     // ready, readable upload owned by (or shared with) this creator.
     const assetRefs = collectObjectAssetRefs(parsedManifest);
@@ -128,8 +154,8 @@ draftsRouter.post('/', authMiddleware, async (c) => {
       }
     }
 
-    const manifestBytes = new TextEncoder().encode(body.manifestJson);
-    let storedManifest = body.manifestJson;
+    const manifestBytes = new TextEncoder().encode(effectiveManifestJson);
+    let storedManifest = effectiveManifestJson;
     let manifestKey: string | null = null;
     let manifestHash: string | null = null;
     let manifestSize: number | null = null;
@@ -145,7 +171,7 @@ draftsRouter.post('/', authMiddleware, async (c) => {
       manifestHash = sha256Hex(manifestBytes);
       manifestKey = `drafts/sha256/${manifestHash}`;
       manifestSize = manifestBytes.length;
-      await bucket.put(manifestKey, body.manifestJson, {
+      await bucket.put(manifestKey, effectiveManifestJson, {
         httpMetadata: {
           contentType: 'application/json',
           cacheControl: IMMUTABLE_CACHE_CONTROL
@@ -154,11 +180,29 @@ draftsRouter.post('/', authMiddleware, async (c) => {
       storedManifest = '';
     }
 
+    const requestedSave =
+      typeof body.saveVersion === 'number' && Number.isInteger(body.saveVersion) && body.saveVersion > 0
+        ? body.saveVersion
+        : 0;
+    const saveVersion = existing
+      ? Math.max(existing.saveVersion + 1, requestedSave)
+      : Math.max(1, requestedSave);
+    const gameVersion =
+      body.gameVersion?.trim() ||
+      body.versionNumber?.trim() ||
+      existing?.gameVersion ||
+      existing?.versionNumber ||
+      '0.1.0';
+    const versionNumber = body.versionNumber?.trim() || gameVersion;
+    const publishVersion = body.publishVersion?.trim() || existing?.publishVersion || null;
+    const publishedVersionId =
+      body.publishedVersionId?.trim() || existing?.publishedVersionId || null;
+
     const now = new Date().toISOString();
     const record: StudioDraftRecord = {
       id: draftId,
       creatorId: existing?.creatorId || user.id,
-      gameId: body.gameId || existing?.gameId || null,
+      gameId: body.gameId?.trim() || existing?.gameId || null,
       title: body.title.trim(),
       description: body.description?.trim() || null,
       slug: body.slug?.trim() || null,
@@ -166,7 +210,11 @@ draftsRouter.post('/', authMiddleware, async (c) => {
       manifestKey,
       manifestHash,
       manifestSize,
-      versionNumber: body.versionNumber?.trim() || '0.1.0',
+      versionNumber,
+      saveVersion,
+      gameVersion,
+      publishVersion,
+      publishedVersionId,
       isAutosave: Boolean(body.isAutosave),
       createdAt: existing ? existing.createdAt : now,
       updatedAt: now
@@ -174,7 +222,7 @@ draftsRouter.post('/', authMiddleware, async (c) => {
 
     const saved = await saveStudioDraft(c.env.DB, record);
     return c.json(
-      { draft: { ...saved, manifestJson: body.manifestJson } },
+      { draft: { ...saved, manifestJson: effectiveManifestJson } },
       existing ? 200 : 201
     );
   } catch (err) {

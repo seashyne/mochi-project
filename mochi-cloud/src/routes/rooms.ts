@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { MochiEnv, AppVariables } from '../types/env';
-import { authMiddleware } from '../middleware/auth';
+import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import { DEFAULT_ROOM_CAPACITY, pickRoomShard, shardRoomId } from '../services/roomShards';
 import { buildPrivateRoomId, findPrivateServerByCode } from '../services/teleportService';
+import { canAccessGamePlayability, findGameByIdOrSlug } from '../services/db';
 
 const MAX_SERVER_SCRIPT_BYTES = 128 * 1024;
 
@@ -11,8 +12,16 @@ export const roomsRouter = new Hono<{
   Variables: AppVariables;
 }>();
 
+async function resolveRoomGame(db: D1Database | undefined, rawRoomId: string) {
+  if (!db) return null;
+  const base = rawRoomId.toLowerCase().trim().split('#')[0];
+  const slug = base.startsWith('room_') ? base.slice('room_'.length) : base;
+  if (!slug) return null;
+  return findGameByIdOrSlug(db, slug);
+}
+
 // GET /api/v1/rooms/:id/ws - Upgrade HTTP request to WebSocket multiplayer game room
-roomsRouter.get('/:id/ws', async (c) => {
+roomsRouter.get('/:id/ws', optionalAuthMiddleware, async (c) => {
   const roomId = c.req.param('id');
   if (!roomId || roomId.trim().length === 0) {
     return c.json({ error: 'Room ID is required' }, 400);
@@ -38,25 +47,36 @@ roomsRouter.get('/:id/ws', async (c) => {
   const baseRoomId = roomId.toLowerCase().trim();
   const requestedShard = c.req.query('shard');
   const accessCode = c.req.query('accessCode')?.trim();
+  const game = await resolveRoomGame(c.env.DB, baseRoomId);
+  const capacity = game?.maxPlayers ?? DEFAULT_ROOM_CAPACITY;
 
   let targetRoomId: string;
   let shardIndex: number | null = null;
 
   if (accessCode) {
+    if (!c.env.DB) return c.json({ error: 'Database unavailable' }, 503);
     const priv = await findPrivateServerByCode(c.env.DB, accessCode);
-    if (!priv) return c.json({ error: 'Invalid or expired private server access code' }, 403);
+    if (!priv || (game && priv.game_id !== game.id)) {
+      return c.json({ error: 'Invalid or expired private server access code' }, 403);
+    }
     targetRoomId = buildPrivateRoomId(baseRoomId, accessCode);
-  } else if (requestedShard !== undefined && /^\d+$/.test(requestedShard)) {
-    shardIndex = Number(requestedShard);
-    targetRoomId = shardRoomId(baseRoomId.split('#')[0], shardIndex);
-  } else if (baseRoomId.includes('#')) {
-    targetRoomId = baseRoomId;
-    const parsed = Number(baseRoomId.split('#')[1]);
-    shardIndex = Number.isFinite(parsed) ? parsed : null;
   } else {
-    const picked = await pickRoomShard(c.env, baseRoomId);
-    targetRoomId = picked.roomId;
-    shardIndex = picked.shard;
+    if (game) {
+      const allowed = await canAccessGamePlayability(c.env.DB, game, c.get('user'));
+      if (!allowed) return c.json({ error: 'Forbidden: This experience is restricted' }, 403);
+    }
+    if (requestedShard !== undefined && /^\d+$/.test(requestedShard)) {
+      shardIndex = Number(requestedShard);
+      targetRoomId = shardRoomId(baseRoomId.split('#')[0], shardIndex);
+    } else if (baseRoomId.includes('#')) {
+      targetRoomId = baseRoomId;
+      const parsed = Number(baseRoomId.split('#')[1]);
+      shardIndex = Number.isFinite(parsed) ? parsed : null;
+    } else {
+      const picked = await pickRoomShard(c.env, baseRoomId, capacity);
+      targetRoomId = picked.roomId;
+      shardIndex = picked.shard;
+    }
   }
 
   const doId = c.env.GAME_ROOM.idFromName(targetRoomId);
@@ -64,10 +84,11 @@ roomsRouter.get('/:id/ws', async (c) => {
 
   // Forward the WebSocket upgrade request, tagging it with the resolved shard.
   let forwarded = c.req.raw;
-  if (shardIndex !== null) {
+  if (shardIndex !== null || game?.maxPlayers) {
     try {
       const headers = new Headers(c.req.raw.headers);
-      headers.set('x-mochi-shard', String(shardIndex));
+      if (shardIndex !== null) headers.set('x-mochi-shard', String(shardIndex));
+      if (game?.maxPlayers) headers.set('x-mochi-max-players', String(game.maxPlayers));
       forwarded = new Request(c.req.raw, { headers });
     } catch {
       // Fall back to the untouched request; the room simply reports no shard.
@@ -85,7 +106,11 @@ roomsRouter.get('/:id/assign', async (c) => {
   }
 
   const requested = Number(c.req.query('capacity'));
-  const capacity = Number.isFinite(requested) && requested > 0 ? requested : DEFAULT_ROOM_CAPACITY;
+  const game = Number.isFinite(requested) && requested > 0 ? null : await resolveRoomGame(c.env.DB, roomId);
+  const capacity =
+    Number.isFinite(requested) && requested > 0
+      ? requested
+      : game?.maxPlayers ?? DEFAULT_ROOM_CAPACITY;
   const shard = await pickRoomShard(c.env, roomId.toLowerCase().trim(), capacity);
 
   return c.json({

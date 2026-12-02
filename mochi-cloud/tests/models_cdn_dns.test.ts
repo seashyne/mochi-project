@@ -165,6 +165,34 @@ describe('CDN Models and Assets Subdomain Routing', () => {
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=60, must-revalidate');
   });
 
+  it('serves CDN material catalog index with short SWR cache and material maps as immutable', async () => {
+    const indexRes = await app.request(
+      'https://assets-game.lenout.com/catalog/v1/materials/index.json',
+      { method: 'GET' },
+      env
+    );
+    expect(indexRes.status).toBe(200);
+    expect(indexRes.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(indexRes.headers.get('Cache-Control')).toBe('public, max-age=300, stale-while-revalidate=3600');
+
+    const mapRes = await app.request(
+      'https://assets-game.lenout.com/catalog/v1/materials/bricks_104/color.jpg',
+      { method: 'GET' },
+      env
+    );
+    expect(mapRes.status).toBe(200);
+    expect(mapRes.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(mapRes.headers.get('Cache-Control')).toContain('immutable');
+
+    const skyIndexRes = await app.request(
+      'https://assets-game.lenout.com/catalog/v1/skyboxes/index.json',
+      { method: 'GET' },
+      env
+    );
+    expect(skyIndexRes.status).toBe(200);
+    expect(skyIndexRes.headers.get('Cache-Control')).toBe('public, max-age=300, stale-while-revalidate=3600');
+  });
+
   it('rejects access to private drafts without a valid token (Mode 2)', async () => {
     const res = await app.request(
       'https://assets-game.lenout.com/drafts/usr_01/map_draft.glb',

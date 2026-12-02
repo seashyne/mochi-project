@@ -56,6 +56,7 @@ interface AccessKeyWithFileRow extends AccessKeyRow {
   file_kind: string;
   object_key: string;
   visibility: string;
+  content_type: string;
 }
 
 export interface AccessKeyWithFile extends AccessKeyRecord {
@@ -63,6 +64,7 @@ export interface AccessKeyWithFile extends AccessKeyRecord {
   kind: string;
   objectKey: string;
   visibility: string;
+  contentType: string;
 }
 
 // Single joined query so the client can render an upload picker without N+1
@@ -73,7 +75,7 @@ export async function listAccessKeysWithFiles(
 ): Promise<AccessKeyWithFile[]> {
   const rows = await db
     .prepare(
-      `SELECT k.*, f.name AS file_name, f.kind AS file_kind, f.object_key AS object_key, f.visibility AS visibility
+      `SELECT k.*, f.name AS file_name, f.kind AS file_kind, f.object_key AS object_key, f.visibility AS visibility, f.content_type AS content_type
        FROM asset_access_keys k
        JOIN asset_files f ON f.id = k.file_id
        WHERE k.owner_id = ?
@@ -87,7 +89,8 @@ export async function listAccessKeysWithFiles(
     name: row.file_name,
     kind: row.file_kind,
     objectKey: row.object_key,
-    visibility: row.visibility
+    visibility: row.visibility,
+    contentType: row.content_type
   }));
 }
 

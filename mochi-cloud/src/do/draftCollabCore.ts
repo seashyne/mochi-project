@@ -3,6 +3,12 @@
 // stamps a monotonic version. Kept free of WebSocket/Cloudflare APIs so the
 // conflict policy is unit-testable in plain Node.
 
+import {
+  hasUnsafeNestedKeys,
+  isSafePlainObject,
+  normalizeExperienceSettings
+} from '../services/experienceSettingsValidation';
+
 export interface CollabObject {
   id: string;
   type: string;
@@ -57,7 +63,8 @@ const OWNER_PATCH_FIELDS = new Set([
   ...EDITOR_PATCH_FIELDS,
   'serverScripts',
   'remoteEvents',
-  'title'
+  'title',
+  'experienceSettings'
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -240,6 +247,16 @@ export class DraftCollabCore {
         const denied = Object.keys(op.fields).find((key) => !allowed.has(key));
         if (denied) return { ok: false, reason: `field ${denied} is not patchable by ${sender.role}` };
         for (const [key, value] of Object.entries(op.fields)) {
+          if (key === 'experienceSettings') {
+            if (!isSafePlainObject(value) || hasUnsafeNestedKeys(value)) {
+              return { ok: false, reason: 'experienceSettings must be a safe object' };
+            }
+            const base = isSafePlainObject(this.manifest.experienceSettings)
+              ? this.manifest.experienceSettings
+              : undefined;
+            this.manifest.experienceSettings = normalizeExperienceSettings(value, base);
+            continue;
+          }
           this.manifest[key] = value;
         }
         return this.bump();
