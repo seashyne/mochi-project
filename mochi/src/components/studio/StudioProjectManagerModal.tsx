@@ -1,10 +1,8 @@
-// In-editor Project File Manager modal: edit project metadata, create/restore
-// version snapshots (checkpoints), switch projects, import/export `.mochi` files.
+// Modern native <dialog> Project File Manager: metadata editing, version
+// checkpoint timeline, searchable/sortable project switching, and .mochi I/O.
 
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Copy, Download, FolderOpen, HardDrive, History, RotateCcw, Save, Trash2, Upload, X
-} from 'lucide-react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Copy, Download, FolderOpen, History, Save, SlidersHorizontal, Upload, X } from 'lucide-react';
 import {
   deleteLocalProject,
   deleteProjectSnapshot,
@@ -22,6 +20,9 @@ import {
   type StudioArchivePayload
 } from '../../pages/studio/studioArchiveIo';
 import { generateMapId } from '../../routes/studioRouting';
+import { useStudioPreferences } from '../../store/useStudioPreferences';
+import { IconFolder } from './icons';
+import { ProjectSnapshotsTab, SavedProjectsTab } from './StudioProjectManagerTabs';
 
 export interface StudioProjectManagerModalProps {
   isOpen: boolean;
@@ -44,17 +45,24 @@ export interface StudioProjectManagerModalProps {
 
 type ManagerTab = 'info' | 'snapshots' | 'projects';
 
+const fieldClass =
+  'w-full px-3 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/80 text-xs text-studio-text focus:outline-none focus:border-studio-accent transition-colors';
+
 export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps> = ({
   isOpen, onClose, projectId, title, slug, versionNumber, description, objectCount,
   onUpdateMeta, onSaveNow, onSaveSnapshot, onSaveAsCopy, onRestoreArchive,
   onImportFile, onExportFile, onOpenProject
 }) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [tab, setTab] = useState<ManagerTab>('info');
   const [snapLabel, setSnapLabel] = useState('');
   const [snapshots, setSnapshots] = useState<StudioProjectSnapshot[]>([]);
   const [projects, setProjects] = useState<LocalStudioProject[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const autosaveEnabled = useStudioPreferences((s) => s.autosaveEnabled);
+  const autosaveIntervalSec = useStudioPreferences((s) => s.autosaveIntervalSec);
 
   const refresh = useCallback(async () => {
     const all = await listLocalProjects();
@@ -66,12 +74,35 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
   }, [projectId]);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     if (isOpen) {
+      if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
       setStatus(null);
       setConfirmDeleteId(null);
       void refresh();
+    } else if (dialog.open) {
+      dialog.close();
     }
   }, [isOpen, refresh]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || typeof HTMLDialogElement === 'undefined' || 'closedBy' in HTMLDialogElement.prototype) return;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let downOut = false;
+    const onDown = (e: PointerEvent) => { downOut = isOutside(e); };
+    const onUp = (e: PointerEvent) => { if (downOut && isOutside(e)) dialog.close(); };
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('pointerup', onUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown);
+      dialog.removeEventListener('pointerup', onUp);
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -100,184 +131,164 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
     setStatus(`Exported ${proj.slug}.mochi`);
   };
 
+  const navItems: { id: ManagerTab; label: string; count?: number; icon: React.ReactNode }[] = [
+    { id: 'info', label: 'Project Info', icon: <SlidersHorizontal className="w-4 h-4" /> },
+    { id: 'snapshots', label: 'Snapshots', count: snapshots.length, icon: <History className="w-4 h-4" /> },
+    { id: 'projects', label: 'Saved Projects', count: projects.length, icon: <FolderOpen className="w-4 h-4" /> }
+  ];
+
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      {...({ closedby: 'any' } as Record<string, string>)}
       data-testid="project-manager-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+      aria-labelledby={titleId}
+      onClose={onClose}
+      className="studio-dialog"
     >
-      <div className="w-full max-w-2xl rounded-xl bg-studio-panel border border-studio-border shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
-        <div className="flex items-center justify-between px-4 py-3 bg-studio-ribbon border-b border-studio-border">
-          <div className="flex items-center gap-2">
-            <HardDrive className="w-4 h-4 text-studio-accent" />
-            <h3 className="text-sm font-bold text-studio-text">Project File Manager</h3>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-studio-card border border-studio-border text-studio-muted">
-              {getProjectStorageLabel()}
+      <div className="flex flex-col max-h-[84vh]">
+        <header className="flex items-center justify-between gap-3 px-4 py-3 bg-studio-ribbon border-b border-studio-border shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-7 h-7 rounded-lg bg-studio-accent/18 border border-studio-accent/40 flex items-center justify-center shrink-0">
+              <IconFolder className="w-4 h-4" />
             </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 id={titleId} className="text-sm font-bold text-studio-text truncate">Project File Manager</h2>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-studio-card border border-studio-border/80 text-studio-muted shrink-0">
+                  {getProjectStorageLabel()}
+                </span>
+              </div>
+              <p className="text-[11px] text-studio-muted truncate">
+                {title} &middot; v{versionNumber} &middot; {autosaveEnabled ? `Auto-save ${autosaveIntervalSec}s` : 'Auto-save off'}
+              </p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card">
+          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors">
             <X className="w-4 h-4" />
           </button>
-        </div>
+        </header>
 
-        <div className="flex items-center gap-1 px-4 pt-2 border-b border-studio-border bg-studio-surface">
-          {([
-            { id: 'info', label: 'Project Info' },
-            { id: 'snapshots', label: `Snapshots (${snapshots.length})` },
-            { id: 'projects', label: `Saved Projects (${projects.length})` }
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-t-md border-b-2 transition-colors ${
-                tab === t.id
-                  ? 'border-studio-accent text-studio-text bg-studio-panel'
-                  : 'border-transparent text-studio-muted hover:text-studio-text'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
+          <nav className="sm:w-48 shrink-0 p-2 border-b sm:border-b-0 sm:border-e border-studio-border/70 bg-studio-surface/65 flex sm:flex-col gap-1 overflow-x-auto">
+            {navItems.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-xs transition-all shrink-0 ${
+                    active
+                      ? 'border-studio-accent/55 bg-studio-accent/16 text-studio-text font-semibold shadow-sm'
+                      : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className={active ? 'text-studio-accent' : 'text-studio-muted'}>{item.icon}</span>
+                    <span>{item.label}</span>
+                  </span>
+                  {typeof item.count === 'number' && (
+                    <span className="px-1.5 py-[1px] rounded-full bg-studio-bg text-[10px] text-studio-muted tabular-nums">
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-          {status && <p className="text-[11px] font-mono text-studio-success">{status}</p>}
-
-          {tab === 'info' && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="space-y-1 block">
-                  <span className="text-[10px] font-mono uppercase text-studio-muted">Project Title</span>
-                  <input value={title} onChange={(e) => onUpdateMeta({ title: e.target.value, slug: slugifyProjectTitle(e.target.value) })} className="w-full px-2.5 py-1.5 rounded bg-studio-bg border border-studio-border text-studio-text" />
-                </label>
-                <label className="space-y-1 block">
-                  <span className="text-[10px] font-mono uppercase text-studio-muted">File Slug (.mochi)</span>
-                  <input value={slug} onChange={(e) => onUpdateMeta({ slug: slugifyProjectTitle(e.target.value) })} className="w-full px-2.5 py-1.5 rounded bg-studio-bg border border-studio-border font-mono text-studio-text" />
-                </label>
+          <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-3 text-xs">
+            {status && (
+              <div className="px-3 py-1.5 rounded-lg bg-studio-success/14 border border-studio-success/40 text-xs font-medium text-studio-success">
+                {status}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <label className="space-y-1 block">
-                  <span className="text-[10px] font-mono uppercase text-studio-muted">Version</span>
-                  <input value={versionNumber} onChange={(e) => onUpdateMeta({ versionNumber: e.target.value })} className="w-full px-2.5 py-1.5 rounded bg-studio-bg border border-studio-border font-mono text-studio-text" />
-                </label>
-                <div className="p-2 rounded bg-studio-card border border-studio-border">
-                  <div className="text-[10px] font-mono text-studio-muted">Objects</div>
-                  <div className="text-sm font-bold text-studio-text">{objectCount} parts</div>
-                </div>
-                <div className="p-2 rounded bg-studio-card border border-studio-border">
-                  <div className="text-[10px] font-mono text-studio-muted">Archive Size</div>
-                  <div className="text-sm font-bold text-studio-text">{formatProjectSize(currentProject?.sizeBytes ?? 0)}</div>
-                </div>
-              </div>
-              <label className="space-y-1 block">
-                <span className="text-[10px] font-mono uppercase text-studio-muted">Description</span>
-                <textarea rows={2} value={description} onChange={(e) => onUpdateMeta({ description: e.target.value })} className="w-full px-2.5 py-1.5 rounded bg-studio-bg border border-studio-border text-studio-text" />
-              </label>
+            )}
 
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-studio-border">
-                <button type="button" onClick={() => void onSaveNow().then(() => { setStatus('Saved project'); return refresh(); })} className="px-3 py-1.5 rounded bg-studio-accent text-studio-on-accent font-semibold inline-flex items-center gap-1.5">
-                  <Save className="w-3.5 h-3.5" /> Save Now
-                </button>
-                <button type="button" onClick={() => void onSaveAsCopy().then(() => { setStatus('Created duplicate copy'); return refresh(); })} className="px-3 py-1.5 rounded bg-studio-card border border-studio-border text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5">
-                  <Copy className="w-3.5 h-3.5" /> Save As Copy
-                </button>
-                <button type="button" onClick={onExportFile} className="px-3 py-1.5 rounded bg-studio-card border border-studio-border text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5">
-                  <Download className="w-3.5 h-3.5" /> Export .mochi
-                </button>
-                <button type="button" onClick={onImportFile} className="px-3 py-1.5 rounded bg-studio-card border border-studio-border text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5">
-                  <Upload className="w-3.5 h-3.5" /> Import .mochi
-                </button>
-              </div>
-            </div>
-          )}
-
-          {tab === 'snapshots' && (
-            <div className="space-y-3">
-              <div className="flex gap-2">
-                <input
-                  value={snapLabel}
-                  onChange={(e) => setSnapLabel(e.target.value)}
-                  placeholder="Checkpoint name (e.g. Before water sculpt)..."
-                  className="flex-1 px-2.5 py-1.5 rounded bg-studio-bg border border-studio-border text-studio-text"
-                />
-                <button type="button" onClick={() => void handleCreateSnapshot()} className="px-3 py-1.5 rounded bg-studio-accent text-studio-on-accent font-semibold inline-flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5" /> Save Checkpoint
-                </button>
-              </div>
-              {snapshots.length === 0 ? (
-                <p className="text-studio-muted text-center py-6">No checkpoints yet. Save one before major edits to roll back anytime.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {snapshots.map((snap) => (
-                    <div key={snap.id} className="p-2.5 rounded bg-studio-card border border-studio-border flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-semibold text-studio-text truncate">{snap.label}</div>
-                        <div className="text-[10px] font-mono text-studio-muted">
-                          {new Date(snap.createdAt).toLocaleString()} · {snap.objectCount} parts
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onClick={() => handleRestore(snap)} className="px-2.5 py-1 rounded bg-studio-accent/20 border border-studio-accent/50 text-studio-text font-semibold inline-flex items-center gap-1">
-                          <RotateCcw className="w-3 h-3" /> Restore
-                        </button>
-                        <button type="button" onClick={() => void handleDeleteSnap(snap.id)} aria-label="Delete snapshot" className="p-1.5 rounded bg-studio-bg border border-studio-border text-studio-danger">
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {tab === 'projects' && (
-            <div className="space-y-1.5">
-              {projects.length === 0 ? (
-                <p className="text-studio-muted text-center py-6">No local projects saved yet.</p>
-              ) : (
-                projects.map((proj) => (
-                  <div key={proj.id} className="p-2.5 rounded bg-studio-card border border-studio-border flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-studio-text truncate">{proj.title}</span>
-                        {proj.id === projectId && (
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-accent/20 text-studio-accent">Current</span>
-                        )}
-                      </div>
-                      <div className="text-[10px] font-mono text-studio-muted">
-                        {proj.objectCount} parts · {formatProjectSize(proj.sizeBytes)} · {new Date(proj.updatedAt).toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {onOpenProject && proj.id !== projectId && (
-                        <button type="button" onClick={() => { onOpenProject(proj.id); onClose(); }} className="px-2 py-1 rounded bg-studio-accent text-studio-on-accent font-semibold inline-flex items-center gap-1">
-                          <FolderOpen className="w-3 h-3" /> Open
-                        </button>
-                      )}
-                      <button type="button" onClick={() => void handleDuplicate(proj.id)} title="Duplicate" className="p-1.5 rounded bg-studio-bg border border-studio-border text-studio-text">
-                        <Copy className="w-3 h-3" />
-                      </button>
-                      <button type="button" onClick={() => void handleExportItem(proj)} title="Export .mochi" className="p-1.5 rounded bg-studio-bg border border-studio-border text-studio-text">
-                        <Download className="w-3 h-3" />
-                      </button>
-                      {confirmDeleteId === proj.id ? (
-                        <button type="button" onClick={() => void handleDeleteProject(proj.id)} className="px-2 py-1 rounded bg-studio-danger text-white font-bold text-[10px]">
-                          Confirm
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => setConfirmDeleteId(proj.id)} title="Delete" className="p-1.5 rounded bg-studio-bg border border-studio-border text-studio-danger">
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
+            {tab === 'info' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="p-3 rounded-xl bg-studio-surface/75 border border-studio-border/60">
+                    <div className="text-[11px] text-studio-muted">Scene Objects</div>
+                    <div className="text-sm font-bold text-studio-text tabular-nums mt-0.5">{objectCount} parts</div>
                   </div>
-                ))
-              )}
-            </div>
-          )}
+                  <div className="p-3 rounded-xl bg-studio-surface/75 border border-studio-border/60">
+                    <div className="text-[11px] text-studio-muted">Archive Size</div>
+                    <div className="text-sm font-bold text-studio-text tabular-nums mt-0.5">{formatProjectSize(currentProject?.sizeBytes ?? 0)}</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-studio-surface/75 border border-studio-border/60">
+                    <div className="text-[11px] text-studio-muted">Checkpoints</div>
+                    <div className="text-sm font-bold text-studio-text tabular-nums mt-0.5">{snapshots.length} saved</div>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-studio-surface/65 border border-studio-border/60 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="space-y-1 block">
+                      <span className="text-[11px] font-medium text-studio-muted">Project Title</span>
+                      <input value={title} onChange={(e) => onUpdateMeta({ title: e.target.value, slug: slugifyProjectTitle(e.target.value) })} className={fieldClass} />
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="text-[11px] font-medium text-studio-muted">File Slug (.mochi)</span>
+                      <input value={slug} onChange={(e) => onUpdateMeta({ slug: slugifyProjectTitle(e.target.value) })} className={`${fieldClass} font-mono`} />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="space-y-1 block">
+                      <span className="text-[11px] font-medium text-studio-muted">Version</span>
+                      <input value={versionNumber} onChange={(e) => onUpdateMeta({ versionNumber: e.target.value })} className={`${fieldClass} tabular-nums`} />
+                    </label>
+                    <label className="space-y-1 block sm:col-span-2">
+                      <span className="text-[11px] font-medium text-studio-muted">Description</span>
+                      <input value={description} onChange={(e) => onUpdateMeta({ description: e.target.value })} className={fieldClass} />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button type="button" onClick={() => void onSaveNow().then(() => { setStatus('Saved project'); return refresh(); })} className="px-3.5 py-2 rounded-lg bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm">
+                    <Save className="w-3.5 h-3.5" /> Save Now
+                  </button>
+                  <button type="button" onClick={() => void onSaveAsCopy().then(() => { setStatus('Created duplicate copy'); return refresh(); })} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-colors">
+                    <Copy className="w-3.5 h-3.5" /> Save As Copy
+                  </button>
+                  <button type="button" onClick={onExportFile} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-colors">
+                    <Download className="w-3.5 h-3.5" /> Export .mochi
+                  </button>
+                  <button type="button" onClick={onImportFile} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-colors">
+                    <Upload className="w-3.5 h-3.5" /> Import .mochi
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {tab === 'snapshots' && (
+              <ProjectSnapshotsTab
+                snapshots={snapshots}
+                snapLabel={snapLabel}
+                onSnapLabel={setSnapLabel}
+                onCreateSnapshot={() => void handleCreateSnapshot()}
+                onRestore={handleRestore}
+                onDelete={(id) => void handleDeleteSnap(id)}
+              />
+            )}
+
+            {tab === 'projects' && (
+              <SavedProjectsTab
+                projects={projects}
+                currentProjectId={projectId}
+                confirmDeleteId={confirmDeleteId}
+                onConfirmDelete={setConfirmDeleteId}
+                onOpenProject={onOpenProject ? (id) => { onOpenProject(id); onClose(); } : undefined}
+                onDuplicate={(id) => void handleDuplicate(id)}
+                onExport={(proj) => void handleExportItem(proj)}
+                onDelete={(id) => void handleDeleteProject(id)}
+              />
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

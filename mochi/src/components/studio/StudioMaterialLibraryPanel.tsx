@@ -1,59 +1,153 @@
-// Studio material library: bundled CC0 PBR presets plus the creator's own
-// uploaded textures, which are only usable once they have an access id.
+// Studio material library: bundled CC0 starter presets + on-demand R2 CDN PBR catalog
+// + creator's own uploaded textures (usable once they have an access id).
 
-import React from 'react';
-import { Layers, Upload, X } from 'lucide-react';
-import { MATERIAL_PRESETS, resolveMaterialUrl } from '../../engine/materials/materialPresets';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Cloud, Layers, RefreshCw, Search, X } from 'lucide-react';
+import { MATERIAL_PRESETS, resolveMaterialUrl, type MaterialPreset } from '../../engine/materials/materialPresets';
+import {
+  loadCachedCdnMaterials,
+  loadCdnMaterialCatalog,
+  type CdnMaterialPreset
+} from '../../engine/materials/cdnMaterialCatalog';
 import { resolveAssetBase } from '../../config/assets';
 import type { UploadedTexture } from './assets/useUploadedTextures';
+import {
+  CustomPbrMaterialSection,
+  type ActivePbrMaps,
+  type MaterialSelection
+} from './CustomPbrMaterialSection';
 
-export interface MaterialSelection {
-  presetId?: string | null;
-  accessId?: string | null;
-  url?: string | null;
-}
+export type { ActivePbrMaps, MaterialSelection };
 
 export interface StudioMaterialLibraryPanelProps {
+  token?: string | null;
   activeTexture?: string | null;
   activeAccessId?: string | null;
+  activePbr?: ActivePbrMaps;
   uploads?: UploadedTexture[];
   hiddenPrivateCount?: number;
   disabled?: boolean;
   onApply: (selection: MaterialSelection) => void;
+  onRefreshUploads?: () => void;
 }
 
+type LibraryEntry = MaterialPreset & { thumb?: string; remote?: boolean };
+
+const CATEGORY_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'stone', label: 'Stone' },
+  { id: 'wood', label: 'Wood' },
+  { id: 'metal', label: 'Metal' },
+  { id: 'masonry', label: 'Wall' },
+  { id: 'concrete', label: 'Road' },
+  { id: 'nature', label: 'Nature' },
+  { id: 'fabric', label: 'Fabric' }
+] as const;
+
 export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProps> = ({
+  token,
   activeTexture,
   activeAccessId,
+  activePbr,
   uploads = [],
   hiddenPrivateCount = 0,
   disabled = false,
-  onApply
+  onApply,
+  onRefreshUploads
 }) => {
   const assetBase = resolveAssetBase();
-  const hasSelection = Boolean(activeTexture || activeAccessId);
+  const hasSelection = Boolean(
+    activeTexture || activeAccessId || activePbr?.normalUrl || activePbr?.roughnessUrl || activePbr?.metalnessUrl || activePbr?.aoUrl
+  );
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'cdn'>('all');
+  const [cdnPresets, setCdnPresets] = useState<CdnMaterialPreset[]>(() => loadCachedCdnMaterials());
+  const [syncingCdn, setSyncingCdn] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setSyncingCdn(true);
+    void loadCdnMaterialCatalog()
+      .then((items) => {
+        if (active && items.length > 0) setCdnPresets(items);
+      })
+      .finally(() => {
+        if (active) setSyncingCdn(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleRefreshCdn = () => {
+    if (syncingCdn) return;
+    setSyncingCdn(true);
+    void loadCdnMaterialCatalog({ forceRefresh: true })
+      .then((items) => setCdnPresets(items))
+      .finally(() => setSyncingCdn(false));
+  };
+
+  const allPresets = useMemo<LibraryEntry[]>(() => {
+    if (sourceFilter === 'local') return MATERIAL_PRESETS;
+    if (sourceFilter === 'cdn') return cdnPresets;
+    return [...MATERIAL_PRESETS, ...cdnPresets];
+  }, [cdnPresets, sourceFilter]);
+
+  const filteredPresets = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return allPresets.filter((preset) => {
+      if (category !== 'all' && preset.category !== category) return false;
+      if (!needle) return true;
+      return (
+        preset.name.toLowerCase().includes(needle) ||
+        preset.id.toLowerCase().includes(needle) ||
+        preset.category.toLowerCase().includes(needle)
+      );
+    });
+  }, [allPresets, query, category]);
 
   return (
-    <div className={`p-3 rounded-xl bg-studio-panel border border-studio-border space-y-2 ${
+    <div className={`p-3 rounded-xl bg-studio-panel border border-studio-border space-y-2.5 ${
       disabled ? 'opacity-60' : ''
     }`}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-studio-accent" />
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Layers className="w-4 h-4 text-studio-accent shrink-0" />
           <h3 className="text-xs font-bold text-studio-text">Materials</h3>
-          <span className="text-[10px] font-mono text-studio-muted">{MATERIAL_PRESETS.length}</span>
+          <span className="text-[10px] font-mono text-studio-muted">
+            {filteredPresets.length === allPresets.length
+              ? allPresets.length
+              : `${filteredPresets.length}/${allPresets.length}`}
+          </span>
         </div>
-        {hasSelection && !disabled && (
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => onApply({ presetId: null, accessId: null, url: null })}
-            title="Clear texture"
+            onClick={handleRefreshCdn}
+            disabled={syncingCdn}
+            title={cdnPresets.length > 0 ? `CDN synced (${cdnPresets.length} online PBR)` : 'Sync online CDN catalog'}
             className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono text-studio-muted hover:text-studio-text hover:bg-studio-card/60"
           >
-            <X className="w-3 h-3" />
-            <span>Clear</span>
+            {syncingCdn ? (
+              <RefreshCw className="w-3 h-3 animate-spin text-studio-accent" />
+            ) : (
+              <Cloud className={`w-3 h-3 ${cdnPresets.length > 0 ? 'text-studio-success' : 'text-studio-muted'}`} />
+            )}
+            <span>{cdnPresets.length > 0 ? `CDN +${cdnPresets.length}` : 'CDN'}</span>
           </button>
-        )}
+          {hasSelection && !disabled && (
+            <button
+              type="button"
+              onClick={() => onApply({ presetId: null, accessId: null, url: null })}
+              title="Clear texture"
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono text-studio-muted hover:text-studio-text hover:bg-studio-card/60"
+            >
+              <X className="w-3 h-3" />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {disabled && (
@@ -62,88 +156,116 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
         </p>
       )}
 
-      <div className="grid grid-cols-5 gap-1.5">
-        {MATERIAL_PRESETS.map((preset) => {
+      <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/60">
+        <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search PBR materials..."
+          aria-label="Search PBR materials"
+          className="flex-1 min-w-0 bg-transparent text-xs text-studio-text placeholder:text-studio-muted focus:outline-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Clear material search"
+            className="text-studio-muted hover:text-studio-text"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+
+      {cdnPresets.length > 0 && (
+        <div className="flex items-center gap-1">
+          {(['all', 'local', 'cdn'] as const).map((src) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => setSourceFilter(src)}
+              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-[10px] font-medium transition-colors ${
+                sourceFilter === src
+                  ? 'bg-studio-accent/20 text-studio-accent font-semibold'
+                  : 'bg-studio-card/50 text-studio-muted hover:text-studio-text'
+              }`}
+            >
+              {src === 'all' ? 'All Sources' : src === 'local' ? `Local (${MATERIAL_PRESETS.length})` : `CDN (${cdnPresets.length})`}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1">
+        {CATEGORY_TABS.map((tab) => {
+          const active = category === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCategory(tab.id)}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors ${
+                active
+                  ? 'bg-studio-accent/20 text-studio-accent font-semibold'
+                  : 'bg-studio-card/60 text-studio-muted hover:text-studio-text'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5">
+        {filteredPresets.map((preset) => {
           const selected = activeTexture === preset.id;
+          const previewSrc = preset.thumb ?? resolveMaterialUrl(preset.maps.color, assetBase);
           return (
             <button
               key={preset.id}
               type="button"
               disabled={disabled}
               onClick={() => onApply({ presetId: preset.id, accessId: null, url: null })}
-              title={`${preset.name} (${preset.category})`}
-              className={`relative aspect-square rounded-md overflow-hidden border transition-all ${
+              title={`${preset.name} (${preset.category}${preset.remote ? ' - CDN 1K' : ''})`}
+              className={`relative aspect-square rounded-md overflow-hidden border transition-all group ${
                 selected
                   ? 'border-studio-accent ring-1 ring-studio-accent/60'
                   : 'border-studio-border hover:border-studio-muted'
               } ${disabled ? 'cursor-not-allowed' : ''}`}
             >
               <img
-                src={resolveMaterialUrl(preset.maps.color, assetBase)}
+                src={previewSrc}
                 alt={preset.name}
                 loading="lazy"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
               />
+              {preset.remote && (
+                <span className="absolute top-0.5 end-0.5 px-1 rounded bg-studio-overlay/75 text-[7px] font-mono text-studio-accent">
+                  CDN
+                </span>
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-studio-overlay/75 text-[8px] font-medium text-studio-text truncate px-1 py-0.5">
+                {preset.name}
+              </span>
             </button>
           );
         })}
       </div>
 
-      <div className="pt-1 border-t border-studio-border space-y-1.5">
-        <div className="flex items-center gap-1.5">
-          <Upload className="w-3 h-3 text-studio-accent" />
-          <span className="text-[10px] font-bold text-studio-text">My uploads</span>
-          <span className="text-[9px] font-mono text-studio-muted">{uploads.length}</span>
-        </div>
-
-        {uploads.length === 0 ? (
-          <p className="text-[9px] font-mono text-studio-muted">
-            Upload an image in the asset library first. Unuploaded files cannot be used.
-          </p>
-        ) : (          <div className="grid grid-cols-5 gap-1.5">
-            {uploads.map((upload) => {
-              const selected = activeAccessId === upload.accessId;
-              const blocked = upload.status !== 'ready';
-              return (
-                <button
-                  key={upload.accessId}
-                  type="button"
-                  disabled={disabled || blocked}
-                  onClick={() =>
-                    onApply({ presetId: null, accessId: upload.accessId, url: upload.url })
-                  }
-                  title={`${upload.name} - ${upload.accessId}`}
-                  className={`relative aspect-square rounded-md overflow-hidden border transition-all ${
-                    selected
-                      ? 'border-studio-success ring-1 ring-studio-success/60'
-                      : 'border-studio-border hover:border-studio-muted'
-                  } ${blocked ? 'opacity-40 cursor-not-allowed' : ''}`}
-                >
-                  <img
-                    src={upload.url}
-                    alt={upload.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute inset-x-0 bottom-0 bg-studio-overlay/60 text-[8px] font-mono text-studio-text truncate px-0.5">
-                    {upload.accessId.slice(-6)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {hiddenPrivateCount > 0 && (
-          <p className="text-[9px] font-mono text-studio-warning/80">
-            {hiddenPrivateCount} private upload(s) hidden. Set visibility to Unlisted or Public to
-            use them in a scene.
-          </p>
-        )}
-      </div>
+      <CustomPbrMaterialSection
+        token={token}
+        activeAccessId={activeAccessId}
+        activePbr={activePbr}
+        uploads={uploads}
+        hiddenPrivateCount={hiddenPrivateCount}
+        disabled={disabled}
+        onApply={onApply}
+        onRefreshUploads={onRefreshUploads}
+      />
 
       <p className="text-[9px] font-mono text-studio-muted">
-        Bundled presets are CC0. Uploads are served from the access asset domain.
+        Bundled + CDN presets are CC0 (streamed on demand from assets-game.lenout.com).
       </p>
     </div>
   );

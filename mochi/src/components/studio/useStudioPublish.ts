@@ -9,6 +9,7 @@ import { StudioObject } from '../../engine/studio/types';
 import { RemoteEventDef, ServerScript } from '../../engine/scripting/serverManifest';
 import type { AnimStateMachineDef } from '../../engine/animation/stateMachine';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
+import type { ExperienceSettings } from '../../engine/studio/experienceSettings';
 import type { MochiAnimationClip } from '../../engine/animation/clip';
 import { TranslationDictionary } from '../../i18n/types';
 
@@ -24,6 +25,7 @@ export interface StudioPublishInput {
   animations?: MochiAnimationClip[];
   animationStateMachine?: AnimStateMachineDef | null;
   environment?: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   token: string;
   userId: string;
 }
@@ -57,6 +59,7 @@ export function useStudioPublish(
           animations: input.animations,
           animationStateMachine: input.animationStateMachine ?? undefined,
           environment: input.environment,
+          experienceSettings: input.experienceSettings,
           token: input.token,
           onProgress: (stage, completed, total) => {
             setPublishProgress(

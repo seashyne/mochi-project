@@ -1,80 +1,85 @@
-// Shared ribbon data: the part catalog, terrain brushes and gizmo tools used by
-// more than one ribbon tab.
+// Shared ribbon data: the 3D part catalog, terrain sculpt brushes, and tri-axis
+// gizmo tools used across multiple ribbon tabs.
 
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Armchair,
-  ArrowDown,
-  ArrowUp,
-  Box,
-  Brush,
-  Car,
-  Circle,
-  Coins,
-  Cylinder,
-  Eraser,
-  Flame,
-  Folder,
-  Layers,
-  Lightbulb,
-  Link2,
-  MapPin,
-  Maximize2,
-  Minus,
-  Mountain,
-  Move,
-  PersonStanding,
-  Plus,
-  RotateCw,
-  Sparkles,
-  Triangle,
-  Volume2,
-  Waves,
-  Wrench,
-  Zap
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
 import type { GizmoMode } from '@/engine/studio/transformGizmo';
 import type { TerrainTool } from '@/engine/studio/advancedTypes';
+import {
+  IconAgent,
+  IconBlock,
+  IconBrushCave,
+  IconBrushErase,
+  IconBrushFlatten,
+  IconBrushLower,
+  IconBrushPaint,
+  IconBrushRaise,
+  IconBrushSmooth,
+  IconBrushWater,
+  IconCoin,
+  IconConstraint,
+  IconCylinder,
+  IconFolder,
+  IconGizmoMove,
+  IconGizmoRotate,
+  IconGizmoScale,
+  IconHazard,
+  IconJumpPad,
+  IconLight3D,
+  IconModel,
+  IconParticle,
+  IconPlatform,
+  IconSeat,
+  IconSound3D,
+  IconSpawn,
+  IconSphere,
+  IconTerrain,
+  IconTool,
+  IconVehicleSeat,
+  IconWedge
+} from '../icons';
+
+const sz = 'w-5 h-5';
 
 export const PART_MENU: { type: StudioObjectType; label: string; icon: React.ReactNode }[] = [
-  { type: 'block', label: 'Block', icon: <Box className="w-3.5 h-3.5 studio-type-block" /> },
-  { type: 'sphere', label: 'Sphere', icon: <Circle className="w-3.5 h-3.5 studio-type-sphere" /> },
-  { type: 'cylinder', label: 'Cylinder', icon: <Cylinder className="w-3.5 h-3.5 studio-type-cylinder" /> },
-  { type: 'ramp', label: 'Wedge', icon: <Triangle className="w-3.5 h-3.5 studio-type-ramp" /> },
-  { type: 'platform', label: 'Platform', icon: <Layers className="w-3.5 h-3.5 studio-type-platform" /> },
-  { type: 'coin', label: 'Coin', icon: <Coins className="w-3.5 h-3.5 studio-type-coin" /> },
-  { type: 'jump_pad', label: 'Jump Pad', icon: <Zap className="w-3.5 h-3.5 studio-type-jump" /> },
-  { type: 'hazard', label: 'Hazard', icon: <Flame className="w-3.5 h-3.5 studio-type-hazard" /> },
-  { type: 'spawn', label: 'Spawn', icon: <MapPin className="w-3.5 h-3.5 studio-type-spawn" /> },
-  { type: 'agent', label: 'Agent', icon: <PersonStanding className="w-3.5 h-3.5 studio-type-agent" /> },
-  { type: 'terrain', label: 'Terrain', icon: <Mountain className="w-3.5 h-3.5 studio-type-terrain" /> },
-  { type: 'constraint', label: 'Joint', icon: <Link2 className="w-3.5 h-3.5 studio-type-constraint" /> },
-  { type: 'particle', label: 'Emitter', icon: <Sparkles className="w-3.5 h-3.5 studio-type-particle" /> },
-  { type: 'sound', label: 'Sound 3D', icon: <Volume2 className="w-3.5 h-3.5 text-studio-info" /> },
-  { type: 'light', label: 'Light 3D', icon: <Lightbulb className="w-3.5 h-3.5 text-studio-warning" /> },
-  { type: 'folder', label: 'Folder', icon: <Folder className="w-3.5 h-3.5 text-studio-warning" /> },
-  { type: 'model', label: 'Model', icon: <Layers className="w-3.5 h-3.5 text-studio-info" /> },
-  { type: 'tool', label: 'Tool', icon: <Wrench className="w-3.5 h-3.5 text-studio-success" /> },
-  { type: 'seat', label: 'Seat', icon: <Armchair className="w-3.5 h-3.5 text-studio-info" /> },
-  { type: 'vehicle_seat', label: 'VehicleSeat', icon: <Car className="w-3.5 h-3.5 text-studio-accent" /> }
+  { type: 'block', label: 'Block', icon: <IconBlock className={sz} /> },
+  { type: 'sphere', label: 'Sphere', icon: <IconSphere className={sz} /> },
+  { type: 'cylinder', label: 'Cylinder', icon: <IconCylinder className={sz} /> },
+  { type: 'ramp', label: 'Wedge', icon: <IconWedge className={sz} /> },
+  { type: 'platform', label: 'Platform', icon: <IconPlatform className={sz} /> },
+  { type: 'coin', label: 'Coin', icon: <IconCoin className={sz} /> },
+  { type: 'jump_pad', label: 'Jump Pad', icon: <IconJumpPad className={sz} /> },
+  { type: 'hazard', label: 'Hazard', icon: <IconHazard className={sz} /> },
+  { type: 'spawn', label: 'Spawn', icon: <IconSpawn className={sz} /> },
+  { type: 'agent', label: 'Agent', icon: <IconAgent className={sz} /> },
+  { type: 'terrain', label: 'Terrain', icon: <IconTerrain className={sz} /> },
+  { type: 'constraint', label: 'Joint', icon: <IconConstraint className={sz} /> },
+  { type: 'particle', label: 'Emitter', icon: <IconParticle className={sz} /> },
+  { type: 'sound', label: 'Sound 3D', icon: <IconSound3D className={sz} /> },
+  { type: 'light', label: 'Light 3D', icon: <IconLight3D className={sz} /> },
+  { type: 'folder', label: 'Folder', icon: <IconFolder className={sz} /> },
+  { type: 'model', label: 'Model', icon: <IconModel className={sz} /> },
+  { type: 'tool', label: 'Tool', icon: <IconTool className={sz} /> },
+  { type: 'seat', label: 'Seat', icon: <IconSeat className={sz} /> },
+  { type: 'vehicle_seat', label: 'VehicleSeat', icon: <IconVehicleSeat className={sz} /> }
 ];
 
 export const BRUSHES: { tool: TerrainTool; label: string; icon: React.ReactNode }[] = [
-  { tool: 'raise', label: 'Raise', icon: <ArrowUp className="w-4 h-4" /> },
-  { tool: 'lower', label: 'Lower', icon: <ArrowDown className="w-4 h-4" /> },
-  { tool: 'smooth', label: 'Smooth', icon: <Layers className="w-4 h-4" /> },
-  { tool: 'flatten', label: 'Flatten', icon: <Minus className="w-4 h-4" /> },
-  { tool: 'paint', label: 'Paint', icon: <Brush className="w-4 h-4" /> },
-  { tool: 'erase', label: 'Erase', icon: <Eraser className="w-4 h-4" /> },
-  { tool: 'cave', label: 'Cave', icon: <Mountain className="w-4 h-4" /> },
-  { tool: 'water', label: 'Water', icon: <Waves className="w-4 h-4 text-studio-info" /> }
+  { tool: 'raise', label: 'Raise', icon: <IconBrushRaise className={sz} /> },
+  { tool: 'lower', label: 'Lower', icon: <IconBrushLower className={sz} /> },
+  { tool: 'smooth', label: 'Smooth', icon: <IconBrushSmooth className={sz} /> },
+  { tool: 'flatten', label: 'Flatten', icon: <IconBrushFlatten className={sz} /> },
+  { tool: 'paint', label: 'Paint', icon: <IconBrushPaint className={sz} /> },
+  { tool: 'erase', label: 'Erase', icon: <IconBrushErase className={sz} /> },
+  { tool: 'cave', label: 'Cave', icon: <IconBrushCave className={sz} /> },
+  { tool: 'water', label: 'Water', icon: <IconBrushWater className={sz} /> }
 ];
 
 export const GIZMO_TOOLS: { mode: GizmoMode; label: string; icon: React.ReactNode }[] = [
-  { mode: 'translate', label: 'Move', icon: <Move className="w-4 h-4" /> },
-  { mode: 'rotate', label: 'Rotate', icon: <RotateCw className="w-4 h-4" /> },
-  { mode: 'scale', label: 'Scale', icon: <Maximize2 className="w-4 h-4" /> }
+  { mode: 'translate', label: 'Move', icon: <IconGizmoMove className={sz} /> },
+  { mode: 'rotate', label: 'Rotate', icon: <IconGizmoRotate className={sz} /> },
+  { mode: 'scale', label: 'Scale', icon: <IconGizmoScale className={sz} /> }
 ];
 
 export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) => void }> = ({
@@ -104,19 +109,23 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex flex-col items-center gap-1 w-[58px] py-1.5 rounded-md border border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/70 text-[10px] font-semibold leading-none"
+        className={`group flex flex-col items-center justify-start gap-1 min-w-[54px] px-1.5 py-1 rounded-[var(--studio-radius-control)] border text-[10px] font-medium leading-none transition-all duration-150 ${
+          open
+            ? 'border-studio-accent/55 bg-studio-accent/14 text-studio-text font-semibold'
+            : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/75 hover:border-studio-border/50'
+        }`}
         title="Insert a part"
       >
-        <Box className="w-5 h-5 text-studio-accent" />
+        <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-studio-bg/35 group-hover:bg-studio-bg/70 group-hover:scale-[1.06] transition-transform duration-150">
+          <IconBlock className="w-5 h-5" />
+        </span>
         <span className="flex items-center gap-0.5">
           Part
-          <Plus className="w-2.5 h-2.5" />
+          <ChevronDown className="w-2.5 h-2.5 opacity-75" />
         </span>
       </button>
       {open && (
-        <div
-          className="absolute start-0 top-full mt-1 w-40 max-h-72 overflow-y-auto py-1 rounded-md bg-studio-panel border border-studio-border shadow-xl z-50"
-        >
+        <div className="absolute start-0 top-full mt-1.5 w-48 max-h-80 overflow-y-auto studio-scroll p-1 rounded-xl bg-studio-panel border border-studio-border shadow-2xl z-50">
           {PART_MENU.map((item) => (
             <button
               key={item.type}
@@ -125,10 +134,10 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
                 onAddObject(item.type);
                 setOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-1 text-[11px] text-studio-text hover:bg-studio-accent/20 transition-colors"
+              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-medium text-studio-text hover:bg-studio-accent/16 transition-colors"
             >
-              {item.icon}
-              <span>{item.label}</span>
+              <span className="flex items-center justify-center w-5 h-5 shrink-0">{item.icon}</span>
+              <span className="truncate">{item.label}</span>
             </button>
           ))}
         </div>

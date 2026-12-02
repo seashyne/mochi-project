@@ -1,15 +1,18 @@
-// Modular Recent Projects & Drafts List Component for Mochi Studio Experience Hub
-// Displays Local Disk / IndexedDB / Cloud / Shared projects with rename, duplicate,
-// export `.mochi`, delete (with confirm), and open actions.
+// Modular Recent Projects & Drafts List Component for Mochi Studio Experience Hub.
+// Supports both modern Card Grid and dense Pro List views with inline rename,
+// duplicate, `.mochi` export, delete confirmation, and 1-click Open.
 
 import React, { useState } from 'react';
 import { Check, Copy, Download, Pencil, Trash2, X } from 'lucide-react';
 import type { StudioProjectDraft } from '../../api/studioDrafts';
 import { useI18n } from '../../i18n/context';
 import { formatProjectSize } from '../../pages/studio/studioArchiveIo';
+import type { HubViewMode } from '../../store/useStudioPreferences';
+import { IconFolder } from './icons';
 
 export interface StudioHubRecentListProps {
   drafts: StudioProjectDraft[];
+  viewMode?: HubViewMode;
   isLoading: boolean;
   error: string | null;
   onEditDraft: (draftId: string) => void;
@@ -34,7 +37,7 @@ function formatUpdatedTime(dateString: string): string {
 }
 
 export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
-  drafts, isLoading, error, onEditDraft, onRetry, onCreateNew,
+  drafts, viewMode = 'grid', isLoading, error, onEditDraft, onRetry, onCreateNew,
   onRenameDraft, onDuplicateDraft, onExportDraft, onDeleteDraft
 }) => {
   const { t } = useI18n();
@@ -48,7 +51,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
         <p className="text-studio-danger text-sm font-medium mb-1">Failed to load recent experiences</p>
         <p className="text-studio-muted text-xs mb-4 leading-relaxed">{error}</p>
         {onRetry && (
-          <button type="button" data-testid="drafts-retry-btn" onClick={onRetry} className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-studio-muted text-studio-text transition-colors">
+          <button type="button" data-testid="drafts-retry-btn" onClick={onRetry} className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-studio-panel hover:bg-studio-card border border-studio-border text-studio-text transition-colors">
             Retry
           </button>
         )}
@@ -72,17 +75,15 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
   if (drafts.length === 0) {
     return (
       <div data-testid="drafts-empty-state" className="p-8 rounded-xl bg-studio-panel border border-studio-border text-center">
-        <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-studio-surface border border-studio-border flex items-center justify-center text-studio-muted">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
+        <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-studio-surface border border-studio-border flex items-center justify-center">
+          <IconFolder className="w-6 h-6" />
         </div>
-        <h4 className="text-studio-text font-medium text-sm">No saved experiences yet</h4>
+        <h4 className="text-studio-text font-semibold text-sm">No saved experiences yet</h4>
         <p className="text-studio-muted text-xs mt-1 mb-4 max-w-sm mx-auto leading-relaxed">
           Create your first 3D experience from a starter template above, import a .mochi file, or start from a blank canvas.
         </p>
         {onCreateNew && (
-          <button type="button" data-testid="create-first-experience-btn" onClick={onCreateNew} className="px-4 py-2 rounded-lg text-xs font-semibold bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-studio-accent/40">
+          <button type="button" data-testid="create-first-experience-btn" onClick={onCreateNew} className="px-4 py-2 rounded-lg text-xs font-semibold bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent transition-colors shadow-sm">
             Create First Experience
           </button>
         )}
@@ -90,14 +91,123 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
     );
   }
 
+  const renderActions = (draft: StudioProjectDraft) => {
+    const isConfirmingDelete = confirmDeleteId === draft.id;
+    const iconBtn = 'p-1.5 rounded-lg bg-studio-surface hover:bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-colors';
+    return (
+      <div className="flex items-center gap-1 shrink-0">
+        {onRenameDraft && (
+          <button type="button" title="Rename project" aria-label={`Rename ${draft.title}`} onClick={() => { setRenamingId(draft.id); setRenameValue(draft.title || ''); }} className={iconBtn}>
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {onDuplicateDraft && (
+          <button type="button" title="Duplicate project" aria-label={`Duplicate ${draft.title}`} onClick={() => onDuplicateDraft(draft)} className={iconBtn}>
+            <Copy className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {onExportDraft && (
+          <button type="button" title="Export .mochi file" aria-label={`Export ${draft.title}`} onClick={() => onExportDraft(draft)} className={iconBtn}>
+            <Download className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {onDeleteDraft && (
+          isConfirmingDelete ? (
+            <button type="button" onClick={() => { onDeleteDraft(draft); setConfirmDeleteId(null); }} className="px-2 py-1 rounded-lg bg-studio-danger text-studio-on-accent text-[11px] font-bold">
+              Confirm?
+            </button>
+          ) : (
+            <button type="button" title="Delete project" aria-label={`Delete ${draft.title}`} onClick={() => setConfirmDeleteId(draft.id)} className="p-1.5 rounded-lg bg-studio-surface hover:bg-studio-danger/15 border border-studio-border/70 text-studio-danger transition-colors">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )
+        )}
+      </div>
+    );
+  };
+
+  const renderTitle = (draft: StudioProjectDraft) =>
+    renamingId === draft.id ? (
+      <div className="flex items-center gap-1 flex-1 min-w-0">
+        <input
+          value={renameValue}
+          onChange={(e) => setRenameValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { onRenameDraft?.(draft, renameValue); setRenamingId(null); }
+            if (e.key === 'Escape') setRenamingId(null);
+          }}
+          className="flex-1 min-w-0 px-2 py-0.5 rounded bg-studio-bg border border-studio-accent text-xs text-studio-text"
+          autoFocus
+        />
+        <button type="button" aria-label="Save title" onClick={() => { onRenameDraft?.(draft, renameValue); setRenamingId(null); }} className="p-1 rounded bg-studio-accent text-studio-on-accent">
+          <Check className="w-3 h-3" />
+        </button>
+        <button type="button" aria-label="Cancel rename" onClick={() => setRenamingId(null)} className="p-1 rounded bg-studio-surface text-studio-muted">
+          <X className="w-3 h-3" />
+        </button>
+      </div>
+    ) : (
+      <h4 className="text-studio-text font-semibold text-sm group-hover:text-studio-accent transition-colors truncate">
+        {draft.title || 'Untitled Experience'}
+      </h4>
+    );
+
+  if (viewMode === 'list') {
+    return (
+      <div data-testid="drafts-grid" className="space-y-2">
+        {drafts.map((draft) => {
+          const sourceLabel = draft.storageSource === 'synced' ? 'Synced' : draft.storageSource === 'local' ? 'Local' : draft.storageSource === 'cloud' ? 'Cloud' : null;
+          return (
+            <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/60 transition-all">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                {draft.thumbnailUrl ? (
+                  <img src={draft.thumbnailUrl} alt={draft.title} className="w-12 h-8 rounded-md object-cover border border-studio-border/60 shrink-0" loading="lazy" />
+                ) : (
+                  <span className="w-10 h-8 rounded-lg bg-studio-surface border border-studio-border/70 flex items-center justify-center shrink-0">
+                    <IconFolder className="w-4 h-4" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {renderTitle(draft)}
+                    {sourceLabel && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-studio-accent/15 text-studio-accent shrink-0">
+                        {sourceLabel}
+                      </span>
+                    )}
+                    {draft.accessRole && draft.accessRole !== 'owner' && (
+                      <span data-testid={`draft-shared-badge-${draft.id}`} className="studio-chip-success text-[10px] px-1.5 py-0.5 shrink-0">
+                        {t.team.sharedBadge} - {draft.accessRole === 'viewer' ? t.team.roleViewer : t.team.roleEditor}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-studio-muted tabular-nums truncate">
+                    {`Updated: ${formatUpdatedTime(draft.updatedAt || draft.createdAt)}`}
+                    {typeof draft.objectCount === 'number' && ` • ${draft.objectCount} parts`}
+                    {typeof draft.sizeBytes === 'number' && draft.sizeBytes > 0 && ` • ${formatProjectSize(draft.sizeBytes)}`}
+                    {draft.versionNumber && ` • v${draft.versionNumber}`}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {renderActions(draft)}
+                <button type="button" data-testid={`edit-draft-btn-${draft.id}`} onClick={() => onEditDraft(draft.id)} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-accent text-studio-on-accent hover:bg-studio-accent/90 transition-colors">
+                  Edit
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div data-testid="drafts-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {drafts.map((draft) => {
-        const isRenaming = renamingId === draft.id;
-        const isConfirmingDelete = confirmDeleteId === draft.id;
         const sourceLabel = draft.storageSource === 'synced' ? 'Synced' : draft.storageSource === 'local' ? 'Local' : draft.storageSource === 'cloud' ? 'Cloud' : null;
         return (
-          <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-col justify-between bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-studio-accent/70 rounded-xl p-4 transition-all duration-200 shadow-sm">
+          <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-col justify-between bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/70 rounded-xl p-4 transition-all duration-200 shadow-sm">
             <div>
               {draft.thumbnailUrl && (
                 <div className="mb-3 -mx-1 -mt-1 rounded-lg overflow-hidden border border-studio-border/60 bg-studio-bg aspect-video">
@@ -105,38 +215,15 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
                 </div>
               )}
               <div className="flex items-start justify-between gap-2">
-                {isRenaming ? (
-                  <div className="flex items-center gap-1 flex-1 min-w-0">
-                    <input
-                      value={renameValue}
-                      onChange={(e) => setRenameValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') { onRenameDraft?.(draft, renameValue); setRenamingId(null); }
-                        if (e.key === 'Escape') setRenamingId(null);
-                      }}
-                      className="flex-1 min-w-0 px-2 py-0.5 rounded bg-studio-bg border border-studio-accent text-xs text-studio-text"
-                      autoFocus
-                    />
-                    <button type="button" aria-label="Save title" onClick={() => { onRenameDraft?.(draft, renameValue); setRenamingId(null); }} className="p-1 rounded bg-studio-accent text-studio-on-accent">
-                      <Check className="w-3 h-3" />
-                    </button>
-                    <button type="button" aria-label="Cancel rename" onClick={() => setRenamingId(null)} className="p-1 rounded bg-studio-surface text-studio-muted">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : (
-                  <h4 className="text-studio-text font-semibold text-sm group-hover:text-studio-accent transition-colors truncate">
-                    {draft.title || 'Untitled Experience'}
-                  </h4>
-                )}
+                {renderTitle(draft)}
                 <div className="flex items-center gap-1 shrink-0">
                   {sourceLabel && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-studio-surface text-studio-accent border border-studio-border">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-studio-accent/15 text-studio-accent">
                       {sourceLabel}
                     </span>
                   )}
                   {draft.isAutosave && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-studio-surface text-studio-muted border border-studio-border">
+                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-studio-surface text-studio-muted border border-studio-border/70">
                       Autosave
                     </span>
                   )}
@@ -152,7 +239,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
                 <p className="text-studio-muted text-xs mt-1 line-clamp-2 leading-relaxed">{draft.description}</p>
               )}
 
-              <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] text-studio-muted">
+              <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] text-studio-muted tabular-nums">
                 <span>{`Updated: ${formatUpdatedTime(draft.updatedAt || draft.createdAt)}`}</span>
                 {typeof draft.objectCount === 'number' && <span>{`• ${draft.objectCount} parts`}</span>}
                 {typeof draft.sizeBytes === 'number' && draft.sizeBytes > 0 && (
@@ -163,39 +250,12 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
             </div>
 
             <div className="mt-4 pt-3 border-t border-studio-border/50 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                {onRenameDraft && (
-                  <button type="button" title="Rename project" aria-label={`Rename ${draft.title}`} onClick={() => { setRenamingId(draft.id); setRenameValue(draft.title || ''); }} className="p-1.5 rounded bg-studio-surface hover:bg-studio-bg border border-studio-border text-studio-muted hover:text-studio-text">
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                )}
-                {onDuplicateDraft && (
-                  <button type="button" title="Duplicate project" aria-label={`Duplicate ${draft.title}`} onClick={() => onDuplicateDraft(draft)} className="p-1.5 rounded bg-studio-surface hover:bg-studio-bg border border-studio-border text-studio-muted hover:text-studio-text">
-                    <Copy className="w-3 h-3" />
-                  </button>
-                )}
-                {onExportDraft && (
-                  <button type="button" title="Export .mochi file" aria-label={`Export ${draft.title}`} onClick={() => onExportDraft(draft)} className="p-1.5 rounded bg-studio-surface hover:bg-studio-bg border border-studio-border text-studio-muted hover:text-studio-text">
-                    <Download className="w-3 h-3" />
-                  </button>
-                )}
-                {onDeleteDraft && (
-                  isConfirmingDelete ? (
-                    <button type="button" onClick={() => { onDeleteDraft(draft); setConfirmDeleteId(null); }} className="px-2 py-1 rounded bg-studio-danger text-white text-[10px] font-bold">
-                      Confirm?
-                    </button>
-                  ) : (
-                    <button type="button" title="Delete project" aria-label={`Delete ${draft.title}`} onClick={() => setConfirmDeleteId(draft.id)} className="p-1.5 rounded bg-studio-surface hover:bg-studio-bg border border-studio-border text-studio-danger">
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  )
-                )}
-              </div>
+              {renderActions(draft)}
               <button
                 type="button"
                 data-testid={`edit-draft-btn-${draft.id}`}
                 onClick={() => onEditDraft(draft.id)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-surface hover:bg-studio-panel text-studio-text border border-studio-border hover:border-studio-accent/60 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-studio-accent/40"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-studio-surface hover:bg-studio-accent hover:text-studio-on-accent text-studio-text border border-studio-border hover:border-studio-accent transition-colors shadow-sm"
               >
                 Edit
               </button>

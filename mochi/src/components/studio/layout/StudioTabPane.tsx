@@ -10,25 +10,39 @@ export interface StudioTabPaneProps {
 }
 
 export const StudioTabPane: React.FC<StudioTabPaneProps> = ({ pane }) => {
-  const { slots, selectTab, closePanel, startDrag, registerPaneRect } =
-    useStudioLayoutContext();
+  const {
+    slots,
+    selectTab,
+    closePanel,
+    startDrag,
+    registerPaneRect,
+    maximizedPaneId,
+    toggleMaximizePane
+  } = useStudioLayoutContext();
+  const isMaximized = maximizedPaneId === pane.id;
 
   return (
     <div
       ref={(el) => registerPaneRect(pane.id, el)}
       data-pane-id={pane.id}
-      className="flex flex-col flex-1 min-w-0 min-h-0 h-full w-full bg-studio-panel overflow-hidden border border-studio-border/30"
+      className="flex flex-col flex-1 min-w-0 min-h-0 h-full w-full bg-studio-panel overflow-hidden border border-studio-border/40"
     >
       <StudioTabBar
         paneId={pane.id}
         tabs={pane.tabs}
         activeTabId={pane.activeTabId}
+        isMaximized={isMaximized}
         onSelectTab={(tabId) => selectTab(pane.id, tabId)}
         onCloseTab={closePanel}
+        onToggleMaximize={toggleMaximizePane ? () => toggleMaximizePane(pane.id) : undefined}
         onStartDragTab={(tabId, e) => startDrag(tabId, pane.id, e)}
       />
 
-      <div className="flex-1 min-h-0 min-w-0 overflow-hidden relative">
+      <div
+        className={`${
+          pane.activeTabId === 'viewport' ? '' : 'studio-pane-body '
+        }flex-1 flex flex-col min-h-0 min-w-0 w-full h-full overflow-hidden relative`}
+      >
         {slots[pane.activeTabId]}
       </div>
     </div>

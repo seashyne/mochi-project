@@ -27,8 +27,11 @@ export {
 };
 
 const BATCHABLE_KEYS = new Set<keyof StudioObject>([
-  'color', 'material', 'transparency', 'castShadow', 'anchored',
-  'canCollide', 'canQuery', 'tags', 'materialTexture', 'textureAccessId', 'textureUrl'
+  'color', 'material', 'transparency', 'visible', 'castShadow', 'anchored',
+  'canCollide', 'canQuery', 'canTouch', 'locked', 'reflectance', 'friction', 'elasticity',
+  'tags', 'materialTexture', 'textureAccessId', 'textureUrl',
+  'normalTextureAccessId', 'normalTextureUrl', 'roughnessTextureAccessId', 'roughnessTextureUrl',
+  'metalnessTextureAccessId', 'metalnessTextureUrl', 'aoTextureAccessId', 'aoTextureUrl'
 ]);
 
 const INSERT_ALIASES: Record<string, StudioObjectType> = {
@@ -36,6 +39,8 @@ const INSERT_ALIASES: Record<string, StudioObjectType> = {
   sphere: 'sphere', ball: 'sphere',
   cylinder: 'cylinder',
   wedge: 'ramp', ramp: 'ramp',
+  cornerwedge: 'corner_wedge', corner_wedge: 'corner_wedge',
+  truss: 'truss', ladder: 'truss',
   platform: 'platform',
   coin: 'coin',
   jumppad: 'jump_pad', jump_pad: 'jump_pad',
@@ -52,6 +57,8 @@ const INSERT_ALIASES: Record<string, StudioObjectType> = {
   tool: 'tool',
   seat: 'seat',
   vehicleseat: 'vehicle_seat', vehicle_seat: 'vehicle_seat',
+  script: 'script',
+  localscript: 'local_script', local_script: 'local_script',
   modulescript: 'module_script', module_script: 'module_script',
   remoteevent: 'remote_event', remote_event: 'remote_event',
   remotefunction: 'remote_function', remote_function: 'remote_function',

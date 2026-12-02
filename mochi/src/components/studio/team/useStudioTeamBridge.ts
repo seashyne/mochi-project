@@ -27,6 +27,7 @@ export interface StudioTeamBridgeOptions {
   setDraftId: (id: string) => void;
   setLastSavedAt: (value: string) => void;
   replaceEnvironment: (next: unknown) => void;
+  replaceExperienceSettings?: (next: unknown) => void;
   replaceAnimations?: (clips: MochiAnimationClip[]) => void;
   animations: MochiAnimationClip[];
   animationStateMachine: AnimStateMachineDef | null;
@@ -67,6 +68,7 @@ export function useStudioTeamBridge(options: StudioTeamBridgeOptions): TeamCreat
     }
     if (typeof manifest.scriptCode === 'string') current.setScriptCode(manifest.scriptCode);
     if (manifest.environment) current.replaceEnvironment(manifest.environment);
+    if (manifest.experienceSettings) current.replaceExperienceSettings?.(manifest.experienceSettings);
     current.serverManifest.replaceManifest(manifest);
     if (Array.isArray(manifest.animations)) current.replaceAnimations?.(manifest.animations as MochiAnimationClip[]);
     if (manifest.animationStateMachine !== undefined) {

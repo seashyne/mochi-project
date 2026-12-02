@@ -198,6 +198,7 @@ export function isCreditsPathname(pathname: string): boolean {
 export const SIMPLE_NAV_PATHS: Record<string, string> = {
   home: '/',
   catalog: '/catalog',
+  avatar: '/avatar',
   shop: '/shop',
   themes: '/themes',
   studio: '/studio',

@@ -9,6 +9,7 @@ import {
   type AssetVisibility
 } from '@/api/assetLibrary';
 import { assetsApi } from '@/api/assets';
+import { inferAssetMimeType } from '@/api/multipartUpload';
 
 export interface UploadOutcome {
   uploaded: number;
@@ -203,7 +204,7 @@ export function useAssetLibrary(token?: string | null): AssetLibraryController {
         try {
           const asset = await assetsApi.uploadBlob(file, {
             filename: file.name,
-            contentType: file.type || 'application/octet-stream',
+            contentType: inferAssetMimeType(file.name, file.type),
             token,
             onProgress: (state) => {
               const ratio = state.totalBytes > 0 ? state.uploadedBytes / state.totalBytes : 0;

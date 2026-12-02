@@ -7,16 +7,19 @@ import StudioApp from '../../src/apps/studio/StudioApp';
 import { I18nProvider } from '../../src/i18n/context';
 import { registerServiceWorker } from '../../src/pwa/registerServiceWorker';
 import { useThemeStore } from '../../src/store/useThemeStore';
+import { useStudioUiTokens } from '../../src/store/useStudioUiTokens';
 import '../../src/index.css';
 import '../../src/styles/fonts.css';
 import '../../src/theme-soft.css';
 import '../../src/styles/theme-presets.css';
 import '../../src/styles/studio-theme.css';
 import '../../src/styles/studio-presets.css';
+import '../../src/styles/studio-tokens.css';
 import '../../src/styles/auth.css';
 
-// Sync the theme store with the class the document script already applied.
+// Sync the theme & UI design-token stores with the document attributes already hydrated.
 useThemeStore.getState().initTheme();
+useStudioUiTokens.getState().initTokens();
 
 const rootElement = document.getElementById('root');
 if (rootElement) {

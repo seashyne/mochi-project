@@ -14,6 +14,10 @@ import {
 import type { StudioScene } from '../../engine/studio/studioScene';
 import type { StudioVec3 } from '../../engine/studio/types';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
+import {
+  instantiateDroppedPayload,
+  type StudioDropPayload
+} from '../../components/studio/studioDragDrop';
 import type { LogFn } from './studioArchiveIo';
 
 export interface StudioMapDesignerController {
@@ -22,6 +26,7 @@ export interface StudioMapDesignerController {
   rotatePlacement: () => void;
   cancelPlacement: () => void;
   handleMapPlace: (worldPos: StudioVec3, yawRad: number, kitId: string) => void;
+  handleDropAsset: (payload: StudioDropPayload, worldPos: StudioVec3) => void;
   handleGenerateBlueprint: (id: MapBlueprintId) => void;
   handleDropSelectedToGround: () => void;
   handleRotateSelected90: () => void;
@@ -63,6 +68,13 @@ export function useStudioMapDesigner(params: {
     logPush('info', 'Map', `Placed ${item.name} at (${worldPos.x}, ${worldPos.y}, ${worldPos.z})`);
   }, [doc, logPush]);
 
+  const handleDropAsset = useCallback((payload: StudioDropPayload, worldPos: StudioVec3) => {
+    const result = instantiateDroppedPayload(payload, worldPos, doc.addObject, doc.select);
+    if (result.count > 0) {
+      logPush('info', 'Studio', `Dropped ${result.label} at (${worldPos.x}, ${worldPos.y}, ${worldPos.z})`);
+    }
+  }, [doc, logPush]);
+
   const handleGenerateBlueprint = useCallback((id: MapBlueprintId) => {
     const bp = generateMapBlueprint(id);
     setPlacementState(null);
@@ -102,6 +114,7 @@ export function useStudioMapDesigner(params: {
     rotatePlacement,
     cancelPlacement,
     handleMapPlace,
+    handleDropAsset,
     handleGenerateBlueprint,
     handleDropSelectedToGround,
     handleRotateSelected90,

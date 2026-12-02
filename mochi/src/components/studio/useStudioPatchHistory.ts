@@ -16,8 +16,10 @@ export interface CommitOptions {
 
 export interface StudioPatchHistoryApi {
   objects: StudioObject[];
-  /** Increments on every applied change so scene mirrors know to rebuild. */
+  /** Increments on every applied change. */
   revision: number;
+  /** Increments ONLY on bulk rebuilds (undo, redo, replace) so live gizmo drags never tear down meshes. */
+  rebuildRevision: number;
   canUndo: boolean;
   canRedo: boolean;
   commit: (updater: StudioObject[] | ((prev: StudioObject[]) => StudioObject[]), options?: CommitOptions) => StudioObject[];
@@ -38,12 +40,14 @@ export function useStudioPatchHistory(
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
   const [revision, setRevision] = useState(0);
+  const [rebuildRevision, setRebuildRevision] = useState(0);
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
-  const publish = useCallback((next: StudioObject[]) => {
+  const publish = useCallback((next: StudioObject[], bulkRebuild = false) => {
     objectsRef.current = next;
     setObjects(next);
     setRevision((current) => current + 1);
+    if (bulkRebuild) setRebuildRevision((current) => current + 1);
     bump();
   }, []);
 
@@ -58,7 +62,7 @@ export function useStudioPatchHistory(
       const patch = diffObjects(prev, next);
       if (!patch) return prev;
       controller.record(patch, commitOptions);
-      publish(next);
+      publish(next, false);
       return next;
     },
     [controller, publish]
@@ -66,14 +70,14 @@ export function useStudioPatchHistory(
 
   const replace = useCallback((next: StudioObject[]) => {
     controller.clear();
-    publish(next);
+    publish(next, true);
   }, [controller, publish]);
 
   const undo = useCallback((): StudioObject[] | null => {
     const inverse = controller.undo();
     if (!inverse) return null;
     const next = applyPatch(objectsRef.current, inverse);
-    publish(next);
+    publish(next, true);
     return next;
   }, [controller, publish]);
 
@@ -81,7 +85,7 @@ export function useStudioPatchHistory(
     const forward = controller.redo();
     if (!forward) return null;
     const next = applyPatch(objectsRef.current, forward);
-    publish(next);
+    publish(next, true);
     return next;
   }, [controller, publish]);
 
@@ -90,6 +94,7 @@ export function useStudioPatchHistory(
   return {
     objects,
     revision,
+    rebuildRevision,
     canUndo: state.canUndo,
     canRedo: state.canRedo,
     commit,

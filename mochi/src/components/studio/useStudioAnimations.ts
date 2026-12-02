@@ -8,7 +8,7 @@ import type { StudioObject } from '../../engine/studio/types';
 import { instancedKindFor } from '../../engine/scene/instancedBatch';
 import { AnimationPlayer, createMeshResolver, type AnimationHandle } from '../../engine/animation/animationPlayer';
 import { createEmptyClip, type AnimationEasing, type AnimationKeyframe, type MochiAnimationClip } from '../../engine/animation/clip';
-import { applySampledTransform, removeKeyframe, sampleTrack, upsertKeyframe } from '../../engine/animation/sampling';
+import { applySampledTransform, removeKeyframe, sampleClipTracks, upsertKeyframe } from '../../engine/animation/sampling';
 import type { AnimStateMachineDef } from '../../engine/animation/stateMachine';
 import { DEFAULT_EASE } from '../../engine/animation/bezier';
 
@@ -108,10 +108,11 @@ export function useStudioAnimations(sceneEngine: StudioScene, objects: StudioObj
   }, [cancelLoop, restoreTransforms]);
 
   const applyAtTime = useCallback((clip: MochiAnimationClip, time: number) => {
-    for (const track of clip.tracks) {
-      const mesh = findMesh(track.target);
+    const sampled = sampleClipTracks(clip.tracks, time);
+    for (let i = 0; i < clip.tracks.length; i += 1) {
+      const mesh = findMesh(clip.tracks[i].target);
       if (!mesh) continue;
-      applySampledTransform(mesh, sampleTrack(track, time));
+      applySampledTransform(mesh, sampled[i]);
     }
   }, [findMesh]);
 

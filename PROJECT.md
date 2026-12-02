@@ -267,6 +267,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi-cloud/src/routes/payments.ts` & `do/movementAudit.ts` - M34 Coin top-ups/DevEx payouts (`0029`) and M36 DO movement-envelope Trust Queue audit
 - `mochi/src/components/common/NativeUpdateBanner.tsx` & `scripts/load-rooms.mjs` - M35 native HTTPS updater banner and M36 live multi-room WebSocket bench
 - `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` / `docs/ROADMAP_M34_M36.md` / `docs/ROADMAP_M37_THEME.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M37 specs
+- `mochi/src/components/{MochiNavbar,NavbarAccountPopover,Sidebar}.tsx`, `home/{HomeFriendsCarousel,GameCard3D}.tsx`, `shop/CommerceTabsBar.tsx`, & `pages/AvatarPage.tsx` - M38 Player & Portal Redesign (slim single-row topbar, compact 7+More sidebar, Friends Online carousel, clean key-art covers, full-page `/avatar` customizer, unified commerce tabs)
 
 ## Invariants & Compliance Rules
 

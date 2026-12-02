@@ -3,9 +3,12 @@
 
 import React from 'react';
 import { OBJECT_TYPE_DEFAULTS, type StudioMaterial, type StudioObject } from '@/engine/studio/types';
+import { STUDIO_MATERIAL_CATALOG } from '@/engine/studio/proceduralMaterials';
 import { getStudioService } from '@/engine/studio/services';
 import { PropertyGroupsView, type PropertyGroupDef } from './propertyControls';
 import { buildWorldUiPropertyGroups } from './worldUiPropertySchema';
+import { StudioTexturePickerField } from './StudioColorAndTextureFields';
+import { StudioSizeQuickTools } from './StudioPartQuickControls';
 
 const MATERIAL_OPTIONS: { value: StudioMaterial; label: string }[] = [
   { value: 'plastic', label: 'Plastic' },
@@ -32,7 +35,8 @@ export const COLOR_PRESETS = [
 
 export function buildObjectPropertyGroups(
   object: StudioObject,
-  onUpdate: (id: string, updates: Partial<StudioObject>) => void
+  onUpdate: (id: string, updates: Partial<StudioObject>) => void,
+  onOpenMaterialLibrary?: () => void
 ): PropertyGroupDef[] {
   const set = (updates: Partial<StudioObject>) => onUpdate(object.id, updates);
   const rotationDegrees = {
@@ -53,10 +57,7 @@ export function buildObjectPropertyGroups(
         {
           key: 'className',
           label: 'ClassName',
-          control: {
-            type: 'readonly',
-            value: OBJECT_TYPE_DEFAULTS[object.type]?.label ?? object.type
-          }
+          control: { type: 'readonly', value: OBJECT_TYPE_DEFAULTS[object.type]?.label ?? object.type }
         },
         {
           key: 'parent',
@@ -80,6 +81,7 @@ export function buildObjectPropertyGroups(
             type: 'vector3',
             value: object.position,
             step: 0.25,
+            resetValue: 0,
             onChange: (position) => set({ position })
           }
         },
@@ -90,6 +92,7 @@ export function buildObjectPropertyGroups(
             type: 'vector3',
             value: rotationDegrees,
             step: 5,
+            resetValue: 0,
             onChange: (degrees) =>
               set({
                 rotation: {
@@ -107,8 +110,11 @@ export function buildObjectPropertyGroups(
             type: 'vector3',
             value: object.scale,
             step: 0.25,
+            min: 0.05,
+            resetValue: 1,
             onChange: (scale) => set({ scale })
-          }
+          },
+          extraBelow: <StudioSizeQuickTools object={object} onUpdate={set} />
         }
       ]
     },
@@ -128,7 +134,8 @@ export function buildObjectPropertyGroups(
             value: object.material ?? 'plastic',
             options: MATERIAL_OPTIONS,
             onChange: (material) => set({ material: material as StudioMaterial })
-          }
+          },
+          selectOptionsOverride: STUDIO_MATERIAL_CATALOG.map((m) => ({ value: m.value, label: m.label }))
         },
         {
           key: 'texture',
@@ -136,61 +143,29 @@ export function buildObjectPropertyGroups(
           control: {
             type: 'readonly',
             value: object.materialTexture || (object.textureAccessId ? 'Uploaded texture' : 'None')
-          }
+          },
+          renderOverride: () => (
+            <StudioTexturePickerField object={object} onUpdate={set} onOpenLibrary={onOpenMaterialLibrary} />
+          )
         },
         {
           key: 'transparency',
           label: 'Transparency',
-          control: {
-            type: 'slider',
-            value: object.transparency ?? 0,
-            min: 0,
-            max: 1,
-            step: 0.05,
-            onChange: (transparency) => set({ transparency })
-          }
+          control: { type: 'slider', value: object.transparency ?? 0, min: 0, max: 1, step: 0.05, onChange: (transparency) => set({ transparency }) }
         },
         {
           key: 'castShadow',
           label: 'CastShadow',
-          control: {
-            type: 'toggle',
-            value: object.castShadow !== false,
-            onChange: (castShadow) => set({ castShadow })
-          }
+          control: { type: 'toggle', value: object.castShadow !== false, onChange: (castShadow) => set({ castShadow }) }
         }
       ]
     },
     {
       title: 'Behavior',
       rows: [
-        {
-          key: 'anchored',
-          label: 'Anchored',
-          control: {
-            type: 'toggle',
-            value: object.anchored !== false,
-            onChange: (anchored) => set({ anchored })
-          }
-        },
-        {
-          key: 'canCollide',
-          label: 'CanCollide',
-          control: {
-            type: 'toggle',
-            value: object.canCollide !== false,
-            onChange: (canCollide) => set({ canCollide })
-          }
-        },
-        {
-          key: 'canQuery',
-          label: 'CanQuery',
-          control: {
-            type: 'toggle',
-            value: object.canQuery !== false,
-            onChange: (canQuery) => set({ canQuery })
-          }
-        },
+        { key: 'anchored', label: 'Anchored', control: { type: 'toggle', value: object.anchored !== false, onChange: (anchored) => set({ anchored }) } },
+        { key: 'canCollide', label: 'CanCollide', control: { type: 'toggle', value: object.canCollide !== false, onChange: (canCollide) => set({ canCollide }) } },
+        { key: 'canQuery', label: 'CanQuery', control: { type: 'toggle', value: object.canQuery !== false, onChange: (canQuery) => set({ canQuery }) } },
         {
           key: 'tags',
           label: 'Tags',
@@ -240,6 +215,7 @@ export const StudioObjectProperties: React.FC<{
   object: StudioObject;
   onUpdate: (id: string, updates: Partial<StudioObject>) => void;
   filter?: string;
-}> = ({ object, onUpdate, filter = '' }) => (
-  <PropertyGroupsView groups={buildObjectPropertyGroups(object, onUpdate)} filter={filter} />
+  onOpenMaterialLibrary?: () => void;
+}> = ({ object, onUpdate, filter = '', onOpenMaterialLibrary }) => (
+  <PropertyGroupsView groups={buildObjectPropertyGroups(object, onUpdate, onOpenMaterialLibrary)} filter={filter} />
 );

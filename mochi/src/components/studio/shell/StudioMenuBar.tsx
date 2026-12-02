@@ -1,37 +1,32 @@
-// Studio title bar: document name, the File/Edit/View/Test menus, and the
-// collaborate cluster on the right. Dropdown state is local so the shell above
-// stays free of menu bookkeeping.
+// Studio top title bar: File/Edit/View/Test menus, central Global Search (Ctrl+K),
+// always-on Undo/Redo/Save/Playtest controls, and workspace utilities.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, HelpCircle, Share2, Box } from 'lucide-react';
+import {
+  ChevronDown,
+  HelpCircle,
+  Play,
+  Plus,
+  Redo2,
+  Save,
+  Search,
+  Share2,
+  Undo2
+} from 'lucide-react';
 import { StudioSettingsMenu } from './StudioSettingsMenu';
+import { StudioMenuBarDropdowns } from './StudioMenuBarDropdowns';
+import { WorkspaceModeMenu } from './WorkspaceModeMenu';
+import { buildStudioMenus, type StudioMenuActions } from './menuBarCatalog';
+import type {
+  CustomSavedLayout,
+  WorkspaceLayoutPreset,
+  WorkspacePresetId
+} from '../layout/layoutPresets';
+import { MochiBrandMark } from '../../common/MochiBrandMark';
+import { NativeWindowControls } from '../../common/NativeWindowBar';
+import { startNativeWindowDrag, toggleMaximizeNativeWindow } from '@/native/tauriWindowBridge';
 
-export interface StudioMenuActions {
-  onNewProject?: () => void;
-  onOpenProjectManager?: () => void;
-  onSave?: () => void;
-  onSaveSnapshot?: () => void;
-  onSaveAsCopy?: () => void;
-  onImportProject?: () => void;
-  onExportProject?: () => void;
-  onPublish?: () => void;
-  onExit?: () => void;
-  canUndo?: boolean;
-  canRedo?: boolean;
-  onUndo?: () => void;
-  onRedo?: () => void;
-  onDuplicate?: () => void;
-  onDelete?: () => void;
-  onSelectAll?: () => void;
-  hasSelection?: boolean;
-  panels?: Record<'toolbox' | 'explorer' | 'properties' | 'output', boolean>;
-  onTogglePanel?: (panel: 'toolbox' | 'explorer' | 'properties' | 'output') => void;
-  onPlaytest?: () => void;
-  onRunScript?: () => void;
-  onBakeLightmap?: () => void;
-  onFocusSelection?: () => void;
-  onResetPanels?: () => void;
-}
+export type { StudioMenuActions } from './menuBarCatalog';
 
 export interface StudioMenuBarProps {
   documentName: string;
@@ -39,69 +34,10 @@ export interface StudioMenuBarProps {
   actions: StudioMenuActions;
   teamAccessory?: React.ReactNode;
   onCollaborate?: () => void;
-}
-
-interface MenuItem {
-  label: string;
-  shortcut?: string;
-  disabled?: boolean;
-  onSelect?: () => void;
-  separator?: boolean;
-  checked?: boolean;
-}
-
-function buildMenus(actions: StudioMenuActions): { label: string; items: MenuItem[] }[] {
-  const panels = actions.panels;
-  return [
-    {
-      label: 'File',
-      items: [
-        { label: 'New Project', shortcut: 'Ctrl+N', onSelect: actions.onNewProject },
-        { label: 'Project Manager & Snapshots...', onSelect: actions.onOpenProjectManager },
-        { label: '', separator: true },
-        { label: 'Save Project', shortcut: 'Ctrl+S', onSelect: actions.onSave },
-        { label: 'Save Checkpoint Snapshot', onSelect: actions.onSaveSnapshot },
-        { label: 'Save As / Duplicate', onSelect: actions.onSaveAsCopy },
-        { label: '', separator: true },
-        { label: 'Import Project (.mochi)...', shortcut: 'Ctrl+O', onSelect: actions.onImportProject },
-        { label: 'Export Project (.mochi)...', shortcut: 'Ctrl+Shift+S', onSelect: actions.onExportProject },
-        { label: 'Publish Release...', onSelect: actions.onPublish },
-        { label: '', separator: true },
-        { label: 'Close Project', onSelect: actions.onExit }
-      ]
-    },
-    {
-      label: 'Edit',
-      items: [
-        { label: 'Undo', shortcut: 'Ctrl+Z', disabled: !actions.canUndo, onSelect: actions.onUndo },
-        { label: 'Redo', shortcut: 'Ctrl+Y', disabled: !actions.canRedo, onSelect: actions.onRedo },
-        { label: '', separator: true },
-        { label: 'Duplicate', shortcut: 'Ctrl+D', disabled: !actions.hasSelection, onSelect: actions.onDuplicate },
-        { label: 'Delete', shortcut: 'Del', disabled: !actions.hasSelection, onSelect: actions.onDelete },
-        { label: 'Select All', shortcut: 'Ctrl+A', onSelect: actions.onSelectAll }
-      ]
-    },
-    {
-      label: 'View',
-      items: [
-        { label: 'Toolbox', disabled: !panels, checked: panels?.toolbox, onSelect: () => actions.onTogglePanel?.('toolbox') },
-        { label: 'Explorer', disabled: !panels, checked: panels?.explorer, onSelect: () => actions.onTogglePanel?.('explorer') },
-        { label: 'Properties', disabled: !panels, checked: panels?.properties, onSelect: () => actions.onTogglePanel?.('properties') },
-        { label: 'Output', disabled: !panels, checked: panels?.output, onSelect: () => actions.onTogglePanel?.('output') },
-        { label: '', separator: true },
-        { label: 'Focus Selection', shortcut: 'F', disabled: !actions.hasSelection, onSelect: actions.onFocusSelection },
-        { label: 'Reset Workspace Layout', onSelect: actions.onResetPanels }
-      ]
-    },
-    {
-      label: 'Test',
-      items: [
-        { label: 'Playtest Scene', shortcut: 'F5', onSelect: actions.onPlaytest },
-        { label: 'Run Lua Script', onSelect: actions.onRunScript },
-        { label: 'Bake Lightmap (UV2)', onSelect: actions.onBakeLightmap }
-      ]
-    }
-  ];
+  activePresetId?: WorkspacePresetId | null;
+  customLayouts?: CustomSavedLayout[];
+  onApplyPreset?: (preset: WorkspaceLayoutPreset) => void;
+  onApplyCustomLayout?: (saved: CustomSavedLayout) => void;
 }
 
 export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
@@ -109,13 +45,17 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
   isDirty = false,
   actions,
   teamAccessory,
-  onCollaborate
+  onCollaborate,
+  activePresetId,
+  customLayouts,
+  onApplyPreset,
+  onApplyCustomLayout
 }) => {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const barRef = useRef<HTMLDivElement | null>(null);
   const settingsTriggerRef = useRef<HTMLSpanElement | null>(null);
-  const menus = buildMenus(actions);
+  const menus = buildStudioMenus(actions);
 
   useEffect(() => {
     if (!openMenu) return undefined;
@@ -133,96 +73,163 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
     };
   }, [openMenu]);
 
+  const handleBarDrag = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || event.detail >= 2) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, nav, a')) return;
+    void startNativeWindowDrag();
+  };
+
   return (
     <div
       ref={barRef}
-      className="relative z-40 flex items-center justify-between gap-3 h-8 px-2 bg-studio-ribbon border-b border-studio-border shrink-0"
+      data-tauri-drag-region
+      onMouseDown={handleBarDrag}
+      onDoubleClick={(e) => {
+        if ((e.target as HTMLElement | null)?.closest('button, input, nav, a')) return;
+        void toggleMaximizeNativeWindow();
+      }}
+      className="relative z-40 flex items-center justify-between gap-2 h-10 ps-2.5 bg-studio-ribbon border-b border-studio-border/40 shrink-0"
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <div className="flex items-center gap-1.5 ps-1 pe-2">
-          <span className="w-4 h-4 rounded-[3px] bg-studio-accent flex items-center justify-center">
-            <Box className="w-2.5 h-2.5 text-studio-on-accent" />
-          </span>
+      <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center gap-1 pe-1">
+          <MochiBrandMark size={19} variant="studio" />
           <button
             type="button"
             onClick={actions.onOpenProjectManager}
-            title="Open Project File Manager & Snapshots"
-            className="text-[11px] font-bold text-studio-text hover:text-studio-accent whitespace-nowrap transition-colors"
+            title="Open Project File Manager, Switch Projects & Snapshots"
+            className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-xs font-semibold text-studio-text hover:text-studio-accent hover:bg-studio-card/70 whitespace-nowrap transition-colors max-w-[180px]"
           >
-            {documentName}
-            {isDirty ? ' *' : ''}
+            <span className="truncate">
+              {documentName}
+              {isDirty ? ' *' : ''}
+            </span>
+            <ChevronDown className="w-3 h-3 text-studio-muted shrink-0" />
           </button>
-          <span className="text-[11px] text-studio-muted whitespace-nowrap hidden sm:inline">
-            - Mochi Studio
+          <span className="text-[11px] text-studio-muted/75 whitespace-nowrap hidden xl:inline">
+            Mochi Studio
           </span>
         </div>
 
-        <nav className="flex items-center">
-          {menus.map((menu) => (
-            <div key={menu.label} className="relative">
-              <button
-                type="button"
-                onClick={() => setOpenMenu((prev) => (prev === menu.label ? null : menu.label))}
-                className={`px-2 py-1 rounded text-[11px] transition-colors ${
-                  openMenu === menu.label
-                    ? 'bg-studio-card text-studio-text'
-                    : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
-                }`}
-              >
-                {menu.label}
-              </button>
-              {openMenu === menu.label && (
-                <div className="absolute start-0 top-full mt-0.5 w-52 py-1 rounded-md bg-studio-panel border border-studio-border shadow-xl">
-                  {menu.items.map((item, index) =>
-                    item.separator ? (
-                      <div key={`sep-${index}`} className="my-1 h-px bg-studio-border" />
-                    ) : (
-                      <button
-                        key={item.label}
-                        type="button"
-                        disabled={item.disabled}
-                        onClick={() => {
-                          item.onSelect?.();
-                          setOpenMenu(null);
-                        }}
-                        className="w-full flex items-center justify-between gap-3 px-2.5 py-1 text-[11px] text-studio-text hover:bg-studio-accent/20 disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span className="w-3 text-studio-accent">{item.checked ? 'v' : ''}</span>
-                          <span>{item.label}</span>
-                        </span>
-                        {item.shortcut && (
-                          <span className="font-mono text-[10px] text-studio-muted">{item.shortcut}</span>
-                        )}
-                      </button>
-                    )
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </nav>
+        <StudioMenuBarDropdowns menus={menus} openMenu={openMenu} onToggleMenu={setOpenMenu} />
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      {actions.onOpenCommandPalette && (
+        <div className="flex items-center gap-1 flex-1 max-w-md mx-2 min-w-0">
+          <button
+            type="button"
+            data-testid="studio-global-search-trigger"
+            onClick={actions.onOpenCommandPalette}
+            title="Search objects, insert parts, or run commands (Ctrl+K)"
+            className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/50 hover:border-studio-border hover:bg-studio-bg text-studio-muted hover:text-studio-text flex items-center justify-between gap-2 text-xs transition-colors"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
+              <span className="truncate">Search objects, parts, commands...</span>
+            </span>
+            <kbd className="hidden sm:inline px-1.5 py-0.5 rounded bg-studio-card text-[10px] font-medium text-studio-muted shrink-0">
+              Ctrl+K
+            </kbd>
+          </button>
+          {actions.onOpenQuickInsert && (
+            <button
+              type="button"
+              data-testid="studio-quick-insert-trigger"
+              onClick={actions.onOpenQuickInsert}
+              title="Quick Insert Part or Component (Ctrl+I)"
+              aria-label="Quick Insert"
+              className="h-7 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card text-studio-text flex items-center gap-1 text-xs font-medium transition-colors shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5 text-studio-accent" />
+              <span className="hidden lg:inline">Insert</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {actions.onUndo && (
+          <div className="hidden md:flex items-center gap-0.5">
+            <button
+              type="button"
+              disabled={!actions.canUndo}
+              onClick={actions.onUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/60 disabled:opacity-30 transition-colors"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={!actions.canRedo}
+              onClick={actions.onRedo}
+              title="Redo (Ctrl+Y)"
+              aria-label="Redo"
+              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/60 disabled:opacity-30 transition-colors"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {actions.onSave && (
+          <button
+            type="button"
+            data-testid="studio-topbar-save"
+            onClick={actions.onSave}
+            title="Save Project (Ctrl+S)"
+            className={`h-7 px-2.5 rounded-[var(--studio-radius-control)] flex items-center gap-1.5 text-xs font-medium transition-colors ${
+              isDirty
+                ? 'bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25'
+                : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
+            }`}
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Save</span>
+          </button>
+        )}
+
+        {actions.onPlaytest && (
+          <button
+            type="button"
+            data-testid="studio-topbar-play"
+            onClick={actions.onPlaytest}
+            title="Start Playtest (F5)"
+            className="h-7 px-3 rounded-[var(--studio-radius-control)] bg-studio-success hover:bg-studio-success/90 text-studio-on-accent flex items-center gap-1.5 text-xs font-semibold shadow-sm transition-colors"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Play</span>
+          </button>
+        )}
+
         {teamAccessory}
+        {actions.onOpenCustomizer && (
+          <WorkspaceModeMenu
+            activePresetId={activePresetId}
+            customLayouts={customLayouts}
+            onApplyPreset={onApplyPreset}
+            onApplyCustomLayout={onApplyCustomLayout}
+            onOpenCustomizer={actions.onOpenCustomizer}
+          />
+        )}
         {onCollaborate && (
           <button
             type="button"
             onClick={onCollaborate}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-studio-accent/15 border border-studio-accent/40 text-studio-accent text-[11px] font-semibold hover:bg-studio-accent/25 transition-colors"
+            className="h-7 flex items-center gap-1.5 px-2.5 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent text-xs font-semibold hover:bg-studio-accent/25 transition-colors"
           >
-            <Share2 className="w-3 h-3" />
+            <Share2 className="w-3.5 h-3.5" />
             <span>Collaborate</span>
           </button>
         )}
-        <span ref={settingsTriggerRef} className="flex items-center gap-1">
+        <span ref={settingsTriggerRef} className="flex items-center gap-0.5">
           <button
             type="button"
             title="Studio settings and shortcuts"
             aria-label="Studio settings"
             onClick={() => setSettingsOpen((prev) => !prev)}
-            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/60 transition-colors"
           >
             <HelpCircle className="w-3.5 h-3.5" />
           </button>
@@ -231,11 +238,12 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
             title="Studio settings"
             aria-label="More"
             onClick={() => setSettingsOpen((prev) => !prev)}
-            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/60 transition-colors"
           >
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </span>
+        <NativeWindowControls compact />
       </div>
       {settingsOpen && actions.onResetPanels && (
         <StudioSettingsMenu
@@ -244,6 +252,10 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
           panels={actions.panels ?? { toolbox: true, explorer: true, properties: true, output: true }}
           onTogglePanel={(panel) => actions.onTogglePanel?.(panel)}
           onResetPanels={actions.onResetPanels}
+          onOpenCustomizer={(targetTab) => {
+            setSettingsOpen(false);
+            actions.onOpenCustomizer?.(targetTab);
+          }}
         />
       )}
     </div>

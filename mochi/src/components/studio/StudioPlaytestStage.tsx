@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Play, RotateCcw, Square, Volume2, VolumeX, Loader2, LocateFixed } from 'lucide-react';
 import { GameState, PlaytestRuntime, SessionConsole } from '../../engine/runtime';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
+import type { ExperienceSettings } from '../../engine/studio/experienceSettings';
 import type { StudioObject } from '../../engine/studio/types';
 import { useGameSettingsStore } from '../../store/useGameSettingsStore';
 import { LuaOverlays } from '../player/LuaOverlays';
@@ -21,6 +22,7 @@ export interface StudioPlaytestStageProps {
   objects: StudioObject[];
   title: string;
   environment?: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   scriptCode?: string;
   onStop: () => void;
   onLog?: (level: PlaytestLogLevel, message: string) => void;
@@ -28,13 +30,15 @@ export interface StudioPlaytestStageProps {
 
 const LEVEL_MAP: Record<string, PlaytestLogLevel> = { error: 'error', warn: 'warn', info: 'info', success: 'info' };
 
-export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ objects, title, environment, scriptCode, onStop, onLog }) => {
+export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ objects, title, environment, experienceSettings, scriptCode, onStop, onLog }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runtimeRef = useRef<PlaytestRuntime | null>(null);
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
   const environmentRef = useRef(environment);
   environmentRef.current = environment;
+  const expSettingsRef = useRef(experienceSettings);
+  expSettingsRef.current = experienceSettings;
   const scriptCodeRef = useRef(scriptCode);
   scriptCodeRef.current = scriptCode;
   const settings = useGameSettingsStore();
@@ -66,6 +70,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
       objects: objectsRef.current,
       title,
       environment: environmentRef.current,
+      experienceSettings: expSettingsRef.current,
       scriptCode: scriptCodeRef.current
     });
     runtimeRef.current = runtime;
@@ -112,6 +117,10 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
   }, [session, onLog]);
 
   useEffect(() => {
+    canvasRef.current?.focus();
+  }, [runId]);
+
+  useEffect(() => {
     runtimeRef.current?.applySettings(settings);
   }, [settings]);
 
@@ -125,7 +134,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-studio-bg">
       <div className="relative flex-1 min-h-0 bg-studio-bg">
-      <canvas key={runId} ref={canvasRef} className="w-full h-full block touch-none" />
+      <canvas key={runId} ref={canvasRef} tabIndex={0} className="w-full h-full block touch-none outline-none" />
       {hudState && <GameHud state={hudState} hint="WASD move - Space jump/swim - Shift sprint - F3 profiler" />}
       {showProfiler && <StudioPlaytestProfiler getStats={() => runtimeRef.current?.getPerformanceStats() ?? null} />}
       <LuaOverlays />

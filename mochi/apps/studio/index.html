@@ -30,6 +30,15 @@
             if (parsed.reduceMotion) r.classList.add('reduce-motion');
             if (parsed.density === 'compact' || parsed.density === 'comfortable') r.dataset.density = parsed.density;
           }
+          var uiTokens = localStorage.getItem('mochi_studio_ui_tokens_v1');
+          if (uiTokens) {
+            var tk = JSON.parse(uiTokens);
+            if (tk.density && tk.density !== 'default') r.dataset.studioDensity = tk.density;
+            if (tk.fontSize && tk.fontSize !== 'md') r.dataset.studioFontSize = tk.fontSize;
+            if (tk.radius && tk.radius !== 'default') r.dataset.studioRadius = tk.radius;
+            if (tk.accent && tk.accent !== 'theme') r.dataset.studioAccent = tk.accent;
+            if (tk.ribbonMode && tk.ribbonMode !== 'full') r.dataset.studioRibbon = tk.ribbonMode;
+          }
         } catch(e) {}
       })();
     </script>

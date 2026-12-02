@@ -16,7 +16,9 @@ import {
 import { useAppBootstrap } from '../shared/useAppBootstrap';
 import { AppLoadingScreen } from '../shared/AppLoadingScreen';
 import { consumePendingDeepLink } from '../../native/tauriBridge';
+import { useDesktopShellGuard } from '../../native/useDesktopShellGuard';
 import { NativeUpdateBanner } from '../../components/common/NativeUpdateBanner';
+import { NativeWindowBar } from '../../components/common/NativeWindowBar';
 
 // The editor viewport, gizmos and asset panels only load once a map is opened,
 // so the Studio hub stays light.
@@ -29,6 +31,7 @@ function readStudioMapId(): string | null {
 
 export const StudioApp: React.FC = () => {
   const { isInitialized } = useAppBootstrap();
+  useDesktopShellGuard();
   const onStudioHost = typeof window !== 'undefined' && isStudioSubdomain(window.location.hostname);
 
   const [mapId, setMapId] = useState<string | null>(readStudioMapId);
@@ -99,14 +102,15 @@ export const StudioApp: React.FC = () => {
     window.location.href = resolveWebPortalUrl();
   };
 
-  if (!isInitialized) return <AppLoadingScreen background="#1e1e24" />;
+  if (!isInitialized) return <AppLoadingScreen background="#16171d" mode="studio" />;
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none">
+      {!mapId && <NativeWindowBar appMode="studio" subtitle="Project Workbench" />}
       <NativeUpdateBanner />
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
         {!mapId ? (
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <StudioHub
               onOpenMap={handleOpenMap}
               onRequireAuth={() => { setAuthMode('signin'); setIsAuthOpen(true); }}
@@ -114,7 +118,7 @@ export const StudioApp: React.FC = () => {
             />
           </div>
         ) : (
-          <Suspense fallback={<AppLoadingScreen background="#1e1e24" />}>
+          <Suspense fallback={<AppLoadingScreen background="#16171d" mode="studio" />}>
             <StudioPage
               key={mapId}
               mapId={mapId}

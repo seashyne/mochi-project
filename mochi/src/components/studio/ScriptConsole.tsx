@@ -22,6 +22,8 @@ export interface ScriptConsoleProps {
   readOnly?: boolean;
   /** Hides the built-in log list when the new Output terminal is rendered instead. */
   showLogs?: boolean;
+  /** Expands CodeMirror to fill the full Studio workspace pane height. */
+  fullHeight?: boolean;
 }
 
 export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
@@ -36,7 +38,8 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
   onRunTest,
   isTesting = false,
   readOnly = false,
-  showLogs = true
+  showLogs = true,
+  fullHeight = false
 }) => {
   const jumpToLineRef = useRef<((line: number, col?: number) => void) | null>(null);
   const [syntaxError, setSyntaxError] = useState<LuaSyntaxError | null>(null);
@@ -58,16 +61,22 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
   };
 
   return (
-    <div className="bg-studio-panel border border-studio-border text-studio-text rounded-2xl p-4 flex flex-col space-y-3 font-mono text-xs shadow-sm">
+    <div
+      className={`bg-studio-panel text-studio-text flex flex-col font-mono text-xs ${
+        fullHeight
+          ? 'flex-1 min-h-0 h-full p-3 space-y-2.5'
+          : 'border border-studio-border rounded-2xl p-4 space-y-3 shadow-sm'
+      }`}
+    >
       {/* Header Toolbar */}
-      <div className="flex items-center justify-between border-b border-studio-border pb-3">
-        <div className="flex items-center gap-x-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap border-b border-studio-border pb-2.5 shrink-0">
+        <div className="flex items-center gap-x-2 min-w-0">
           {code !== undefined ? (
-            <Code2 className="w-4 h-4 text-studio-info" />
+            <Code2 className="w-4 h-4 text-studio-info shrink-0" />
           ) : (
-            <Terminal className="w-4 h-4 text-studio-violet" />
+            <Terminal className="w-4 h-4 text-studio-violet shrink-0" />
           )}
-          <span className="font-bold text-studio-text text-xs">{title}</span>
+          <span className="font-bold text-studio-text text-xs truncate">{title}</span>
           {executionTimeMs !== undefined && executionTimeMs !== null && (
             <span className="text-[10px] px-2 py-0.5 rounded bg-studio-card text-studio-muted border border-studio-border">
               {executionTimeMs.toFixed(1)}ms
@@ -116,7 +125,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
               type="button"
               disabled={isTesting}
               onClick={onRunTest}
-              className="px-3.5 py-1.5 rounded-xl bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 disabled:opacity-50 text-studio-text text-xs font-bold font-sans flex items-center gap-x-1.5 transition-all shadow-sm cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 disabled:opacity-50 text-studio-text text-xs font-bold font-sans flex items-center gap-x-1.5 whitespace-nowrap shrink-0 transition-all shadow-sm cursor-pointer"
             >
               {isTesting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-studio-accent" />
@@ -139,7 +148,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
 
       {/* Script Editor Section */}
       {code !== undefined && onCodeChange && (
-        <div className="space-y-2">
+        <div className={fullHeight ? 'flex-1 min-h-0 flex flex-col space-y-2' : 'space-y-2'}>
           <CodeMirrorEditor
             code={code}
             onCodeChange={onCodeChange}
@@ -147,6 +156,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
             highlightErrorLine={errorLineNumber}
             onJumpToLineRef={jumpToLineRef}
             onSyntaxError={setSyntaxError}
+            fillHeight={fullHeight}
           />
 
           {/* Interactive Runtime Error Banner with Click-to-Jump */}

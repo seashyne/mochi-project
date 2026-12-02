@@ -38,6 +38,7 @@ export interface CodeMirrorEditorProps {
   onJumpToLineRef?: React.MutableRefObject<((line: number, col?: number) => void) | null>;
   onSyntaxError?: (error: LuaSyntaxError | null) => void;
   className?: string;
+  fillHeight?: boolean;
 }
 
 const TOKEN_COLOR_MAP: Record<LuaTokenType, string> = {
@@ -57,7 +58,8 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   highlightErrorLine,
   onJumpToLineRef,
   onSyntaxError,
-  className = ''
+  className = '',
+  fillHeight = false
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -161,9 +163,13 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
     }
   }, [readOnly, readOnlyCompartment]);
 
+  const heightCls = fillHeight
+    ? 'flex-1 min-h-[220px] h-full [&_.cm-editor]:flex-1 [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto'
+    : 'h-72';
+
   if (!mounted) {
     return (
-      <div className={`relative flex rounded-xl border border-studio-border bg-studio-bg overflow-hidden h-72 ${className}`}>
+      <div className={`relative flex rounded-xl border border-studio-border bg-studio-bg overflow-hidden ${heightCls} ${className}`}>
         <div className="w-11 shrink-0 bg-studio-panel/70 border-e border-studio-border select-none text-studio-muted text-end pe-2.5 py-3 font-mono text-xs leading-6 overflow-hidden">
           {lines.map((_, idx) => (
             <div key={idx} className="h-6">
@@ -192,7 +198,7 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col rounded-xl border border-studio-border bg-studio-bg overflow-hidden h-72 ${className}`}
+      className={`relative flex flex-col rounded-xl border border-studio-border bg-studio-bg overflow-hidden ${heightCls} ${className}`}
     />
   );
 };

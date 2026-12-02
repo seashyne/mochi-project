@@ -55,7 +55,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettingsValues = {
   qualityLevel: 7,
   shadowsEnabled: true,
   bloomEnabled: true,
-  bloomIntensity: 0.8,
+  bloomIntensity: 0.35,
   targetFps: 0,
   showPerfStats: false,
   fov: 60,

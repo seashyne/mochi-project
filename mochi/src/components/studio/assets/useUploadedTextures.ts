@@ -10,6 +10,7 @@ export interface UploadedTexture {
   fileId: string;
   name: string;
   url: string;
+  contentType?: string;
   status: 'ready' | 'pending' | 'blocked';
 }
 
@@ -57,6 +58,7 @@ export function useUploadedTextures(token?: string | null): UploadedTexturesCont
             fileId: key.fileId,
             name: key.name ?? 'texture',
             url: key.url,
+            contentType: key.contentType,
             status: key.status
           });
         }

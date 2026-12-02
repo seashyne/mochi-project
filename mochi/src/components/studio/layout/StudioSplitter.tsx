@@ -1,6 +1,6 @@
 // Draggable horizontal and vertical splitter divider between layout panes.
 
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { MAX_SPLIT_RATIO, MIN_SPLIT_RATIO } from './layoutDefaults';
 import type { SplitDirection } from './layoutTypes';
 
@@ -19,12 +19,19 @@ export const StudioSplitter: React.FC<StudioSplitterProps> = ({
   onResize
 }) => {
   const isDraggingRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (e.button !== 0) return;
       e.preventDefault();
+      e.stopPropagation();
       isDraggingRef.current = true;
+      setDragging(true);
+      const target = e.currentTarget;
+      if (typeof target.setPointerCapture === 'function') {
+        try { target.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      }
 
       const container = containerRef.current;
       if (!container) return;
@@ -43,11 +50,15 @@ export const StudioSplitter: React.FC<StudioSplitterProps> = ({
         }
 
         const clamped = Math.max(MIN_SPLIT_RATIO, Math.min(MAX_SPLIT_RATIO, rawRatio));
-        onResize(clamped);
+        onResize(Math.round(clamped * 1000) / 1000);
       };
 
-      const handlePointerUp = () => {
+      const handlePointerUp = (upEvent: PointerEvent) => {
         isDraggingRef.current = false;
+        setDragging(false);
+        if (typeof target.hasPointerCapture === 'function' && target.hasPointerCapture(upEvent.pointerId)) {
+          try { target.releasePointerCapture(upEvent.pointerId); } catch { /* ignore */ }
+        }
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', handlePointerUp);
         window.removeEventListener('pointercancel', handlePointerUp);
@@ -90,14 +101,14 @@ export const StudioSplitter: React.FC<StudioSplitterProps> = ({
       data-testid={isHorizontal ? 'dock-splitter-horizontal' : 'dock-splitter-vertical'}
       onPointerDown={handlePointerDown}
       onKeyDown={handleKeyDown}
-      className={`relative shrink-0 select-none bg-studio-border hover:bg-studio-accent/70 active:bg-studio-accent transition-colors ${
-        isHorizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'
-      }`}
+      className={`relative z-20 shrink-0 select-none transition-colors ${
+        dragging ? 'bg-studio-accent' : 'bg-studio-border/80 hover:bg-studio-accent/80'
+      } ${isHorizontal ? 'w-1 cursor-col-resize' : 'h-1 cursor-row-resize'}`}
     >
-      {/* Expanded invisible hit area */}
+      {/* Generous invisible hit area so dividers are easy to grab without hunting */}
       <div
         className={`absolute ${
-          isHorizontal ? 'inset-y-0 -inset-x-1' : 'inset-x-0 -inset-y-1'
+          isHorizontal ? 'inset-y-0 -inset-x-1.5' : 'inset-x-0 -inset-y-1.5'
         }`}
       />
     </div>

@@ -87,4 +87,6 @@ export interface LayoutContextValue {
   startDrag: (panelId: StudioPanelId, sourcePaneId: string, e: React.PointerEvent) => void;
   resetLayout: () => void;
   registerPaneRect: (paneId: string, element: HTMLElement | null) => void;
+  maximizedPaneId?: string | null;
+  toggleMaximizePane?: (paneId: string) => void;
 }

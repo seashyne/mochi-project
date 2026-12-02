@@ -15,7 +15,7 @@ import { StudioExplorerPanel } from './StudioExplorerPanel';
 import { StudioPropertiesPanel } from './StudioPropertiesPanel';
 import { StudioOutputPanel, type StudioOutputFilter } from './StudioOutputPanel';
 import type { StudioLogEntry } from './useStudioSystemLog';
-import type { StudioPanelName, StudioRibbonActions, StudioRibbonTab } from './ribbonTypes';
+import type { StudioPanelName, StudioPartOpsActions, StudioRibbonActions, StudioRibbonTab } from './ribbonTypes';
 import type { StudioMenuActions } from './StudioMenuBar';
 import {
   applyBatchOrSingleObjectUpdate,
@@ -62,6 +62,7 @@ export interface StudioShellProps {
   onCreateConstraint: (kind: ConstraintKind) => void;
   onSave: () => void;
   onOpenProjectManager?: () => void;
+  onOpenExperienceSettings?: () => void;
   onSaveSnapshot?: () => void;
   onSaveAsCopy?: () => void;
   onImportProject?: () => void;
@@ -80,6 +81,7 @@ export interface StudioShellProps {
   clockLabel: string;
   skyLabel: string;
   mapDesigner?: StudioMapDesignerController;
+  partOps?: StudioPartOpsActions;
 }
 
 export const StudioShell: React.FC<StudioShellProps> = (props) => {
@@ -90,11 +92,11 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     ribbonTab, onRibbonTab, toolboxTab, onToolboxTab, onOpenToolboxTab, gizmoMode,
     onGizmoMode, snapping, onToggleSnap, brush, onBrushChange, isSculpting,
     onToggleSculpting, selectedService, onSelectService, onSelectObject,
-    onToggleObjectSelect, onCreateConstraint, onSave, onOpenProjectManager, onSaveSnapshot,
+    onToggleObjectSelect, onCreateConstraint, onSave, onOpenProjectManager, onOpenExperienceSettings, onSaveSnapshot,
     onSaveAsCopy, onImportProject, onExportProject,
     onBakeLightmap, onOpenInScriptEditor, onPlaytest, onPublish,
     onRunScript, onCommand, onResetPanels, onFocusSelection, onExit, teamAccessory, viewport,
-    clockLabel, skyLabel, mapDesigner
+    clockLabel, skyLabel, mapDesigner, partOps
   } = props;
 
   const { selectedObject, selectedId, selectedIds, objects } = doc;
@@ -115,8 +117,11 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     if (!selectedId) return;
     handleUpdateObject(selectedId, {
       materialTexture: selection.presetId ?? null,
-      textureAccessId: selection.accessId ?? null,
-      textureUrl: selection.url ?? null
+      textureAccessId: selection.accessId ?? null, textureUrl: selection.url ?? null,
+      normalTextureAccessId: selection.normalAccessId ?? null, normalTextureUrl: selection.normalUrl ?? null,
+      roughnessTextureAccessId: selection.roughnessAccessId ?? null, roughnessTextureUrl: selection.roughnessUrl ?? null,
+      metalnessTextureAccessId: selection.metalnessAccessId ?? null, metalnessTextureUrl: selection.metalnessUrl ?? null,
+      aoTextureAccessId: selection.aoAccessId ?? null, aoTextureUrl: selection.aoUrl ?? null
     });
   };
 
@@ -149,12 +154,15 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     onToggleSculpting: handleToggleSculpting,
     onRunScript,
     onBakeLightmap,
-    onPublish
+    onPublish,
+    onOpenExperienceSettings,
+    partOps
   };
 
   const menuActions: StudioMenuActions = {
     onNewProject: onExit,
     onOpenProjectManager,
+    onOpenExperienceSettings,
     onSave,
     onSaveSnapshot,
     onSaveAsCopy,
@@ -189,10 +197,16 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
       ribbonActions={ribbonActions}
       menuActions={menuActions}
       teamAccessory={teamAccessory}
+      toolboxTab={toolboxTab}
+      onSelectToolboxTab={onOpenToolboxTab}
+      objects={objects}
+      onSelectObject={onSelectObject}
+      onFocusObject={doc.focusObject}
       toolbox={
         <StudioToolboxPanel
           tab={toolboxTab}
           onTab={onToolboxTab}
+          hideTabStrip
           token={token}
           onAddObject={doc.addObject}
           selectedObject={selectedObject}
@@ -218,27 +232,19 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
       viewport={viewport}
       explorer={
         <StudioExplorerPanel
-          objects={objects}
-          selectedId={selectedId}
-          selectedIds={selectedIds}
-          selectedService={selectedService}
-          onSelectObject={onSelectObject}
-          onToggleObjectSelect={onToggleObjectSelect}
-          onSelectService={onSelectService}
-          onAddObject={doc.addObject}
-          onDeleteObject={(id) => doc.deleteObjects([id])}
-          onDeleteSelection={() => doc.deleteObjects(selectedIds)}
-          onDuplicateObject={(id) => doc.duplicateObjects([id])}
-          onDuplicateSelection={() => doc.duplicateObjects(selectedIds)}
-          onGroupSelected={doc.groupSelected}
-          onUngroupSelected={doc.ungroupSelected}
-          onRenameObject={(id, name) => doc.updateObject(id, { name })}
-          onFocusObject={doc.focusObject}
-          onCutObject={(id) => doc.cutObjects([id])}
-          onCopyObject={(id) => doc.copyObjects([id])}
-          onPasteObjects={() => doc.pasteObjects()}
-          clipboardCount={doc.clipboardCount}
-          onReparent={(id, parentId) => doc.updateObject(id, { parentId })}
+          objects={objects} selectedId={selectedId} selectedIds={selectedIds} selectedService={selectedService}
+          onSelectObject={onSelectObject} onToggleObjectSelect={onToggleObjectSelect} onSelectService={onSelectService}
+          onAddObject={doc.addObject} onUpdateObject={handleUpdateObject}
+          onDeleteObject={(id) => doc.deleteObjects([id])} onDeleteSelection={() => doc.deleteObjects(selectedIds)}
+          onDuplicateObject={(id) => doc.duplicateObjects([id])} onDuplicateSelection={() => doc.duplicateObjects(selectedIds)}
+          onGroupSelected={doc.groupSelected} onUngroupSelected={doc.ungroupSelected}
+          onRenameObject={(id, name) => doc.updateObject(id, { name })} onFocusObject={doc.focusObject}
+          onCutObject={(id) => doc.cutObjects([id])} onCopyObject={(id) => doc.copyObjects([id])}
+          onPasteObjects={doc.pasteObjects} clipboardCount={doc.clipboardCount}
+          onReparent={doc.reparentObject} onSelectObjects={doc.select}
+          onAddServerScript={() => { const id = doc.addObject('script', { parentId: null, serviceId: 'serverscriptservice' }); onOpenInScriptEditor?.(id); }}
+          onAddRemoteEvent={() => doc.addObject('remote_event', { parentId: null, serviceId: 'replicatedstorage' })}
+          onOpenInScriptEditor={onOpenInScriptEditor} onOpenExperienceSettings={onOpenExperienceSettings}
         />
       }
       properties={
@@ -251,11 +257,14 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           onEnvironmentChange={onEnvironmentChange}
           onEnvironmentReset={onEnvironmentReset}
           onUpdateObject={handleUpdateObject}
+          onAddObject={doc.addObject}
           onOpenInScriptEditor={onOpenInScriptEditor}
+          onOpenExperienceSettings={onOpenExperienceSettings}
+          onOpenToolboxTab={onOpenToolboxTab}
         />
       }
       output={
-        <div className={`flex flex-col min-h-0 ${outputCollapsed ? '' : 'h-[132px]'}`}>
+        <div className="flex flex-col min-h-0 h-full w-full">
           <StudioOutputPanel
             logs={logs}
             filter={outputFilter}

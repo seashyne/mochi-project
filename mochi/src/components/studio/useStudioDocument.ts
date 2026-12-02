@@ -3,14 +3,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StudioScene } from '../../engine/studio/studioScene';
-import { OBJECT_TYPE_DEFAULTS, StudioObject, StudioObjectType, StudioVec3 } from '../../engine/studio/types';
-import { createTerrainData } from '../../engine/studio/terrainCodec';
-import { DEFAULT_CONSTRAINT, DEFAULT_PARTICLE } from '../../engine/studio/advancedTypes';
-import { DEFAULT_SOUND } from '../../engine/studio/soundTypes';
-import { DEFAULT_LIGHT } from '../../engine/studio/lightTypes';
-import { DEFAULT_CHARACTER_RIG } from '../../engine/studio/rigTypes';
+import { StudioObject, StudioObjectType, StudioVec3 } from '../../engine/studio/types';
+import type { StudioServiceId } from '../../engine/studio/services';
 import { collectClipboard, offsetClipboard, remapClipboard } from '../../engine/studio/studioClipboard';
 import type { TransformUpdate } from '../../engine/studio/multiTransform';
+import { createStudioObjectInstance } from './studioObjectFactory';
 import { useStudioPatchHistory, type CommitOptions } from './useStudioPatchHistory';
 
 export interface StudioDocumentApi {
@@ -25,10 +22,11 @@ export interface StudioDocumentApi {
   markSaved: () => void;
   copyObjects: (ids: string[]) => void;
   cutObjects: (ids: string[]) => void;
-  pasteObjects: () => string[];
+  pasteObjects: (target?: { parentId?: string | null; serviceId?: StudioServiceId }) => string[];
   transformMany: (updates: TransformUpdate[]) => void;
   addObject: (type: StudioObjectType, preset?: Partial<StudioObject>) => string;
   updateObject: (id: string, updates: Partial<StudioObject>, options?: CommitOptions) => void;
+  reparentObject: (id: string, parentId: string | null, serviceId?: StudioServiceId) => void;
   transformObject: (id: string, transform: { position: StudioVec3; rotation: StudioVec3; scale: StudioVec3 }) => void;
   deleteObjects: (ids: string[]) => void;
   duplicateObjects: (ids: string[]) => string[];
@@ -71,7 +69,7 @@ export function collectWithDescendants(objects: StudioObject[], ids: string[]): 
 }
 
 export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObject[]): StudioDocumentApi {
-  const { objects, revision, canUndo, canRedo, commit, replace, undo, redo } = useStudioPatchHistory(initial);
+  const { objects, rebuildRevision, canUndo, canRedo, commit, replace, undo, redo } = useStudioPatchHistory(initial);
   const [selectedIds, setSelectedIds] = useState<string[]>(initial[0] ? [initial[0].id] : []);
   const [isDirty, setIsDirty] = useState(false);
   const clipboardRef = useRef<StudioObject[]>([]);
@@ -86,40 +84,18 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
   // scene: StudioPage seeds them before the canvas init creates the scene.
   const appliedRevision = useRef(-1);
 
-  // Undo, redo and remote loads rebuild the mirror; ordinary edits mutate it incrementally.
+  // Undo, redo and remote loads rebuild the mirror; ordinary edits and gizmo drags mutate incrementally.
   useEffect(() => {
-    if (revision === appliedRevision.current) return;
-    appliedRevision.current = revision;
+    if (rebuildRevision === appliedRevision.current) return;
+    appliedRevision.current = rebuildRevision;
     const kept = selectedRef.current.filter((id) => objectsRef.current.some((o) => o.id === id));
     sceneEngine.replaceAll(objectsRef.current);
     sceneEngine.selectObjects(kept);
-  }, [revision, sceneEngine]);
+  }, [rebuildRevision, sceneEngine]);
 
   const addObject = useCallback((type: StudioObjectType, preset?: Partial<StudioObject>): string => {
-    const def = OBJECT_TYPE_DEFAULTS[type];
     const newId = preset?.id ?? nextObjectId(type);
-    const baseObj: StudioObject = {
-      id: newId,
-      name: `${type.charAt(0).toUpperCase() + type.slice(1)}_${objectsRef.current.length + 1}`,
-      type,
-      position: type === 'terrain'
-        ? { x: 0, y: 0, z: 0 }
-        : { x: (Math.random() - 0.5) * 6, y: def.defaultScale.y / 2, z: (Math.random() - 0.5) * 6 },
-      rotation: { x: 0, y: 0, z: 0 },
-      scale: { ...def.defaultScale },
-      color: def.defaultColor,
-      material: 'plastic',
-      anchored: true,
-      canCollide: true,
-      luaScript: def.defaultScript,
-      ...(type === 'terrain' ? { terrain: createTerrainData(24, 24) } : {}),
-      ...(type === 'constraint' ? { constraint: { ...DEFAULT_CONSTRAINT } } : {}),
-      ...(type === 'particle' ? { particle: { ...DEFAULT_PARTICLE } } : {}),
-      ...(type === 'sound' ? { sound: { ...DEFAULT_SOUND }, canCollide: false } : {}),
-      ...(type === 'light' ? { light: { ...DEFAULT_LIGHT }, canCollide: false } : {}),
-      ...(type === 'agent' ? { rig: { ...DEFAULT_CHARACTER_RIG } } : {})
-    };
-    const newObj: StudioObject = preset ? { ...baseObj, ...preset, id: newId } : baseObj;
+    const newObj = createStudioObjectInstance(type, newId, objectsRef.current.length + 1, preset);
     commit((prev) => [...prev, newObj]);
     sceneEngine.addObject(newObj);
     setSelectedIds([newId]);
@@ -130,6 +106,23 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
   const updateObject = useCallback((id: string, updates: Partial<StudioObject>, options?: CommitOptions) => {
     commit((prev) => prev.map((o) => (o.id === id ? { ...o, ...updates } : o)), options);
     sceneEngine.updateObject(id, updates);
+    setIsDirty(true);
+  }, [commit, sceneEngine]);
+
+  const reparentObject = useCallback((id: string, parentId: string | null, serviceId?: StudioServiceId) => {
+    if (id === parentId) return;
+    const subtree = serviceId ? collectWithDescendants(objectsRef.current, [id]) : null;
+    commit((prev) =>
+      prev.map((o) => {
+        if (o.id === id) return { ...o, parentId, ...(serviceId ? { serviceId } : {}) };
+        if (subtree?.has(o.id) && serviceId) return { ...o, serviceId };
+        return o;
+      })
+    );
+    sceneEngine.updateObject(id, { parentId, ...(serviceId ? { serviceId } : {}) });
+    if (subtree && serviceId) {
+      subtree.forEach((cid) => { if (cid !== id) sceneEngine.updateObject(cid, { serviceId }); });
+    }
     setIsDirty(true);
   }, [commit, sceneEngine]);
 
@@ -149,19 +142,19 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
   }, [commit, sceneEngine]);
 
   const duplicateObjects = useCallback((ids: string[]): string[] => {
-    const source = objectsRef.current.filter((o) => ids.includes(o.id));
+    const source = collectClipboard(objectsRef.current, ids);
     if (source.length === 0) return [];
-    const clones = source.map((orig) => ({
-      ...orig,
-      id: nextObjectId(orig.type),
-      name: `${orig.name}_Copy`,
-      position: { x: orig.position.x + 1, y: orig.position.y, z: orig.position.z + 1 }
+    const clones = offsetClipboard(remapClipboard(source, nextObjectId), 1).map((clone) => ({
+      ...clone,
+      name: clone.parentId ? clone.name : `${clone.name}_Copy`
     }));
     commit((prev) => [...prev, ...clones]);
     clones.forEach((clone) => sceneEngine.addObject(clone));
-    setSelectedIds(clones.map((clone) => clone.id));
+    const roots = clones.filter((c) => !c.parentId || !clones.some((p) => p.id === c.parentId));
+    const nextSel = (roots.length > 0 ? roots : clones).map((c) => c.id);
+    setSelectedIds(nextSel);
     setIsDirty(true);
-    return clones.map((clone) => clone.id);
+    return nextSel;
   }, [commit, sceneEngine]);
 
   const copyObjects = useCallback((ids: string[]) => {
@@ -175,14 +168,26 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
     deleteObjects(ids);
   }, [copyObjects, deleteObjects]);
 
-  const pasteObjects = useCallback((): string[] => {
+  const pasteObjects = useCallback((target?: { parentId?: string | null; serviceId?: StudioServiceId }): string[] => {
     const source = clipboardRef.current;
     if (source.length === 0) return [];
     pasteCountRef.current += 1;
-    const clones = offsetClipboard(remapClipboard(source, nextObjectId), pasteCountRef.current);
+    const remapped = offsetClipboard(remapClipboard(source, nextObjectId), pasteCountRef.current);
+    const idSet = new Set(remapped.map((c) => c.id));
+    const clones = target
+      ? remapped.map((c) => {
+          const isRoot = !c.parentId || !idSet.has(c.parentId);
+          return {
+            ...c,
+            ...(isRoot && target.parentId !== undefined ? { parentId: target.parentId } : {}),
+            ...(target.serviceId ? { serviceId: target.serviceId } : {})
+          };
+        })
+      : remapped;
     commit((prev) => [...prev, ...clones]);
     clones.forEach((clone) => sceneEngine.addObject(clone));
-    setSelectedIds(clones.filter((clone) => !clone.parentId).map((clone) => clone.id));
+    const rootIds = clones.filter((c) => !c.parentId || !idSet.has(c.parentId)).map((c) => c.id);
+    setSelectedIds(rootIds.length > 0 ? rootIds : clones.map((c) => c.id));
     setIsDirty(true);
     return clones.map((clone) => clone.id);
   }, [commit, sceneEngine]);
@@ -204,17 +209,25 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
   }, [commit, sceneEngine]);
 
   const groupSelected = useCallback((id: string) => {
+    const targetIds = selectedRef.current.length > 1 && selectedRef.current.includes(id)
+      ? selectedRef.current
+      : [id];
+    const targetSet = new Set(targetIds);
+    const members = objectsRef.current.filter((o) => targetSet.has(o.id));
+    const cx = members.length > 0 ? members.reduce((s, o) => s + o.position.x, 0) / members.length : 0;
+    const cy = members.length > 0 ? members.reduce((s, o) => s + o.position.y, 0) / members.length : 0;
+    const cz = members.length > 0 ? members.reduce((s, o) => s + o.position.z, 0) / members.length : 0;
     const modelId = nextObjectId('model');
     const newModel: StudioObject = {
       id: modelId,
       name: `Model_${objectsRef.current.filter((o) => o.type === 'model').length + 1}`,
       type: 'model',
-      position: { x: 0, y: 0, z: 0 },
+      position: { x: Number(cx.toFixed(2)), y: Number(cy.toFixed(2)), z: Number(cz.toFixed(2)) },
       rotation: { x: 0, y: 0, z: 0 },
       scale: { x: 1, y: 1, z: 1 },
       color: '#94a3b8'
     };
-    commit((prev) => [...prev.map((o) => (o.id === id ? { ...o, parentId: modelId } : o)), newModel]);
+    commit((prev) => [...prev.map((o) => (targetSet.has(o.id) ? { ...o, parentId: modelId } : o)), newModel]);
     sceneEngine.addObject(newModel);
     setSelectedIds([modelId]);
     setIsDirty(true);
@@ -229,7 +242,7 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
 
   const select = useCallback((ids: string[]) => {
     setSelectedIds(ids);
-    sceneEngine.selectObjects(ids);
+    sceneEngine.selectObjects(ids, true);
   }, [sceneEngine]);
 
   const focusObject = useCallback((id: string) => { select([id]); sceneEngine.focusSelection(); }, [select, sceneEngine]);
@@ -268,7 +281,7 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
     selectedObject: objects.find((o) => o.id === selectedIds[0]) ?? null,
     isDirty, canUndo, canRedo, clipboardCount, markSaved,
     copyObjects, cutObjects, pasteObjects, transformMany,
-    addObject, updateObject, transformObject, deleteObjects, duplicateObjects,
+    addObject, updateObject, reparentObject, transformObject, deleteObjects, duplicateObjects,
     toggleAnchor, groupSelected, ungroupSelected,
     select, focusObject, toggleSelect, selectAll,
     replaceObjects, applyRemoteObjects, undo: handleUndo, redo: handleRedo

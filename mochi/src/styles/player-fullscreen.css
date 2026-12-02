@@ -30,7 +30,7 @@
 }
 
 .mochi-sidebar-portal {
-  width: 17rem;
+  width: 14.5rem;
   background-color: var(--mochi-sidebar);
   color: var(--mochi-text);
   border-inline-end: 1px solid var(--mochi-border);

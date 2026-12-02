@@ -1,8 +1,30 @@
 // Ribbon contracts shared by the tab strip, the group bodies and the page shell.
 
 import type { StudioObjectType } from '@/engine/studio/types';
-import type { GizmoMode } from '@/engine/studio/transformGizmo';
+import type { GizmoMode, GizmoSpace } from '@/engine/studio/transformGizmo';
 import type { TerrainBrush } from '@/engine/studio/advancedTypes';
+import type { AlignAxis, AlignMode } from '@/engine/studio/partAlignOps';
+
+export interface StudioPartOpsActions {
+  gizmoSpace: GizmoSpace;
+  onToggleGizmoSpace: () => void;
+  collisionsEnabled: boolean;
+  onToggleCollisions: () => void;
+  joinSurfaces: boolean;
+  onToggleJoinSurfaces: () => void;
+  isLocked: boolean;
+  onToggleLock: () => void;
+  onUnlockAll: () => void;
+  canMultiPart: boolean;
+  canDistribute: boolean;
+  canSeparate: boolean;
+  onCsgUnion: () => void;
+  onCsgSubtract: () => void;
+  onCsgSeparate: () => void;
+  onWeldSelected: () => void;
+  onAlign: (axis: AlignAxis, mode: AlignMode) => void;
+  onDistribute: (axis: AlignAxis) => void;
+}
 
 export type StudioRibbonTab = 'home' | 'model' | 'terrain' | 'script' | 'animation' | 'ui' | 'analytics' | 'publish';
 export type StudioPanelName = 'toolbox' | 'explorer' | 'properties' | 'output';
@@ -45,4 +67,6 @@ export interface StudioRibbonActions {
   onRunScript: () => void;
   onBakeLightmap?: () => void;
   onPublish: () => void;
+  onOpenExperienceSettings?: () => void;
+  partOps?: StudioPartOpsActions;
 }

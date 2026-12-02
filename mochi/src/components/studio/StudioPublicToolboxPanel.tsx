@@ -13,6 +13,7 @@ import {
   loadLocalToolboxEntries,
   saveLocalToolboxEntry
 } from './toolboxCommunityPrefabs';
+import { clearStudioDropPayload, setStudioDropPayload } from './studioDragDrop';
 
 export interface ToolboxEntry {
   id: string;
@@ -179,7 +180,15 @@ export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> =
         {items.map((item) => (
           <div
             key={item.id}
-            className="p-2 rounded bg-studio-card border border-studio-border flex items-center justify-between gap-2"
+            draggable={item.kind !== 'script'}
+            onDragStart={(event) => {
+              if (item.kind === 'script') return;
+              setStudioDropPayload(event.dataTransfer, { kind: 'prefab', entry: item, label: item.name });
+            }}
+            onDragEnd={() => clearStudioDropPayload()}
+            className={`p-2 rounded bg-studio-card border border-studio-border flex items-center justify-between gap-2 ${
+              item.kind !== 'script' ? 'cursor-grab active:cursor-grabbing' : ''
+            }`}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1">

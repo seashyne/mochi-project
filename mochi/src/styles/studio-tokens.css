@@ -1,0 +1,258 @@
+/*
+ * Mochi Studio Semantic Design Token System & Size-Aware Container Queries.
+ * Builds tiered typography, density, spacing, radius, accent, and native UI
+ * tokens on top of --studio-*-rgb, driven live by data-studio-* attributes.
+ */
+
+:root,
+.dark {
+  color-scheme: dark;
+
+  /* Tier 1 & 2: Typography & scale tokens */
+  --studio-font-ui: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --studio-font-scale: 1;
+  --studio-text-xs: calc(11px * var(--studio-font-scale));
+  --studio-text-sm: calc(12px * var(--studio-font-scale));
+  --studio-text-base: calc(13px * var(--studio-font-scale));
+
+  /* Tier 2: Layout & density tokens */
+  --studio-pad-xs: 4px;
+  --studio-pad-sm: 8px;
+  --studio-pad-md: 12px;
+  --studio-gap-xs: 4px;
+  --studio-gap-sm: 6px;
+  --studio-gap-md: 10px;
+  --studio-row-h: 28px;
+  --studio-tab-h: 32px;
+  --studio-ribbon-h: 32px;
+  --studio-splitter-size: 4px;
+
+  /* Tier 3: Shape & elevation tokens */
+  --studio-radius-control: 8px;
+  --studio-radius-panel: 12px;
+  --studio-shadow-popover: 0 18px 42px -12px rgb(var(--studio-overlay-rgb) / 0.72);
+
+  /* Native browser UI accent harmonization */
+  accent-color: rgb(var(--studio-accent-rgb));
+}
+
+html.light,
+.light {
+  color-scheme: light;
+}
+
+/* Density token overrides */
+:root[data-studio-density='compact'] {
+  --studio-pad-xs: 3px;
+  --studio-pad-sm: 6px;
+  --studio-pad-md: 8px;
+  --studio-gap-xs: 3px;
+  --studio-gap-sm: 4px;
+  --studio-gap-md: 6px;
+  --studio-row-h: 24px;
+  --studio-tab-h: 28px;
+  --studio-ribbon-h: 28px;
+}
+
+:root[data-studio-density='comfortable'] {
+  --studio-pad-xs: 6px;
+  --studio-pad-sm: 10px;
+  --studio-pad-md: 14px;
+  --studio-gap-xs: 6px;
+  --studio-gap-sm: 8px;
+  --studio-gap-md: 12px;
+  --studio-row-h: 34px;
+  --studio-tab-h: 38px;
+  --studio-ribbon-h: 36px;
+}
+
+/* Font scale token overrides */
+:root[data-studio-font-size='sm'] { --studio-font-scale: 0.92; }
+:root[data-studio-font-size='md'] { --studio-font-scale: 1; }
+:root[data-studio-font-size='lg'] { --studio-font-scale: 1.12; }
+:root[data-studio-font-size='xl'] { --studio-font-scale: 1.22; }
+
+/* Corner radius token overrides */
+:root[data-studio-radius='sharp'] {
+  --studio-radius-sm: 3px;
+  --studio-radius-md: 4px;
+  --studio-radius-lg: 6px;
+  --studio-radius-control: 3px;
+  --studio-radius-panel: 4px;
+}
+
+:root[data-studio-radius='round'] {
+  --studio-radius-sm: 10px;
+  --studio-radius-md: 14px;
+  --studio-radius-lg: 20px;
+  --studio-radius-control: 12px;
+  --studio-radius-panel: 16px;
+}
+
+/* Semantic accent token overrides - desaturated, low-glare modern hues */
+:root[data-studio-accent='sky'] {
+  --studio-accent-rgb: 112 152 214;
+  --studio-on-accent-rgb: 16 20 28;
+}
+
+:root[data-studio-accent='indigo'] {
+  --studio-accent-rgb: 138 148 214;
+  --studio-on-accent-rgb: 18 20 34;
+}
+
+:root[data-studio-accent='emerald'] {
+  --studio-accent-rgb: 106 178 146;
+  --studio-on-accent-rgb: 14 26 20;
+}
+
+:root[data-studio-accent='amber'] {
+  --studio-accent-rgb: 210 172 110;
+  --studio-on-accent-rgb: 28 22 12;
+}
+
+:root[data-studio-accent='rose'] {
+  --studio-accent-rgb: 208 132 146;
+  --studio-on-accent-rgb: 30 14 18;
+}
+
+:root[data-studio-accent='violet'] {
+  --studio-accent-rgb: 162 146 212;
+  --studio-on-accent-rgb: 22 16 34;
+}
+
+/* Token-backed Studio structural primitives */
+.studio-shell-root {
+  font-family: var(--studio-font-ui);
+  font-size: var(--studio-text-sm);
+}
+
+.studio-tabbar {
+  height: var(--studio-tab-h);
+  font-size: var(--studio-text-sm);
+}
+
+.studio-ribbon-tabs {
+  height: var(--studio-ribbon-h);
+  font-size: var(--studio-text-sm);
+}
+
+.studio-tree-row {
+  min-height: var(--studio-row-h);
+  font-size: var(--studio-text-sm);
+  border-radius: var(--studio-radius-control);
+}
+
+.studio-control {
+  font-size: var(--studio-text-sm);
+  border-radius: var(--studio-radius-control);
+  padding-block: var(--studio-pad-xs);
+  padding-inline: var(--studio-pad-sm);
+}
+
+.studio-card-token {
+  border-radius: var(--studio-radius-control);
+  padding: var(--studio-pad-sm);
+}
+
+/* Native scrollbar styling with WebKit fallback (no transition on scrollbar-color) */
+.studio-scroll {
+  --studio-sb-thumb: rgb(var(--studio-muted-rgb) / 0.45);
+  --studio-sb-track: rgb(var(--studio-panel-rgb));
+  scrollbar-width: thin;
+  scrollbar-color: var(--studio-sb-thumb) var(--studio-sb-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .studio-scroll {
+    scrollbar-width: auto;
+  }
+  .studio-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .studio-scroll::-webkit-scrollbar-track {
+    background: var(--studio-sb-track);
+  }
+  .studio-scroll::-webkit-scrollbar-thumb {
+    background: var(--studio-sb-thumb);
+    border-radius: var(--studio-radius-control);
+  }
+}
+
+/* Size-aware container query root on every dock pane body */
+.studio-pane-body {
+  container-type: inline-size;
+  container-name: studio-pane;
+}
+
+.studio-toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--studio-gap-xs);
+  padding: var(--studio-pad-sm);
+}
+
+.studio-kit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--studio-gap-sm);
+}
+
+.studio-vec3-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--studio-gap-xs);
+}
+
+@container studio-pane (min-width: 255px) {
+  .studio-vec3-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container studio-pane (min-width: 220px) {
+  .studio-toolbox-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container studio-pane (min-width: 235px) {
+  .studio-kit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container studio-pane (min-width: 420px) {
+  .studio-kit-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .studio-toolbox-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+/* Native top-layer modal dialog for Workspace, Settings, and Project Manager */
+.studio-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgb(var(--studio-border-rgb));
+  border-radius: var(--studio-radius-panel);
+  background: rgb(var(--studio-panel-rgb));
+  color: rgb(var(--studio-text-rgb));
+  box-shadow: var(--studio-shadow-popover);
+  max-width: min(94vw, 820px);
+  width: 100%;
+  max-height: 86vh;
+  overflow: hidden;
+}
+
+.studio-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.studio-dialog::backdrop {
+  background-color: rgb(var(--studio-overlay-rgb) / 0.64);
+  backdrop-filter: blur(5px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

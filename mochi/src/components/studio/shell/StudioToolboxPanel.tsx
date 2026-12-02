@@ -2,7 +2,17 @@
 // presets, server scripts and model import behind one tab strip.
 
 import React from 'react';
-import { Box, Brush, Code2, Globe, Layers, Map as MapIcon, Mountain, UploadCloud } from 'lucide-react';
+import {
+  IconBlock,
+  IconNavAssets,
+  IconNavElements,
+  IconNavMap,
+  IconNavScripts,
+  IconNavUpload,
+  IconSvcMaterial,
+  IconSvcWorkspace,
+  IconTerrain
+} from '../icons';
 import { StudioAssetLibraryPanel } from '../assets/StudioAssetLibraryPanel';
 import { StudioObjectPalette } from '../StudioObjectPalette';
 import { StudioPublicToolboxPanel } from '../StudioPublicToolboxPanel';
@@ -11,6 +21,7 @@ import { StudioMaterialLibraryPanel, type MaterialSelection } from '../StudioMat
 import { StudioServerScriptsPanel } from '../StudioServerScriptsPanel';
 import { StudioModelImport } from '../StudioModelImport';
 import { StudioMapDesignerPanel } from '../StudioMapDesignerPanel';
+import { StudioModelsPanel } from '../StudioModelsPanel';
 import type { StudioMapDesignerController } from '@/pages/studio/useStudioMapDesigner';
 import { useUploadedTextures } from '../assets/useUploadedTextures';
 import type { ServerManifestController } from '../useServerManifest';
@@ -22,7 +33,7 @@ import type {
 } from '@/engine/studio/advancedTypes';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 
-export type StudioToolboxTab = 'map' | 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
+export type StudioToolboxTab = 'map' | 'models' | 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
 
 export interface StudioToolboxPanelProps {
   tab: StudioToolboxTab;
@@ -47,17 +58,19 @@ export interface StudioToolboxPanelProps {
   onFillMaterial?: (material: TerrainMaterialId) => void;
   selectedIds?: string[];
   mapDesigner?: StudioMapDesignerController;
+  hideTabStrip?: boolean;
 }
 
-const TABS: { id: StudioToolboxTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'map', label: 'Map', icon: <MapIcon className="w-3.5 h-3.5" /> },
-  { id: 'assets', label: 'Assets', icon: <Box className="w-3.5 h-3.5" /> },
-  { id: 'community', label: 'Toolbox', icon: <Globe className="w-3.5 h-3.5" /> },
-  { id: 'insert', label: 'Insert', icon: <Layers className="w-3.5 h-3.5" /> },
-  { id: 'terrain', label: 'Terrain', icon: <Mountain className="w-3.5 h-3.5" /> },
-  { id: 'materials', label: 'Material', icon: <Brush className="w-3.5 h-3.5" /> },
-  { id: 'scripts', label: 'Scripts', icon: <Code2 className="w-3.5 h-3.5" /> },
-  { id: 'import', label: 'Import', icon: <UploadCloud className="w-3.5 h-3.5" /> }
+const TABS: { id: StudioToolboxTab; label: string; title: string; icon: React.ReactNode }[] = [
+  { id: 'map', label: 'Map', title: 'Templates & Map Kit', icon: <IconNavMap className="w-4 h-4" /> },
+  { id: 'insert', label: 'Insert', title: 'Elements & Parts', icon: <IconNavElements className="w-4 h-4" /> },
+  { id: 'models', label: 'Models', title: '3D Models Library', icon: <IconBlock className="w-4 h-4" /> },
+  { id: 'terrain', label: 'Terrain', title: 'Terrain Sculpt', icon: <IconTerrain className="w-4 h-4" /> },
+  { id: 'materials', label: 'Material', title: 'Materials', icon: <IconSvcMaterial className="w-4 h-4" /> },
+  { id: 'assets', label: 'Assets', title: 'My Assets', icon: <IconNavAssets className="w-4 h-4" /> },
+  { id: 'community', label: 'Toolbox', title: 'Community Toolbox', icon: <IconSvcWorkspace className="w-4 h-4" /> },
+  { id: 'scripts', label: 'Scripts', title: 'Server Scripts', icon: <IconNavScripts className="w-4 h-4" /> },
+  { id: 'import', label: 'Import', title: 'Uploads & Import GLB', icon: <IconNavUpload className="w-4 h-4" /> }
 ];
 
 export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
@@ -82,37 +95,46 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   onGenerateBiome,
   onFillMaterial,
   selectedIds = [],
-  mapDesigner
+  mapDesigner,
+  hideTabStrip = false
 }) => {
-  const { uploads, hiddenPrivateCount } = useUploadedTextures(token);
+  const { uploads, hiddenPrivateCount, refresh } = useUploadedTextures(token);
+  const activeMeta = TABS.find((item) => item.id === tab) ?? TABS[0];
 
   return (
     <div className="flex flex-col min-h-0 h-full bg-studio-panel">
-      <div className="flex items-center justify-between px-2 h-6 border-b border-studio-border bg-studio-ribbon shrink-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-studio-muted">Toolbox</span>
-        <span className="text-[9px] font-mono text-studio-muted">access</span>
-      </div>
+      {hideTabStrip ? (
+        <div
+          data-testid="studio-toolbox-section-header"
+          className="flex items-center gap-2 px-[var(--studio-pad-md)] pt-[var(--studio-pad-sm)] pb-1 shrink-0"
+        >
+          <span className="text-studio-accent">{activeMeta.icon}</span>
+          <span className="text-[var(--studio-text-sm)] font-semibold text-studio-text tracking-tight truncate">
+            {activeMeta.title}
+          </span>
+        </div>
+      ) : (
+        <div className="studio-toolbox-grid border-b border-studio-border bg-studio-surface/70 shrink-0">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onTab(item.id)}
+              title={item.label}
+              className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[var(--studio-radius-control)] text-[var(--studio-text-xs)] font-medium transition-colors ${
+                tab === item.id
+                  ? 'bg-studio-card text-studio-text border border-studio-accent/50 shadow-sm font-semibold'
+                  : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/60'
+              }`}
+            >
+              {item.icon}
+              <span className="truncate max-w-full leading-none">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="flex items-center gap-0.5 px-1 py-1 border-b border-studio-border/60 shrink-0 overflow-x-auto">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onTab(item.id)}
-            title={item.label}
-            className={`flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-[3px] text-[9px] font-semibold transition-colors ${
-              tab === item.id
-                ? 'bg-studio-accent/20 text-studio-text border border-studio-accent/50'
-                : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/60'
-            }`}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-1.5">
+      <div className="flex-1 overflow-y-auto studio-scroll p-[var(--studio-pad-md)]">
         {tab === 'map' && mapDesigner && (
           <StudioMapDesignerPanel
             objects={objects ?? []}
@@ -124,6 +146,13 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             onRotateSelected90={mapDesigner.handleRotateSelected90}
             onSnapSelectedToGrid={mapDesigner.handleSnapSelectedToGrid}
             onFocusWorldPoint={mapDesigner.handleFocusWorldPoint}
+          />
+        )}
+        {tab === 'models' && (
+          <StudioModelsPanel
+            token={token}
+            onAddObject={onAddObject}
+            onOpenImport={() => onTab('import')}
           />
         )}
         {tab === 'assets' && <StudioAssetLibraryPanel token={token} />}
@@ -154,12 +183,26 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
         )}
         {tab === 'materials' && (
           <StudioMaterialLibraryPanel
+            token={token}
             activeTexture={activeTexture}
             activeAccessId={activeAccessId}
+            activePbr={selectedObject ? {
+              accessId: selectedObject.textureAccessId,
+              url: selectedObject.textureUrl,
+              normalAccessId: selectedObject.normalTextureAccessId,
+              normalUrl: selectedObject.normalTextureUrl,
+              roughnessAccessId: selectedObject.roughnessTextureAccessId,
+              roughnessUrl: selectedObject.roughnessTextureUrl,
+              metalnessAccessId: selectedObject.metalnessTextureAccessId,
+              metalnessUrl: selectedObject.metalnessTextureUrl,
+              aoAccessId: selectedObject.aoTextureAccessId,
+              aoUrl: selectedObject.aoTextureUrl
+            } : undefined}
             uploads={uploads}
             hiddenPrivateCount={hiddenPrivateCount}
             disabled={selectionCount === 0}
             onApply={onApplyMaterial}
+            onRefreshUploads={refresh}
           />
         )}
         {tab === 'scripts' && (

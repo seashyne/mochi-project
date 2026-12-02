@@ -35,7 +35,7 @@ const BASEPLATE_TEMPLATE: StudioTemplateDefinition = {
       position: { x: 0, y: -0.5, z: 0 },
       rotation: { x: 0, y: 0, z: 0 },
       scale: { x: 64, y: 1, z: 64 },
-      color: '#282830',
+      color: '#7c838f',
       material: 'plastic',
       anchored: true,
       canCollide: true

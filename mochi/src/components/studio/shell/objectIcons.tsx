@@ -1,71 +1,110 @@
-// Shared icon mapping for scene objects so the Explorer and the toolbox use the
-// same glyph per part type.
+// Shared duotone/isometric icon mapping for scene objects so the Explorer,
+// Ribbon, and Object Palette render identical, recognizable 3D glyphs per type.
 
 import React from 'react';
-import {
-  Armchair,
-  Box,
-  Car,
-  Circle,
-  Coins,
-  Cylinder,
-  Flame,
-  Folder,
-  Layers,
-  Lightbulb,
-  Link2,
-  MapPin,
-  Mountain,
-  PersonStanding,
-  Sparkles,
-  Triangle,
-  Volume2,
-  Wrench,
-  Zap
-} from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
+import {
+  IconAgent,
+  IconBillboardGui,
+  IconBindableEvent,
+  IconBlock,
+  IconCoin,
+  IconConstraint,
+  IconCornerWedge,
+  IconCylinder,
+  IconFolder,
+  IconHazard,
+  IconHighlight,
+  IconJumpPad,
+  IconLight3D,
+  IconLocalScript,
+  IconModel,
+  IconModuleScript,
+  IconParticle,
+  IconPlatform,
+  IconProximityPrompt,
+  IconRemoteEvent,
+  IconRemoteFunction,
+  IconScriptServer,
+  IconSeat,
+  IconSound3D,
+  IconSpawn,
+  IconSphere,
+  IconSurfaceGui,
+  IconTerrain,
+  IconTool,
+  IconTruss,
+  IconVehicleSeat,
+  IconWedge
+} from '../icons';
 
-export function objectTypeIcon(type: StudioObjectType, className = 'w-3.5 h-3.5'): React.ReactNode {
+export function objectTypeIcon(type: StudioObjectType, className = 'w-4 h-4'): React.ReactNode {
   switch (type) {
     case 'block':
-      return <Box className={`${className} studio-type-block`} />;
+      return <IconBlock className={className} />;
     case 'sphere':
-      return <Circle className={`${className} studio-type-sphere`} />;
+      return <IconSphere className={className} />;
     case 'cylinder':
-      return <Cylinder className={`${className} studio-type-cylinder`} />;
+      return <IconCylinder className={className} />;
     case 'ramp':
-      return <Triangle className={`${className} studio-type-ramp`} />;
+      return <IconWedge className={className} />;
+    case 'corner_wedge':
+      return <IconCornerWedge className={className} />;
+    case 'truss':
+      return <IconTruss className={className} />;
     case 'platform':
-      return <Layers className={`${className} studio-type-platform`} />;
+      return <IconPlatform className={className} />;
     case 'coin':
-      return <Coins className={`${className} studio-type-coin`} />;
+      return <IconCoin className={className} />;
     case 'jump_pad':
-      return <Zap className={`${className} studio-type-jump`} />;
+      return <IconJumpPad className={className} />;
     case 'hazard':
-      return <Flame className={`${className} studio-type-hazard`} />;
+      return <IconHazard className={className} />;
     case 'spawn':
-      return <MapPin className={`${className} studio-type-spawn`} />;
+      return <IconSpawn className={className} />;
     case 'agent':
-      return <PersonStanding className={`${className} studio-type-agent`} />;
+      return <IconAgent className={className} />;
     case 'model':
-      return <Folder className={`${className} studio-type-model`} />;
+      return <IconModel className={className} />;
+    case 'folder':
+      return <IconFolder className={className} />;
     case 'terrain':
-      return <Mountain className={`${className} studio-type-terrain`} />;
+      return <IconTerrain className={className} />;
     case 'constraint':
-      return <Link2 className={`${className} studio-type-constraint`} />;
+      return <IconConstraint className={className} />;
     case 'particle':
-      return <Sparkles className={`${className} studio-type-particle`} />;
+      return <IconParticle className={className} />;
     case 'sound':
-      return <Volume2 className={`${className} text-studio-info`} />;
+      return <IconSound3D className={className} />;
     case 'light':
-      return <Lightbulb className={`${className} text-studio-warning`} />;
+      return <IconLight3D className={className} />;
     case 'tool':
-      return <Wrench className={`${className} text-studio-success`} />;
+      return <IconTool className={className} />;
     case 'seat':
-      return <Armchair className={`${className} text-studio-info`} />;
+      return <IconSeat className={className} />;
     case 'vehicle_seat':
-      return <Car className={`${className} text-studio-accent`} />;
+      return <IconVehicleSeat className={className} />;
+    case 'script':
+      return <IconScriptServer className={className} />;
+    case 'local_script':
+      return <IconLocalScript className={className} />;
+    case 'module_script':
+      return <IconModuleScript className={className} />;
+    case 'remote_event':
+      return <IconRemoteEvent className={className} />;
+    case 'remote_function':
+      return <IconRemoteFunction className={className} />;
+    case 'bindable_event':
+      return <IconBindableEvent className={className} />;
+    case 'proximity_prompt':
+      return <IconProximityPrompt className={className} />;
+    case 'billboard_gui':
+      return <IconBillboardGui className={className} />;
+    case 'surface_gui':
+      return <IconSurfaceGui className={className} />;
+    case 'highlight':
+      return <IconHighlight className={className} />;
     default:
-      return <Box className={`${className} studio-type-block`} />;
+      return <IconBlock className={className} />;
   }
 }

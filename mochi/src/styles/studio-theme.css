@@ -8,45 +8,45 @@
 
 :root,
 .dark {
-  /* Surfaces */
-  --studio-bg-rgb: 30 30 36;
-  --studio-surface-rgb: 34 34 40;
-  --studio-panel-rgb: 37 37 43;
-  --studio-ribbon-rgb: 40 40 48;
-  --studio-card-rgb: 42 42 50;
-  --studio-border-rgb: 54 54 64;
-  --studio-muted-rgb: 160 160 171;
-  --studio-text-rgb: 237 237 242;
-  --studio-accent-rgb: 0 162 255;
+  /* Surfaces - calm neutral graphite with low glare and effortless eye comfort */
+  --studio-bg-rgb: 22 23 27;
+  --studio-surface-rgb: 27 29 34;
+  --studio-panel-rgb: 32 34 40;
+  --studio-ribbon-rgb: 26 28 33;
+  --studio-card-rgb: 41 44 52;
+  --studio-border-rgb: 58 62 73;
+  --studio-muted-rgb: 156 163 176;
+  --studio-text-rgb: 228 231 238;
+  --studio-accent-rgb: 112 152 214;
 
-  /* Semantic states - replace raw emerald/amber/rose/violet utilities */
-  --studio-success-rgb: 74 222 128;
-  --studio-warning-rgb: 251 191 36;
-  --studio-danger-rgb: 251 113 133;
-  --studio-info-rgb: 56 189 248;
-  --studio-violet-rgb: 192 132 252;
-  --studio-on-accent-rgb: 6 18 28;
-  --studio-overlay-rgb: 6 8 14;
+  /* Desaturated semantic states - comfortable contrast without harsh neon */
+  --studio-success-rgb: 112 184 148;
+  --studio-warning-rgb: 214 176 112;
+  --studio-danger-rgb: 214 126 138;
+  --studio-info-rgb: 124 166 210;
+  --studio-violet-rgb: 162 146 212;
+  --studio-on-accent-rgb: 16 20 28;
+  --studio-overlay-rgb: 10 11 15;
 
-  /* Object identity colours: Explorer, palette and toolbar icons */
-  --studio-type-block-rgb: 129 140 248;
-  --studio-type-sphere-rgb: 244 114 182;
-  --studio-type-cylinder-rgb: 167 139 250;
-  --studio-type-ramp-rgb: 251 146 60;
-  --studio-type-platform-rgb: 56 189 248;
-  --studio-type-coin-rgb: 251 191 36;
-  --studio-type-jump-rgb: 52 211 153;
-  --studio-type-hazard-rgb: 251 113 133;
-  --studio-type-spawn-rgb: 0 162 255;
-  --studio-type-agent-rgb: 34 211 238;
-  --studio-type-model-rgb: 251 191 36;
+  /* Object identity colours: muted harmonious tones for Explorer & toolbars */
+  --studio-type-block-rgb: 138 152 210;
+  --studio-type-sphere-rgb: 202 138 172;
+  --studio-type-cylinder-rgb: 162 146 208;
+  --studio-type-ramp-rgb: 208 158 118;
+  --studio-type-platform-rgb: 120 166 204;
+  --studio-type-coin-rgb: 210 178 112;
+  --studio-type-jump-rgb: 112 182 148;
+  --studio-type-hazard-rgb: 210 128 138;
+  --studio-type-spawn-rgb: 112 152 214;
+  --studio-type-agent-rgb: 116 178 190;
+  --studio-type-model-rgb: 202 170 118;
 
   /* Geometry and typography */
   --studio-radius-sm: 8px;
   --studio-radius-md: 12px;
   --studio-radius-lg: 16px;
   --studio-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.42);
 }
 
 html.light,
@@ -154,3 +154,135 @@ html.light,
 .studio-type-terrain  { color: rgb(var(--studio-type-jump-rgb)); }
 .studio-type-constraint { color: rgb(var(--studio-type-cylinder-rgb)); }
 .studio-type-particle { color: rgb(var(--studio-type-coin-rgb)); }
+
+/* Native Desktop Shell refinements: eliminate browser rubber-banding & bright OS scrollbars */
+html[data-native-app="true"],
+html[data-native-app="true"] body {
+  overscroll-behavior: none;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-native-app="true"] input,
+html[data-native-app="true"] textarea,
+html[data-native-app="true"] .cm-editor {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(var(--studio-bg-rgb));
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--studio-border-rgb));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--studio-muted-rgb) / 0.65);
+}
+
+/* Brand-consistent native range slider (modern-web-guidance slider pattern) */
+.studio-slider {
+  --slider-track-size: 5px;
+  --slider-thumb-size: 14px;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: rgb(var(--studio-border-rgb));
+  --slider-fill-color: rgb(var(--studio-accent-rgb));
+  --slider-thumb-color: rgb(var(--studio-text-rgb));
+  --slider-direction: to right;
+  --attr-min: 0;
+  --attr-max: 100;
+  --control-value: 50;
+  --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.studio-slider:dir(rtl) {
+  --slider-direction: to left;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  .studio-slider {
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) / max(var(--attr-max) - var(--attr-min), 0.0001) * 100%
+    );
+  }
+}
+
+.studio-slider-info {
+  --slider-fill-color: rgb(var(--studio-info-rgb));
+}
+
+.studio-slider::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 2px solid var(--slider-fill-color);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 1px 4px rgb(var(--studio-overlay-rgb) / 0.45);
+  transition: transform 120ms ease;
+}
+
+.studio-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.studio-slider::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+.studio-slider::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.studio-slider::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--slider-fill-color);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 1px 4px rgb(var(--studio-overlay-rgb) / 0.45);
+}
+
+.studio-slider:focus-visible {
+  outline: 2px solid var(--slider-fill-color);
+  outline-offset: 3px;
+  border-radius: var(--studio-radius-sm);
+}

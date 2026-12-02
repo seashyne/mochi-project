@@ -1,32 +1,61 @@
-// Ribbon group bodies per tab. Each group is a thin composition over the ribbon
-// primitives so the tab dispatch in StudioRibbon stays readable.
+// Ribbon group bodies per tab. Uses Mochi Studio's custom duotone & isometric
+// 3D icon set so every modeling, sculpting, and scripting tool scans at a glance.
 
 import React from 'react';
+import { Clapperboard, Grid3x3 } from 'lucide-react';
+import { useStudioPreferences } from '@/store/useStudioPreferences';
 import {
-  Anchor,
-  Clapperboard,
-  Code2,
-  Copy,
-  FolderPlus,
-  Grid,
-  Layers,
-  Link2,
-  ListTree,
-  Mountain,
-  PanelLeft,
-  Play,
-  Save,
-  SlidersHorizontal,
-  Sparkles,
-  Terminal,
-  Trash2,
-  Undo2,
-  Unlink,
-  UploadCloud
-} from 'lucide-react';
+  IconAlignBottom,
+  IconAnchor,
+  IconBakeLight,
+  IconCenterX,
+  IconConstraint,
+  IconCornerWedge,
+  IconCsgSeparate,
+  IconCsgSubtract,
+  IconCsgUnion,
+  IconDelete,
+  IconDuplicate,
+  IconGroupParts,
+  IconLockPart,
+  IconNavAssets,
+  IconNavExplorer,
+  IconNavOutput,
+  IconNavProperties,
+  IconNavScripts,
+  IconNavUpload,
+  IconParticle,
+  IconPlaytest,
+  IconSave,
+  IconSnapGrid,
+  IconSvcGui,
+  IconSvcMaterial,
+  IconTerrain,
+  IconTruss,
+  IconUndo,
+  IconUngroupParts,
+  IconWeld
+} from '../icons';
 import { RibbonButton, RibbonDivider, RibbonGroup } from './ribbonPrimitives';
 import { BRUSHES, GIZMO_TOOLS, PART_MENU, PartMenuButton } from './ribbonCatalog';
 import type { StudioRibbonActions } from './ribbonTypes';
+
+const sz = 'w-5 h-5';
+
+const RibbonGridToggle: React.FC = () => {
+  const showGrid = useStudioPreferences((s) => s.showGrid);
+  const updatePreferences = useStudioPreferences((s) => s.updatePreferences);
+  return (
+    <RibbonButton
+      icon={<Grid3x3 className={sz} />}
+      label="Grid"
+      active={showGrid}
+      onClick={() => updatePreferences({ showGrid: !showGrid })}
+      title="Toggle workspace floor grid"
+      testId="studio-ribbon-grid-toggle"
+    />
+  );
+};
 
 export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
@@ -45,7 +74,7 @@ export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     <RibbonGroup label="Insert">
       <PartMenuButton onAddObject={a.onAddObject} />
       <RibbonButton
-        icon={<Grid className="w-4 h-4" />}
+        icon={<IconSnapGrid className={sz} />}
         label="Snap"
         active={a.snapping}
         onClick={a.onToggleSnap}
@@ -54,23 +83,38 @@ export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Edit">
-      <RibbonButton icon={<Undo2 className="w-4 h-4" />} label="Undo" disabled={!a.canUndo} onClick={a.onUndo} />
-      <RibbonButton icon={<Trash2 className="w-4 h-4" />} label="Delete" disabled={!a.hasSelection} onClick={a.onDelete} />
-      <RibbonButton icon={<Copy className="w-4 h-4" />} label="Duplicate" disabled={!a.hasSelection} onClick={a.onDuplicate} />
-      <RibbonButton icon={<Anchor className="w-4 h-4" />} label="Anchor" active={a.isAnchored} disabled={!a.hasSelection} onClick={a.onToggleAnchor} />
+      <RibbonButton icon={<IconUndo className={sz} />} label="Undo" disabled={!a.canUndo} onClick={a.onUndo} />
+      <RibbonButton icon={<IconDelete className={sz} />} label="Delete" disabled={!a.hasSelection} onClick={a.onDelete} />
+      <RibbonButton icon={<IconDuplicate className={sz} />} label="Duplicate" disabled={!a.hasSelection} onClick={a.onDuplicate} />
+      <RibbonButton icon={<IconAnchor className={sz} />} label="Anchor" active={a.isAnchored} disabled={!a.hasSelection} onClick={a.onToggleAnchor} />
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="View">
-      <RibbonButton icon={<PanelLeft className="w-4 h-4" />} label="Toolbox" active={a.panels.toolbox} onClick={() => a.onTogglePanel('toolbox')} />
-      <RibbonButton icon={<ListTree className="w-4 h-4" />} label="Explorer" active={a.panels.explorer} onClick={() => a.onTogglePanel('explorer')} />
-      <RibbonButton icon={<SlidersHorizontal className="w-4 h-4" />} label="Properties" active={a.panels.properties} onClick={() => a.onTogglePanel('properties')} />
-      <RibbonButton icon={<Terminal className="w-4 h-4" />} label="Output" active={a.panels.output} onClick={() => a.onTogglePanel('output')} />
+      <RibbonButton icon={<IconNavAssets className={sz} />} label="Toolbox" active={a.panels.toolbox} onClick={() => a.onTogglePanel('toolbox')} />
+      <RibbonButton icon={<IconNavExplorer className={sz} />} label="Explorer" active={a.panels.explorer} onClick={() => a.onTogglePanel('explorer')} />
+      <RibbonButton icon={<IconNavProperties className={sz} />} label="Properties" active={a.panels.properties} onClick={() => a.onTogglePanel('properties')} />
+      <RibbonButton icon={<IconNavOutput className={sz} />} label="Output" active={a.panels.output} onClick={() => a.onTogglePanel('output')} />
+      <RibbonGridToggle />
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Test">
-      <RibbonButton icon={<Play className="w-4 h-4 text-studio-success" />} label="Playtest" onClick={a.onPlaytest} testId="studio-ribbon-playtest" />
-      <RibbonButton icon={<Save className="w-4 h-4" />} label={a.isSaving ? 'Saving' : 'Save'} disabled={a.isSaving} onClick={a.onSave} />
+      <RibbonButton icon={<IconPlaytest className={sz} />} label="Playtest" onClick={a.onPlaytest} testId="studio-ribbon-playtest" />
+      <RibbonButton icon={<IconSave className={sz} />} label={a.isSaving ? 'Saving' : 'Save'} disabled={a.isSaving} onClick={a.onSave} />
     </RibbonGroup>
+    {a.onOpenExperienceSettings && (
+      <>
+        <RibbonDivider />
+        <RibbonGroup label="Experience">
+          <RibbonButton
+            icon={<IconNavProperties className={sz} />}
+            label="Game Settings"
+            onClick={a.onOpenExperienceSettings}
+            testId="studio-ribbon-game-settings"
+            title="Configure Experience Settings (Basic Info, Permissions, World Physics, Avatar, Security)"
+          />
+        </RibbonGroup>
+      </>
+    )}
   </>
 );
 
@@ -80,8 +124,27 @@ export const ModelGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
       {PART_MENU.slice(0, 5).map((item) => (
         <RibbonButton key={item.type} icon={item.icon} label={item.label} onClick={() => a.onAddObject(item.type)} />
       ))}
+      <RibbonButton icon={<IconCornerWedge className={sz} />} label="Corner" onClick={() => a.onAddObject('corner_wedge')} title="Insert Corner Wedge" />
+      <RibbonButton icon={<IconTruss className={sz} />} label="Truss" onClick={() => a.onAddObject('truss')} title="Insert climbable Truss Ladder" />
     </RibbonGroup>
     <RibbonDivider />
+    {a.partOps && (
+      <>
+        <RibbonGroup label="Solid Modeling">
+          <RibbonButton icon={<IconCsgUnion className={sz} />} label="Union" disabled={!a.partOps.canMultiPart} onClick={a.partOps.onCsgUnion} title="Merge 2+ selected parts into one CSG solid" />
+          <RibbonButton icon={<IconCsgSubtract className={sz} />} label="Subtract" disabled={!a.partOps.canMultiPart} onClick={a.partOps.onCsgSubtract} title="Carve 2nd+ selected parts out of the 1st part" />
+          <RibbonButton icon={<IconCsgSeparate className={sz} />} label="Separate" disabled={!a.partOps.canSeparate} onClick={a.partOps.onCsgSeparate} title="Restore original parts from a CSG solid" />
+        </RibbonGroup>
+        <RibbonDivider />
+        <RibbonGroup label="Align & Weld">
+          <RibbonButton icon={<IconWeld className={sz} />} label="Weld" disabled={!a.partOps.canMultiPart} onClick={a.partOps.onWeldSelected} title="Rigidly weld selected parts together" />
+          <RibbonButton icon={<IconAlignBottom className={sz} />} label="Align Y" disabled={!a.partOps.canMultiPart} onClick={() => a.partOps!.onAlign('y', 'min')} title="Align bottoms of selected parts" />
+          <RibbonButton icon={<IconCenterX className={sz} />} label="Center X" disabled={!a.partOps.canMultiPart} onClick={() => a.partOps!.onAlign('x', 'center')} title="Center-align selected parts on X" />
+          <RibbonButton icon={<IconLockPart className={sz} />} label="Lock" active={a.partOps.isLocked} disabled={!a.hasSelection} onClick={a.partOps.onToggleLock} title="Lock part against accidental viewport selection" />
+        </RibbonGroup>
+        <RibbonDivider />
+      </>
+    )}
     <RibbonGroup label="Gameplay">
       {PART_MENU.slice(5, 10).map((item) => (
         <RibbonButton key={item.type} icon={item.icon} label={item.label} onClick={() => a.onAddObject(item.type)} />
@@ -89,21 +152,21 @@ export const ModelGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Advanced">
-      <RibbonButton icon={<Mountain className="w-4 h-4 studio-type-terrain" />} label="Terrain" onClick={() => a.onAddObject('terrain')} />
-      <RibbonButton icon={<Link2 className="w-4 h-4 studio-type-constraint" />} label="Joint" onClick={() => a.onAddObject('constraint')} title="Insert a physics joint constraint" />
-      <RibbonButton icon={<Sparkles className="w-4 h-4 studio-type-particle" />} label="Emitter" onClick={() => a.onAddObject('particle')} />
+      <RibbonButton icon={<IconTerrain className={sz} />} label="Terrain" onClick={() => a.onAddObject('terrain')} />
+      <RibbonButton icon={<IconConstraint className={sz} />} label="Joint" onClick={() => a.onAddObject('constraint')} title="Insert a physics joint constraint" />
+      <RibbonButton icon={<IconParticle className={sz} />} label="Emitter" onClick={() => a.onAddObject('particle')} />
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Group">
-      <RibbonButton icon={<FolderPlus className="w-4 h-4" />} label="Group" disabled={!a.hasSelection} onClick={a.onGroup} />
-      <RibbonButton icon={<Unlink className="w-4 h-4" />} label="Ungroup" disabled={!a.hasSelection} onClick={a.onUngroup} />
+      <RibbonButton icon={<IconGroupParts className={sz} />} label="Group" disabled={!a.hasSelection} onClick={a.onGroup} />
+      <RibbonButton icon={<IconUngroupParts className={sz} />} label="Ungroup" disabled={!a.hasSelection} onClick={a.onUngroup} />
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Assets">
-      <RibbonButton icon={<UploadCloud className="w-4 h-4" />} label="Import" onClick={() => a.onOpenToolboxTab('import')} />
-      <RibbonButton icon={<Layers className="w-4 h-4" />} label="Material" onClick={() => a.onOpenToolboxTab('materials')} />
+      <RibbonButton icon={<IconNavUpload className={sz} />} label="Import" onClick={() => a.onOpenToolboxTab('import')} />
+      <RibbonButton icon={<IconSvcMaterial className={sz} />} label="Material" onClick={() => a.onOpenToolboxTab('materials')} />
       {a.onBakeLightmap && (
-        <RibbonButton icon={<Sparkles className="w-4 h-4 text-studio-warning" />} label="Bake Light" onClick={a.onBakeLightmap} title="Bake UV2 hemisphere-AO & sun shadows" />
+        <RibbonButton icon={<IconBakeLight className={sz} />} label="Bake Light" onClick={a.onBakeLightmap} title="Bake UV2 hemisphere-AO & sun shadows" />
       )}
     </RibbonGroup>
   </>
@@ -113,7 +176,7 @@ export const TerrainGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
     <RibbonGroup label="Sculpt">
       <RibbonButton
-        icon={<Mountain className="w-4 h-4" />}
+        icon={<IconTerrain className={sz} />}
         label={a.isSculpting ? 'Stop' : 'Sculpt'}
         active={a.isSculpting}
         onClick={a.onToggleSculpting}
@@ -136,8 +199,8 @@ export const TerrainGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Add">
-      <RibbonButton icon={<Mountain className="w-4 h-4 studio-type-terrain" />} label="Terrain" onClick={() => a.onAddObject('terrain')} />
-      <RibbonButton icon={<Sparkles className="w-4 h-4 studio-type-particle" />} label="Emitter" onClick={() => a.onAddObject('particle')} />
+      <RibbonButton icon={<IconTerrain className={sz} />} label="Terrain" onClick={() => a.onAddObject('terrain')} />
+      <RibbonButton icon={<IconParticle className={sz} />} label="Emitter" onClick={() => a.onAddObject('particle')} />
     </RibbonGroup>
   </>
 );
@@ -145,43 +208,46 @@ export const TerrainGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
 export const ScriptGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
     <RibbonGroup label="Editor">
-      <RibbonButton icon={<Code2 className="w-4 h-4" />} label="Open Lua" onClick={() => a.onOpenToolboxTab('scripts')} />
-      <RibbonButton icon={<Play className="w-4 h-4 text-studio-success" />} label="Run" onClick={a.onRunScript} />
+      <RibbonButton icon={<IconNavScripts className={sz} />} label="Open Lua" onClick={() => a.onOpenToolboxTab('scripts')} />
+      <RibbonButton icon={<IconPlaytest className={sz} />} label="Run" onClick={a.onRunScript} />
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Server">
-      <RibbonButton icon={<Terminal className="w-4 h-4" />} label="Scripts" onClick={() => a.onOpenToolboxTab('scripts')} />
+      <RibbonButton icon={<IconNavOutput className={sz} />} label="Scripts" onClick={() => a.onOpenToolboxTab('scripts')} />
     </RibbonGroup>
   </>
 );
 
 export const AnimationGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <RibbonGroup label="Clips">
-    <RibbonButton icon={<Clapperboard className="w-4 h-4" />} label="Timeline" onClick={() => a.onOpenToolboxTab('insert')} />
+    <RibbonButton icon={<Clapperboard className="w-5 h-5 text-studio-violet" />} label="Timeline" onClick={() => a.onOpenToolboxTab('insert')} />
   </RibbonGroup>
 );
 
 export const PublishGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
     <RibbonGroup label="Release">
-      <RibbonButton icon={<UploadCloud className="w-4 h-4 text-studio-accent" />} label="Publish" onClick={a.onPublish} />
-      <RibbonButton icon={<Save className="w-4 h-4" />} label="Save" disabled={a.isSaving} onClick={a.onSave} />
+      <RibbonButton icon={<IconNavUpload className={sz} />} label="Publish" onClick={a.onPublish} />
+      <RibbonButton icon={<IconSave className={sz} />} label="Save" disabled={a.isSaving} onClick={a.onSave} />
+      {a.onOpenExperienceSettings && (
+        <RibbonButton icon={<IconNavProperties className={sz} />} label="Game Settings" onClick={a.onOpenExperienceSettings} />
+      )}
     </RibbonGroup>
     <RibbonDivider />
     <RibbonGroup label="Test">
-      <RibbonButton icon={<Play className="w-4 h-4 text-studio-success" />} label="Playtest" onClick={a.onPlaytest} />
+      <RibbonButton icon={<IconPlaytest className={sz} />} label="Playtest" onClick={a.onPlaytest} />
     </RibbonGroup>
   </>
 );
 
 export const UiGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <RibbonGroup label="Interface">
-    <RibbonButton icon={<Layers className="w-4 h-4 text-studio-accent" />} label="Toolbox" onClick={() => a.onOpenToolboxTab('community')} />
+    <RibbonButton icon={<IconSvcGui className={sz} />} label="Toolbox" onClick={() => a.onOpenToolboxTab('community')} />
   </RibbonGroup>
 );
 
 export const AnalyticsGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <RibbonGroup label="Live Telemetry">
-    <RibbonButton icon={<Play className="w-4 h-4 text-studio-success" />} label="Playtest" onClick={a.onPlaytest} />
+    <RibbonButton icon={<IconPlaytest className={sz} />} label="Playtest" onClick={a.onPlaytest} />
   </RibbonGroup>
 );

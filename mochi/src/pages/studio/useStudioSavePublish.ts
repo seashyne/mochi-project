@@ -8,15 +8,18 @@ import type { StudioPublishInput } from '../../components/studio/useStudioPublis
 import type { ServerManifestController } from '../../components/studio/useServerManifest';
 import type { StudioSystemLogApi } from '../../components/studio/shell/useStudioSystemLog';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
+import type { ExperienceSettings } from '../../engine/studio/experienceSettings';
 import type { AnimStateMachineDef } from '../../engine/animation/stateMachine';
 import type { MochiAnimationClip } from '../../engine/animation/clip';
 import type { StudioObject } from '../../engine/studio/types';
 import {
   getProjectStorageLabel,
+  recordPublishedRelease,
   saveLocalProject,
   saveProjectSnapshot
 } from '../../engine/studio/projectFileStore';
 import { generateMapId } from '../../routes/studioRouting';
+import { useStudioPreferences } from '../../store/useStudioPreferences';
 import { slugifyProjectTitle, type StudioArchivePayload } from './studioArchiveIo';
 
 export interface StudioSaveTarget {
@@ -27,6 +30,7 @@ export interface StudioSaveTarget {
   objects: StudioObject[];
   scriptCode: string;
   environment: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   animations: MochiAnimationClip[];
   animationStateMachine: AnimStateMachineDef | null;
 }
@@ -75,6 +79,7 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
       objects: target.objects,
       scriptCode: target.scriptCode,
       environment: target.environment,
+      ...(target.experienceSettings ? { experienceSettings: target.experienceSettings } : {}),
       serverScripts: serverManifest.serverScripts,
       remoteEvents: serverManifest.remoteEvents,
       animations: target.animations,
@@ -164,15 +169,17 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
 
   const saveRef = useRef(saveDraft);
   saveRef.current = saveDraft;
+  const autosaveEnabled = useStudioPreferences((s) => s.autosaveEnabled);
+  const autosaveIntervalSec = useStudioPreferences((s) => s.autosaveIntervalSec);
 
-  // Crash-recovery local autosave every 30s while document has unsaved edits.
+  // Configurable crash-recovery local autosave while document has unsaved edits.
   useEffect(() => {
-    if (!isDirty) return undefined;
+    if (!isDirty || !autosaveEnabled) return undefined;
     const timer = setTimeout(() => {
       void saveRef.current({ isAutosave: true });
-    }, 30_000);
+    }, autosaveIntervalSec * 1000);
     return () => clearTimeout(timer);
-  }, [isDirty, target.objects, target.scriptCode, target.title, target.environment]);
+  }, [isDirty, autosaveEnabled, autosaveIntervalSec, target.objects, target.scriptCode, target.title, target.environment]);
 
   const submitPublish = async (event: FormEvent) => {
     event.preventDefault();
@@ -192,10 +199,18 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
       animations: target.animations,
       animationStateMachine: target.animationStateMachine,
       environment: target.environment,
+      experienceSettings: target.experienceSettings,
       token,
       userId
     });
     if (published) {
+      await recordPublishedRelease(
+        resolveProjectId(),
+        target.versionNumber,
+        target.description,
+        buildArchive()
+      ).catch(() => null);
+      setLastSavedAt(new Date().toLocaleTimeString());
       markSaved();
       log.push('success', 'Publish', `Released ${target.title} v${target.versionNumber}`);
     }

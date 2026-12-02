@@ -2,14 +2,19 @@
 // filter box every property grid needs once the schema grows.
 
 import React, { useState } from 'react';
-import { Code2, SlidersHorizontal } from 'lucide-react';
+import { Code2, Search, X } from 'lucide-react';
 import type { EnvironmentState } from '@/engine/environment/environmentTypes';
-import type { StudioObject } from '@/engine/studio/types';
+import { ATMOSPHERE_MOOD_PRESETS } from '@/engine/environment/atmospherePresets';
+import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 import { getStudioService, type StudioServiceId } from '@/engine/studio/services';
 import { StudioAdvancedInspector } from '../StudioAdvancedInspector';
 import { PropertyGroupsView } from './propertyControls';
 import { buildServicePropertyGroups } from './servicePropertySchema';
 import { StudioObjectProperties } from './StudioObjectProperties';
+import { StudioPartProInspector } from './StudioPartProInspector';
+import { StudioPartQuickBar } from './StudioPartQuickControls';
+import { objectTypeIcon } from './objectIcons';
+import { SERVICE_ICONS } from './StudioExplorerServiceRow';
 
 export interface StudioPropertiesPanelProps {
   selectedObject: StudioObject | null;
@@ -20,7 +25,10 @@ export interface StudioPropertiesPanelProps {
   onEnvironmentChange: (patch: Partial<EnvironmentState>) => void;
   onEnvironmentReset?: () => void;
   onUpdateObject: (id: string, updates: Partial<StudioObject>) => void;
+  onAddObject?: (type: StudioObjectType, preset?: Partial<StudioObject>) => string | void;
   onOpenInScriptEditor?: (objectId: string) => void;
+  onOpenExperienceSettings?: () => void;
+  onOpenToolboxTab?: (tab: string) => void;
   playerCount?: number;
 }
 
@@ -33,7 +41,10 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
   onEnvironmentChange,
   onEnvironmentReset,
   onUpdateObject,
+  onAddObject,
   onOpenInScriptEditor,
+  onOpenExperienceSettings,
+  onOpenToolboxTab,
   playerCount
 }) => {
   const [filter, setFilter] = useState('');
@@ -55,66 +66,187 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
 
   return (
     <div className="flex flex-col min-h-0 h-full bg-studio-panel">
-      <div className="flex items-center justify-between px-2 h-6 border-b border-studio-border bg-studio-ribbon shrink-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-studio-muted">Properties</span>
-        <SlidersHorizontal className="w-3 h-3 text-studio-muted" />
-      </div>
-      <div className="flex items-center justify-between px-2 py-1 border-b border-studio-border/60 shrink-0">
-        <div className="min-w-0">
-          <div className="text-[11px] font-semibold text-studio-text truncate">{title}</div>
-          <div className="text-[9px] font-mono text-studio-muted truncate">{subtitle}</div>
+      <div className="px-3 py-2 space-y-2 border-b border-studio-border/45 bg-studio-surface/50 shrink-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            {service && (
+              <span className={`${SERVICE_ICONS[service.icon].className} shrink-0`}>
+                {SERVICE_ICONS[service.icon].icon}
+              </span>
+            )}
+            {!service && selectedObject && objectTypeIcon(selectedObject.type, 'w-4 h-4 shrink-0')}
+            <div className="text-[var(--studio-text-sm)] font-semibold text-studio-text truncate">{title}</div>
+          </div>
+          <span className="px-1.5 py-0.5 rounded-md bg-studio-card/80 text-[11px] font-medium text-studio-muted truncate shrink-0">
+            {subtitle}
+          </span>
         </div>
-        <input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter"
-          className="w-20 shrink-0 px-1.5 py-[2px] rounded-[3px] bg-studio-bg border border-studio-border text-[10px] text-studio-text placeholder:text-studio-muted/70 focus:outline-none focus:border-studio-accent"
-        />
+        <div className="flex items-center gap-2 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/45 focus-within:border-studio-accent/60 transition-colors">
+          <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
+          <input
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Filter"
+            className="w-full bg-transparent text-xs text-studio-text placeholder:text-studio-muted/70 focus:outline-none"
+          />
+          {filter && (
+            <button
+              type="button"
+              aria-label="Clear property filter"
+              onClick={() => setFilter('')}
+              className="text-studio-muted hover:text-studio-text transition-colors shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        {isEnvironmentService && onEnvironmentReset && (
-          <button
-            type="button"
-            onClick={onEnvironmentReset}
-            className="mx-2 my-1 px-2 py-1 rounded-[3px] border border-studio-border bg-studio-card text-[10px] font-mono text-studio-muted hover:text-studio-text transition-colors"
-          >
-            Reset to starter environment
-          </button>
+      <div className="flex-1 overflow-y-auto studio-scroll">
+        {isEnvironmentService && (
+          <div className="px-2.5 pt-2 space-y-2">
+            <div className="space-y-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-studio-muted">
+                Atmosphere Presets
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                {ATMOSPHERE_MOOD_PRESETS.map((mood) => (
+                  <button
+                    key={mood.id}
+                    type="button"
+                    onClick={() => onEnvironmentChange(mood.patch)}
+                    className="px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card hover:text-studio-text border border-studio-border/50 hover:border-studio-accent/60 text-[11px] font-medium text-studio-muted truncate transition-colors"
+                  >
+                    {mood.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {onEnvironmentReset && (
+              <button
+                type="button"
+                onClick={onEnvironmentReset}
+                className="w-full px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card text-xs font-medium text-studio-muted hover:text-studio-text transition-colors"
+              >
+                Reset to starter environment
+              </button>
+            )}
+          </div>
         )}
         {selectedCount > 1 && (
-          <div className="mx-2 my-1 px-2 py-1 rounded-[3px] bg-studio-accent/10 border border-studio-accent/30 text-[10px] font-mono text-studio-accent">
+          <div className="mx-2.5 my-2 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-accent/12 text-xs text-studio-accent">
             {selectedCount} parts selected - editing {selectedObject?.name ?? 'the primary part'} (Appearance &amp; Behavior sync to all)
           </div>
         )}
 
         {service && (
-          <PropertyGroupsView
-            groups={buildServicePropertyGroups(service.id, {
-              environment,
-              onEnvironmentChange,
-              objects,
-              playerCount
-            })}
-            filter={filter}
-          />
+          <>
+            {(onAddObject || onOpenExperienceSettings || onOpenToolboxTab) && (
+              <div className="px-2.5 pt-2 flex flex-wrap gap-1.5">
+                {onAddObject && (service.id === 'serverscriptservice' || service.id === 'workspace') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const created = onAddObject('script', { parentId: null, serviceId: service.id });
+                      if (typeof created === 'string') onOpenInScriptEditor?.(created);
+                    }}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-success/15 text-studio-success hover:bg-studio-success/25 text-[11px] font-semibold transition-colors"
+                  >
+                    + New Script
+                  </button>
+                )}
+                {onAddObject && (service.id === 'replicatedstorage' || service.id === 'replicatedfirst') && (
+                  <button
+                    type="button"
+                    onClick={() => onAddObject('remote_event', { parentId: null, serviceId: service.id })}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-info/15 text-studio-info hover:bg-studio-info/25 text-[11px] font-semibold transition-colors"
+                  >
+                    + RemoteEvent
+                  </button>
+                )}
+                {onAddObject && service.id === 'starterpack' && (
+                  <button
+                    type="button"
+                    onClick={() => onAddObject('tool', { parentId: null, serviceId: 'starterpack' })}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-colors"
+                  >
+                    + Starter Tool
+                  </button>
+                )}
+                {onAddObject && service.id === 'startergui' && (
+                  <button
+                    type="button"
+                    onClick={() => onAddObject('billboard_gui', { parentId: null, serviceId: 'startergui' })}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-violet/15 text-studio-violet hover:bg-studio-violet/25 text-[11px] font-semibold transition-colors"
+                  >
+                    + BillboardGui
+                  </button>
+                )}
+                {onAddObject && service.id === 'soundservice' && (
+                  <button
+                    type="button"
+                    onClick={() => onAddObject('sound', { parentId: null, serviceId: 'soundservice' })}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-info/15 text-studio-info hover:bg-studio-info/25 text-[11px] font-semibold transition-colors"
+                  >
+                    + Sound 3D
+                  </button>
+                )}
+                {onOpenToolboxTab && service.id === 'materialservice' && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenToolboxTab('materials')}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-colors"
+                  >
+                    Open Materials
+                  </button>
+                )}
+                {onOpenExperienceSettings && (service.id === 'players' || service.id === 'starterplayer' || service.id === 'workspace') && (
+                  <button
+                    type="button"
+                    onClick={onOpenExperienceSettings}
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-colors"
+                  >
+                    Experience Settings
+                  </button>
+                )}
+              </div>
+            )}
+            <PropertyGroupsView
+              groups={buildServicePropertyGroups(service.id, {
+                environment,
+                onEnvironmentChange,
+                objects,
+                playerCount
+              })}
+              filter={filter}
+            />
+          </>
         )}
 
         {!service && selectedObject && (
           <>
             {onOpenInScriptEditor && (
-              <div className="px-2 pt-1.5">
+              <div className="px-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => onOpenInScriptEditor(selectedObject.id)}
-                  className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[3px] bg-studio-accent/15 border border-studio-accent/40 text-[10px] font-mono font-semibold text-studio-accent hover:bg-studio-accent/25 transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-xs font-semibold text-studio-accent hover:bg-studio-accent/25 transition-colors"
                 >
-                  <Code2 className="w-3 h-3" />
+                  <Code2 className="w-3.5 h-3.5" />
                   <span>Open in Luau Script Editor</span>
                 </button>
               </div>
             )}
-            <StudioObjectProperties object={selectedObject} onUpdate={onUpdateObject} filter={filter} />
+            {!['script', 'local_script', 'module_script', 'remote_event', 'remote_function', 'bindable_event', 'folder'].includes(selectedObject.type) && (
+              <StudioPartQuickBar object={selectedObject} onUpdate={onUpdateObject} />
+            )}
+            <StudioObjectProperties
+              object={selectedObject}
+              onUpdate={onUpdateObject}
+              filter={filter}
+              onOpenMaterialLibrary={onOpenToolboxTab ? () => onOpenToolboxTab('materials') : undefined}
+            />
+            <StudioPartProInspector object={selectedObject} onUpdate={onUpdateObject} filter={filter} />
             <div className="px-2 pb-2">
               <StudioAdvancedInspector
                 selectedObject={selectedObject}
@@ -126,11 +258,11 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
         )}
 
         {!service && !selectedObject && (
-          <div className="p-4 space-y-2 text-center">
-            <p className="text-[11px] text-studio-muted">
+          <div className="p-5 space-y-2 text-center">
+            <p className="text-xs text-studio-muted leading-relaxed">
               Nothing is selected. Pick a service in the Explorer or a part in the viewport.
             </p>
-            <p className="text-[10px] font-mono text-studio-muted/70">
+            <p className="text-[11px] text-studio-muted/75 leading-relaxed">
               Lighting holds the sun and clock, Sky holds the skybox, Atmosphere holds the fog.
             </p>
           </div>

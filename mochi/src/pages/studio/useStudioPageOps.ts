@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect } from 'react';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
+import { normalizeExperienceSettings, type ExperienceSettings } from '../../engine/studio/experienceSettings';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
 import type { StudioAnimationsApi } from '../../components/studio/useStudioAnimations';
 import type { ServerManifestController } from '../../components/studio/useServerManifest';
@@ -23,6 +24,8 @@ export interface UseStudioPageOpsParams {
   animation: StudioAnimationsApi;
   serverManifest: ServerManifestController;
   environment: EnvironmentState;
+  experienceSettings: ExperienceSettings;
+  setExperienceSettings: (next: ExperienceSettings) => void;
   updateEnvironment: (patch: Partial<EnvironmentState>) => void;
   replaceEnvironment: (next: EnvironmentState) => void;
   title: string;
@@ -37,6 +40,7 @@ export interface UseStudioPageOpsParams {
   setScriptCode: (v: string) => void;
   isPlaying: boolean;
   setIsPlaying: (v: boolean) => void;
+  onToggleExperienceSettings?: () => void;
   setRibbonTab: (tab: StudioRibbonTab) => void;
   setActiveScriptTargetId: (id: string | null) => void;
   saveDraft: () => Promise<void>;
@@ -47,12 +51,25 @@ export interface UseStudioPageOpsParams {
 
 export function useStudioPageOps(params: UseStudioPageOpsParams) {
   const {
-    doc, animation, serverManifest, environment, updateEnvironment, replaceEnvironment,
+    doc, animation, serverManifest, environment, experienceSettings, setExperienceSettings,
+    updateEnvironment, replaceEnvironment,
     title, slug, versionNumber, description, scriptCode,
     setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
-    isPlaying, setIsPlaying, setRibbonTab, setActiveScriptTargetId,
+    isPlaying, setIsPlaying, onToggleExperienceSettings, setRibbonTab, setActiveScriptTargetId,
     saveDraft, runLuaTest, clearLogs, logPush
   } = params;
+
+  useEffect(() => {
+    if (!onToggleExperienceSettings) return undefined;
+    const onAltS = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        onToggleExperienceSettings();
+      }
+    };
+    window.addEventListener('keydown', onAltS);
+    return () => window.removeEventListener('keydown', onAltS);
+  }, [onToggleExperienceSettings]);
   const {
     objects, selectedIds, isDirty, addObject, deleteObjects,
     duplicateObjects, selectAll, undo, redo
@@ -69,7 +86,13 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
   useEffect(() => {
     if (!isPlaying) return undefined;
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsPlaying(false);
+      if (event.key !== 'Escape') return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {
+        el.blur();
+        return;
+      }
+      setIsPlaying(false);
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
@@ -103,24 +126,25 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
     doc.replaceObjects(loaded.objects);
     setScriptCode(loaded.scriptCode);
     replaceEnvironment(loaded.environment);
+    if (loaded.experienceSettings) setExperienceSettings(normalizeExperienceSettings(loaded.experienceSettings));
     serverManifest.replaceManifest({
       serverScripts: loaded.serverScripts ?? [],
       remoteEvents: loaded.remoteEvents ?? []
     });
     if (loaded.animations) animation.replaceClips(loaded.animations);
     if (loaded.animationStateMachine !== undefined) animation.setGraph(loaded.animationStateMachine ?? null);
-  }, [doc, replaceEnvironment, serverManifest, animation, setTitle, setSlug, setVersionNumber, setDescription, setScriptCode]);
+  }, [doc, replaceEnvironment, setExperienceSettings, serverManifest, animation, setTitle, setSlug, setVersionNumber, setDescription, setScriptCode]);
 
   const handleExportProject = useCallback(() => {
     void exportStudioProjectFile(
       {
         title, slug, versionNumber, description, objects, scriptCode,
-        environment, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
+        environment, experienceSettings, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
         animations: animation.clips, animationStateMachine: animation.graph
       },
       logPush
     );
-  }, [title, slug, versionNumber, description, objects, scriptCode, environment, serverManifest, animation, logPush]);
+  }, [title, slug, versionNumber, description, objects, scriptCode, environment, experienceSettings, serverManifest, animation, logPush]);
 
   const handleImportProject = useCallback(() => {
     void importStudioProjectFile(applyArchive, logPush);

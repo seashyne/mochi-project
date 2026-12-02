@@ -29,7 +29,7 @@ export const INITIAL_STUDIO_OBJECTS: StudioObject[] = [
     position: { x: 0, y: -0.5, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
     scale: { x: 64, y: 1, z: 64 },
-    color: '#4b4b57',
+    color: '#7c838f',
     material: 'plastic',
     anchored: true,
     canCollide: true,

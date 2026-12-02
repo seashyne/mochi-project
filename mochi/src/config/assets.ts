@@ -4,6 +4,7 @@
 //   rebound for migration by changing one environment variable.
 
 const DEFAULT_ACCESS_ASSET_HOST = 'https://access-game.lenout.com';
+const DEFAULT_PUBLIC_ASSET_HOST = 'https://assets-game.lenout.com';
 
 export function resolveAssetBase(): string {
   if (typeof import.meta !== 'undefined' && import.meta.env) {
@@ -13,6 +14,19 @@ export function resolveAssetBase(): string {
     }
   }
   return '';
+}
+
+/** Public R2 Edge CDN host serving on-demand CC0 material/model catalogs. */
+export function resolvePublicCdnHost(): string {
+  if (typeof import.meta !== 'undefined' && import.meta.env) {
+    const explicit = (import.meta.env.VITE_PUBLIC_ASSETS_URL || import.meta.env.VITE_CDN_URL) as
+      | string
+      | undefined;
+    if (explicit && explicit.trim().length > 0) {
+      return explicit.trim().replace(/\/+$/, '');
+    }
+  }
+  return DEFAULT_PUBLIC_ASSET_HOST;
 }
 
 // Empty VITE_ACCESS_ASSETS_URL means "serve from the current origin", which is

@@ -55,13 +55,13 @@ export const StudioMapMinimap: React.FC<StudioMapMinimapProps> = ({
   );
 
   return (
-    <div className="p-2.5 rounded-lg bg-studio-bg border border-studio-border space-y-2">
-      <div className="flex items-center justify-between text-[10px] font-mono text-studio-muted">
-        <span className="flex items-center gap-1 font-bold uppercase text-studio-text">
-          <Compass className="w-3 h-3 text-studio-accent" />
+    <div className="p-3 rounded-xl bg-studio-bg border border-studio-border space-y-2">
+      <div className="flex items-center justify-between text-[11px] text-studio-muted">
+        <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-studio-text">
+          <Compass className="w-3.5 h-3.5 text-studio-accent" />
           <span>2D Blueprint</span>
         </span>
-        <span>{Math.round(span)}m x {Math.round(span)}m</span>
+        <span className="tabular-nums">{Math.round(span)}m x {Math.round(span)}m</span>
       </div>
 
       <svg
@@ -124,16 +124,16 @@ export const StudioMapMinimap: React.FC<StudioMapMinimapProps> = ({
         })}
       </svg>
 
-      <div className="flex flex-wrap items-center justify-between gap-1 text-[9px] font-mono">
-        <span className={`flex items-center gap-1 ${report.playable ? 'text-studio-success' : 'text-studio-warning'}`}>
-          {report.playable ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+        <span className={`flex items-center gap-1 font-medium ${report.playable ? 'text-studio-success' : 'text-studio-warning'}`}>
+          {report.playable ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
           <span>{report.playable ? 'Map Playable' : 'Needs Spawn/Ground'}</span>
         </span>
-        <span className="text-studio-muted">
-          {report.spawnCount} spawn · {report.lightCount} light · {report.objectCount} objs
+        <span className="text-studio-muted tabular-nums">
+          {report.spawnCount} spawn &middot; {report.lightCount} light &middot; {report.objectCount} objs
         </span>
       </div>
-      <div className="text-[9px] font-mono text-studio-muted">
+      <div className="text-[11px] text-studio-muted">
         Click minimap to jump camera
       </div>
     </div>

@@ -3,7 +3,6 @@
 // Atmosphere drives the fog volume, so every row writes through to the viewport.
 
 import type { EnvironmentState } from '@/engine/environment/environmentTypes';
-import { getSkyboxPreset } from '@/engine/environment/skyboxPresets';
 import {
   clockTimeFromEnvironment,
   dayPartLabel,
@@ -13,6 +12,7 @@ import {
 import { getStudioService, type StudioServiceId } from '@/engine/studio/services';
 import type { StudioObject } from '@/engine/studio/types';
 import type { PropertyGroupDef } from './propertyControls';
+import { buildSkyPropertyGroups } from './skyPropertySchema';
 
 export interface ServicePropertyContext {
   environment: EnvironmentState;
@@ -159,8 +159,8 @@ export function buildServicePropertyGroups(
             }
           },
           { key: 'bloomEnabled', label: 'BloomEnabled', control: { type: 'toggle', value: environment.bloomEnabled !== false, onChange: (bloomEnabled) => change({ bloomEnabled }) } },
-          { key: 'bloomIntensity', label: 'BloomIntensity', control: { type: 'slider', value: environment.bloomIntensity ?? 0.35, min: 0, max: 3, step: 0.05, onChange: (bloomIntensity) => change({ bloomIntensity }) } },
-          { key: 'bloomThreshold', label: 'BloomThreshold', control: { type: 'slider', value: environment.bloomThreshold ?? 0.82, min: 0, max: 1, step: 0.02, onChange: (bloomThreshold) => change({ bloomThreshold }) } },
+          { key: 'bloomIntensity', label: 'BloomIntensity', control: { type: 'slider', value: environment.bloomIntensity ?? 0.25, min: 0, max: 3, step: 0.05, onChange: (bloomIntensity) => change({ bloomIntensity }) } },
+          { key: 'bloomThreshold', label: 'BloomThreshold', control: { type: 'slider', value: environment.bloomThreshold ?? 1.15, min: 0, max: 2, step: 0.02, onChange: (bloomThreshold) => change({ bloomThreshold }) } },
           { key: 'saturation', label: 'Saturation', control: { type: 'slider', value: environment.saturation ?? 1, min: 0, max: 2, step: 0.05, onChange: (saturation) => change({ saturation }) } },
           { key: 'contrast', label: 'Contrast', control: { type: 'slider', value: environment.contrast ?? 1, min: 0.5, max: 2, step: 0.05, onChange: (contrast) => change({ contrast }) } },
           { key: 'tintColor', label: 'TintColor', control: { type: 'color', value: environment.tintColor ?? '#ffffff', onChange: (tintColor) => change({ tintColor }) } }
@@ -201,40 +201,7 @@ export function buildServicePropertyGroups(
   }
 
   if (serviceId === 'sky') {
-    const preset = getSkyboxPreset(environment.skyboxId);
-    return [
-      {
-        title: 'Skybox',
-        rows: [
-          {
-            key: 'skyboxId',
-            label: 'Texture',
-            control: {
-              type: 'skybox',
-              value: environment.skyboxId,
-              onChange: (skyboxId) => change({ skyboxId })
-            }
-          },
-          { key: 'skyboxName', label: 'Name', control: { type: 'readonly', value: preset.label } },
-          { key: 'skyboxAsset', label: 'Asset', control: { type: 'readonly', value: preset.environment } }
-        ]
-      },
-      {
-        title: 'Celestial',
-        rows: [
-          {
-            key: 'sunIntensity',
-            label: 'SunIntensity',
-            control: { type: 'readonly', value: preset.sunIntensity.toFixed(2) }
-          },
-          {
-            key: 'sunColor',
-            label: 'SunColor',
-            control: { type: 'readonly', value: preset.sunColor }
-          }
-        ]
-      }
-    ];
+    return buildSkyPropertyGroups(environment, change);
   }
 
   if (serviceId === 'atmosphere') {

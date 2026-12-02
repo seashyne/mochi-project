@@ -49,19 +49,18 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
   const errorCount = logs.filter((entry) => entry.level === 'error').length;
 
   return (
-    <div className="flex flex-col min-h-0 bg-studio-panel border-t border-studio-border">
-      <div className="flex items-center gap-2 px-2 h-6 border-b border-studio-border bg-studio-ribbon shrink-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-studio-muted">Output</span>
-        <div className="flex items-center gap-0.5">
+    <div className="flex flex-col h-full min-h-0 bg-studio-panel">
+      <div className="flex items-center gap-2 px-2.5 h-8 border-b border-studio-border bg-studio-surface/70 shrink-0">
+        <div className="flex items-center gap-1">
           {FILTERS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onFilter(item.id)}
-              className={`px-1.5 py-[1px] rounded-[3px] text-[10px] transition-colors ${
+              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-xs font-medium transition-colors ${
                 filter === item.id
-                  ? 'bg-studio-accent/20 text-studio-text border border-studio-accent/40'
-                  : 'text-studio-muted border border-transparent hover:text-studio-text'
+                  ? 'bg-studio-card text-studio-text border border-studio-border font-semibold'
+                  : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/50'
               }`}
             >
               {item.label}
@@ -69,47 +68,47 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
           ))}
         </div>
         {errorCount > 0 && (
-          <span className="text-[9px] font-mono px-1 rounded bg-studio-danger/15 text-studio-danger border border-studio-danger/30">
+          <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded bg-studio-danger/15 text-studio-danger border border-studio-danger/30">
             {errorCount} errors
           </span>
         )}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1.5">
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter"
-            className="w-28 px-1.5 py-[1px] rounded-[3px] bg-studio-bg border border-studio-border text-[10px] text-studio-text placeholder:text-studio-muted/70 focus:outline-none focus:border-studio-accent"
+            placeholder="Filter logs..."
+            className="w-36 px-2 py-0.5 rounded-md bg-studio-bg border border-studio-border text-xs text-studio-text placeholder:text-studio-muted/70 focus:outline-none focus:border-studio-accent"
           />
           <button
             type="button"
             onClick={onClear}
             title="Clear output"
-            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
           {onToggleCollapse && (
             <button
               type="button"
               onClick={onToggleCollapse}
               title={collapsed ? 'Expand output' : 'Collapse output'}
-              className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
             >
-              {collapsed ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              {collapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           )}
         </div>
       </div>
 
       {!collapsed && (
-        <div className="flex-1 min-h-0 overflow-y-auto px-2 py-1 font-mono text-[11px] leading-[15px]">
+        <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-2.5 py-1.5 font-mono text-[var(--studio-text-sm)] leading-5">
           {visible.length === 0 ? (
-            <div className="text-studio-muted/70 py-2">No messages yet.</div>
+            <div className="text-studio-muted/70 py-2 font-sans">No messages yet.</div>
           ) : (
             visible.map((entry) => (
-              <div key={entry.id} className="flex items-start gap-2 hover:bg-studio-card/40 px-1 rounded-[2px]">
-                <span className="text-studio-muted/70 shrink-0">{entry.time}</span>
-                <span className={`shrink-0 ${LEVEL_COLOR[entry.level]}`}>{entry.source}</span>
+              <div key={entry.id} className="flex items-start gap-2.5 hover:bg-studio-card/40 px-1.5 py-0.5 rounded">
+                <span className="text-studio-muted/75 shrink-0 tabular-nums">{entry.time}</span>
+                <span className={`shrink-0 font-semibold ${LEVEL_COLOR[entry.level]}`}>{entry.source}</span>
                 <span className={`${LEVEL_COLOR[entry.level]} break-words`}>{entry.message}</span>
               </div>
             ))

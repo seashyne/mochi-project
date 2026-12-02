@@ -5,6 +5,10 @@ import {
   type EnvironmentState
 } from '../../engine/environment/environmentTypes';
 import { SKYBOX_PRESETS } from '../../engine/environment/skyboxPresets';
+import {
+  normalizeExperienceSettings,
+  type ExperienceSettings
+} from '../../engine/studio/experienceSettings';
 import type { MochiAnimationClip } from '../../engine/animation/clip';
 import type { AnimStateMachineDef } from '../../engine/animation/stateMachine';
 import type { StudioObject } from '../../engine/studio/types';
@@ -22,10 +26,16 @@ export interface StudioArchivePayload {
   title: string;
   slug: string;
   versionNumber: string;
+  saveVersion?: number;
+  gameVersion?: string;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
+  gameId?: string | null;
   description: string;
   objects: StudioObject[];
   scriptCode: string;
   environment: EnvironmentState;
+  experienceSettings?: ExperienceSettings;
   serverScripts?: unknown[];
   remoteEvents?: unknown[];
   animations?: MochiAnimationClip[];
@@ -94,14 +104,50 @@ export function parseStudioArchiveJson(
       return null;
     }
     const isValidSkybox = (id: string) => SKYBOX_PRESETS.some((p) => p.id === id);
+    const gameVersion =
+      typeof parsed.gameVersion === 'string' && parsed.gameVersion.trim()
+        ? parsed.gameVersion.trim()
+        : typeof parsed.versionNumber === 'string' && parsed.versionNumber.trim()
+          ? parsed.versionNumber.trim()
+          : '1.0.0';
+    const saveVersion =
+      typeof parsed.saveVersion === 'number' && Number.isFinite(parsed.saveVersion) && parsed.saveVersion >= 1
+        ? Math.floor(parsed.saveVersion)
+        : undefined;
+    const publishVersion =
+      parsed.publishVersion !== undefined
+        ? typeof parsed.publishVersion === 'string' && parsed.publishVersion.trim()
+          ? parsed.publishVersion.trim()
+          : null
+        : undefined;
+    const publishedVersionId =
+      parsed.publishedVersionId !== undefined
+        ? typeof parsed.publishedVersionId === 'string' && parsed.publishedVersionId.trim()
+          ? parsed.publishedVersionId.trim()
+          : null
+        : undefined;
+    const gameId =
+      parsed.gameId !== undefined
+        ? typeof parsed.gameId === 'string' && parsed.gameId.trim()
+          ? parsed.gameId.trim()
+          : null
+        : undefined;
     return {
       title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : 'Imported World',
       slug: typeof parsed.slug === 'string' && parsed.slug.trim() ? parsed.slug.trim() : 'imported-world',
-      versionNumber: typeof parsed.versionNumber === 'string' ? parsed.versionNumber : '1.0.0',
+      versionNumber: gameVersion,
+      gameVersion,
+      ...(saveVersion !== undefined ? { saveVersion } : {}),
+      ...(publishVersion !== undefined ? { publishVersion } : {}),
+      ...(publishedVersionId !== undefined ? { publishedVersionId } : {}),
+      ...(gameId !== undefined ? { gameId } : {}),
       description: typeof parsed.description === 'string' ? parsed.description : '',
       objects: parsed.objects,
       scriptCode: typeof parsed.scriptCode === 'string' ? parsed.scriptCode : '',
       environment: normalizeEnvironmentState(parsed.environment, isValidSkybox),
+      experienceSettings: parsed.experienceSettings
+        ? normalizeExperienceSettings(parsed.experienceSettings)
+        : undefined,
       serverScripts: Array.isArray(parsed.serverScripts) ? parsed.serverScripts : undefined,
       remoteEvents: Array.isArray(parsed.remoteEvents) ? parsed.remoteEvents : undefined,
       animations: Array.isArray(parsed.animations) ? parsed.animations : undefined,

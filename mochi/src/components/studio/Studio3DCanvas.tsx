@@ -1,18 +1,22 @@
 // Interactive 3D WebGL viewport canvas: scene bootstrap, camera tools and hints.
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { MousePointer, Eye, ZoomIn, Layers } from 'lucide-react';
-import { StudioScene, SelectionCallback, TransformCallback, TransformSetCallback } from '../../engine/studio/studioScene';
-import { GizmoMode, DEFAULT_SNAP_CONFIG, GizmoSnapConfig } from '../../engine/studio/transformGizmo';
-import { SceneEnvironment } from '../../engine/environment/SceneEnvironment';
+import { StudioScene, SelectionCallback, TransformCallback, TransformSetCallback, ViewportContextMenuCallback } from '../../engine/studio/studioScene';
+import { GizmoMode, GizmoSpace, DEFAULT_SNAP_CONFIG, GizmoSnapConfig } from '../../engine/studio/transformGizmo';
 import { STARTER_ENVIRONMENT, type EnvironmentState } from '../../engine/environment/environmentTypes';
-import { resolveAssetBase } from '../../config/assets';
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
 import type { TerrainBrush, TerrainData } from '../../engine/studio/advancedTypes';
 import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
 import type { StudioObject, StudioVec3 } from '../../engine/studio/types';
 import { StudioViewportOverlay } from './StudioViewportOverlay';
-import { useJointOverlay } from './useJointOverlay';
+import { StudioCanvasHints } from './StudioCanvasHints';
+import { useStudioCanvasLifecycle } from './useStudioCanvasLifecycle';
+import {
+  clearStudioDropPayload,
+  peekStudioDropPayload,
+  readStudioDropPayload,
+  type StudioDropPayload
+} from './studioDragDrop';
 
 export interface Studio3DCanvasProps {
   sceneEngine: StudioScene;
@@ -42,6 +46,15 @@ export interface Studio3DCanvasProps {
   onMapPlace?: (pos: StudioVec3, yawRad: number, kitId: string) => void;
   onRotatePlacement?: () => void;
   onCancelPlacement?: () => void;
+  onDropAsset?: (payload: StudioDropPayload, worldPos: StudioVec3) => void;
+  gizmoSpace?: GizmoSpace;
+  onToggleGizmoSpace?: () => void;
+  collisionsEnabled?: boolean;
+  onToggleCollisions?: () => void;
+  joinSurfaces?: boolean;
+  onToggleJoinSurfaces?: () => void;
+  onDirectDragEnd?: (id: string) => void;
+  onViewportContextMenu?: ViewportContextMenuCallback;
 }
 
 export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
@@ -49,39 +62,28 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
   environment = STARTER_ENVIRONMENT, brush = null, onTerrainEdit,
   objects = [], selectedIds = [], onCopy, onCut, onPaste, clipboardCount = 0,
   variant = 'card', gizmoMode, onGizmoModeChange, snapping, onSnappingChange,
-  mapPlacement = null, onMapPlace, onRotatePlacement, onCancelPlacement
+  mapPlacement = null, onMapPlace, onRotatePlacement, onCancelPlacement, onDropAsset,
+  gizmoSpace = 'local', onToggleGizmoSpace, collisionsEnabled = true, onToggleCollisions,
+  joinSurfaces = false, onToggleJoinSurfaces, onDirectDragEnd, onViewportContextMenu
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const environmentRef = useRef<SceneEnvironment | null>(null);
-  const latestEnvironment = useRef<EnvironmentState>(environment);
-  // Read through refs inside the init effect so scene churn never depends on
-  // document identity or camera mode.
-  const objectsRef = useRef<StudioObject[]>(objects);
-  objectsRef.current = objects;
-  const selectedIdsRef = useRef<string[]>(selectedIds);
-  selectedIdsRef.current = selectedIds;
+  const onGizmoModeChangeRef = useRef(onGizmoModeChange);
+  onGizmoModeChangeRef.current = onGizmoModeChange;
+
   const [internalGizmoMode, setInternalGizmoMode] = useState<GizmoMode>('translate');
   const [internalSnapping, setInternalSnapping] = useState(false);
   const activeGizmoMode = gizmoMode ?? internalGizmoMode;
   const isSnapping = snapping ?? internalSnapping;
   const [flyMode, setFlyMode] = useState(false);
   const [snapConfig, setSnapConfig] = useState<GizmoSnapConfig>(DEFAULT_SNAP_CONFIG);
-  const flyModeRef = useRef(flyMode);
-  const placementRef = useRef(mapPlacement);
-  const rotatePlacementRef = useRef(onRotatePlacement);
-  const cancelPlacementRef = useRef(onCancelPlacement);
-
-  latestEnvironment.current = environment;
-  flyModeRef.current = flyMode;
-  placementRef.current = mapPlacement;
-  rotatePlacementRef.current = onRotatePlacement;
-  cancelPlacementRef.current = onCancelPlacement;
+  const [dropLabel, setDropLabel] = useState<string | null>(null);
 
   const handleSetGizmoMode = useCallback((mode: GizmoMode) => {
     setInternalGizmoMode(mode);
     sceneEngine.setGizmoMode(mode);
-    onGizmoModeChange?.(mode);
-  }, [sceneEngine, onGizmoModeChange]);
+    onGizmoModeChangeRef.current?.(mode);
+  }, [sceneEngine]);
 
   const handleToggleSnapping = useCallback(() => {
     const next = !isSnapping;
@@ -102,110 +104,90 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
     setSnapConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    sceneEngine.init(canvas, onSelect, onTransform);
-    // The page seeds the document before this canvas exists, so a fresh scene
-    // would otherwise start empty. Re-mirror on every (re)initialisation.
-    if (objectsRef.current.length > 0) sceneEngine.replaceAll(objectsRef.current);
-    sceneEngine.selectObjects(selectedIdsRef.current, true);
-    sceneEngine.setSelectionSetCallback(onSelectionSet);
-    sceneEngine.setTransformSetCallback?.(onTransformSet ?? null);
-
-    const renderer = sceneEngine.getRenderer();
-    const scene = sceneEngine.getScene();
-    if (renderer && scene) {
-      const environmentController = new SceneEnvironment(scene, latestEnvironment.current);
-      environmentRef.current = environmentController;
-      void environmentController.apply(latestEnvironment.current, renderer, { assetBase: resolveAssetBase() });
-    }
-
-    const handleResize = () => sceneEngine.resize(canvas.clientWidth || 800, canvas.clientHeight || 500);
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = document.activeElement;
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target as HTMLElement)?.isContentEditable) return;
-      if (e.key === 'Escape') {
-        if (placementRef.current) cancelPlacementRef.current?.();
-        else sceneEngine.clearSelection();
-      } else if (placementRef.current && (e.key === 'r' || e.key === 'R')) {
-        rotatePlacementRef.current?.();
-      } else if (!flyModeRef.current && (e.key === 'w' || e.key === 'W')) handleSetGizmoMode('translate');
-      else if (!flyModeRef.current && (e.key === 'e' || e.key === 'E')) handleSetGizmoMode('rotate');
-      else if (!flyModeRef.current && (e.key === 'r' || e.key === 'R')) handleSetGizmoMode('scale');
-    };
-
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('keydown', handleKeyDown);
-      environmentRef.current?.dispose();
-      environmentRef.current = null;
-      sceneEngine.setTerrainBrush(null);
-      sceneEngine.setTerrainEditCallback(null);
-      sceneEngine.destroy();
-    };
-  }, [sceneEngine, onSelect, onSelectionSet, onTransform, onTransformSet, handleSetGizmoMode]);
-
-  useEffect(() => { sceneEngine.setTerrainBrush(brush); }, [sceneEngine, brush]);
-  useEffect(() => { sceneEngine.setTerrainEditCallback(onTerrainEdit ?? null); }, [sceneEngine, onTerrainEdit]);
-  useEffect(() => { sceneEngine.setMapPlacement?.(mapPlacement); }, [sceneEngine, mapPlacement]);
-  useEffect(() => { sceneEngine.setMapPlaceCallback?.(onMapPlace ?? null); }, [sceneEngine, onMapPlace]);
-  useEffect(() => { sceneEngine.setFlyMode?.(flyMode); }, [sceneEngine, flyMode]);
-  useEffect(() => { sceneEngine.setSnapConfig?.(snapConfig); }, [sceneEngine, snapConfig]);
-  useEffect(() => {
-    const controller = environmentRef.current;
-    const renderer = sceneEngine.getRenderer();
-    if (controller && renderer) void controller.apply(environment, renderer, { assetBase: resolveAssetBase() });
-  }, [environment, sceneEngine]);
-  useJointOverlay(sceneEngine, objects);
+  const { showViewportHud } = useStudioCanvasLifecycle({
+    sceneEngine, containerRef, canvasRef, objects, selectedIds, environment,
+    brush, mapPlacement, flyMode, gizmoSpace, collisionsEnabled, snapConfig, setSnapConfig,
+    onSelect, onSelectionSet, onTransform, onTransformSet, onTerrainEdit, onMapPlace,
+    onRotatePlacement, onCancelPlacement, onToggleGizmoSpace, onDirectDragEnd,
+    onViewportContextMenu, handleSetGizmoMode
+  });
 
   const isDocked = variant === 'docked';
 
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!onDropAsset) return;
+    const preview = peekStudioDropPayload(event.dataTransfer);
+    if (!preview) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (dropLabel !== preview.label) setDropLabel(preview.label);
+  };
+
+  const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setDropLabel(null);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!onDropAsset) return;
+    const payload = readStudioDropPayload(event.dataTransfer);
+    setDropLabel(null);
+    clearStudioDropPayload();
+    if (!payload) return;
+    event.preventDefault();
+    const snapStep = isSnapping ? snapConfig.translation : 0;
+    const worldPos = sceneEngine.pickWorldPoint?.(event.clientX, event.clientY, snapStep) ?? { x: 0, y: 0, z: 0 };
+    onDropAsset(payload, worldPos);
+  };
+
   return (
     <div
+      ref={containerRef}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onContextMenu={(e) => e.preventDefault()}
       className={
         isDocked
-          ? 'relative w-full h-full flex-1 overflow-hidden bg-studio-bg'
+          ? 'relative w-full h-full min-w-0 min-h-0 flex-1 overflow-hidden bg-studio-bg'
           : 'relative w-full h-full min-h-[440px] rounded-2xl overflow-hidden border border-studio-border bg-studio-bg shadow-sm flex-1'
       }
     >
-      <canvas ref={canvasRef} className="w-full h-full block cursor-crosshair" />
-      <StudioViewportOverlay
-        activeGizmoMode={activeGizmoMode}
-        onGizmoMode={handleSetGizmoMode}
-        isSnapping={isSnapping}
-        onToggleSnapping={handleToggleSnapping}
-        snapConfig={snapConfig}
-        onSnapConfig={handleSnapConfig}
-        flyMode={flyMode}
-        onToggleFly={() => setFlyMode((prev) => !prev)}
-        onView={(preset: ViewPreset) => sceneEngine.getCameraRig()?.setView(preset)}
-        onFocus={() => sceneEngine.focusSelection?.()}
-        onCopy={onCopy} onCut={onCut} onPaste={onPaste}
-        clipboardCount={clipboardCount}
-        brush={brush}
-        mapPlacement={mapPlacement}
-        onRotatePlacement={onRotatePlacement}
-        onCancelPlacement={onCancelPlacement}
-      />
-      {!isDocked && (
-        <div className="absolute bottom-3 start-3 flex flex-wrap items-center gap-2 pointer-events-none text-[10px] font-mono text-studio-muted">
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-studio-panel/90 backdrop-blur-md border border-studio-border text-studio-text shadow-sm">
-          <MousePointer className="w-3 h-3 text-studio-accent" /><span>Click: Select</span>
-        </div>
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-studio-panel/90 backdrop-blur-md border border-studio-border text-studio-text shadow-sm">
-          <Layers className="w-3 h-3 text-studio-violet" /><span>Shift+Click: Multi-select</span>
-        </div>
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-studio-panel/90 backdrop-blur-md border border-studio-border text-studio-text shadow-sm">
-          <Eye className="w-3 h-3 text-studio-info" /><span>Drag: Orbit</span>
-        </div>
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-studio-panel/90 backdrop-blur-md border border-studio-border text-studio-text shadow-sm">
-          <ZoomIn className="w-3 h-3 text-studio-success" /><span>Wheel: Zoom</span>
-        </div>
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block cursor-crosshair" />
+      {dropLabel && (
+        <div
+          data-testid="studio-canvas-drop-overlay"
+          className="pointer-events-none absolute inset-2 z-20 rounded-xl ring-2 ring-studio-accent/70 bg-studio-accent/5 flex items-end justify-center pb-5"
+        >
+          <span className="px-3.5 py-1.5 rounded-full bg-studio-panel/95 text-xs font-semibold text-studio-text shadow-lg">
+            Drop to place <span className="text-studio-accent">{dropLabel}</span> in 3D scene
+          </span>
         </div>
       )}
+      {showViewportHud && (
+        <StudioViewportOverlay
+          activeGizmoMode={activeGizmoMode}
+          onGizmoMode={handleSetGizmoMode}
+          gizmoSpace={gizmoSpace}
+          onToggleGizmoSpace={onToggleGizmoSpace}
+          collisionsEnabled={collisionsEnabled}
+          onToggleCollisions={onToggleCollisions}
+          joinSurfaces={joinSurfaces}
+          onToggleJoinSurfaces={onToggleJoinSurfaces}
+          isSnapping={isSnapping}
+          onToggleSnapping={handleToggleSnapping}
+          snapConfig={snapConfig}
+          onSnapConfig={handleSnapConfig}
+          flyMode={flyMode}
+          onToggleFly={() => setFlyMode((prev) => !prev)}
+          onView={(preset: ViewPreset) => sceneEngine.getCameraRig()?.setView(preset)}
+          onFocus={() => sceneEngine.focusSelection?.()}
+          onCopy={onCopy} onCut={onCut} onPaste={onPaste} clipboardCount={clipboardCount}
+          brush={brush} mapPlacement={mapPlacement}
+          onRotatePlacement={onRotatePlacement} onCancelPlacement={onCancelPlacement}
+        />
+      )}
+      {!isDocked && <StudioCanvasHints />}
     </div>
   );
 };

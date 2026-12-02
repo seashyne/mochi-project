@@ -1,9 +1,9 @@
 // Root workspace dock container rendering the recursive split tree and dock overlays.
 
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterTreeByVisibility } from './layoutMutations';
-import { isPaneNode } from './layoutTreeOps';
-import type { LayoutContextValue, LayoutNode, StudioPanelSlots } from './layoutTypes';
+import { findNodeById, isPaneNode } from './layoutTreeOps';
+import type { LayoutContextValue, LayoutNode, StudioPanelId, StudioPanelSlots } from './layoutTypes';
 import { StudioDockIndicator } from './StudioDockIndicator';
 import { StudioLayoutProvider } from './StudioLayoutContext';
 import { StudioSplitNode } from './StudioSplitNode';
@@ -16,6 +16,9 @@ export interface StudioDockContainerProps {
   panels?: Record<string, boolean>;
   initialLayout?: LayoutNode;
   resetSignal?: number;
+  layoutOverride?: { version: number; tree: LayoutNode } | null;
+  onLayoutChange?: (tree: LayoutNode) => void;
+  onClosePanel?: (panelId: StudioPanelId) => void;
   className?: string;
 }
 
@@ -24,13 +27,18 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
   panels,
   initialLayout,
   resetSignal = 0,
+  layoutOverride = null,
+  onLayoutChange,
+  onClosePanel,
   className
 }) => {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const paneElementsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const [maximizedPaneId, setMaximizedPaneId] = useState<string | null>(null);
 
   const {
     layout,
+    setLayout,
     selectTab,
     closePanel,
     resizeSplit,
@@ -39,8 +47,38 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
   } = useStudioLayout(initialLayout);
 
   useEffect(() => {
-    if (resetSignal > 0) resetLayout();
+    if (resetSignal > 0) {
+      setMaximizedPaneId(null);
+      resetLayout();
+    }
   }, [resetSignal, resetLayout]);
+
+  useEffect(() => {
+    if (layoutOverride && layoutOverride.version > 0) {
+      setMaximizedPaneId(null);
+      setLayout(layoutOverride.tree);
+    }
+  }, [layoutOverride, setLayout]);
+
+  useEffect(() => {
+    onLayoutChange?.(layout);
+  }, [layout, onLayoutChange]);
+
+  const handleClosePanel = useCallback(
+    (panelId: StudioPanelId) => {
+      if (panelId === 'viewport') return;
+      if (onClosePanel) {
+        onClosePanel(panelId);
+      } else {
+        closePanel(panelId);
+      }
+    },
+    [onClosePanel, closePanel]
+  );
+
+  const toggleMaximizePane = useCallback((paneId: string) => {
+    setMaximizedPaneId((prev) => (prev === paneId ? null : paneId));
+  }, []);
 
   const { dragState, startDrag } = useLayoutDrag({
     workspaceRef,
@@ -74,30 +112,40 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
     return filtered;
   }, [layout, panels]);
 
+  const displayedLayout = useMemo(() => {
+    if (!maximizedPaneId) return effectiveLayout;
+    const found = findNodeById(effectiveLayout, maximizedPaneId);
+    return found && isPaneNode(found) ? found : effectiveLayout;
+  }, [effectiveLayout, maximizedPaneId]);
+
   const contextValue = useMemo<LayoutContextValue>(
     () => ({
-      layout: effectiveLayout,
+      layout: displayedLayout,
       slots,
       dragState,
       activePanels: panels ?? {},
       selectTab,
-      closePanel,
+      closePanel: handleClosePanel,
       resizeSplit,
       startDrag,
       resetLayout,
-      registerPaneRect
+      registerPaneRect,
+      maximizedPaneId,
+      toggleMaximizePane
     }),
     [
-      effectiveLayout,
+      displayedLayout,
       slots,
       dragState,
       panels,
       selectTab,
-      closePanel,
+      handleClosePanel,
       resizeSplit,
       startDrag,
       resetLayout,
-      registerPaneRect
+      registerPaneRect,
+      maximizedPaneId,
+      toggleMaximizePane
     ]
   );
 
@@ -123,7 +171,7 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
           className ?? ''
         }`}
       >
-        {renderNode(effectiveLayout)}
+        {renderNode(displayedLayout)}
         <StudioDockIndicator
           dragState={dragState}
           target={dragState?.target ?? null}

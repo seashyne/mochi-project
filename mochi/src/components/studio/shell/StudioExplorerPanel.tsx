@@ -1,19 +1,21 @@
-// Explorer dock: the project service tree with the scene objects nested under
-// Workspace, a search filter, an action bar and a right-click menu.
+// Explorer dock: hierarchical service tree, searchable Insert Object picker, drag/drop
+// cross-service reparenting, Studio-exclusive context menus, and inline script/property hooks.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 import {
   childServices,
+  getStudioService,
+  STUDIO_SERVICES,
   topLevelServices,
   type StudioServiceId
 } from '@/engine/studio/services';
 import { StudioExplorerActions } from './StudioExplorerActions';
 import { StudioExplorerRow, type ExplorerRowActions } from './StudioExplorerRow';
 import { StudioExplorerServiceRow } from './StudioExplorerServiceRow';
-import { StudioExplorerContextMenu } from './StudioExplorerContextMenu';
-import { StudioExplorerServiceMenu } from './StudioExplorerServiceMenu';
+import { StudioExplorerOverlays, type ExplorerPickerTarget } from './StudioExplorerOverlays';
+import { ExplorerSearchBar } from './ExplorerSearchBar';
+import { computeExplorerVisibility, type ExplorerQuickFilter } from './explorerFilter';
 
 export interface StudioExplorerPanelProps {
   objects: StudioObject[];
@@ -24,6 +26,7 @@ export interface StudioExplorerPanelProps {
   onToggleObjectSelect?: (id: string) => void;
   onSelectService: (id: StudioServiceId) => void;
   onAddObject?: (type: StudioObjectType, preset?: Partial<StudioObject>) => void;
+  onUpdateObject?: (id: string, updates: Partial<StudioObject>) => void;
   onDeleteObject?: (id: string) => void;
   onDeleteSelection?: () => void;
   onDuplicateObject?: (id: string) => void;
@@ -34,16 +37,17 @@ export interface StudioExplorerPanelProps {
   onFocusObject?: (id: string) => void;
   onCutObject?: (id: string) => void;
   onCopyObject?: (id: string) => void;
-  onPasteObjects?: () => void;
+  onPasteObjects?: (target?: { parentId?: string | null; serviceId?: StudioServiceId }) => void;
   clipboardCount?: number;
   onReparent?: (id: string, parentId: string | null, serviceId?: StudioServiceId) => void;
   onSelectObjects?: (ids: string[]) => void;
   onAddServerScript?: () => void;
   onAddRemoteEvent?: () => void;
+  onOpenInScriptEditor?: (objectId: string) => void;
+  onOpenExperienceSettings?: () => void;
 }
 
-const rowBase =
-  'group flex items-center gap-1.5 h-[22px] pe-2 rounded-[3px] cursor-pointer text-[11px] transition-colors';
+const rowBase = 'studio-tree-row group flex items-center gap-2 pe-2 cursor-pointer transition-colors';
 
 /** True when `candidate` sits below `ancestor` in the parent chain. */
 export function isDescendant(objects: StudioObject[], candidate: string, ancestor: string): boolean {
@@ -58,20 +62,24 @@ export function isDescendant(objects: StudioObject[], candidate: string, ancesto
 
 export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
   objects, selectedId, selectedIds, selectedService, onSelectObject, onToggleObjectSelect,
-  onSelectService, onAddObject, onDeleteObject, onDeleteSelection, onDuplicateObject,
+  onSelectService, onAddObject, onUpdateObject, onDeleteObject, onDeleteSelection, onDuplicateObject,
   onDuplicateSelection, onGroupSelected, onUngroupSelected, onRenameObject, onFocusObject,
   onCutObject, onCopyObject, onPasteObjects, clipboardCount = 0, onReparent,
-  onSelectObjects, onAddServerScript, onAddRemoteEvent
+  onSelectObjects, onAddServerScript, onAddRemoteEvent, onOpenInScriptEditor, onOpenExperienceSettings
 }) => {
   const [query, setQuery] = useState('');
+  const [quickFilter, setQuickFilter] = useState<ExplorerQuickFilter>('all');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [serviceMenu, setServiceMenu] = useState<{ serviceId: StudioServiceId; x: number; y: number } | null>(null);
+  const [bgMenu, setBgMenu] = useState<{ x: number; y: number } | null>(null);
+  const [picker, setPicker] = useState<ExplorerPickerTarget | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
 
   const selectedObject = objects.find((object) => object.id === selectedId) ?? null;
   const hasSelection = selectedIds.length > 0;
+  const isFiltering = Boolean(query.trim()) || quickFilter !== 'all';
 
   const childrenMap = useMemo(() => {
     const map = new Map<string, StudioObject[]>();
@@ -85,9 +93,25 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
   }, [objects]);
 
   const rootObjects = useMemo(() => objects.filter((obj) => !obj.parentId), [objects]);
+  const { visibleIds, matchCount } = useMemo(
+    () => computeExplorerVisibility(objects, query, quickFilter),
+    [objects, query, quickFilter]
+  );
 
-  const matches = (name: string) => !query || name.toLowerCase().includes(query.toLowerCase());
+  const closeMenus = () => { setMenu(null); setServiceMenu(null); setBgMenu(null); };
   const toggle = (key: string) => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+  const expandAll = () => setCollapsed({});
+  const collapseAll = () => {
+    const next: Record<string, boolean> = {};
+    STUDIO_SERVICES.forEach((s) => { next[s.id] = true; });
+    objects.forEach((o) => { if (childrenMap.has(o.id)) next[o.id] = true; });
+    setCollapsed(next);
+  };
+
+  const openPickerForTarget = (opts: { serviceId: StudioServiceId; parentId: string | null; label: string; parentType?: StudioObjectType; x: number; y: number }) => {
+    closeMenus();
+    setPicker({ serviceId: opts.serviceId, parentId: opts.parentId, targetLabel: opts.label, parentType: opts.parentType, x: opts.x, y: opts.y });
+  };
 
   const startRename = (id: string) => {
     const target = objects.find((object) => object.id === id);
@@ -105,7 +129,6 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
     setRenamingId(null);
   };
 
-  // F2 renames the selected part, the way every scene editor does it.
   const renameRef = useRef(startRename);
   renameRef.current = startRename;
   useEffect(() => {
@@ -122,11 +145,9 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
 
   const reparent = (id: string, parentId: string | null, serviceId?: StudioServiceId) => {
     if (!onReparent || id === parentId) return;
-    // Dropping a part into its own descendant would build a cycle.
     if (parentId && isDescendant(objects, parentId, id)) return;
     const parentObj = parentId ? objects.find((o) => o.id === parentId) : null;
-    const targetService = serviceId ?? parentObj?.serviceId;
-    onReparent(id, parentId, targetService);
+    onReparent(id, parentId, serviceId ?? parentObj?.serviceId);
   };
 
   const actions: ExplorerRowActions = {
@@ -134,152 +155,112 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
     onToggleCollapse: toggle,
     onContextMenu: (id, event) => {
       event.preventDefault();
+      event.stopPropagation();
       onSelectObject(id);
-      setServiceMenu(null);
+      closeMenus();
       setMenu({ id, x: event.clientX, y: event.clientY });
     },
+    onOpenInsert: onAddObject ? (id, event) => {
+      const target = objects.find((o) => o.id === id);
+      if (!target) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      openPickerForTarget({ serviceId: target.serviceId ?? 'workspace', parentId: id, label: target.name, parentType: target.type, x: rect.left - 310, y: rect.bottom + 4 });
+    } : undefined,
+    onOpenScript: onOpenInScriptEditor,
     onStartRename: startRename,
     onDuplicate: onDuplicateObject,
     onDelete: onDeleteObject,
     onReparent: onReparent ? reparent : undefined,
-    renamingId,
-    draftName,
-    onDraftName: setDraftName,
-    onCommitRename: commitRename,
-    onCancelRename: () => setRenamingId(null)
+    renamingId, draftName, onDraftName: setDraftName, onCommitRename: commitRename, onCancelRename: () => setRenamingId(null)
   };
 
   const renderObject = (obj: StudioObject, depth: number): React.ReactNode => {
-    if (!matches(obj.name)) return null;
+    if (visibleIds && !visibleIds.has(obj.id)) return null;
     const children = childrenMap.get(obj.id) ?? [];
-    const isCollapsed = Boolean(collapsed[obj.id]);
+    const isCollapsed = isFiltering ? false : Boolean(collapsed[obj.id]);
     const isSelected = selectedIds.length > 0 ? selectedIds.includes(obj.id) : obj.id === selectedId;
     return (
       <React.Fragment key={obj.id}>
-        <StudioExplorerRow
-          object={obj}
-          depth={depth}
-          childCount={children.length}
-          isSelected={isSelected}
-          isCollapsed={isCollapsed}
-          actions={actions}
-        />
+        <StudioExplorerRow object={obj} depth={depth} childCount={children.length} isSelected={isSelected} isCollapsed={isCollapsed} actions={actions} />
         {children.length > 0 && !isCollapsed && children.map((child) => renderObject(child, depth + 1))}
       </React.Fragment>
     );
   };
 
   const renderService = (id: StudioServiceId, depth: number): React.ReactNode => {
-    const service = topLevelServices().find((node) => node.id === id) ??
-      childServices('lighting').find((node) => node.id === id);
+    const service = getStudioService(id);
     if (!service) return null;
     const nested = childServices(service.id);
-    const serviceObjects = rootObjects.filter((obj) => (obj.serviceId ?? 'workspace') === service.id);
-    const holdsObjects = service.id === 'workspace' || serviceObjects.length > 0;
-    const isCollapsed = Boolean(collapsed[service.id]);
-
+    const allServiceObjects = rootObjects.filter((obj) => (obj.serviceId ?? 'workspace') === service.id);
+    const matchingRootCount = visibleIds ? allServiceObjects.filter((o) => visibleIds.has(o.id)).length : allServiceObjects.length;
+    const hasMatchInChildren = isFiltering && (matchingRootCount > 0 || nested.some((c) => rootObjects.some((o) => o.serviceId === c.id && (!visibleIds || visibleIds.has(o.id)))));
+    if (isFiltering && matchingRootCount === 0 && !hasMatchInChildren) return null;
+    const isCollapsed = hasMatchInChildren ? false : Boolean(collapsed[service.id]);
     return (
       <React.Fragment key={service.id}>
         <StudioExplorerServiceRow
-          serviceId={service.id}
-          name={service.name}
-          iconKey={service.icon}
-          depth={depth}
-          expandable={nested.length > 0 || holdsObjects}
-          isCollapsed={isCollapsed}
-          isSelected={selectedService === service.id}
-          objectCount={serviceObjects.length > 0 ? serviceObjects.length : nested.length}
+          serviceId={service.id} name={service.name} iconKey={service.icon} depth={depth}
+          expandable={nested.length > 0 || service.id === 'workspace' || allServiceObjects.length > 0}
+          isCollapsed={isCollapsed} isSelected={selectedService === service.id}
+          objectCount={allServiceObjects.length > 0 ? allServiceObjects.length : nested.length}
           rowClass={rowBase}
           onSelect={() => onSelectService(service.id)}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            onSelectService(service.id);
-            setMenu(null);
-            setServiceMenu({ serviceId: service.id, x: event.clientX, y: event.clientY });
-          }}
+          onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onSelectService(service.id); closeMenus(); setServiceMenu({ serviceId: service.id, x: event.clientX, y: event.clientY }); }}
+          onOpenInsert={onAddObject ? (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            openPickerForTarget({ serviceId: service.id, parentId: null, label: service.name, x: rect.left - 310, y: rect.bottom + 4 });
+          } : undefined}
           onToggleCollapse={() => toggle(service.id)}
           onDropPart={onReparent ? (partId) => reparent(partId, null, service.id) : undefined}
         />
-        {!isCollapsed && serviceObjects.map((obj) => renderObject(obj, depth + 1))}
+        {!isCollapsed && allServiceObjects.map((obj) => renderObject(obj, depth + 1))}
         {!isCollapsed && nested.map((child) => renderService(child.id, depth + 1))}
       </React.Fragment>
     );
   };
 
   return (
-    <div className="flex flex-col min-h-0 h-full bg-studio-panel">
-      <div className="flex items-center justify-between px-2 h-6 border-b border-studio-border bg-studio-ribbon shrink-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-studio-muted">Explorer</span>
-        <span className="text-[9px] font-mono text-studio-muted">{objects.length} parts</span>
-      </div>
+    <div aria-label="Explorer" onContextMenu={(e) => e.preventDefault()} className="flex flex-col min-h-0 h-full bg-studio-panel">
       <StudioExplorerActions
-        selectedObject={selectedObject}
-        hasSelection={hasSelection}
-        onAddObject={onAddObject}
-        onGroupSelected={onGroupSelected}
-        onUngroupSelected={onUngroupSelected}
-        onDuplicateSelection={onDuplicateSelection}
-        onDeleteSelection={onDeleteSelection}
+        selectedObject={selectedObject} hasSelection={hasSelection} onAddObject={onAddObject}
+        onOpenInsertPicker={onAddObject ? (e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const svcId = selectedObject?.serviceId ?? selectedService ?? 'workspace';
+          openPickerForTarget({ serviceId: svcId, parentId: selectedObject?.id ?? null, label: selectedObject?.name ?? getStudioService(svcId)?.name ?? 'Workspace', parentType: selectedObject?.type, x: rect.left - 220, y: rect.bottom + 4 });
+        } : undefined}
+        onGroupSelected={onGroupSelected} onUngroupSelected={onUngroupSelected}
+        onDuplicateSelection={onDuplicateSelection} onDeleteSelection={onDeleteSelection}
+        onExpandAll={expandAll} onCollapseAll={collapseAll}
       />
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-studio-border/60 shrink-0">
-        <Search className="w-3 h-3 text-studio-muted shrink-0" />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search"
-          className="w-full bg-transparent text-[11px] text-studio-text placeholder:text-studio-muted/70 focus:outline-none"
-        />
-      </div>
-      <div className="flex-1 overflow-y-auto py-1">
+      <ExplorerSearchBar query={query} onQuery={setQuery} quickFilter={quickFilter} onQuickFilter={setQuickFilter} totalCount={objects.length} matchCount={matchCount} isFiltering={isFiltering} />
+      <div
+        role="tree"
+        aria-label="Scene Hierarchy"
+        onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); closeMenus(); setBgMenu({ x: e.clientX, y: e.clientY }); }}
+        className="flex-1 overflow-y-auto studio-scroll py-1"
+      >
         {topLevelServices().map((service) => renderService(service.id, 0))}
       </div>
-      {menu && (() => {
-        const target = objects.find((object) => object.id === menu.id);
-        if (!target) return null;
-        return (
-          <StudioExplorerContextMenu
-            object={target}
-            x={menu.x}
-            y={menu.y}
-            onClose={() => setMenu(null)}
-            onRename={startRename}
-            onCut={onCutObject}
-            onCopy={onCopyObject}
-            onPaste={onPasteObjects}
-            canPaste={clipboardCount > 0}
-            onDuplicate={(id) => onDuplicateObject?.(id)}
-            onDelete={(id) => onDeleteObject?.(id)}
-            onFocus={(id) => onFocusObject?.(id)}
-            onGroup={onGroupSelected}
-            onUngroup={onUngroupSelected}
-            onInsertChild={onAddObject ? (parentId, type) => {
-              const parentObj = objects.find((o) => o.id === parentId);
-              setCollapsed((prev) => ({ ...prev, [parentId]: false }));
-              onAddObject(type, { parentId, serviceId: parentObj?.serviceId ?? 'workspace' });
-            } : undefined}
-          />
-        );
-      })()}
-      {serviceMenu && (
-        <StudioExplorerServiceMenu
-          serviceId={serviceMenu.serviceId}
-          x={serviceMenu.x}
-          y={serviceMenu.y}
-          isCollapsed={Boolean(collapsed[serviceMenu.serviceId])}
-          childCount={rootObjects.filter((o) => (o.serviceId ?? 'workspace') === serviceMenu.serviceId).length}
-          canPaste={clipboardCount > 0}
-          onClose={() => setServiceMenu(null)}
-          onToggleCollapse={() => toggle(serviceMenu.serviceId)}
-          onInsertObject={(type, sid) => {
-            setCollapsed((prev) => ({ ...prev, [sid]: false }));
-            onAddObject?.(type, { parentId: null, serviceId: sid });
-          }}
-          onPasteInto={onPasteObjects ? () => onPasteObjects() : undefined}
-          onSelectChildren={onSelectObjects ? (sid) => onSelectObjects(objects.filter((o) => (o.serviceId ?? 'workspace') === sid).map((o) => o.id)) : undefined}
-          onAddServerScript={onAddServerScript}
-          onAddRemoteEvent={onAddRemoteEvent}
-        />
-      )}
+
+      <StudioExplorerOverlays
+        objects={objects} selectedService={selectedService} collapsed={collapsed} clipboardCount={clipboardCount}
+        menu={menu} serviceMenu={serviceMenu} bgMenu={bgMenu} picker={picker}
+        onCloseMenu={() => setMenu(null)} onCloseServiceMenu={() => setServiceMenu(null)}
+        onCloseBgMenu={() => setBgMenu(null)} onClosePicker={() => setPicker(null)}
+        onOpenPicker={(next) => { closeMenus(); setPicker(next); }}
+        onExpandContainer={(ids) => setCollapsed((prev) => {
+          const next = { ...prev };
+          ids.forEach((id) => { next[id] = false; });
+          return next;
+        })}
+        onToggleCollapse={toggle} onStartRename={startRename} onAddObject={onAddObject}
+        onUpdateObject={onUpdateObject} onDeleteObject={onDeleteObject} onDuplicateObject={onDuplicateObject}
+        onFocusObject={onFocusObject} onGroupSelected={onGroupSelected} onUngroupSelected={onUngroupSelected}
+        onCutObject={onCutObject} onCopyObject={onCopyObject} onPasteObjects={onPasteObjects}
+        onSelectObjects={onSelectObjects} onAddServerScript={onAddServerScript}
+        onAddRemoteEvent={onAddRemoteEvent} onOpenInScriptEditor={onOpenInScriptEditor}
+        onOpenExperienceSettings={onOpenExperienceSettings} onExpandAll={expandAll} onCollapseAll={collapseAll}
+      />
     </div>
   );
 };
