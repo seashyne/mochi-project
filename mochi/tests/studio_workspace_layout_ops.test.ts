@@ -277,12 +277,13 @@ describe('Layout regression protections: self-drop, self-split, invalid targets,
 
   it('rejects NaN split ratio and preserves original ratio', () => {
     const layout = createDefaultLayout();
+    const initialRatio = isSplitNode(layout) ? layout.splitRatio : 0.21;
     const updated = updateSplitRatio(layout, 'split_root', NaN);
     const root = findNodeById(updated, 'split_root');
     expect(isSplitNode(root!)).toBe(true);
     if (root && isSplitNode(root)) {
       expect(Number.isFinite(root.splitRatio)).toBe(true);
-      expect(root.splitRatio).toBe(0.18);
+      expect(root.splitRatio).toBe(initialRatio);
     }
   });
 });

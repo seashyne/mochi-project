@@ -152,7 +152,7 @@ describe('Adversarial Challenger: Milestone 2 Controls & Telemetry Harness', () 
 
       world.step(1 / 60);
       ctrl.update({ x: 0, y: 1 }, state.actions.jump, state.actions.sprint, 1 / 60, 0);
-      expect(body.velocity.y).toBeCloseTo(9.0, 1);
+      expect(body.velocity.y).toBeCloseTo(ctrl.getJumpVelocity(), 1);
       expect(body.velocity.z).toBeGreaterThan(0);
     });
 

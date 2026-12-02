@@ -176,7 +176,8 @@ describe('3D Physics Engine Subsystem', () => {
     it('moves horizontally with input and stops with ground friction', () => {
       world.step(1 / 60);
       controller.update({ x: 1, y: 0 }, false, false, 1 / 60);
-      expect(playerBody.velocity.x).toBeGreaterThan(0);
+      // At yaw=0 (camera looking +Z), screen-right (D / +x) moves along -X in Three.js right-handed space
+      expect(playerBody.velocity.x).toBeLessThan(0);
 
       for (let i = 0; i < 20; i++) controller.update({ x: 0, y: 0 }, false, false, 1 / 60);
       expect(playerBody.velocity.x).toBeCloseTo(0, 1);

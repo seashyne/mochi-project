@@ -49,7 +49,8 @@ const AVATAR_FILES = [
   'src/store/useAvatarStore.ts',
   'src/api/avatars.ts',
   'src/components/Sidebar.tsx',
-  'src/components/PlayerViewport.tsx'
+  'src/components/PlayerViewport.tsx',
+  'src/components/player/usePlayerViewportSession.ts'
 ];
 
 const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}]/u;
@@ -180,7 +181,7 @@ describe('Avatar entry point and player wiring', () => {
   });
 
   it('builds the player rig from the persisted avatar rather than hardcoded defaults', () => {
-    const source = fs.readFileSync(path.join(ROOT, 'src/components/PlayerViewport.tsx'), 'utf8');
+    const source = fs.readFileSync(path.join(ROOT, 'src/components/player/usePlayerViewportSession.ts'), 'utf8');
     expect(source).toContain('bindPlayerAvatar()');
     expect(source).not.toContain('buildHumanoidAvatar(DEFAULT_AVATAR_COLORS)');
     expect(source).toContain('disposeAvatar()');

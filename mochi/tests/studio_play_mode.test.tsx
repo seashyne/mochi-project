@@ -66,9 +66,9 @@ describe('Studio viewport play mode', () => {
     expect(html).not.toContain('Stop playtest');
   });
 
-  it('hands the viewport to the runtime stage while playing', () => {
+  it('hands the viewport to the runtime stage while playing (hiding persistent builder canvas)', () => {
     const html = viewport({ objects: [part()], title: 'Neon Obby', onStop: vi.fn(), onLog: vi.fn() });
-    expect(html).not.toContain('cursor-crosshair');
+    expect(html).toContain('class="hidden"><canvas class="builder-canvas cursor-crosshair"');
     expect(html).toContain('touch-none');
     expect(html).toContain('Stop playtest');
   });

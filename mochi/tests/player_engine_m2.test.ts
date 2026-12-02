@@ -100,13 +100,13 @@ describe('Milestone 2 Player Engine & Controls Test Suite', () => {
 
     it('orbits yaw and clamps pitch angle within limits', () => {
       camera.orbit(100, 50);
-      expect(camera.getYaw()).toBeCloseTo(100 * 0.005);
+      expect(camera.getYaw()).toBeCloseTo(-100 * camera.sensitivity);
       expect(camera.getPitch()).toBeGreaterThanOrEqual(camera.minPhi);
       expect(camera.getPitch()).toBeLessThanOrEqual(camera.maxPhi);
 
-      camera.orbit(0, 10000);
+      camera.orbit(0, -10000);
       expect(camera.getPitch()).toBe(camera.maxPhi);
-      camera.orbit(0, -20000);
+      camera.orbit(0, 20000);
       expect(camera.getPitch()).toBe(camera.minPhi);
     });
 
@@ -125,7 +125,8 @@ describe('Milestone 2 Player Engine & Controls Test Suite', () => {
       const right = camera.getRightVector();
       expect(fwd.z).toBeCloseTo(1.0);
       expect(fwd.x).toBeCloseTo(0);
-      expect(right.x).toBeCloseTo(1.0);
+      // Right-handed Three.js: forward (+Z) x up (+Y) = screen-right (-X)
+      expect(right.x).toBeCloseTo(-1.0);
       expect(right.z).toBeCloseTo(0);
     });
 
@@ -151,7 +152,7 @@ describe('Milestone 2 Player Engine & Controls Test Suite', () => {
       expect(at90.vz).toBeCloseTo(0);
 
       const strafe0 = computeCameraRelativeVelocity({ forward: 0, strafe: 1 }, 0, 6.0);
-      expect(strafe0.vx).toBeCloseTo(6.0);
+      expect(strafe0.vx).toBeCloseTo(-6.0);
       expect(strafe0.vz).toBeCloseTo(0);
     });
 
@@ -173,10 +174,10 @@ describe('Milestone 2 Player Engine & Controls Test Suite', () => {
       const controller = new CharacterPhysicsController(body, world);
 
       controller.update({ x: 1, y: 0 }, false, false, 0.016, 0);
-      expect(controller.getFacingAngle()).toBeCloseTo(Math.PI / 2);
+      expect(controller.getFacingAngle()).toBeCloseTo(-Math.PI / 2);
 
       controller.update({ x: 0, y: 0 }, false, false, 0.016, 0);
-      expect(controller.getFacingAngle()).toBeCloseTo(Math.PI / 2);
+      expect(controller.getFacingAngle()).toBeCloseTo(-Math.PI / 2);
     });
   });
 

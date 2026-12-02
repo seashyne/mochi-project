@@ -132,7 +132,8 @@ describe('Mochi Theme System & Theme Store', () => {
     expect(html).not.toContain('v1.0.0');
     expect(html).not.toContain('No friends online yet');
     expect(html).toContain('Cyber Drift 3D');
-    expect(html).toContain('ร้านค้าธีม');
+    expect(html).toContain('เพื่อนที่กำลังออนไลน์');
+    expect(html).toContain('แนะนำสำหรับคุณ');
 
     const root = path.resolve(__dirname, '..');
     const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');

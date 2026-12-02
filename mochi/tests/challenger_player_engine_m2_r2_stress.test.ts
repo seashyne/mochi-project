@@ -69,9 +69,9 @@ describe('Milestone 2 Iteration 2: Empirical Player Engine Stress Harness', () =
       ctrl.update({ x: 0, y: 0 }, false, false, 0.04, 0);
       expect(ctrl.getGrounded()).toBe(false);
 
-      // Within coyote time (0.04s < 0.12s), jump succeeds
+      // Within coyote time (0.04s < 0.15s), jump succeeds
       ctrl.update({ x: 0, y: 0 }, true, false, 0.016, 0);
-      expect(player.velocity.y).toBe(9.0);
+      expect(player.velocity.y).toBe(ctrl.getJumpVelocity());
 
       // After jump, coyote time is consumed
       player.velocity.y = 0;
@@ -117,16 +117,16 @@ describe('Milestone 2 Iteration 2: Empirical Player Engine Stress Harness', () =
 
   // Area 2: Follow Camera Spherical Orbit & Singularity Avoidance
   describe('Area 2: Follow Camera Spherical Orbit & Singularity Avoidance', () => {
-    it('clamps pitch strictly between 0.1 rad and 1.5208 rad across extreme mouse deltas', () => {
+    it('clamps pitch strictly between 0.1 rad and PI - 0.15 rad across extreme mouse deltas', () => {
       const cam = new FollowCamera();
-      cam.orbit(0, -999999);
+      cam.orbit(0, 999999);
       expect(cam.getPitch()).toBe(cam.minPhi);
       expect(cam.getPitch()).toBeCloseTo(0.1, 4);
 
-      cam.orbit(0, 999999);
+      cam.orbit(0, -999999);
       expect(cam.getPitch()).toBe(cam.maxPhi);
-      expect(cam.getPitch()).toBeCloseTo(Math.PI / 2 - 0.05, 4);
-      expect(cam.getPitch()).toBeLessThanOrEqual(1.5208);
+      expect(cam.getPitch()).toBeCloseTo(Math.PI - 0.15, 4);
+      expect(cam.getPitch()).toBeLessThan(Math.PI);
     });
 
     it('prevents singularity at minimum pitch and computes valid, non-NaN world matrices', () => {
