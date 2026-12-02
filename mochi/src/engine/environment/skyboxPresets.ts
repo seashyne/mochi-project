@@ -3,6 +3,7 @@
 // thumbnail for the Studio picker.
 
 import { DEFAULT_SKYBOX_ID, type SkyboxPreset, type SkyboxPresetId } from './environmentTypes';
+import { isCdnSkyboxId, resolveCdnSkyboxPreset } from './cdnSkyboxCatalog';
 
 export const SKYBOX_PRESETS: SkyboxPreset[] = [
   {
@@ -11,9 +12,9 @@ export const SKYBOX_PRESETS: SkyboxPreset[] = [
     environment: '/skyboxes/day_clear/env.exr',
     preview: '/skyboxes/day_clear/preview.jpg',
     exposure: 1,
-    sunIntensity: 2.2,
+    sunIntensity: 1.55,
     sunColor: '#fff6e5',
-    ambientIntensity: 0.65,
+    ambientIntensity: 0.5,
     fogColor: '#a8c0d8',
     fogDensity: 0.0025
   },
@@ -23,9 +24,9 @@ export const SKYBOX_PRESETS: SkyboxPreset[] = [
     environment: '/skyboxes/day_soft/env.exr',
     preview: '/skyboxes/day_soft/preview.jpg',
     exposure: 1.05,
-    sunIntensity: 1.8,
+    sunIntensity: 1.5,
     sunColor: '#fdf4e8',
-    ambientIntensity: 0.75,
+    ambientIntensity: 0.55,
     fogColor: '#b6c7d6',
     fogDensity: 0.003
   },
@@ -35,9 +36,9 @@ export const SKYBOX_PRESETS: SkyboxPreset[] = [
     environment: '/skyboxes/day_bright/env.exr',
     preview: '/skyboxes/day_bright/preview.jpg',
     exposure: 0.95,
-    sunIntensity: 2.6,
+    sunIntensity: 1.7,
     sunColor: '#ffffff',
-    ambientIntensity: 0.55,
+    ambientIntensity: 0.48,
     fogColor: '#c3d4e2',
     fogDensity: 0.0018
   },
@@ -47,9 +48,9 @@ export const SKYBOX_PRESETS: SkyboxPreset[] = [
     environment: '/skyboxes/day_haze/env.exr',
     preview: '/skyboxes/day_haze/preview.jpg',
     exposure: 1.1,
-    sunIntensity: 1.6,
+    sunIntensity: 1.4,
     sunColor: '#ffeccd',
-    ambientIntensity: 0.85,
+    ambientIntensity: 0.6,
     fogColor: '#cbd6dc',
     fogDensity: 0.006
   },
@@ -94,12 +95,14 @@ export const SKYBOX_PRESETS: SkyboxPreset[] = [
 export const SKYBOX_PRESET_IDS: SkyboxPresetId[] = SKYBOX_PRESETS.map((p) => p.id);
 
 export function isValidSkyboxId(id: string): boolean {
-  return SKYBOX_PRESETS.some((preset) => preset.id === id);
+  return SKYBOX_PRESETS.some((preset) => preset.id === id) || isCdnSkyboxId(id);
 }
 
 export function getSkyboxPreset(id: string | null | undefined): SkyboxPreset {
   const found = SKYBOX_PRESETS.find((preset) => preset.id === id);
   if (found) return found;
+  const cdn = resolveCdnSkyboxPreset(id);
+  if (cdn) return cdn;
   return SKYBOX_PRESETS.find((preset) => preset.id === DEFAULT_SKYBOX_ID) ?? SKYBOX_PRESETS[0];
 }
 

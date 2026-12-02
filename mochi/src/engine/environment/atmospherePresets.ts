@@ -27,7 +27,12 @@ export const ATMOSPHERE_MOOD_PRESETS: AtmosphereMoodPreset[] = [
       bloomThreshold: 0.88,
       saturation: 1.05,
       contrast: 1.0,
-      tintColor: '#ffffff'
+      tintColor: '#ffffff',
+      cloudCover: 0.45,
+      starIntensity: 1,
+      skyZenithColor: undefined,
+      skyHorizonColor: undefined,
+      cloudColor: undefined
     }
   },
   {
@@ -50,7 +55,12 @@ export const ATMOSPHERE_MOOD_PRESETS: AtmosphereMoodPreset[] = [
       bloomThreshold: 0.76,
       saturation: 1.18,
       contrast: 1.08,
-      tintColor: '#fff1e0'
+      tintColor: '#fff1e0',
+      cloudCover: 0.55,
+      starIntensity: 1,
+      skyZenithColor: undefined,
+      skyHorizonColor: undefined,
+      cloudColor: undefined
     }
   },
   {
@@ -73,7 +83,12 @@ export const ATMOSPHERE_MOOD_PRESETS: AtmosphereMoodPreset[] = [
       bloomThreshold: 0.58,
       saturation: 1.25,
       contrast: 1.15,
-      tintColor: '#dbeafe'
+      tintColor: '#dbeafe',
+      cloudCover: 0.25,
+      starIntensity: 1.4,
+      skyZenithColor: undefined,
+      skyHorizonColor: undefined,
+      cloudColor: undefined
     }
   },
   {
@@ -96,7 +111,12 @@ export const ATMOSPHERE_MOOD_PRESETS: AtmosphereMoodPreset[] = [
       bloomThreshold: 0.82,
       saturation: 0.92,
       contrast: 1.02,
-      tintColor: '#ecfdf5'
+      tintColor: '#ecfdf5',
+      cloudCover: 0.7,
+      starIntensity: 1,
+      skyZenithColor: undefined,
+      skyHorizonColor: undefined,
+      cloudColor: undefined
     }
   },
   {
@@ -119,7 +139,40 @@ export const ATMOSPHERE_MOOD_PRESETS: AtmosphereMoodPreset[] = [
       bloomThreshold: 0.62,
       saturation: 1.22,
       contrast: 1.18,
-      tintColor: '#ffe4d6'
+      tintColor: '#ffe4d6',
+      cloudCover: 0.65,
+      starIntensity: 0.3,
+      skyZenithColor: '#1f0b0e',
+      skyHorizonColor: '#9a3412',
+      cloudColor: '#7c2d12'
+    }
+  },
+  {
+    id: 'nebula_custom',
+    label: 'Nebula Sky',
+    patch: {
+      skyboxId: 'night_stars',
+      exposure: 1.05,
+      sunAzimuth: 165,
+      sunElevation: 24,
+      ambientIntensity: 0.55,
+      brightness: 0.85,
+      ambientColor: '#c4b5fd',
+      outdoorAmbientColor: '#1e1b4b',
+      fogEnabled: true,
+      fogColor: '#2e1065',
+      fogDensity: 0.004,
+      bloomEnabled: true,
+      bloomIntensity: 0.75,
+      bloomThreshold: 0.7,
+      saturation: 1.2,
+      contrast: 1.08,
+      tintColor: '#f5f3ff',
+      cloudCover: 0.4,
+      starIntensity: 1.8,
+      skyZenithColor: '#1e1045',
+      skyHorizonColor: '#7c3aed',
+      cloudColor: '#c084fc'
     }
   }
 ];

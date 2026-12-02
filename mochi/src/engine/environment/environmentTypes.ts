@@ -2,7 +2,7 @@
 // and the draft manifest. Pure data only: no THREE.js imports so the schema can
 // be validated in tests and on the server.
 
-export type SkyboxPresetId =
+export type BundledSkyboxPresetId =
   | 'day_clear'
   | 'day_soft'
   | 'day_bright'
@@ -10,6 +10,9 @@ export type SkyboxPresetId =
   | 'sunset'
   | 'night_stars'
   | 'night_moon';
+
+export type CdnSkyboxPresetId = `cdn:${string}`;
+export type SkyboxPresetId = BundledSkyboxPresetId | CdnSkyboxPresetId;
 
 export interface SkyboxPreset {
   id: SkyboxPresetId;
@@ -23,6 +26,8 @@ export interface SkyboxPreset {
   fogColor: string;
   fogDensity: number;
 }
+
+export type CustomSkyboxFormat = 'exr' | 'hdr' | 'image';
 
 export interface EnvironmentState {
   skyboxId: SkyboxPresetId;
@@ -44,6 +49,19 @@ export interface EnvironmentState {
   saturation?: number;
   contrast?: number;
   tintColor?: string;
+  celestialEnabled?: boolean;
+  sunSize?: number;
+  moonSize?: number;
+  moonPhase?: number;
+  cloudCover?: number;
+  cloudSpeed?: number;
+  cloudColor?: string;
+  skyZenithColor?: string;
+  skyHorizonColor?: string;
+  starIntensity?: number;
+  customSkyboxUrl?: string;
+  customSkyboxAccessId?: string;
+  customSkyboxFormat?: CustomSkyboxFormat;
 }
 
 export const DEFAULT_SKYBOX_ID: SkyboxPresetId = 'day_clear';
@@ -54,12 +72,12 @@ export const STARTER_ENVIRONMENT: EnvironmentState = {
   exposure: 1,
   sunAzimuth: 135,
   sunElevation: 55,
-  ambientIntensity: 0.65,
+  ambientIntensity: 0.5,
   fogEnabled: false,
   fogColor: '#a8c0d8',
   fogDensity: 0.0025,
   ambientColor: '#ffffff',
-  outdoorAmbientColor: '#ffffff',
+  outdoorAmbientColor: '#738499',
   brightness: 1,
   diffuseScale: 1,
   specularScale: 1
@@ -85,6 +103,20 @@ export function normalizeHexColor(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const trimmed = value.trim();
   return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toLowerCase() : fallback;
+}
+
+export function normalizeSafeAssetUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2048) return undefined;
+  if (trimmed.startsWith('/')) return trimmed;
+  if (/^https:\/\//i.test(trimmed)) return trimmed;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(trimmed)) return trimmed;
+  return undefined;
+}
+
+function normalizeSkyboxFormat(value: unknown): CustomSkyboxFormat | undefined {
+  return value === 'exr' || value === 'hdr' || value === 'image' ? value : undefined;
 }
 
 // Coerces untrusted manifest input into a valid EnvironmentState. Unknown
@@ -119,10 +151,25 @@ export function normalizeEnvironmentState(
     diffuseScale: clampNumber(raw.diffuseScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.diffuseScale),
     specularScale: clampNumber(raw.specularScale, MIN_SCALE, MAX_SCALE, STARTER_ENVIRONMENT.specularScale),
     ...(raw.bloomEnabled !== undefined ? { bloomEnabled: Boolean(raw.bloomEnabled) } : {}),
-    ...(raw.bloomIntensity !== undefined ? { bloomIntensity: clampNumber(raw.bloomIntensity, 0, 3, 0.35) } : {}),
-    ...(raw.bloomThreshold !== undefined ? { bloomThreshold: clampNumber(raw.bloomThreshold, 0, 1, 0.82) } : {}),
+    ...(raw.bloomIntensity !== undefined ? { bloomIntensity: clampNumber(raw.bloomIntensity, 0, 3, 0.25) } : {}),
+    ...(raw.bloomThreshold !== undefined ? { bloomThreshold: clampNumber(raw.bloomThreshold, 0, 2, 1.15) } : {}),
     ...(raw.saturation !== undefined ? { saturation: clampNumber(raw.saturation, 0, 2, 1) } : {}),
     ...(raw.contrast !== undefined ? { contrast: clampNumber(raw.contrast, 0.5, 2, 1) } : {}),
-    ...(raw.tintColor !== undefined ? { tintColor: normalizeHexColor(raw.tintColor, '#ffffff') } : {})
+    ...(raw.tintColor !== undefined ? { tintColor: normalizeHexColor(raw.tintColor, '#ffffff') } : {}),
+    ...(raw.celestialEnabled !== undefined ? { celestialEnabled: Boolean(raw.celestialEnabled) } : {}),
+    ...(raw.sunSize !== undefined ? { sunSize: clampNumber(raw.sunSize, 0.2, 3, 1) } : {}),
+    ...(raw.moonSize !== undefined ? { moonSize: clampNumber(raw.moonSize, 0.2, 3, 1) } : {}),
+    ...(raw.moonPhase !== undefined ? { moonPhase: clampNumber(raw.moonPhase, 0, 1, 0.5) } : {}),
+    ...(raw.cloudCover !== undefined ? { cloudCover: clampNumber(raw.cloudCover, 0, 1, 0.45) } : {}),
+    ...(raw.cloudSpeed !== undefined ? { cloudSpeed: clampNumber(raw.cloudSpeed, 0, 4, 1) } : {}),
+    ...(raw.cloudColor !== undefined ? { cloudColor: normalizeHexColor(raw.cloudColor, '#ffffff') } : {}),
+    ...(raw.skyZenithColor !== undefined ? { skyZenithColor: normalizeHexColor(raw.skyZenithColor, '#2b6fd4') } : {}),
+    ...(raw.skyHorizonColor !== undefined ? { skyHorizonColor: normalizeHexColor(raw.skyHorizonColor, '#b9dcff') } : {}),
+    ...(raw.starIntensity !== undefined ? { starIntensity: clampNumber(raw.starIntensity, 0, 2, 1) } : {}),
+    ...(normalizeSafeAssetUrl(raw.customSkyboxUrl) ? { customSkyboxUrl: normalizeSafeAssetUrl(raw.customSkyboxUrl) } : {}),
+    ...(typeof raw.customSkyboxAccessId === 'string' && raw.customSkyboxAccessId.trim()
+      ? { customSkyboxAccessId: raw.customSkyboxAccessId.trim() }
+      : {}),
+    ...(normalizeSkyboxFormat(raw.customSkyboxFormat) ? { customSkyboxFormat: normalizeSkyboxFormat(raw.customSkyboxFormat) } : {})
   };
 }

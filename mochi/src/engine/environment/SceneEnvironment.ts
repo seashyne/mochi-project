@@ -3,47 +3,102 @@
 // switching skyboxes in the Studio does not re-download or re-decode.
 
 import * as THREE from 'three';
-import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import type { EnvironmentState } from './environmentTypes';
 import { getSkyboxPreset, resolveSkyboxUrl } from './skyboxPresets';
+import { CelestialSky, computeMoonVector } from './celestialSky';
+import { computeDayNightLightProfile } from './atmosphereSky';
+import { clearSkyboxTextureCache, detectSkyboxFormat, loadSkyboxTexture } from './skyboxTextureLoader';
+import { createAmbientIblTexture, createSoftBackgroundTexture } from './skyboxBackgroundClamp';
+import {
+  computeHdrIblScale,
+  DEFAULT_SHADOW_HALF_EXTENT,
+  SUN_LIGHT_DISTANCE,
+  sunDirection,
+  updateSunShadowFrustum
+} from './sceneEnvironmentHelpers';
 
-const textureCache = new Map<string, THREE.Texture>();
+export { clearSkyboxTextureCache, computeHdrIblScale };
 
 export interface ApplyEnvironmentOptions {
   assetBase?: string;
   onError?: (error: Error) => void;
 }
 
-function sunDirection(azimuthDeg: number, elevationDeg: number): THREE.Vector3 {
-  const azimuth = THREE.MathUtils.degToRad(azimuthDeg);
-  const elevation = THREE.MathUtils.degToRad(elevationDeg);
-  const horizontal = Math.cos(elevation);
-  return new THREE.Vector3(
-    Math.sin(azimuth) * horizontal,
-    Math.sin(elevation),
-    Math.cos(azimuth) * horizontal
-  ).normalize();
+const sceneEnvRegistry = new WeakMap<THREE.Scene, SceneEnvironment>();
+const _camForward = new THREE.Vector3();
+const _autoFocus = new THREE.Vector3();
+
+export function updateSceneEnvironment(
+  scene: THREE.Scene | null | undefined,
+  dt: number,
+  cameraPos?: { x: number; y: number; z: number },
+  focusPos?: { x: number; y: number; z: number }
+): void {
+  if (scene) sceneEnvRegistry.get(scene)?.update(dt, cameraPos, focusPos);
 }
 
 export class SceneEnvironment {
   private scene: THREE.Scene;
   private sun: THREE.DirectionalLight;
   private ambient: THREE.HemisphereLight;
+  private celestial: CelestialSky;
   private environmentTexture: THREE.Texture | null = null;
+  private loadedUrl: string | null = null;
+  private loadedRenderer: THREE.WebGLRenderer | null = null;
   private requestId = 0;
   private disposed = false;
   private state: EnvironmentState;
+  private assetBase = '';
+  private skyboxIblScale = 1;
+  private currentLightDir = new THREE.Vector3(0.4, 0.8, -0.4).normalize();
+  private shadowHalfExtent = DEFAULT_SHADOW_HALF_EXTENT;
+  private hasExternalFocus = false;
 
   constructor(scene: THREE.Scene, state: EnvironmentState) {
     this.scene = scene;
     this.state = state;
+    sceneEnvRegistry.set(this.scene, this);
+    // Mute standalone Studio fallback lights so SceneEnvironment is the sole authoritative rig.
+    for (const fallbackName of ['StudioFallbackAmbient', 'StudioFallbackSun']) {
+      const legacy = this.scene.getObjectByName(fallbackName);
+      if (legacy) legacy.visible = false;
+    }
     this.sun = new THREE.DirectionalLight('#ffffff', 2);
     this.sun.name = 'EnvironmentSun';
     this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.camera.near = 1;
+    this.sun.shadow.camera.far = 280;
+    this.sun.shadow.camera.left = -DEFAULT_SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.right = DEFAULT_SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.top = DEFAULT_SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.bottom = -DEFAULT_SHADOW_HALF_EXTENT;
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.035;
+    this.sun.shadow.radius = 2.5;
     this.ambient = new THREE.HemisphereLight('#ffffff', '#2a2a33', 0.6);
     this.ambient.name = 'EnvironmentAmbient';
     this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
     this.scene.add(this.ambient);
+    this.celestial = new CelestialSky(this.scene);
+    this.celestial.onBeforeCameraRender = (cam) => this.syncShadowFromCamera(cam);
+    this.applyLighting(state);
+  }
+
+  private syncShadowFromCamera(camera: THREE.Camera): void {
+    if (this.hasExternalFocus) return;
+    camera.getWorldDirection(_camForward);
+    const lookAhead = Math.min(12, Math.max(4, Math.max(0, camera.position.y) * 0.6));
+    _autoFocus.copy(camera.position).addScaledVector(_camForward, lookAhead);
+    _autoFocus.y = Math.max(-10, Math.min(20, _autoFocus.y * 0.25));
+    this.shadowHalfExtent = updateSunShadowFrustum(
+      this.sun,
+      this.currentLightDir,
+      camera.position,
+      _autoFocus,
+      this.shadowHalfExtent
+    );
   }
 
   getState(): EnvironmentState {
@@ -58,22 +113,55 @@ export class SceneEnvironment {
     return this.ambient;
   }
 
+  getCelestial(): CelestialSky {
+    return this.celestial;
+  }
+
+  update(
+    dt: number,
+    cameraPos?: { x: number; y: number; z: number },
+    focusPos?: { x: number; y: number; z: number }
+  ): void {
+    this.celestial.update(dt, cameraPos);
+    if (cameraPos) {
+      if (focusPos) this.hasExternalFocus = true;
+      this.shadowHalfExtent = updateSunShadowFrustum(
+        this.sun,
+        this.currentLightDir,
+        cameraPos,
+        focusPos,
+        this.shadowHalfExtent
+      );
+    }
+  }
+
   // Lighting-only update: cheap enough to call on every inspector slider move.
   applyLighting(state: EnvironmentState): void {
     this.state = state;
     const preset = getSkyboxPreset(state.skyboxId);
-    this.sun.color.set(preset.sunColor);
-    this.sun.intensity = preset.sunIntensity * state.brightness;
-    this.sun.position.copy(sunDirection(state.sunAzimuth, state.sunElevation).multiplyScalar(60));
+    const profile = computeDayNightLightProfile(state);
+    this.sun.color.copy(profile.sunColor);
+    this.sun.intensity = preset.sunIntensity * state.brightness * profile.sunIntensityScale;
+    const lightDir = profile.isNight
+      ? computeMoonVector(state)
+      : sunDirection(state.sunAzimuth, state.sunElevation);
+    this.currentLightDir.copy(lightDir).normalize();
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.currentLightDir, SUN_LIGHT_DISTANCE);
     this.ambient.color.set(state.ambientColor);
     this.ambient.groundColor.set(state.outdoorAmbientColor);
     this.ambient.intensity = state.ambientIntensity * state.brightness;
+
+    if (this.environmentTexture) {
+      this.scene.backgroundIntensity = state.exposure * state.diffuseScale * profile.iblIntensityScale * this.skyboxIblScale;
+      this.scene.environmentIntensity = state.exposure * state.specularScale * profile.iblIntensityScale * this.skyboxIblScale;
+    }
 
     if (state.fogEnabled) {
       this.scene.fog = new THREE.FogExp2(state.fogColor, state.fogDensity);
     } else {
       this.scene.fog = null;
     }
+    this.celestial.apply(state, this.assetBase, this.environmentTexture !== null, profile);
   }
 
   async apply(
@@ -81,48 +169,55 @@ export class SceneEnvironment {
     renderer: THREE.WebGLRenderer,
     options: ApplyEnvironmentOptions = {}
   ): Promise<void> {
+    if (options.assetBase !== undefined) this.assetBase = options.assetBase;
     this.applyLighting(state);
-    // Exposure is meaningless without a mode: three defaults to NoToneMapping, so the
-    // slider used to do nothing and bright skyboxes clipped to white.
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = state.exposure;
+    if (renderer.shadowMap) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
 
     const preset = getSkyboxPreset(state.skyboxId);
+    const url = state.customSkyboxUrl
+      ? resolveSkyboxUrl(state.customSkyboxUrl, options.assetBase)
+      : resolveSkyboxUrl(preset.environment, options.assetBase);
+    const format = state.customSkyboxUrl ? state.customSkyboxFormat : undefined;
+    const cacheId = `${format ?? 'auto'}::${url}`;
+    if (this.loadedUrl === cacheId && this.loadedRenderer === renderer && this.environmentTexture) {
+      return;
+    }
     const requestId = ++this.requestId;
-    const url = resolveSkyboxUrl(preset.environment, options.assetBase);
 
     try {
-      const texture = await this.loadTexture(url);
+      const texture = await loadSkyboxTexture(url, format);
       if (this.disposed || requestId !== this.requestId) return;
 
+      const softSource = this.state.customSkyboxUrl
+        ? texture
+        : createSoftBackgroundTexture(texture);
+      const iblSource = createAmbientIblTexture(texture);
       const pmrem = new THREE.PMREMGenerator(renderer);
       pmrem.compileEquirectangularShader();
-      const target = pmrem.fromEquirectangular(texture);
+      const target = pmrem.fromEquirectangular(iblSource);
       pmrem.dispose();
 
       this.disposeEnvironmentTexture();
       this.environmentTexture = target.texture;
+      this.loadedUrl = cacheId;
+      this.loadedRenderer = renderer;
       texture.mapping = THREE.EquirectangularReflectionMapping;
+      this.skyboxIblScale = computeHdrIblScale(texture, detectSkyboxFormat(url, format));
 
-      this.scene.background = texture;
+      const profile = computeDayNightLightProfile(this.state);
+      this.scene.background = softSource;
       this.scene.environment = target.texture;
-      this.scene.backgroundIntensity = state.exposure * state.diffuseScale;
-      this.scene.environmentIntensity = state.exposure * state.specularScale;
+      this.scene.backgroundIntensity = this.state.exposure * this.state.diffuseScale * profile.iblIntensityScale * this.skyboxIblScale;
+      this.scene.environmentIntensity = this.state.exposure * this.state.specularScale * profile.iblIntensityScale * this.skyboxIblScale;
+      this.celestial.apply(this.state, this.assetBase, true, profile);
     } catch (error) {
       options.onError?.(error as Error);
     }
-  }
-
-  private async loadTexture(url: string): Promise<THREE.Texture> {
-    const cached = textureCache.get(url);
-    if (cached) return cached;
-
-    const loader = new EXRLoader();
-    const texture = await loader.loadAsync(url);
-    texture.mapping = THREE.EquirectangularReflectionMapping;
-    texture.colorSpace = THREE.LinearSRGBColorSpace;
-    textureCache.set(url, texture);
-    return texture;
   }
 
   private disposeEnvironmentTexture(): void {
@@ -135,8 +230,13 @@ export class SceneEnvironment {
   dispose(): void {
     this.disposed = true;
     this.requestId++;
+    this.loadedUrl = null;
+    this.loadedRenderer = null;
+    sceneEnvRegistry.delete(this.scene);
     this.disposeEnvironmentTexture();
+    this.celestial.dispose();
     this.scene.remove(this.sun);
+    this.scene.remove(this.sun.target);
     this.scene.remove(this.ambient);
     this.sun.dispose();
     this.ambient.dispose();
@@ -144,10 +244,4 @@ export class SceneEnvironment {
     this.scene.environment = null;
     this.scene.background = null;
   }
-}
-
-// Test seam: lets suites clear the module-level texture cache between cases.
-export function clearSkyboxTextureCache(): void {
-  for (const texture of textureCache.values()) texture.dispose();
-  textureCache.clear();
 }

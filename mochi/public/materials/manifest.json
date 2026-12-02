@@ -1,132 +1,26 @@
 [
-  {
-    "id": "brick_red",
-    "name": "Red Brick",
-    "category": "masonry",
-    "source": "access/Texture/01/Bricks097_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/brick_red/color.jpg",
-      "normal": "/materials/brick_red/normal.jpg",
-      "roughness": "/materials/brick_red/roughness.jpg"
-    },
-    "bytes": 280163
-  },
-  {
-    "id": "concrete_plain",
-    "name": "Plain Concrete",
-    "category": "concrete",
-    "source": "access/Texture/01/Concrete034_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/concrete_plain/color.jpg",
-      "normal": "/materials/concrete_plain/normal.jpg",
-      "roughness": "/materials/concrete_plain/roughness.jpg"
-    },
-    "bytes": 144976
-  },
-  {
-    "id": "wood_planks",
-    "name": "Wood Planks",
-    "category": "wood",
-    "source": "access/Texture/01/Planks019_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/wood_planks/color.jpg",
-      "normal": "/materials/wood_planks/normal.jpg",
-      "roughness": "/materials/wood_planks/roughness.jpg"
-    },
-    "bytes": 223811
-  },
-  {
-    "id": "metal_plate",
-    "name": "Metal Plate",
-    "category": "metal",
-    "source": "access/Texture/01/Metal020_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/metal_plate/color.jpg",
-      "normal": "/materials/metal_plate/normal.jpg",
-      "roughness": "/materials/metal_plate/roughness.jpg"
-    },
-    "bytes": 208922
-  },
-  {
-    "id": "diamond_plate",
-    "name": "Diamond Plate",
-    "category": "metal",
-    "source": "access/Texture/01/DiamondPlate008A_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/diamond_plate/color.jpg",
-      "normal": "/materials/diamond_plate/normal.jpg",
-      "roughness": "/materials/diamond_plate/roughness.jpg"
-    },
-    "bytes": 201339
-  },
-  {
-    "id": "grass_field",
-    "name": "Grass Field",
-    "category": "nature",
-    "source": "access/Texture/01/Grass003_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/grass_field/color.jpg",
-      "normal": "/materials/grass_field/normal.jpg",
-      "roughness": "/materials/grass_field/roughness.jpg"
-    },
-    "bytes": 334715
-  },
-  {
-    "id": "stone_paving",
-    "name": "Stone Paving",
-    "category": "stone",
-    "source": "access/Texture/01/PavingStones057_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/stone_paving/color.jpg",
-      "normal": "/materials/stone_paving/normal.jpg",
-      "roughness": "/materials/stone_paving/roughness.jpg"
-    },
-    "bytes": 289182
-  },
-  {
-    "id": "marble_white",
-    "name": "White Marble",
-    "category": "stone",
-    "source": "access/Texture/01/Marble016_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/marble_white/color.jpg",
-      "normal": "/materials/marble_white/normal.jpg",
-      "roughness": "/materials/marble_white/roughness.jpg"
-    },
-    "bytes": 118152
-  },
-  {
-    "id": "lava_flow",
-    "name": "Lava Flow",
-    "category": "nature",
-    "source": "access/Texture/01/Lava001_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/lava_flow/color.jpg",
-      "normal": "/materials/lava_flow/normal.jpg",
-      "roughness": "/materials/lava_flow/roughness.jpg"
-    },
-    "bytes": 264752
-  },
-  {
-    "id": "fabric_weave",
-    "name": "Woven Fabric",
-    "category": "fabric",
-    "source": "access/Texture/01/Fabric070_1K-JPG.zip",
-    "license": "CC0",
-    "maps": {
-      "color": "/materials/fabric_weave/color.jpg",
-      "normal": "/materials/fabric_weave/normal.jpg",
-      "roughness": "/materials/fabric_weave/roughness.jpg"
-    },
-    "bytes": 214300
-  }
+  {"id": "brick_red", "name": "Red Brick", "category": "masonry", "source": "access/Texture/01/Bricks097_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/brick_red/color.jpg", "normal": "/materials/brick_red/normal.jpg", "roughness": "/materials/brick_red/roughness.jpg"}, "bytes": 186693},
+  {"id": "concrete_plain", "name": "Plain Concrete", "category": "concrete", "source": "access/Texture/01/Concrete034_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/concrete_plain/color.jpg", "normal": "/materials/concrete_plain/normal.jpg", "roughness": "/materials/concrete_plain/roughness.jpg"}, "bytes": 89083},
+  {"id": "wood_planks", "name": "Wood Planks", "category": "wood", "source": "access/Texture/01/Planks019_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/wood_planks/color.jpg", "normal": "/materials/wood_planks/normal.jpg", "roughness": "/materials/wood_planks/roughness.jpg"}, "bytes": 151839},
+  {"id": "metal_plate", "name": "Metal Plate", "category": "metal", "source": "access/Texture/01/Metal020_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/metal_plate/color.jpg", "normal": "/materials/metal_plate/normal.jpg", "roughness": "/materials/metal_plate/roughness.jpg"}, "bytes": 142198},
+  {"id": "diamond_plate", "name": "Diamond Plate", "category": "metal", "source": "access/Texture/01/DiamondPlate008A_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/diamond_plate/color.jpg", "normal": "/materials/diamond_plate/normal.jpg", "roughness": "/materials/diamond_plate/roughness.jpg"}, "bytes": 130146},
+  {"id": "grass_field", "name": "Grass Field", "category": "nature", "source": "access/Texture/01/Grass003_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/grass_field/color.jpg", "normal": "/materials/grass_field/normal.jpg", "roughness": "/materials/grass_field/roughness.jpg"}, "bytes": 216806},
+  {"id": "stone_paving", "name": "Stone Paving", "category": "stone", "source": "access/Texture/01/PavingStones057_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/stone_paving/color.jpg", "normal": "/materials/stone_paving/normal.jpg", "roughness": "/materials/stone_paving/roughness.jpg"}, "bytes": 188873},
+  {"id": "marble_white", "name": "White Marble", "category": "stone", "source": "access/Texture/01/Marble016_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/marble_white/color.jpg", "normal": "/materials/marble_white/normal.jpg", "roughness": "/materials/marble_white/roughness.jpg"}, "bytes": 86608},
+  {"id": "lava_flow", "name": "Lava Flow", "category": "nature", "source": "access/Texture/01/Lava001_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/lava_flow/color.jpg", "normal": "/materials/lava_flow/normal.jpg", "roughness": "/materials/lava_flow/roughness.jpg"}, "bytes": 178672},
+  {"id": "fabric_weave", "name": "Woven Fabric", "category": "fabric", "source": "access/Texture/01/Fabric070_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/fabric_weave/color.jpg", "normal": "/materials/fabric_weave/normal.jpg", "roughness": "/materials/fabric_weave/roughness.jpg"}, "bytes": 125269},
+  {"id": "wood_grain", "name": "Natural Wood", "category": "wood", "source": "access/Texture/01/Wood049_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/wood_grain/color.jpg", "normal": "/materials/wood_grain/normal.jpg", "roughness": "/materials/wood_grain/roughness.jpg"}, "bytes": 116702},
+  {"id": "wood_floor", "name": "Wood Floor", "category": "wood", "source": "access/Texture/01/WoodFloor061_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/wood_floor/color.jpg", "normal": "/materials/wood_floor/normal.jpg", "roughness": "/materials/wood_floor/roughness.jpg"}, "bytes": 51412},
+  {"id": "granite_rock", "name": "Granite", "category": "stone", "source": "access/Texture/01/Granite003B_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/granite_rock/color.jpg", "normal": "/materials/granite_rock/normal.jpg", "roughness": "/materials/granite_rock/roughness.jpg"}, "bytes": 165311},
+  {"id": "slate_rock", "name": "Slate Rock", "category": "stone", "source": "access/Texture/01/Rocks002_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/slate_rock/color.jpg", "normal": "/materials/slate_rock/normal.jpg", "roughness": "/materials/slate_rock/roughness.jpg"}, "bytes": 197602},
+  {"id": "gravel_pebble", "name": "Gravel", "category": "stone", "source": "access/Texture/01/Gravel035_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/gravel_pebble/color.jpg", "normal": "/materials/gravel_pebble/normal.jpg", "roughness": "/materials/gravel_pebble/roughness.jpg"}, "bytes": 235499},
+  {"id": "snow_fresh", "name": "Fresh Snow", "category": "nature", "source": "access/Texture/01/Snow015_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/snow_fresh/color.jpg", "normal": "/materials/snow_fresh/normal.jpg", "roughness": "/materials/snow_fresh/roughness.jpg"}, "bytes": 221877},
+  {"id": "dirt_ground", "name": "Dirt Ground", "category": "nature", "source": "access/Texture/01/Ground013_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/dirt_ground/color.jpg", "normal": "/materials/dirt_ground/normal.jpg", "roughness": "/materials/dirt_ground/roughness.jpg"}, "bytes": 250922},
+  {"id": "moss_forest", "name": "Forest Moss", "category": "nature", "source": "access/Texture/01/Moss002_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/moss_forest/color.jpg", "normal": "/materials/moss_forest/normal.jpg", "roughness": "/materials/moss_forest/roughness.jpg"}, "bytes": 186695},
+  {"id": "asphalt_road", "name": "Asphalt Road", "category": "concrete", "source": "access/Texture/02/Asphalt006_4K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/asphalt_road/color.jpg", "normal": "/materials/asphalt_road/normal.jpg", "roughness": "/materials/asphalt_road/roughness.jpg"}, "bytes": 241977},
+  {"id": "ceramic_tiles", "name": "Ceramic Tiles", "category": "masonry", "source": "access/Texture/01/Tiles070_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/ceramic_tiles/color.jpg", "normal": "/materials/ceramic_tiles/normal.jpg", "roughness": "/materials/ceramic_tiles/roughness.jpg"}, "bytes": 212587},
+  {"id": "plaster_wall", "name": "Plaster Wall", "category": "masonry", "source": "access/Texture/01/PaintedPlaster017_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/plaster_wall/color.jpg", "normal": "/materials/plaster_wall/normal.jpg", "roughness": "/materials/plaster_wall/roughness.jpg"}, "bytes": 101041},
+  {"id": "painted_metal", "name": "Painted Metal", "category": "metal", "source": "access/Texture/01/PaintedMetal009_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/painted_metal/color.jpg", "normal": "/materials/painted_metal/normal.jpg", "roughness": "/materials/painted_metal/roughness.jpg"}, "bytes": 202255},
+  {"id": "carpet_soft", "name": "Soft Carpet", "category": "fabric", "source": "access/Texture/01/Carpet003_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/carpet_soft/color.jpg", "normal": "/materials/carpet_soft/normal.jpg", "roughness": "/materials/carpet_soft/roughness.jpg"}, "bytes": 114064},
+  {"id": "leather_brown", "name": "Brown Leather", "category": "fabric", "source": "access/Texture/01/Leather036D_1K-JPG.zip", "license": "CC0", "maps": {"color": "/materials/leather_brown/color.jpg", "normal": "/materials/leather_brown/normal.jpg", "roughness": "/materials/leather_brown/roughness.jpg"}, "bytes": 109539}
 ]

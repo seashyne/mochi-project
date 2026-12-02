@@ -3,16 +3,20 @@
 // textured blocks still holds one GPU upload per map.
 
 import * as THREE from 'three';
-import { getMaterialPreset, resolveMaterialUrl } from './materialPresets';
+import { resolveMaterialUrl } from './materialPresets';
+import { resolveAnyMaterialPreset } from './cdnMaterialCatalog';
 
 export interface MaterialTextureSet {
   map: THREE.Texture | null;
   normalMap: THREE.Texture | null;
   roughnessMap: THREE.Texture | null;
+  metalnessMap?: THREE.Texture | null;
+  aoMap?: THREE.Texture | null;
 }
 
 const cache = new Map<string, MaterialTextureSet>();
 const loader = new THREE.TextureLoader();
+loader.setCrossOrigin('anonymous');
 
 function loadTexture(path: string, assetBase: string, isColor: boolean): THREE.Texture | null {
   try {
@@ -31,7 +35,7 @@ export function getMaterialTextureSet(
   presetId: string | null | undefined,
   assetBase = ''
 ): MaterialTextureSet | null {
-  const preset = getMaterialPreset(presetId);
+  const preset = resolveAnyMaterialPreset(presetId);
   if (!preset) return null;
 
   const key = `${assetBase}::${preset.id}`;
@@ -49,28 +53,49 @@ export function getMaterialTextureSet(
   return set;
 }
 
+export interface CustomPbrMapUrls {
+  normalUrl?: string | null;
+  roughnessUrl?: string | null;
+  metalnessUrl?: string | null;
+  aoUrl?: string | null;
+}
+
 // Creator-uploaded textures resolve through their access id server-side, so the
-// runtime only ever receives a concrete URL to load.
+// runtime only ever receives concrete URLs to load.
 export function getTextureSetFromUrl(
   url: string | null | undefined,
-  assetBase = ''
+  assetBase = '',
+  extra?: CustomPbrMapUrls
 ): MaterialTextureSet | null {
-  if (!url) return null;
-  const key = `upload::${assetBase}::${url}`;
+  const cUrl = url || '';
+  const nUrl = extra?.normalUrl || '';
+  const rUrl = extra?.roughnessUrl || '';
+  const mUrl = extra?.metalnessUrl || '';
+  const aUrl = extra?.aoUrl || '';
+  if (!cUrl && !nUrl && !rUrl && !mUrl && !aUrl) return null;
+  const key = `upload::${assetBase}::${cUrl}::${nUrl}::${rUrl}::${mUrl}::${aUrl}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const map = loadTexture(url, assetBase, true);
-  if (!map) return null;
-  const set: MaterialTextureSet = { map, normalMap: null, roughnessMap: null };
+  const map = cUrl ? loadTexture(cUrl, assetBase, true) : null;
+  const normalMap = nUrl ? loadTexture(nUrl, assetBase, false) : null;
+  const roughnessMap = rUrl ? loadTexture(rUrl, assetBase, false) : null;
+  const metalnessMap = mUrl ? loadTexture(mUrl, assetBase, false) : null;
+  const aoMap = aUrl ? loadTexture(aUrl, assetBase, false) : null;
+  if (!map && !normalMap && !roughnessMap && !metalnessMap && !aoMap) return null;
+
+  const set: MaterialTextureSet = { map, normalMap, roughnessMap, metalnessMap, aoMap };
   cache.set(key, set);
   return set;
 }
 
-export function clearMaterialTextureCache(): void {  for (const set of cache.values()) {
+export function clearMaterialTextureCache(): void {
+  for (const set of cache.values()) {
     set.map?.dispose();
     set.normalMap?.dispose();
     set.roughnessMap?.dispose();
+    set.metalnessMap?.dispose();
+    set.aoMap?.dispose();
   }
   cache.clear();
 }

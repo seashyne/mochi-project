@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Extract CC0 PBR material presets from access/Texture/01 into the web client.
+"""Extract CC0 PBR material presets from access/Texture into the web client.
 
-Poly Haven 1K-JPG packs ship Color / NormalGL / Roughness maps at 1K. We
-downscale them to 512px JPEGs so a full starter library stays inside a few
-hundred kilobytes, then write a manifest the Studio material picker reads.
+ambientCG / Poly Haven 1K/4K-JPG packs ship Color / NormalGL / Roughness maps.
+We downscale them to 512px JPEGs so a rich 24-material starter library stays
+comfortably under the 4 MB web budget, then write a manifest for Studio.
 
 Usage:
-    python scripts/extract_material_presets.py
+    python3 scripts/extract_material_presets.py
 """
 
 from __future__ import annotations
@@ -24,25 +24,39 @@ except ImportError:  # pragma: no cover - documented prerequisite
     raise SystemExit(1)
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIR = ROOT / "access" / "Texture" / "01"
+TEXTURE_ROOT = ROOT / "access" / "Texture"
 OUTPUT_DIR = ROOT / "mochi" / "public" / "materials"
 
 TARGET_SIZE = 512
-COLOR_QUALITY = 85
-DATA_QUALITY = 92
+COLOR_QUALITY = 78
+DATA_QUALITY = 82
 
-# id -> (archive stem, display name, category)
+# id -> (relative archive path under access/Texture, display name, category)
 PRESETS: dict[str, tuple[str, str, str]] = {
-    "brick_red": ("Bricks097", "Red Brick", "masonry"),
-    "concrete_plain": ("Concrete034", "Plain Concrete", "concrete"),
-    "wood_planks": ("Planks019", "Wood Planks", "wood"),
-    "metal_plate": ("Metal020", "Metal Plate", "metal"),
-    "diamond_plate": ("DiamondPlate008A", "Diamond Plate", "metal"),
-    "grass_field": ("Grass003", "Grass Field", "nature"),
-    "stone_paving": ("PavingStones057", "Stone Paving", "stone"),
-    "marble_white": ("Marble016", "White Marble", "stone"),
-    "lava_flow": ("Lava001", "Lava Flow", "nature"),
-    "fabric_weave": ("Fabric070", "Woven Fabric", "fabric"),
+    "brick_red": ("01/Bricks097_1K-JPG.zip", "Red Brick", "masonry"),
+    "concrete_plain": ("01/Concrete034_1K-JPG.zip", "Plain Concrete", "concrete"),
+    "wood_planks": ("01/Planks019_1K-JPG.zip", "Wood Planks", "wood"),
+    "metal_plate": ("01/Metal020_1K-JPG.zip", "Metal Plate", "metal"),
+    "diamond_plate": ("01/DiamondPlate008A_1K-JPG.zip", "Diamond Plate", "metal"),
+    "grass_field": ("01/Grass003_1K-JPG.zip", "Grass Field", "nature"),
+    "stone_paving": ("01/PavingStones057_1K-JPG.zip", "Stone Paving", "stone"),
+    "marble_white": ("01/Marble016_1K-JPG.zip", "White Marble", "stone"),
+    "lava_flow": ("01/Lava001_1K-JPG.zip", "Lava Flow", "nature"),
+    "fabric_weave": ("01/Fabric070_1K-JPG.zip", "Woven Fabric", "fabric"),
+    "wood_grain": ("01/Wood049_1K-JPG.zip", "Natural Wood", "wood"),
+    "wood_floor": ("01/WoodFloor061_1K-JPG.zip", "Wood Floor", "wood"),
+    "granite_rock": ("01/Granite003B_1K-JPG.zip", "Granite", "stone"),
+    "slate_rock": ("01/Rocks002_1K-JPG.zip", "Slate Rock", "stone"),
+    "gravel_pebble": ("01/Gravel035_1K-JPG.zip", "Gravel", "stone"),
+    "snow_fresh": ("01/Snow015_1K-JPG.zip", "Fresh Snow", "nature"),
+    "dirt_ground": ("01/Ground013_1K-JPG.zip", "Dirt Ground", "nature"),
+    "moss_forest": ("01/Moss002_1K-JPG.zip", "Forest Moss", "nature"),
+    "asphalt_road": ("02/Asphalt006_4K-JPG.zip", "Asphalt Road", "concrete"),
+    "ceramic_tiles": ("01/Tiles070_1K-JPG.zip", "Ceramic Tiles", "masonry"),
+    "plaster_wall": ("01/PaintedPlaster017_1K-JPG.zip", "Plaster Wall", "masonry"),
+    "painted_metal": ("01/PaintedMetal009_1K-JPG.zip", "Painted Metal", "metal"),
+    "carpet_soft": ("01/Carpet003_1K-JPG.zip", "Soft Carpet", "fabric"),
+    "leather_brown": ("01/Leather036D_1K-JPG.zip", "Brown Leather", "fabric"),
 }
 
 MAP_SUFFIXES = {
@@ -60,10 +74,10 @@ def resize_and_save(raw: bytes, target: Path, quality: int, grayscale: bool) -> 
     return target.stat().st_size
 
 
-def extract_one(preset_id: str, stem: str, label: str, category: str) -> dict | None:
-    archive = SOURCE_DIR / f"{stem}_1K-JPG.zip"
+def extract_one(preset_id: str, rel_archive: str, label: str, category: str) -> dict | None:
+    archive = TEXTURE_ROOT / rel_archive
     if not archive.exists():
-        print(f"skip {preset_id}: missing {archive.name}")
+        print(f"skip {preset_id}: missing {rel_archive}")
         return None
 
     target_dir = OUTPUT_DIR / preset_id
@@ -96,7 +110,7 @@ def extract_one(preset_id: str, stem: str, label: str, category: str) -> dict | 
         "id": preset_id,
         "name": label,
         "category": category,
-        "source": f"access/Texture/01/{archive.name}",
+        "source": f"access/Texture/{rel_archive}",
         "license": "CC0",
         "maps": maps,
         "bytes": total_bytes,
@@ -104,22 +118,26 @@ def extract_one(preset_id: str, stem: str, label: str, category: str) -> dict | 
 
 
 def main() -> int:
-    if not SOURCE_DIR.exists():
-        print(f"source directory not found: {SOURCE_DIR}", file=sys.stderr)
+    if not TEXTURE_ROOT.exists():
+        print(f"source directory not found: {TEXTURE_ROOT}", file=sys.stderr)
         return 1
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     manifest = []
-    for preset_id, (stem, label, category) in PRESETS.items():
-        entry = extract_one(preset_id, stem, label, category)
+    for preset_id, (rel_archive, label, category) in PRESETS.items():
+        entry = extract_one(preset_id, rel_archive, label, category)
         if entry:
             manifest.append(entry)
-            print(f"extracted {preset_id} <- {stem} ({entry['bytes'] // 1024} KB)")
+            print(f"extracted {preset_id} <- {rel_archive} ({entry['bytes'] // 1024} KB)")
 
     manifest_path = OUTPUT_DIR / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    lines = ["["] + [
+        f"  {json.dumps(entry, separators=(', ', ': '))}{',' if i < len(manifest) - 1 else ''}"
+        for i, entry in enumerate(manifest)
+    ] + ["]"]
+    manifest_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     total = sum(entry["bytes"] for entry in manifest)
-    print(f"wrote {manifest_path} ({len(manifest)} presets, {total // 1024} KB total)")
+    print(f"wrote {manifest_path} ({len(manifest)} presets, {total // 1024} KB / {total / (1024 * 1024):.2f} MB total)")
     return 0
 
 

@@ -40,7 +40,11 @@
     "native:dev:studio": "node scripts/build-native.mjs studio --dev",
     "native:build:player": "node scripts/build-native.mjs player",
     "native:build:studio": "node scripts/build-native.mjs studio",
-    "native:build:android": "node scripts/build-native.mjs android"
+    "native:build:android": "node scripts/build-native.mjs android",
+    "cdn:materials:build": "python3 scripts/publish_material_cdn.py",
+    "cdn:materials:upload": "python3 scripts/publish_material_cdn.py --upload",
+    "cdn:skyboxes:build": "node scripts/publish_skybox_cdn.mjs",
+    "cdn:skyboxes:upload": "node scripts/publish_skybox_cdn.mjs --upload"
   },
   "license": "UNLICENSED",
   "devDependencies": {
