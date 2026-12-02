@@ -5,6 +5,7 @@ import { thPages } from './thPages';
 import { thInstall } from './thInstall';
 import { thAnimation } from './thAnimation';
 import { thStudioTeam } from './thStudioTeam';
+import { thStudio } from './thStudio';
 
 export const th: TranslationDictionary = {
   install: thInstall,
@@ -134,34 +135,7 @@ export const th: TranslationDictionary = {
     sortPopular: 'เรียง: ยอดนิยม',
     sortNewest: 'เรียง: ใหม่ล่าสุด'
   },
-  studio: {
-    editorTitle: 'ตัวแก้ไขสคริปต์เกมในแซนด์บ็อกซ์ (API ไร้แบรนด์ผูกขาด)',
-    editorGlobals: 'ตัวแปรสากล: script, world, players, physics, ui, storage',
-    editorBadge: 'สคริปต์แซนด์บ็อกซ์',
-    lines: 'บรรทัด',
-    publishTitle: 'เผยแพร่โลก 3D สู่ระบบคลาวด์',
-    worldTitle: 'ชื่อของโลก',
-    urlSlug: 'URL Slug',
-    semanticVersion: 'เวอร์ชันตามลำดับ (Semantic Version)',
-    description: 'คำอธิบาย',
-    publishBtn: 'สร้างและเผยแพร่โลก',
-    publishing: 'กำลังเผยแพร่...',
-    uploadProgress: 'กำลังอัปโหลดชิ้นส่วนโลก',
-    downloadBudget: 'ขนาดดาวน์โหลดเริ่มต้น',
-    downloadBudgetEmpty: 'ยังไม่มีโมเดล',
-    assetsUnit: 'ไฟล์',
-    importModel: 'นำเข้าโมเดล 3D',
-    importModelHint: 'ไฟล์ GLB หรือ GLTF พร้อมพื้นผิว KTX2 ฝังในไฟล์',
-    importingModel: 'กำลังอัปโหลดโมเดล...',
-    importModelUnsupported: 'ไฟล์ไม่รองรับ กรุณาเลือกไฟล์ .glb หรือ .gltf',
-    importModelFailed: 'อัปโหลดโมเดลไม่สำเร็จ กรุณาลองอีกครั้ง',
-    publishedNotice: 'เผยแพร่สู่คลังเกมสำเร็จแล้ว',
-    runTestBtn: 'ทดสอบการทำงานของสคริปต์',
-    testing: 'กำลังประมวลผลสคริปต์...',
-    testSuccess: 'สคริปต์ผ่านการทดสอบและทำงานได้ถูกต้อง',
-    consoleTitle: 'คอนโซลการประมวลผล Lua',
-    languageLabel: 'เครื่องมือสคริปต์',
-  },
+  studio: thStudio,
   player: {
     runtimeBadge: 'รันไทม์ WebGL2 3D',
     defaultTitle: 'โลกแซนด์บ็อกซ์ 3D อินเทอร์แอคทีฟ',

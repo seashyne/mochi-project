@@ -78,5 +78,16 @@ export const idPlayerMenu: PlayerMenuPagesTranslations = {
   voiceChatTitle: 'Obrolan Suara 3D',
   voiceMicOn: 'Mik Aktif',
   voiceMicMuted: 'Mik Bisu',
-  voiceSpeaking: 'Berbicara'
+  voiceSpeaking: 'Berbicara',
+  navMoreLabel: 'Lainnya',
+  navAccountMenu: 'Menu Akun',
+  navLangLabel: 'Bahasa',
+  homeFriendsOnlineTitle: 'Teman Online',
+  homeAddFriendShort: 'Tambah Teman',
+  homeJoinFriend: 'Gabung',
+  homeRecommendedTitle: 'Rekomendasi Untukmu',
+  homeRatingLabel: 'Disukai',
+  shopHubItemsTab: 'Item Avatar',
+  avatarPageHint: 'Penyesuaian avatar 3D layar penuh & perlengkapan',
+  gameDetailsBtn: 'Detail'
 };

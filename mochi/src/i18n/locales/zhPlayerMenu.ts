@@ -78,5 +78,16 @@ export const zhPlayerMenu: PlayerMenuPagesTranslations = {
   voiceChatTitle: '3D 空间语音',
   voiceMicOn: '麦克风开启',
   voiceMicMuted: '麦克风静音',
-  voiceSpeaking: '正在说话'
+  voiceSpeaking: '正在说话',
+  navMoreLabel: '更多',
+  navAccountMenu: '账户菜单',
+  navLangLabel: '语言',
+  homeFriendsOnlineTitle: '在线好友',
+  homeAddFriendShort: '添加好友',
+  homeJoinFriend: '加入游戏',
+  homeRecommendedTitle: '为你推荐',
+  homeRatingLabel: '好评',
+  shopHubItemsTab: '虚拟形象道具',
+  avatarPageHint: '全屏 3D 虚拟形象与装扮工作室',
+  gameDetailsBtn: '详情'
 };

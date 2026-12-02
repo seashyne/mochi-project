@@ -281,5 +281,19 @@ export const thPages: PagesTranslations = {
   nativeUpdateReady: 'มีอัปเดตเวอร์ชันใหม่',
   nativeUpdateBtn: 'ดาวน์โหลดอัปเดต',
   themeSystem: 'ตามระบบ',
-  themePresetLabel: 'ชุดธีม'
+  themePresetLabel: 'ชุดธีม',
+  customizeWorkspaceBtn: 'เลย์เอาต์ & UI',
+  customizeWorkspaceTitle: 'ปรับแต่งเลย์เอาต์และระบบ Token CSS',
+  workspaceTabLayout: 'จัดวางเลย์เอาต์',
+  workspaceTabTokens: 'Design Tokens',
+  workspacePresetsHeading: 'เลย์เอาต์สำเร็จรูป',
+  workspaceSavedHeading: 'เลย์เอาต์ที่บันทึกไว้',
+  workspaceSavePlaceholder: 'ตั้งชื่อเลย์เอาต์ (เช่น สร้างแมป)',
+  workspaceSaveBtn: 'บันทึกเลย์เอาต์นี้',
+  tokenDensityLabel: 'ความหนาแน่น UI',
+  tokenFontSizeLabel: 'ขนาดฟอนต์',
+  tokenRadiusLabel: 'ความโค้งมุม',
+  tokenAccentLabel: 'สี Accent หลัก',
+  tokenRibbonLabel: 'แถบเครื่องมือ Ribbon',
+  tokenResetBtn: 'รีเซ็ต Token'
 };

@@ -78,5 +78,16 @@ export const enPlayerMenu: PlayerMenuPagesTranslations = {
   voiceChatTitle: 'Spatial Voice Chat',
   voiceMicOn: 'Mic On',
   voiceMicMuted: 'Mic Muted',
-  voiceSpeaking: 'Speaking'
+  voiceSpeaking: 'Speaking',
+  navMoreLabel: 'More',
+  navAccountMenu: 'Account menu',
+  navLangLabel: 'Language',
+  homeFriendsOnlineTitle: 'Friends Online',
+  homeAddFriendShort: 'Add Friend',
+  homeJoinFriend: 'Join',
+  homeRecommendedTitle: 'Recommended For You',
+  homeRatingLabel: 'Liked',
+  shopHubItemsTab: 'Avatar Items',
+  avatarPageHint: 'Full-screen 3D avatar customizer & gear studio',
+  gameDetailsBtn: 'Details'
 };

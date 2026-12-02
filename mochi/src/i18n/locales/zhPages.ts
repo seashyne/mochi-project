@@ -281,5 +281,19 @@ export const zhPages: PagesTranslations = {
   nativeUpdateReady: '发现新版本',
   nativeUpdateBtn: '下载更新',
   themeSystem: '跟随系统',
-  themePresetLabel: '主题套装'
+  themePresetLabel: '主题套装',
+  customizeWorkspaceBtn: '布局与界面',
+  customizeWorkspaceTitle: '自定义工作区与 CSS 令牌',
+  workspaceTabLayout: '工作区布局',
+  workspaceTabTokens: '设计令牌',
+  workspacePresetsHeading: '预设布局',
+  workspaceSavedHeading: '已保存的自定义布局',
+  workspaceSavePlaceholder: '布局名称 (如 地图建造)',
+  workspaceSaveBtn: '保存当前布局',
+  tokenDensityLabel: '界面密度',
+  tokenFontSizeLabel: '字体缩放',
+  tokenRadiusLabel: '圆角风格',
+  tokenAccentLabel: '强调色令牌',
+  tokenRibbonLabel: '顶部工具栏',
+  tokenResetBtn: '重置令牌'
 };

@@ -5,6 +5,7 @@ import { idPages } from './idPages';
 import { idInstall } from './idInstall';
 import { idAnimation } from './idAnimation';
 import { idStudioTeam } from './idStudioTeam';
+import { idStudio } from './idStudio';
 
 export const id: TranslationDictionary = {
   install: idInstall,
@@ -134,34 +135,7 @@ export const id: TranslationDictionary = {
     sortPopular: 'Urutkan: Populer',
     sortNewest: 'Urutkan: Terbaru'
   },
-  studio: {
-    editorTitle: 'Editor Skrip Game di Sandbox (API Netral Merek)',
-    editorGlobals: 'Global: script, world, players, physics, ui, storage',
-    editorBadge: 'Skrip Sandbox',
-    lines: 'baris',
-    publishTitle: 'Terbitkan Dunia 3D ke Cloud',
-    worldTitle: 'Judul Dunia',
-    urlSlug: 'Slug URL',
-    semanticVersion: 'Versi Semantik',
-    description: 'Deskripsi',
-    publishBtn: 'Bangun dan Terbitkan Dunia',
-    publishing: 'Menerbitkan...',
-    uploadProgress: 'Mengunggah potongan dunia',
-    downloadBudget: 'Unduhan awal',
-    downloadBudgetEmpty: 'Tidak ada aset model',
-    assetsUnit: 'aset',
-    importModel: 'Impor Model 3D',
-    importModelHint: 'GLB atau GLTF dengan tekstur KTX2 tertanam',
-    importingModel: 'Mengunggah model...',
-    importModelUnsupported: 'File tidak didukung. Pilih model .glb atau .gltf.',
-    importModelFailed: 'Unggah model gagal. Coba lagi.',
-    publishedNotice: 'Berhasil diterbitkan ke katalog.',
-    runTestBtn: 'Jalankan dan Uji Skrip',
-    testing: 'Menjalankan Skrip...',
-    testSuccess: 'Skrip terverifikasi dan lulus uji.',
-    consoleTitle: 'Konsol Eksekusi Lua',
-    languageLabel: 'Mesin Skrip'
-  },
+  studio: idStudio,
   player: {
     runtimeBadge: 'Runtime 3D WebGL2',
     defaultTitle: 'Dunia Sandbox 3D Interaktif',

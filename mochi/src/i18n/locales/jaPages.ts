@@ -281,5 +281,19 @@ export const jaPages: PagesTranslations = {
   nativeUpdateReady: '新しいアップデートがあります',
   nativeUpdateBtn: '更新をダウンロード',
   themeSystem: 'システム設定',
-  themePresetLabel: 'テーマパック'
+  themePresetLabel: 'テーマパック',
+  customizeWorkspaceBtn: 'レイアウト & UI',
+  customizeWorkspaceTitle: 'ワークスペースとCSSトークンの設定',
+  workspaceTabLayout: 'レイアウト',
+  workspaceTabTokens: 'デザイントークン',
+  workspacePresetsHeading: 'レイアウトプリセット',
+  workspaceSavedHeading: '保存済みレイアウト',
+  workspaceSavePlaceholder: 'レイアウト名 (例: マップ制作)',
+  workspaceSaveBtn: '現在を保存',
+  tokenDensityLabel: 'UI密度',
+  tokenFontSizeLabel: '文字サイズ',
+  tokenRadiusLabel: '角の丸み',
+  tokenAccentLabel: 'アクセント色',
+  tokenRibbonLabel: 'リボンツールバー',
+  tokenResetBtn: 'トークンをリセット'
 };

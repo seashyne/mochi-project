@@ -281,5 +281,19 @@ export const idPages: PagesTranslations = {
   nativeUpdateReady: 'Pembaruan tersedia',
   nativeUpdateBtn: 'Unduh Pembaruan',
   themeSystem: 'Sistem',
-  themePresetLabel: 'Paket Tema'
+  themePresetLabel: 'Paket Tema',
+  customizeWorkspaceBtn: 'Tata Letak & UI',
+  customizeWorkspaceTitle: 'Sesuaikan Tata Letak & Token CSS',
+  workspaceTabLayout: 'Tata Letak',
+  workspaceTabTokens: 'Token Desain',
+  workspacePresetsHeading: 'Preset Tata Letak',
+  workspaceSavedHeading: 'Tata Letak Tersimpan',
+  workspaceSavePlaceholder: 'Nama tata letak (mis. Bangun Peta)',
+  workspaceSaveBtn: 'Simpan Saat Ini',
+  tokenDensityLabel: 'Kepadatan UI',
+  tokenFontSizeLabel: 'Skala Font',
+  tokenRadiusLabel: 'Lengkungan Sudut',
+  tokenAccentLabel: 'Token Aksen',
+  tokenRibbonLabel: 'Toolbar Ribbon',
+  tokenResetBtn: 'Reset Token'
 };

@@ -78,5 +78,16 @@ export const thPlayerMenu: PlayerMenuPagesTranslations = {
   voiceChatTitle: 'แชทเสียง 3 มิติ',
   voiceMicOn: 'เปิดไมค์',
   voiceMicMuted: 'ปิดไมค์',
-  voiceSpeaking: 'กำลังพูด'
+  voiceSpeaking: 'กำลังพูด',
+  navMoreLabel: 'เพิ่มเติม',
+  navAccountMenu: 'เมนูบัญชี',
+  navLangLabel: 'ภาษา',
+  homeFriendsOnlineTitle: 'เพื่อนที่กำลังออนไลน์',
+  homeAddFriendShort: 'เพิ่มเพื่อน',
+  homeJoinFriend: 'จอยเกม',
+  homeRecommendedTitle: 'แนะนำสำหรับคุณ',
+  homeRatingLabel: 'ถูกใจ',
+  shopHubItemsTab: 'ไอเทมอวาตาร์',
+  avatarPageHint: 'ปรับแต่งอวาตาร์ 3 มิติเต็มหน้าจอพร้อมอุปกรณ์สวมใส่',
+  gameDetailsBtn: 'รายละเอียด'
 };

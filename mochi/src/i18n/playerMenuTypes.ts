@@ -79,4 +79,15 @@ export interface PlayerMenuPagesTranslations {
   voiceMicOn: string;
   voiceMicMuted: string;
   voiceSpeaking: string;
+  navMoreLabel: string;
+  navAccountMenu: string;
+  navLangLabel: string;
+  homeFriendsOnlineTitle: string;
+  homeAddFriendShort: string;
+  homeJoinFriend: string;
+  homeRecommendedTitle: string;
+  homeRatingLabel: string;
+  shopHubItemsTab: string;
+  avatarPageHint: string;
+  gameDetailsBtn: string;
 }

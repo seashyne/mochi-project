@@ -279,4 +279,18 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   nativeUpdateBtn: string;
   themeSystem: string;
   themePresetLabel: string;
+  customizeWorkspaceBtn: string;
+  customizeWorkspaceTitle: string;
+  workspaceTabLayout: string;
+  workspaceTabTokens: string;
+  workspacePresetsHeading: string;
+  workspaceSavedHeading: string;
+  workspaceSavePlaceholder: string;
+  workspaceSaveBtn: string;
+  tokenDensityLabel: string;
+  tokenFontSizeLabel: string;
+  tokenRadiusLabel: string;
+  tokenAccentLabel: string;
+  tokenRibbonLabel: string;
+  tokenResetBtn: string;
 }

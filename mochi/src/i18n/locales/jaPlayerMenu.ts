@@ -78,5 +78,16 @@ export const jaPlayerMenu: PlayerMenuPagesTranslations = {
   voiceChatTitle: '3Dボイスチャット',
   voiceMicOn: 'マイクON',
   voiceMicMuted: 'ミュート中',
-  voiceSpeaking: '通話中'
+  voiceSpeaking: '通話中',
+  navMoreLabel: 'その他',
+  navAccountMenu: 'アカウントメニュー',
+  navLangLabel: '言語',
+  homeFriendsOnlineTitle: 'オンラインのフレンド',
+  homeAddFriendShort: 'フレンド追加',
+  homeJoinFriend: '参加',
+  homeRecommendedTitle: 'おすすめ体験',
+  homeRatingLabel: '高評価',
+  shopHubItemsTab: 'アバターアイテム',
+  avatarPageHint: 'フル画面3Dアバターカスタマイズ',
+  gameDetailsBtn: '詳細'
 };

@@ -281,5 +281,19 @@ export const enPages: PagesTranslations = {
   nativeUpdateReady: 'Update available',
   nativeUpdateBtn: 'Download Update',
   themeSystem: 'System',
-  themePresetLabel: 'Theme Pack'
+  themePresetLabel: 'Theme Pack',
+  customizeWorkspaceBtn: 'Layout & UI',
+  customizeWorkspaceTitle: 'Customize Workspace & CSS Tokens',
+  workspaceTabLayout: 'Workspace Layout',
+  workspaceTabTokens: 'Design Tokens',
+  workspacePresetsHeading: 'Layout Presets',
+  workspaceSavedHeading: 'Saved Custom Layouts',
+  workspaceSavePlaceholder: 'Layout name (e.g. Level Build)',
+  workspaceSaveBtn: 'Save Current',
+  tokenDensityLabel: 'UI Density',
+  tokenFontSizeLabel: 'Font Scale',
+  tokenRadiusLabel: 'Corner Radius',
+  tokenAccentLabel: 'Accent Token',
+  tokenRibbonLabel: 'Ribbon Toolbar',
+  tokenResetBtn: 'Reset Tokens'
 };

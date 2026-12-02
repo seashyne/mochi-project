@@ -1,7 +1,9 @@
 import type { InstallTranslations } from './installTypes';
 import type { PagesTranslations } from './pagesTypes';
 import type { LegalTranslations } from './legalTypes';
+import type { StudioTranslations } from './studioTypes';
 export type { PagesTranslations } from './pagesTypes'; export type { LegalTranslations } from './legalTypes';
+export type { StudioTranslations } from './studioTypes'; export type { StudioPublishTranslations } from './studioPublishTypes';
 // The language list lives in registry.ts so adding a locale never touches this
 // file - it is at the 300-line ceiling and stays a pure shape declaration.
 export type { Language, LanguageMeta } from './registry';
@@ -129,34 +131,7 @@ export interface TranslationDictionary {
     sortPopular: string;
     sortNewest: string;
   };
-  studio: {
-    editorTitle: string;
-    editorGlobals: string;
-    editorBadge: string;
-    lines: string;
-    publishTitle: string;
-    worldTitle: string;
-    urlSlug: string;
-    semanticVersion: string;
-    description: string;
-    publishBtn: string;
-    publishing: string;
-    uploadProgress: string;
-    downloadBudget: string;
-    downloadBudgetEmpty: string;
-    assetsUnit: string;
-    importModel: string;
-    importModelHint: string;
-    importingModel: string;
-    importModelUnsupported: string;
-    importModelFailed: string;
-    publishedNotice: string;
-    runTestBtn: string;
-    testing: string;
-    testSuccess: string;
-    consoleTitle: string;
-    languageLabel: string;
-  };
+  studio: StudioTranslations;
   player: {
     runtimeBadge: string;
     defaultTitle: string;

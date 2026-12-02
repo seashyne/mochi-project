@@ -5,6 +5,7 @@ import { zhPages } from './zhPages';
 import { zhInstall } from './zhInstall';
 import { zhAnimation } from './zhAnimation';
 import { zhStudioTeam } from './zhStudioTeam';
+import { zhStudio } from './zhStudio';
 
 export const zh: TranslationDictionary = {
   install: zhInstall,
@@ -134,34 +135,7 @@ export const zh: TranslationDictionary = {
     sortPopular: '排序: 热门',
     sortNewest: '排序: 最新'
   },
-  studio: {
-    editorTitle: '沙盒游戏脚本编辑器（无品牌绑定 API）',
-    editorGlobals: '全局对象: script, world, players, physics, ui, storage',
-    editorBadge: '沙盒隔离脚本',
-    lines: '行',
-    publishTitle: '发布 3D 世界到云端',
-    worldTitle: '世界标题',
-    urlSlug: '自定义路径 (Slug)',
-    semanticVersion: '语义化版本号',
-    description: '项目描述',
-    publishBtn: '构建并发布世界',
-    publishing: '正在发布...',
-    uploadProgress: '正在上传世界区块',
-    downloadBudget: '首次下载大小',
-    downloadBudgetEmpty: '暂无模型资源',
-    assetsUnit: '资源',
-    importModel: '导入 3D 模型',
-    importModelHint: 'GLB 或 GLTF（支持内嵌 KTX2 纹理）',
-    importingModel: '正在上传模型...',
-    importModelUnsupported: '不支持的文件。请选择 .glb 或 .gltf 模型。',
-    importModelFailed: '模型上传失败，请重试。',
-    publishedNotice: '成功发布至游戏目录。',
-    runTestBtn: '执行并测试脚本',
-    testing: '正在执行脚本...',
-    testSuccess: '脚本验证通过，运行正常。',
-    consoleTitle: 'Lua 执行控制台',
-    languageLabel: '脚本引擎',
-  },
+  studio: zhStudio,
   player: {
     runtimeBadge: 'WebGL2 3D 运行环境',
     defaultTitle: '交互式 3D 沙盒虚拟世界',

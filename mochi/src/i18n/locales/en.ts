@@ -5,6 +5,7 @@ import { enPages } from './enPages';
 import { enInstall } from './enInstall';
 import { enAnimation } from './enAnimation';
 import { enStudioTeam } from './enStudioTeam';
+import { enStudio } from './enStudio';
 
 export const en: TranslationDictionary = {
   install: enInstall,
@@ -134,34 +135,7 @@ export const en: TranslationDictionary = {
     sortPopular: 'Sort: Popular',
     sortNewest: 'Sort: Newest'
   },
-  studio: {
-    editorTitle: 'Sandboxed Game Script Editor (Brand-Agnostic API)',
-    editorGlobals: 'Globals: script, world, players, physics, ui, storage',
-    editorBadge: 'Sandboxed Script',
-    lines: 'lines',
-    publishTitle: 'Publish 3D World to Cloud',
-    worldTitle: 'World Title',
-    urlSlug: 'URL Slug',
-    semanticVersion: 'Semantic Version',
-    description: 'Description',
-    publishBtn: 'Build & Publish World',
-    publishing: 'Publishing...',
-    uploadProgress: 'Uploading world chunks',
-    downloadBudget: 'Initial download',
-    downloadBudgetEmpty: 'No model assets',
-    assetsUnit: 'assets',
-    importModel: 'Import 3D Model',
-    importModelHint: 'GLB or GLTF with embedded KTX2 textures',
-    importingModel: 'Uploading model...',
-    importModelUnsupported: 'Unsupported file. Choose a .glb or .gltf model.',
-    importModelFailed: 'Model upload failed. Please try again.',
-    publishedNotice: 'Published to catalog successfully.',
-    runTestBtn: 'Run & Test Script',
-    testing: 'Executing Script...',
-    testSuccess: 'Script verified and passed test.',
-    consoleTitle: 'Lua Execution Console',
-    languageLabel: 'Script Engine',
-  },
+  studio: enStudio,
   player: {
     runtimeBadge: 'WebGL2 3D Runtime',
     defaultTitle: 'Interactive 3D Sandbox World',

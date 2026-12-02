@@ -5,6 +5,7 @@ import { jaPages } from './jaPages';
 import { jaInstall } from './jaInstall';
 import { jaAnimation } from './jaAnimation';
 import { jaStudioTeam } from './jaStudioTeam';
+import { jaStudio } from './jaStudio';
 
 export const ja: TranslationDictionary = {
   install: jaInstall,
@@ -134,34 +135,7 @@ export const ja: TranslationDictionary = {
     sortPopular: '並べ替え: 人気順',
     sortNewest: '並べ替え: 新着順'
   },
-  studio: {
-    editorTitle: 'サンドボックスゲームスクリプトエディタ（ブランド非依存API）',
-    editorGlobals: 'グローバル: script, world, players, physics, ui, storage',
-    editorBadge: 'サンドボックススクリプト',
-    lines: '行',
-    publishTitle: '3Dワールドをクラウドに公開',
-    worldTitle: 'ワールドタイトル',
-    urlSlug: 'URLスラッグ',
-    semanticVersion: 'セマンティックバージョン',
-    description: '説明',
-    publishBtn: 'ワールドをビルドして公開',
-    publishing: '公開中...',
-    uploadProgress: 'ワールドチャンクをアップロード中',
-    downloadBudget: '初回ダウンロードサイズ',
-    downloadBudgetEmpty: 'モデルアセットなし',
-    assetsUnit: 'アセット',
-    importModel: '3Dモデルをインポート',
-    importModelHint: 'GLB または GLTF（KTX2テクスチャ埋め込み対応）',
-    importingModel: 'モデルをアップロード中...',
-    importModelUnsupported: '未対応のファイルです。.glb または .gltf を選択してください。',
-    importModelFailed: 'モデルのアップロードに失敗しました。もう一度お試しください。',
-    publishedNotice: 'カタログに正常に公開されました。',
-    runTestBtn: 'スクリプトを実行・テスト',
-    testing: 'スクリプト実行中...',
-    testSuccess: 'スクリプトのテストに合格しました。',
-    consoleTitle: 'Lua 実行コンソール',
-    languageLabel: 'スクリプト言語',
-  },
+  studio: jaStudio,
   player: {
     runtimeBadge: 'WebGL2 3D ランタイム',
     defaultTitle: 'インタラクティブ 3D サンドボックスワールド',
