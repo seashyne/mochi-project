@@ -24,13 +24,17 @@ export function buildSkyPropertyGroups(
           control: {
             type: 'skybox',
             value: environment.skyboxId,
-            onChange: (skyboxId) =>
+            onChange: (skyboxId) => {
+              const nextPreset = getSkyboxPreset(skyboxId);
               change({
                 skyboxId,
+                fogColor: nextPreset.fogColor,
+                fogDensity: nextPreset.fogDensity,
                 customSkyboxUrl: undefined,
                 customSkyboxAccessId: undefined,
                 customSkyboxFormat: undefined
-              }),
+              });
+            },
             customSkyboxUrl: environment.customSkyboxUrl,
             customSkyboxAccessId: environment.customSkyboxAccessId,
             customSkyboxFormat: environment.customSkyboxFormat,

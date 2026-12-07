@@ -28,6 +28,8 @@ vi.mock('three', async () => {
 });
 
 import { computeDayNightLightProfile } from '../src/engine/environment/atmosphereSky';
+import { ATMO_FRAGMENT_SHADER, ATMO_VERTEX_SHADER, STAR_VERTEX_SHADER } from '../src/engine/environment/atmosphereShaders';
+import { CLOUD_VERTEX_SHADER } from '../src/engine/environment/cloudShaders';
 import { STARTER_ENVIRONMENT } from '../src/engine/environment/environmentTypes';
 import { createAmbientIblTexture, createSoftBackgroundTexture } from '../src/engine/environment/skyboxBackgroundClamp';
 import { computeHdrIblScale, updateSunShadowFrustum } from '../src/engine/environment/sceneEnvironmentHelpers';
@@ -250,5 +252,40 @@ describe('M1 Feature #3 & #4: Lighting, IBL, Materials & Shadow Parity', () => {
       ).not.toThrow();
       studio.destroy();
     });
+  });
+
+  it('pins sky dome/clouds/stars to far plane (xyww), scales with camera.far, and blends horizon with active fog', () => {
+    expect(ATMO_VERTEX_SHADER).toContain('gl_Position = clipPos.xyww;');
+    expect(CLOUD_VERTEX_SHADER).toContain('gl_Position = clipPos.xyww;');
+    expect(STAR_VERTEX_SHADER).toContain('gl_Position = clipPos.xyww;');
+    expect(ATMO_FRAGMENT_SHADER).toContain('uFogColor');
+
+    const scene = new THREE.Scene();
+    const env = new SceneEnvironment(scene, {
+      ...STARTER_ENVIRONMENT,
+      fogEnabled: true,
+      fogColor: '#e09a6c'
+    });
+    const celestial = env.getCelestial();
+    const domeMat = celestial.atmosphere.dome.material as THREE.ShaderMaterial;
+    const cloudMat = celestial.cloudDome.material as THREE.ShaderMaterial;
+    expect(domeMat.depthFunc).toBe(THREE.LessEqualDepth);
+    expect(domeMat.depthWrite).toBe(false);
+    expect(cloudMat.depthFunc).toBe(THREE.LessEqualDepth);
+    expect(domeMat.uniforms.uFogMix.value).toBe(1);
+    expect((domeMat.uniforms.uFogColor.value as THREE.Color).getHexString()).toBe('e09a6c');
+
+    const farCam = new THREE.PerspectiveCamera(50, 1, 0.25, 4000);
+    farCam.position.set(0, 600, 800);
+    celestial.atmosphere.dome.onBeforeRender(
+      {} as THREE.WebGLRenderer,
+      scene,
+      farCam,
+      celestial.atmosphere.dome.geometry,
+      domeMat,
+      null
+    );
+    expect(celestial.root.scale.x).toBeGreaterThan(5);
+    env.dispose();
   });
 });

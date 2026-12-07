@@ -32,7 +32,7 @@ export function createStudioViewportCore(canvas: HTMLCanvasElement): StudioViewp
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x16181e);
-  const camera = new THREE.PerspectiveCamera(50, width / height, 0.25, 1800);
+  const camera = new THREE.PerspectiveCamera(50, width / height, 0.25, 4000);
   const cameraRig = new StudioCameraRig(camera);
   addFallbackRigAndGrid(scene);
   const pipeline = new PostProcessingPipeline(renderer, scene, camera);

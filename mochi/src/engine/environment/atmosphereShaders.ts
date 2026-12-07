@@ -6,7 +6,8 @@ export const ATMO_VERTEX_SHADER = /* glsl */ `
   varying vec3 vDir;
   void main() {
     vDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = clipPos.xyww;
   }
 `;
 
@@ -18,6 +19,8 @@ export const ATMO_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uMieColor;
   uniform float uMieStrength;
   uniform float uOpacity;
+  uniform vec3 uFogColor;
+  uniform float uFogMix;
   varying vec3 vDir;
 
   void main() {
@@ -31,6 +34,12 @@ export const ATMO_FRAGMENT_SHADER = /* glsl */ `
     float horizonBand = 1.0 - smoothstep(0.0, 0.45, abs(y));
     float mie = pow(sunDot, 10.0) * 0.55 + pow(sunDot, 3.0) * horizonBand * 0.35;
     sky = clamp(sky + uMieColor * mie * uMieStrength, 0.0, 0.95);
+
+    // Blend horizon & lower sky toward active scene fog so distant terrain dissolves cleanly.
+    if (uFogMix > 0.001) {
+      float fogBand = (1.0 - smoothstep(-0.08, 0.28, y)) * clamp(uFogMix, 0.0, 1.0);
+      sky = mix(sky, uFogColor, fogBand * 0.92);
+    }
 
     // Fade smoothly toward horizon glow when HDRI skybox is active underneath
     float alpha = clamp(uOpacity, 0.0, 1.0);
@@ -54,7 +63,8 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     vAlpha = uOpacity * twinkle;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     gl_PointSize = aSize;
-    gl_Position = projectionMatrix * mvPos;
+    vec4 clipPos = projectionMatrix * mvPos;
+    gl_Position = clipPos.xyww;
   }
 `;
 

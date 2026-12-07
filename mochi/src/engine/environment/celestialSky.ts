@@ -90,6 +90,7 @@ export class CelestialSky {
       },
       transparent: true,
       depthWrite: false,
+      depthFunc: THREE.LessEqualDepth,
       side: THREE.BackSide,
       fog: false
     });
@@ -162,7 +163,7 @@ export class CelestialSky {
     const isSunset = profile.sunsetFactor > 0.35;
     const sunDir = computeSunVector(state.sunAzimuth, state.sunElevation);
     const moonDir = computeMoonVector(state);
-    this.atmosphere.apply(profile, isNight ? moonDir : sunDir, hasHdriBackground);
+    this.atmosphere.apply(profile, isNight ? moonDir : sunDir, hasHdriBackground, state.fogColor, state.fogEnabled);
 
     const hideCustomSun =
       Boolean(state.customSkyboxUrl) && !state.skyZenithColor && !state.skyHorizonColor;
@@ -203,7 +204,7 @@ export class CelestialSky {
   private syncSkyTransform(camera: THREE.Camera): void {
     this.root.position.copy(camera.position);
     const far = (camera as THREE.PerspectiveCamera).far || 1000;
-    const fit = Math.min(1, Math.max(0.25, (far * 0.82) / (SKY_RADIUS + 15)));
+    const fit = Math.max(0.25, (far * 0.88) / (SKY_RADIUS + 15));
     this.root.scale.setScalar(fit);
     this.root.updateMatrixWorld(true);
   }

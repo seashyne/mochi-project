@@ -4,7 +4,8 @@ export const CLOUD_VERTEX_SHADER = /* glsl */ `
   varying vec3 vDir;
   void main() {
     vDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = clipPos.xyww;
   }
 `;
 

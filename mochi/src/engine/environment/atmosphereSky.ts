@@ -122,10 +122,13 @@ export class AtmosphereSkyLayer {
         uSunDir: { value: new THREE.Vector3(0.4, 0.8, -0.4) },
         uMieColor: { value: new THREE.Color('#ffbe7a') },
         uMieStrength: { value: 0.5 },
-        uOpacity: { value: 1.0 }
+        uOpacity: { value: 1.0 },
+        uFogColor: { value: new THREE.Color('#a8c0d8') },
+        uFogMix: { value: 0 }
       },
       transparent: true,
       depthWrite: false,
+      depthFunc: THREE.LessEqualDepth,
       side: THREE.BackSide,
       fog: false
     });
@@ -145,6 +148,7 @@ export class AtmosphereSkyLayer {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      depthFunc: THREE.LessEqualDepth,
       fog: false
     });
     this.stars = new THREE.Points(buildStarfieldGeometry(starCount, radius - 5), this.starMat);
@@ -155,7 +159,13 @@ export class AtmosphereSkyLayer {
     this.stars.visible = false;
   }
 
-  public apply(profile: DayNightLightProfile, sunDir: THREE.Vector3, hasHdriBackground: boolean): void {
+  public apply(
+    profile: DayNightLightProfile,
+    sunDir: THREE.Vector3,
+    hasHdriBackground: boolean,
+    fogColor?: string,
+    fogEnabled?: boolean
+  ): void {
     this.domeMat.uniforms.uZenithColor.value.copy(profile.zenithColor);
     this.domeMat.uniforms.uHorizonColor.value.copy(profile.horizonColor);
     this.domeMat.uniforms.uGroundColor.value.copy(profile.groundColor);
@@ -163,6 +173,8 @@ export class AtmosphereSkyLayer {
     this.domeMat.uniforms.uMieColor.value.copy(profile.mieColor);
     this.domeMat.uniforms.uMieStrength.value = profile.mieStrength;
     this.domeMat.uniforms.uOpacity.value = hasHdriBackground ? profile.atmoOverlayOpacity : 1.0;
+    if (fogColor) this.domeMat.uniforms.uFogColor.value.set(fogColor);
+    this.domeMat.uniforms.uFogMix.value = fogEnabled ? 1.0 : 0.0;
 
     this.starMat.uniforms.uOpacity.value = profile.starVisibility;
     this.stars.visible = profile.starVisibility > 0.01;

@@ -97,7 +97,13 @@ export const StudioEnvironmentPanel: React.FC<StudioEnvironmentPanelProps> = ({
             <button
               key={preset.id}
               type="button"
-              onClick={() => onChange({ skyboxId: preset.id })}
+              onClick={() =>
+                onChange({
+                  skyboxId: preset.id,
+                  fogColor: preset.fogColor,
+                  fogDensity: preset.fogDensity
+                })
+              }
               title={preset.label}
               className={`relative aspect-square rounded-lg overflow-hidden border transition-all ${
                 selected
