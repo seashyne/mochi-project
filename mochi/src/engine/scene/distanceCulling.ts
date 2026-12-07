@@ -72,7 +72,10 @@ export function updateDistanceCulling(camera: THREE.Camera): number {
       const visible = scratchStatus[i] !== 0;
       object.userData.distanceCulled = !visible;
       object.userData.lodTier = scratchStatus[i];
-      object.visible = visible && object.userData.occlusionCulled !== true;
+      object.visible =
+        visible &&
+        object.userData.authoredHidden !== true &&
+        object.userData.occlusionCulled !== true;
       if (!object.visible) hidden += 1;
     }
     return hidden;
@@ -90,7 +93,10 @@ export function updateDistanceCulling(camera: THREE.Camera): number {
         : DEFAULT_MODEL_CULL_DISTANCE;
     const visible = worldPosition.distanceToSquared(camera.position) <= maxDistance * maxDistance;
     object.userData.distanceCulled = !visible;
-    object.visible = visible && object.userData.occlusionCulled !== true;
+    object.visible =
+      visible &&
+      object.userData.authoredHidden !== true &&
+      object.userData.occlusionCulled !== true;
     if (!object.visible) hidden++;
   }
   return hidden;

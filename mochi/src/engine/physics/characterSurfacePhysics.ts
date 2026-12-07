@@ -110,7 +110,7 @@ export function probeClimbableTruss(
     { origin: { x: ox, y: pos.y - halfHeight * 0.35, z: oz }, direction: dir, maxDistance: maxDist }
   ];
 
-  const hits = world.raycastBatch(rays, { ignoreBodyId: body.id });
+  const hits = world.raycastBatch(rays, { ignoreBodyId: body.id, ignorePassThrough: true });
   let best: ClimbProbeHit | null = null;
   for (const hit of hits) {
     if (!hit.hit || !hit.bodyId || hit.bodyId === body.id) continue;

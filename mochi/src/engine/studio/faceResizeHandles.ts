@@ -106,10 +106,19 @@ export class FaceResizeHandlesController {
       this.groupContext = null;
       this.visible = false;
       this.group.visible = false;
+      this.activeDrag = null;
+      this.hoveredPick = null;
       return;
     }
 
-    if (rawGroup && rawGroup.targets.length > 0) {
+    if (rawGroup && rawGroup.targets.some((t) => !t.isContainer && !t.data.locked)) {
+      if (this.activeDrag) {
+        const sameGroup =
+          this.activeDrag.mode === 'group' &&
+          this.activeDrag.groupSnapshots?.length === rawGroup.targets.length &&
+          this.activeDrag.groupSnapshots.every((s, idx) => s.id === rawGroup.targets[idx]?.data.id);
+        if (!sameGroup) this.activeDrag = null;
+      }
       this.target = null;
       this.groupContext = rawGroup;
       this.visible = true;
@@ -126,7 +135,14 @@ export class FaceResizeHandlesController {
     this.target = valid;
     this.visible = Boolean(valid);
     this.group.visible = this.visible;
-    if (!valid) return;
+    if (!valid) {
+      this.activeDrag = null;
+      this.hoveredPick = null;
+      return;
+    }
+    if (this.activeDrag && (this.activeDrag.mode !== 'single' || this.activeDrag.objectId !== valid.id)) {
+      this.activeDrag = null;
+    }
 
     this.targetBounds = computeLocalUnitBounds(rawMesh);
     this.group.position.set(valid.position.x, valid.position.y, valid.position.z);
@@ -174,6 +190,10 @@ export class FaceResizeHandlesController {
   }
 
   public updateHover(camera: THREE.Camera | null, canvas: HTMLCanvasElement, clientX: number, clientY: number): boolean {
+    if (!this.visible) {
+      this.hoveredPick = null;
+      return false;
+    }
     if (this.activeDrag) return true;
     const hit = this.raycastHandle(camera, canvas, clientX, clientY);
     this.hoveredPick = hit ? hit.mesh : null;
@@ -196,7 +216,7 @@ export class FaceResizeHandlesController {
         mode: 'group', objectId: targets[0].data.id, axis, sign,
         startPos: { ...frame.centerWorld }, startScale: { ...frame.size }, rotation: { x: 0, y: 0, z: 0 },
         bounds: DEFAULT_UNIT_BOUNDS, groupFrame: { ...frame, quat: frame.quat.clone() },
-        groupSnapshots: targets.map((t) => ({ id: t.data.id, startPos: { ...t.data.position }, startScale: { ...t.data.scale }, rotation: { ...t.data.rotation }, isContainer: t.isContainer })),
+        groupSnapshots: targets.map((t) => ({ id: t.data.id, startPos: { ...t.data.position }, startScale: { ...t.data.scale }, rotation: { ...t.data.rotation }, isContainer: t.isContainer, bounds: t.bounds })),
         axisOrigin, axisWorldDir, dragPlane: buildNonDegenerateDragPlane(camera, axisWorldDir, hit.point),
         startT: new THREE.Vector3().subVectors(hit.point, axisOrigin).dot(axisWorldDir)
       };
@@ -221,7 +241,15 @@ export class FaceResizeHandlesController {
     camera: THREE.Camera | null, canvas: HTMLCanvasElement, clientX: number, clientY: number,
     symmetric: boolean, snapStep: number | null
   ): FaceResizeDragResult | null {
-    if (!this.activeDrag || !camera) return null;
+    if (!this.visible || !this.activeDrag || !camera) return null;
+    if (this.activeDrag.mode === 'single' && (!this.target || this.target.locked)) {
+      this.activeDrag = null;
+      return null;
+    }
+    if (this.activeDrag.mode === 'group' && (!this.groupContext || this.groupContext.targets.length === 0)) {
+      this.activeDrag = null;
+      return null;
+    }
     const rc = pointerRay(camera, canvas, clientX, clientY);
     const hitPoint = new THREE.Vector3();
     if (!rc || !rc.ray.intersectPlane(this.activeDrag.dragPlane, hitPoint)) return null;

@@ -116,6 +116,8 @@ export function computeRampSlopeCollider(obj: StudioObject): {
   };
 }
 
+export type BodyIdStrategy = 'prefixed' | 'raw';
+
 function halfExtents(obj: StudioObject) {
   return {
     x: Math.max(0.1, Math.abs(obj.scale.x) / 2),
@@ -124,111 +126,129 @@ function halfExtents(obj: StudioObject) {
   };
 }
 
-function boxBody(obj: StudioObject, id: string, isTrigger: boolean): RigidBody {
-  const phys = resolvePartPhysicsProps(obj);
-  const mode = partColliderMode(obj);
-  const dynamic = !isTrigger && obj.anchored === false && obj.type !== 'spawn' && obj.type !== 'platform';
-  return new RigidBody({
-    id,
-    type: dynamic ? 'dynamic' : 'static',
-    mass: dynamic ? Math.max(0.2, Math.abs(obj.scale.x * obj.scale.y * obj.scale.z)) : undefined,
-    position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
-    rotation: obj.rotation,
-    shape: { type: 'box', halfExtents: halfExtents(obj) },
-    material: { friction: phys.friction, restitution: phys.restitution },
-    isTrigger,
-    canQuery: obj.canQuery !== false,
-    canTouch: mode === 'pass-through' ? false : phys.canTouch,
-    isPassThrough: mode === 'pass-through',
-    isClimbable: phys.isClimbable
-  });
+function bodyIdFor(obj: StudioObject, kind: 'physics' | 'trigger' | 'coin', strategy: BodyIdStrategy): string {
+  if (strategy === 'raw') return obj.id;
+  if (kind === 'trigger') return triggerBodyId(obj);
+  if (kind === 'coin') return coinBodyId(obj);
+  return physicsBodyId(obj);
 }
 
-/** Returns the collider a world object contributes, or null when it has none. */
-export function createObjectBody(obj: StudioObject): RigidBody | null {
+/**
+ * Unified collider builder shared by Player Runtime (`prefixed`) and Playtest (`raw`).
+ * Returns `null` for non-physical types and `inert` parts (`canCollide: false, canQuery: false`).
+ */
+export function buildPartRigidBody(obj: StudioObject, idStrategy: BodyIdStrategy): RigidBody | null {
+  const mode = partColliderMode(obj);
+  if (mode === 'inert') return null;
+
   const phys = resolvePartPhysicsProps(obj);
+  const isPassThrough = mode === 'pass-through';
+  const base = {
+    position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
+    rotation: { x: obj.rotation.x, y: obj.rotation.y, z: obj.rotation.z },
+    canQuery: obj.canQuery !== false,
+    isPassThrough,
+    isClimbable: phys.isClimbable,
+    material: { friction: phys.friction, restitution: phys.restitution }
+  };
+
   switch (obj.type) {
     case 'spawn':
-      return boxBody(obj, physicsBodyId(obj), false);
-    case 'block':
+      return new RigidBody({
+        ...base,
+        id: bodyIdFor(obj, 'physics', idStrategy),
+        type: 'static',
+        shape: { type: 'box', halfExtents: halfExtents(obj) },
+        canTouch: isPassThrough ? false : phys.canTouch
+      });
     case 'platform':
+      return new RigidBody({
+        ...base,
+        id: bodyIdFor(obj, 'physics', idStrategy),
+        type: 'kinematic',
+        shape: { type: 'box', halfExtents: halfExtents(obj) },
+        canTouch: isPassThrough ? false : phys.canTouch
+      });
+    case 'block':
     case 'corner_wedge':
     case 'truss':
     case 'seat':
-    case 'vehicle_seat':
-      if (partColliderMode(obj) === 'inert') return null;
-      return boxBody(obj, physicsBodyId(obj), false);
+    case 'vehicle_seat': {
+      const dynamic = obj.anchored === false;
+      return new RigidBody({
+        ...base,
+        id: bodyIdFor(obj, 'physics', idStrategy),
+        type: dynamic ? 'dynamic' : 'static',
+        mass: dynamic ? Math.max(0.2, Math.abs(obj.scale.x * obj.scale.y * obj.scale.z)) : undefined,
+        shape: { type: 'box', halfExtents: halfExtents(obj) },
+        canTouch: isPassThrough ? false : phys.canTouch
+      });
+    }
     case 'ramp': {
-      if (partColliderMode(obj) === 'inert') return null;
       const slope = computeRampSlopeCollider(obj);
       return new RigidBody({
-        id: physicsBodyId(obj),
+        ...base,
+        id: bodyIdFor(obj, 'physics', idStrategy),
         type: 'static',
-        position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
         rotation: slope.rotation,
         shape: { type: 'box', halfExtents: slope.halfExtents },
-        material: { friction: phys.friction, restitution: phys.restitution },
-        canQuery: obj.canQuery !== false,
-        canTouch: partColliderMode(obj) === 'pass-through' ? false : phys.canTouch,
-        isPassThrough: partColliderMode(obj) === 'pass-through',
-        isClimbable: phys.isClimbable
+        canTouch: isPassThrough ? false : phys.canTouch
       });
     }
     case 'sphere': {
-      if (partColliderMode(obj) === 'inert') return null;
       const dynamic = obj.anchored === false;
       return new RigidBody({
-        id: physicsBodyId(obj),
+        ...base,
+        id: bodyIdFor(obj, 'physics', idStrategy),
         type: dynamic ? 'dynamic' : 'static',
         mass: dynamic ? Math.max(0.2, Math.abs(obj.scale.x * obj.scale.y * obj.scale.z)) : undefined,
-        position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
         shape: {
           type: 'sphere',
           radius: Math.max(0.1, Math.max(Math.abs(obj.scale.x), Math.abs(obj.scale.y), Math.abs(obj.scale.z)) / 2)
         },
-        material: { friction: phys.friction, restitution: phys.restitution },
-        canQuery: obj.canQuery !== false,
-        canTouch: partColliderMode(obj) === 'pass-through' ? false : phys.canTouch,
-        isPassThrough: partColliderMode(obj) === 'pass-through',
-        isClimbable: phys.isClimbable
+        canTouch: isPassThrough ? false : phys.canTouch
       });
     }
     case 'cylinder': {
-      if (partColliderMode(obj) === 'inert') return null;
       const dynamic = obj.anchored === false;
       return new RigidBody({
-        id: physicsBodyId(obj),
+        ...base,
+        id: bodyIdFor(obj, 'physics', idStrategy),
         type: dynamic ? 'dynamic' : 'static',
         mass: dynamic ? Math.max(0.2, Math.abs(obj.scale.x * obj.scale.y * obj.scale.z)) : undefined,
-        position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
-        rotation: obj.rotation,
         shape: {
           type: 'cylinder',
           radius: Math.max(0.1, Math.max(Math.abs(obj.scale.x), Math.abs(obj.scale.z)) / 2),
           halfHeight: Math.max(0.1, Math.abs(obj.scale.y) / 2)
         },
-        material: { friction: phys.friction, restitution: phys.restitution },
-        canQuery: obj.canQuery !== false,
-        canTouch: partColliderMode(obj) === 'pass-through' ? false : phys.canTouch,
-        isPassThrough: partColliderMode(obj) === 'pass-through',
-        isClimbable: phys.isClimbable
+        canTouch: isPassThrough ? false : phys.canTouch
       });
     }
     case 'jump_pad':
     case 'hazard':
-      return boxBody(obj, triggerBodyId(obj), true);
+      return new RigidBody({
+        ...base,
+        id: bodyIdFor(obj, 'trigger', idStrategy),
+        type: 'static',
+        isTrigger: true,
+        shape: { type: 'box', halfExtents: halfExtents(obj) },
+        canTouch: phys.canTouch
+      });
     case 'coin':
       return new RigidBody({
-        id: coinBodyId(obj),
+        ...base,
+        id: bodyIdFor(obj, 'coin', idStrategy),
         type: 'static',
-        position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
-        shape: { type: 'sphere', radius: Math.max(0.2, Math.abs(obj.scale.x) / 2) },
-        material: { friction: phys.friction, restitution: phys.restitution },
         isTrigger: true,
-        canQuery: obj.canQuery !== false,
+        shape: { type: 'sphere', radius: Math.max(0.5, Math.abs(obj.scale.x) * 0.6) },
         canTouch: phys.canTouch
       });
     default:
       return null;
   }
+}
+
+/** Returns the collider a world object contributes, or null when it has none. */
+export function createObjectBody(obj: StudioObject): RigidBody | null {
+  return buildPartRigidBody(obj, 'prefixed');
 }

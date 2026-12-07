@@ -19,6 +19,8 @@ export interface RaycastOptions {
   includeBodyIds?: ReadonlySet<string> | null;
   /** When true (default), bodies with canQuery === false are skipped. */
   respectCanQuery?: boolean;
+  /** When true, pass-through bodies (`isPassThrough`) are excluded from hits. */
+  ignorePassThrough?: boolean;
 }
 
 export function shouldHitBody(body: RigidBody, options?: RaycastOptions): boolean {
@@ -27,6 +29,7 @@ export function shouldHitBody(body: RigidBody, options?: RaycastOptions): boolea
   }
   if (options.ignoreBodyId && body.id === options.ignoreBodyId) return false;
   if (options.respectCanQuery !== false && body.canQuery === false) return false;
+  if (options.ignorePassThrough && body.isPassThrough) return false;
   if (body.isTrigger && options.includeTriggers !== true) return false;
   if (options.excludeBodyIds && options.excludeBodyIds.has(body.id)) return false;
   if (options.includeBodyIds && !options.includeBodyIds.has(body.id)) return false;

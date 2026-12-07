@@ -4,6 +4,7 @@
 import React from 'react';
 import { Eye, EyeOff, Lock, Unlock, Shield, ShieldOff, Anchor } from 'lucide-react';
 import { computeOneSidedResize } from '@/engine/studio/faceResizeHandles';
+import { getObjectLocalUnitBounds, type SizeAnchorMode } from '@/engine/studio/faceResizeMath';
 import type { StudioObject } from '@/engine/studio/types';
 
 export const StudioPartQuickBar: React.FC<{
@@ -73,10 +74,19 @@ export const StudioPartQuickBar: React.FC<{
   );
 };
 
+const ANCHOR_MODES: { value: SizeAnchorMode; label: string; title: string }[] = [
+  { value: 'pos', label: '+Face', title: 'Anchor - face, extend + face' },
+  { value: 'center', label: 'Center', title: 'Scale symmetrically from center' },
+  { value: 'neg', label: '-Face', title: 'Anchor + face, extend - face' }
+];
+
 export const StudioSizeQuickTools: React.FC<{
   object: StudioObject;
   onUpdate: (updates: Partial<StudioObject>) => void;
-}> = ({ object, onUpdate }) => {
+  anchorMode?: SizeAnchorMode;
+  onAnchorModeChange?: (mode: SizeAnchorMode) => void;
+}> = ({ object, onUpdate, anchorMode = 'pos', onAnchorModeChange }) => {
+  const bounds = getObjectLocalUnitBounds(object.type);
   const extendFace = (axis: 'x' | 'y' | 'z', sign: 1 | -1, delta: number) => {
     const next = computeOneSidedResize({
       startPos: object.position,
@@ -84,13 +94,35 @@ export const StudioSizeQuickTools: React.FC<{
       rotation: object.rotation,
       axis,
       sign,
-      delta
+      delta,
+      bounds
     });
     onUpdate({ position: next.position, scale: next.scale });
   };
 
   return (
     <div className="pt-1 flex items-center justify-between gap-1 flex-wrap">
+      {onAnchorModeChange && (
+        <div className="flex items-center gap-0.5 w-full pb-0.5" title="Size input anchor mode">
+          <span className="text-[10px] text-studio-muted me-0.5">Anchor:</span>
+          {ANCHOR_MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              title={m.title}
+              aria-pressed={anchorMode === m.value}
+              onClick={() => onAnchorModeChange(m.value)}
+              className={`px-1.5 py-0.5 rounded border text-[10px] font-medium transition-colors ${
+                anchorMode === m.value
+                  ? 'bg-studio-accent/20 border-studio-accent/50 text-studio-accent font-semibold'
+                  : 'bg-studio-card border-studio-border text-studio-muted hover:text-studio-text'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div
         className="flex items-center gap-0.5"
         title="Extend only one face (+1 stud) without moving the opposite side"

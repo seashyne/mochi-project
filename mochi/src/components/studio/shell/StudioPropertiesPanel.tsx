@@ -10,7 +10,11 @@ import { getStudioService, type StudioServiceId } from '@/engine/studio/services
 import { StudioAdvancedInspector } from '../StudioAdvancedInspector';
 import { PropertyGroupsView } from './propertyControls';
 import { buildServicePropertyGroups } from './servicePropertySchema';
-import { StudioObjectProperties } from './StudioObjectProperties';
+import {
+  NON_SCRIPTABLE_OBJECT_TYPES,
+  NON_SPATIAL_OBJECT_TYPES,
+  StudioObjectProperties
+} from './StudioObjectProperties';
 import { StudioPartProInspector } from './StudioPartProInspector';
 import { StudioPartQuickBar } from './StudioPartQuickControls';
 import { objectTypeIcon } from './objectIcons';
@@ -225,7 +229,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
 
         {!service && selectedObject && (
           <>
-            {onOpenInScriptEditor && (
+            {onOpenInScriptEditor && !NON_SCRIPTABLE_OBJECT_TYPES.has(selectedObject.type) && (
               <div className="px-2.5 pt-2">
                 <button
                   type="button"
@@ -237,7 +241,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                 </button>
               </div>
             )}
-            {!['script', 'local_script', 'module_script', 'remote_event', 'remote_function', 'bindable_event', 'folder'].includes(selectedObject.type) && (
+            {!NON_SPATIAL_OBJECT_TYPES.has(selectedObject.type) && (
               <StudioPartQuickBar object={selectedObject} onUpdate={onUpdateObject} />
             )}
             <StudioObjectProperties

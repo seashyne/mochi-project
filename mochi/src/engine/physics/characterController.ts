@@ -225,7 +225,7 @@ export class CharacterPhysicsController {
       { origin: { x: pos.x, y: originY, z: pos.z - spread }, direction: DOWN, maxDistance: maxDist }
     ];
 
-    const hits = this.world.raycastBatch(rays, { ignoreBodyId: this.body.id });
+    const hits = this.world.raycastBatch(rays, { ignoreBodyId: this.body.id, ignorePassThrough: true });
     let best: { bodyId: string | null; distance: number } | null = null;
     for (const hit of hits) {
       if (!hit.hit || hit.bodyId === this.body.id) continue;

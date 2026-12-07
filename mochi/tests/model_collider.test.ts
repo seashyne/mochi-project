@@ -151,18 +151,25 @@ describe('model collider attachment', () => {
     expect(bodies[0].userData).toMatchObject({ objectId: 'm1', kind: 'model' });
   });
 
-  it('mounts without colliding when CanCollide is off', async () => {
+  it('mounts without a body when inert (CanCollide and CanQuery are off) and mounts pass-through when CanQuery is on', async () => {
     const world = makeWorld();
     const bodies: RigidBody[] = [];
     const container = new THREE.Group();
 
-    attachModelObject(container, makeModel({ canCollide: false }), world, bodies, () => false);
+    attachModelObject(container, makeModel({ canCollide: false, canQuery: false }), world, bodies, () => false);
     await flushAsync();
 
     expect(mountModelMock).toHaveBeenCalledTimes(1);
     expect(getModelColliderDataMock).not.toHaveBeenCalled();
     expect(world.addBody).not.toHaveBeenCalled();
     expect(bodies).toHaveLength(0);
+
+    getModelColliderDataMock.mockResolvedValue(colliderData());
+    attachModelObject(container, makeModel({ canCollide: false, canQuery: true }), world, bodies, () => false);
+    await flushAsync();
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].isPassThrough).toBe(true);
+    expect(bodies[0].canQuery).toBe(true);
   });
 
   it('drops a late collider when the world is already disposed', async () => {

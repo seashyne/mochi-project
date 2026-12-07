@@ -113,7 +113,7 @@ export function setOccluderBoxes(boxes: Float32Array): void {
 export function setOccludersFromPhysics(world: PhysicsWorld): number {
   const collected: number[] = [];
   for (const body of world.getAllBodies()) {
-    if (body.type !== 'static' || body.isTrigger || body.shape.type !== 'box') continue;
+    if (body.type !== 'static' || body.isTrigger || body.isPassThrough || body.shape.type !== 'box') continue;
     const bounds = body.getAABB();
     if (!(bounds.max.x > bounds.min.x)) continue;
     collected.push(
@@ -130,7 +130,9 @@ export function setOccludersFromPhysics(world: PhysicsWorld): number {
 function releaseOcclusionFlags(): void {
   for (const object of targets.keys()) {
     object.userData.occlusionCulled = false;
-    object.visible = object.userData.distanceCulled !== true;
+    object.visible =
+      object.userData.authoredHidden !== true &&
+      object.userData.distanceCulled !== true;
   }
 }
 
@@ -184,7 +186,10 @@ export function updateOcclusionCulling(camera: THREE.Camera): OcclusionStats | n
     entry += 1;
     if (culled) occluded += 1;
     object.userData.occlusionCulled = culled;
-    object.visible = !culled && object.userData.distanceCulled !== true;
+    object.visible =
+      !culled &&
+      object.userData.authoredHidden !== true &&
+      object.userData.distanceCulled !== true;
   }
 
   stats = { occluders: occluderCount, targets: targets.size, occluded, rebuildMs, testMs };

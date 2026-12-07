@@ -34,21 +34,39 @@ export function createStudioMaterial(
     const t = typeof transparency === 'number' && Number.isFinite(transparency)
       ? Math.max(0, Math.min(1, transparency))
       : 0;
+    const refl = typeof reflectance === 'number' && Number.isFinite(reflectance)
+      ? Math.max(0, Math.min(1, reflectance))
+      : 0;
+    const keepUntinted = Boolean(textures.map && !textureUrl);
+    const isNeon = matType === 'neon';
+    const isForce = matType === 'force_field';
+    const isGlass = matType === 'glass';
+    const isIce = matType === 'ice';
+    const isMetal = matType === 'metal';
+    const baseColor = keepUntinted
+      ? new THREE.Color('#ffffff')
+      : isNeon
+        ? color.clone().multiplyScalar(0.25)
+        : color.clone();
     const mat = new THREE.MeshStandardMaterial({
       map: textures.map ?? undefined,
       normalMap: textures.normalMap ?? undefined,
       roughnessMap: textures.roughnessMap ?? undefined,
       metalnessMap: textures.metalnessMap ?? undefined,
       aoMap: textures.aoMap ?? undefined,
-      color: textures.map ? new THREE.Color('#ffffff') : color.clone(),
-      roughness: textures.roughnessMap ? 1.0 : 0.9,
-      metalness: textures.metalnessMap ? 1.0 : 0.05,
-      envMapIntensity: textures.metalnessMap ? 0.9 : 0.3
+      color: baseColor,
+      roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.9) * (1 - refl * 0.85)),
+      metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.05, refl * 0.9)),
+      envMapIntensity: textures.metalnessMap ? 0.9 : isMetal ? 0.95 : refl > 0 ? 0.22 + refl * 0.75 : 0.3,
+      ...(isNeon ? { emissive: color.clone(), emissiveIntensity: 0.58 } : {}),
+      ...(isForce ? { emissive: color.clone(), emissiveIntensity: 0.75 } : {})
     });
-    if (t > 0) {
+    const baseOpacity = isGlass ? 0.5 : isIce ? 0.82 : isForce ? 0.55 : 1;
+    const finalOpacity = Math.max(0, Math.min(1, baseOpacity * (1 - t)));
+    if (finalOpacity < 0.995) {
       mat.transparent = true;
-      mat.opacity = Math.max(0, Math.min(1, 1 - t));
-      mat.depthWrite = mat.opacity >= 0.99;
+      mat.opacity = finalOpacity;
+      mat.depthWrite = finalOpacity >= 0.95;
     }
     return mat;
   }
@@ -60,8 +78,8 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
 
   const isGroupOnly = obj.type === 'model' || obj.type === 'folder' || obj.type === 'proximity_prompt'
     || obj.type === 'billboard_gui' || obj.type === 'surface_gui' || obj.type === 'highlight'
-    || obj.type === 'module_script' || obj.type === 'remote_event' || obj.type === 'remote_function'
-    || obj.type === 'bindable_event';
+    || obj.type === 'script' || obj.type === 'local_script' || obj.type === 'module_script'
+    || obj.type === 'remote_event' || obj.type === 'remote_function' || obj.type === 'bindable_event';
   if (isGroupOnly) return new THREE.Group();
   if (obj.type === 'tool') return buildToolStudioVisual(obj);
   if (obj.type === 'terrain') {
@@ -137,7 +155,7 @@ export function applyMeshAppearance(mesh: THREE.Object3D, obj: StudioObject): vo
       mat.color.set(0xffffff);
       return;
     }
-    if (mat.vertexColors || obj.textureUrl || obj.materialTexture) {
+    if (mat.vertexColors || (obj.materialTexture && !obj.textureUrl && mat.map != null)) {
       mat.color.set(0xffffff);
     } else if (obj.material === 'neon') {
       mat.color.set(obj.color).multiplyScalar(0.25);
@@ -147,7 +165,9 @@ export function applyMeshAppearance(mesh: THREE.Object3D, obj: StudioObject): vo
       mat.emissive.set(obj.color);
     } else {
       mat.color.set(obj.color);
-      if (obj.type === 'hazard' && !obj.material) mat.emissive.set(obj.color);
+      if (obj.type === 'hazard' && (!obj.material || obj.material === 'plastic')) {
+        mat.emissive.set(obj.color);
+      }
     }
     mat.transparent = finalOpacity < 0.995;
     mat.opacity = finalOpacity;

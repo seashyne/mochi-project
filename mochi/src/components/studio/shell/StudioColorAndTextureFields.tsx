@@ -1,9 +1,8 @@
-// Pro BrickColor palette popover and interactive CC0 PBR texture selector.
+// Pro BrickColor palette popover and re-export of StudioTexturePickerField.
 
 import React, { useMemo, useState } from 'react';
-import { FolderOpen, X } from 'lucide-react';
-import { MATERIAL_PRESETS } from '@/engine/materials/materialPresets';
-import type { StudioObject } from '@/engine/studio/types';
+
+export { StudioTexturePickerField, type StudioTexturePickerFieldProps } from './StudioTexturePickerField';
 
 export interface BrickColorEntry {
   name: string;
@@ -110,84 +109,6 @@ export const StudioBrickColorPopover: React.FC<{
           );
         })}
       </div>
-    </div>
-  );
-};
-
-export const StudioTexturePickerField: React.FC<{
-  object: StudioObject;
-  onUpdate: (updates: Partial<StudioObject>) => void;
-  onOpenLibrary?: () => void;
-}> = ({ object, onUpdate, onOpenLibrary }) => {
-  const grouped = useMemo(() => {
-    const map = new Map<string, typeof MATERIAL_PRESETS>();
-    for (const p of MATERIAL_PRESETS) {
-      const list = map.get(p.category) ?? [];
-      list.push(p);
-      map.set(p.category, list);
-    }
-    return [...map.entries()];
-  }, []);
-
-  const hasUploaded = Boolean(object.textureAccessId || object.textureUrl);
-  const clearCustomMaps = {
-    textureAccessId: null,
-    textureUrl: null,
-    normalTextureAccessId: null,
-    normalTextureUrl: null,
-    roughnessTextureAccessId: null,
-    roughnessTextureUrl: null,
-    metalnessTextureAccessId: null,
-    metalnessTextureUrl: null,
-    aoTextureAccessId: null,
-    aoTextureUrl: null
-  };
-
-  return (
-    <div className="flex items-center gap-1">
-      <select
-        aria-label="Part PBR Texture"
-        value={object.materialTexture ?? ''}
-        onChange={(e) => {
-          const val = e.target.value;
-          onUpdate({
-            materialTexture: val || null,
-            ...(val ? clearCustomMaps : {})
-          });
-        }}
-        className="studio-control flex-1 min-w-0 bg-studio-bg border border-studio-border text-xs text-studio-text focus:outline-none focus:border-studio-accent"
-      >
-        <option value="">{hasUploaded ? 'Uploaded texture' : 'None'}</option>
-        {grouped.map(([category, items]) => (
-          <optgroup key={category} label={category.toUpperCase()}>
-            {items.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-      {(object.materialTexture || hasUploaded) && (
-        <button
-          type="button"
-          title="Clear texture"
-          onClick={() => onUpdate({ materialTexture: null, ...clearCustomMaps })}
-          className="p-1 rounded bg-studio-card hover:bg-studio-danger/20 text-studio-muted hover:text-studio-danger border border-studio-border shrink-0"
-        >
-          <X className="w-3 h-3" />
-        </button>
-      )}
-      {onOpenLibrary && (
-        <button
-          type="button"
-          title="Open Material & Texture Library"
-          onClick={onOpenLibrary}
-          className="p-1 rounded bg-studio-card hover:bg-studio-accent/20 text-studio-muted hover:text-studio-accent border border-studio-border shrink-0"
-        >
-          <FolderOpen className="w-3 h-3" />
-        </button>
-      )}
     </div>
   );
 };

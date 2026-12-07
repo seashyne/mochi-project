@@ -2,7 +2,7 @@
 // Studio geometries. Group/multi-select bounding-box resize lives in faceResizeGroupMath.ts.
 
 import * as THREE from 'three';
-import type { StudioVec3 } from './types';
+import type { StudioObject, StudioObjectType, StudioVec3 } from './types';
 import type { FaceAxis } from './faceResizeHelpers';
 
 export interface LocalUnitBounds {
@@ -16,6 +16,26 @@ export const DEFAULT_UNIT_BOUNDS: LocalUnitBounds = {
   max: { x: 0.5, y: 0.5, z: 0.5 },
   size: { x: 1, y: 1, z: 1 }
 };
+
+export type SizeAnchorMode = 'pos' | 'center' | 'neg';
+
+const COIN_UNIT_BOUNDS: LocalUnitBounds = {
+  min: { x: -0.1, y: -0.5, z: -0.5 },
+  max: { x: 0.1, y: 0.5, z: 0.5 },
+  size: { x: 0.2, y: 1, z: 1 }
+};
+
+const JUMP_PAD_UNIT_BOUNDS: LocalUnitBounds = {
+  min: { x: -0.7, y: -0.1, z: -0.7 },
+  max: { x: 0.7, y: 0.11, z: 0.7 },
+  size: { x: 1.4, y: 0.21, z: 1.4 }
+};
+
+export function getObjectLocalUnitBounds(type: StudioObjectType): LocalUnitBounds {
+  if (type === 'coin') return COIN_UNIT_BOUNDS;
+  if (type === 'jump_pad') return JUMP_PAD_UNIT_BOUNDS;
+  return DEFAULT_UNIT_BOUNDS;
+}
 
 export const NON_RESIZABLE_TYPES = new Set([
   'terrain', 'constraint', 'particle', 'sound', 'light', 'folder',
@@ -129,4 +149,46 @@ export function computeOneSidedResize(params: OneSidedResizeParams): {
     },
     scale
   };
+}
+
+/** Applies a Properties `Size` edit using single-side face anchoring (or center scaling). */
+export function applySizeChange(
+  object: Pick<StudioObject, 'type' | 'position' | 'rotation' | 'scale'>,
+  nextScale: StudioVec3,
+  anchorMode: SizeAnchorMode = 'pos',
+  minSize = 0.05
+): { position: StudioVec3; scale: StudioVec3 } {
+  const clampScale = (v: number) => Number(Math.max(minSize, Number.isFinite(v) ? v : minSize).toFixed(3));
+  if (anchorMode === 'center') {
+    return {
+      position: { ...object.position },
+      scale: {
+        x: clampScale(nextScale.x),
+        y: clampScale(nextScale.y),
+        z: clampScale(nextScale.z)
+      }
+    };
+  }
+  const bounds = getObjectLocalUnitBounds(object.type);
+  const sign: 1 | -1 = anchorMode === 'neg' ? -1 : 1;
+  let curPos = { ...object.position };
+  let curScale = { ...object.scale };
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const target = clampScale(nextScale[axis]);
+    if (Math.abs(target - curScale[axis]) <= 1e-6) continue;
+    const delta = (target - curScale[axis]) * bounds.size[axis];
+    const resized = computeOneSidedResize({
+      startPos: curPos,
+      startScale: curScale,
+      rotation: object.rotation,
+      axis,
+      sign,
+      delta,
+      minSize,
+      bounds
+    });
+    curPos = resized.position;
+    curScale = resized.scale;
+  }
+  return { position: curPos, scale: curScale };
 }

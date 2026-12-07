@@ -12,6 +12,7 @@ import {
 } from '../assets/modelLoader';
 import { PhysicsWorld, RigidBody } from '../physics';
 import { StudioObject } from '../studio/types';
+import { partColliderMode, resolvePartPhysicsProps } from './sceneBodies';
 
 export const MIN_MODEL_HALF_EXTENT = 0.05;
 export const COLLIDER_DETAIL_MIN_SPAN = 4;
@@ -55,6 +56,10 @@ export function buildModelBody(
   // half its scaled height, rotated along with the visual container.
   const offset = new THREE.Vector3(0, halfExtents.y, 0).applyEuler(rotationEuler(obj));
 
+  const mode = partColliderMode(obj);
+  const phys = resolvePartPhysicsProps(obj);
+  const isPassThrough = mode === 'pass-through';
+
   return new RigidBody({
     id: `${idPrefix}_${obj.id}`,
     type: 'static',
@@ -65,6 +70,10 @@ export function buildModelBody(
     },
     rotation: obj.rotation,
     shape: { type: 'box', halfExtents },
+    canQuery: obj.canQuery !== false,
+    isPassThrough,
+    canTouch: isPassThrough ? false : phys.canTouch,
+    material: { friction: phys.friction, restitution: phys.restitution },
     userData: { objectId: obj.id, kind: 'model' }
   });
 }
@@ -84,6 +93,9 @@ function buildPartBody(
     part.center.y * scaleY,
     part.center.z * scaleZ
   ).applyEuler(rotationEuler(obj));
+  const mode = partColliderMode(obj);
+  const phys = resolvePartPhysicsProps(obj);
+  const isPassThrough = mode === 'pass-through';
 
   return new RigidBody({
     id: `${idPrefix}_${obj.id}_${index}`,
@@ -95,6 +107,10 @@ function buildPartBody(
     },
     rotation: obj.rotation,
     shape: { type: 'box', halfExtents },
+    canQuery: obj.canQuery !== false,
+    isPassThrough,
+    canTouch: isPassThrough ? false : phys.canTouch,
+    material: { friction: phys.friction, restitution: phys.restitution },
     userData: { objectId: obj.id, kind: 'model', partIndex: index }
   });
 }
@@ -130,7 +146,7 @@ export function attachModelObject(
   if (!obj.assetUrl) return () => {};
 
   const cancelMount = mountModel(container, obj.assetUrl, { lod: true });
-  if (obj.canCollide === false) return cancelMount;
+  if (partColliderMode(obj) === 'inert') return cancelMount;
 
   const ready = getModelColliderData(obj.assetUrl).then((data) => {
     if (isDisposed()) return;

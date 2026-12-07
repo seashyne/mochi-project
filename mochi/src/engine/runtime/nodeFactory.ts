@@ -2,7 +2,7 @@
 // builds the mesh, derives a collider, and keeps the genre-standard class aliases in one place.
 
 import { RigidBody } from '../physics';
-import { computeRampSlopeCollider, partColliderMode, resolvePartPhysicsProps } from '../scene/sceneBodies';
+import { buildPartRigidBody } from '../scene/sceneBodies';
 import { buildObjectMesh } from '../studio/studioMeshBuilder';
 import { OBJECT_TYPE_DEFAULTS, StudioObject, StudioObjectType } from '../studio/types';
 import { LiveNode } from './liveNode';
@@ -106,8 +106,26 @@ export function buildNodeDef(spec: NodeSpawnSpec, id: string): StudioObject {
     anchored: spec.anchored ?? true,
     canCollide: spec.canCollide ?? true,
     ...(spec.canQuery !== undefined ? { canQuery: spec.canQuery } : {}),
+    ...(spec.canTouch !== undefined ? { canTouch: spec.canTouch } : {}),
     ...(spec.castShadow !== undefined ? { castShadow: spec.castShadow } : {}),
+    ...(spec.visible !== undefined ? { visible: spec.visible } : {}),
+    ...(spec.locked !== undefined ? { locked: spec.locked } : {}),
     ...(spec.transparency !== undefined ? { transparency: spec.transparency } : {}),
+    ...(spec.reflectance !== undefined ? { reflectance: spec.reflectance } : {}),
+    ...(spec.friction !== undefined ? { friction: spec.friction } : {}),
+    ...(spec.elasticity !== undefined ? { elasticity: spec.elasticity } : {}),
+    ...(spec.materialTexture !== undefined ? { materialTexture: spec.materialTexture } : {}),
+    ...(spec.textureUrl !== undefined ? { textureUrl: spec.textureUrl } : {}),
+    ...(spec.textureAccessId !== undefined ? { textureAccessId: spec.textureAccessId } : {}),
+    ...(spec.normalTextureUrl !== undefined ? { normalTextureUrl: spec.normalTextureUrl } : {}),
+    ...(spec.normalTextureAccessId !== undefined ? { normalTextureAccessId: spec.normalTextureAccessId } : {}),
+    ...(spec.roughnessTextureUrl !== undefined ? { roughnessTextureUrl: spec.roughnessTextureUrl } : {}),
+    ...(spec.roughnessTextureAccessId !== undefined ? { roughnessTextureAccessId: spec.roughnessTextureAccessId } : {}),
+    ...(spec.metalnessTextureUrl !== undefined ? { metalnessTextureUrl: spec.metalnessTextureUrl } : {}),
+    ...(spec.metalnessTextureAccessId !== undefined ? { metalnessTextureAccessId: spec.metalnessTextureAccessId } : {}),
+    ...(spec.aoTextureUrl !== undefined ? { aoTextureUrl: spec.aoTextureUrl } : {}),
+    ...(spec.aoTextureAccessId !== undefined ? { aoTextureAccessId: spec.aoTextureAccessId } : {}),
+    ...(spec.serviceId !== undefined ? { serviceId: spec.serviceId } : {}),
     ...(spec.neutral !== undefined ? { neutral: spec.neutral } : {}),
     ...(spec.spawnZone !== undefined ? { spawnZone: spec.spawnZone } : {}),
     ...(spec.attributes ? { attributes: { ...spec.attributes } } : {}),
@@ -117,124 +135,18 @@ export function buildNodeDef(spec: NodeSpawnSpec, id: string): StudioObject {
   };
 }
 
-function halfExtentsOf(def: StudioObject): RuntimeVec3 {
-  return {
-    x: Math.max(0.05, def.scale.x / 2),
-    y: Math.max(0.05, def.scale.y / 2),
-    z: Math.max(0.05, def.scale.z / 2)
-  };
-}
-
 /** Derives the collider for a node, mirroring the behaviour of the Studio playtest rules. */
 export function buildNodeBody(def: StudioObject): RigidBody | null {
-  if (
-    def.type === 'model' ||
-    def.type === 'folder' ||
-    def.type === 'spawn' ||
-    def.type === 'terrain' ||
-    def.type === 'constraint' ||
-    def.type === 'particle' ||
-    def.type === 'proximity_prompt' ||
-    def.type === 'billboard_gui' ||
-    def.type === 'surface_gui' ||
-    def.type === 'highlight' ||
-    def.type === 'module_script' ||
-    def.type === 'remote_event' ||
-    def.type === 'remote_function' ||
-    def.type === 'bindable_event' ||
-    def.type === 'tool'
-  ) {
-    return null;
-  }
-  const mode = partColliderMode(def);
-  if (mode === 'inert') return null;
-
-  const phys = resolvePartPhysicsProps(def);
-  const base = {
-    id: def.id,
-    position: { ...def.position },
-    rotation: { ...def.rotation },
-    canQuery: def.canQuery !== false,
-    canTouch: mode === 'pass-through' ? false : phys.canTouch,
-    isPassThrough: mode === 'pass-through',
-    isClimbable: phys.isClimbable,
-    material: { friction: phys.friction, restitution: phys.restitution }
-  };
-
-  if (def.type === 'coin') {
-    return new RigidBody({
-      ...base,
-      type: 'static',
-      isTrigger: true,
-      shape: { type: 'sphere', radius: Math.max(0.5, def.scale.x * 0.6) }
-    });
-  }
-
-  if (def.type === 'sphere') {
-    const dynamic = def.anchored === false;
-    return new RigidBody({
-      ...base,
-      type: dynamic ? 'dynamic' : 'static',
-      mass: dynamic ? Math.max(0.2, def.scale.x * def.scale.y * def.scale.z) : undefined,
-      shape: { type: 'sphere', radius: Math.max(0.05, Math.max(def.scale.x, def.scale.y, def.scale.z) / 2) }
-    });
-  }
-
-  if (def.type === 'cylinder') {
-    const dynamic = def.anchored === false;
-    return new RigidBody({
-      ...base,
-      type: dynamic ? 'dynamic' : 'static',
-      mass: dynamic ? Math.max(0.2, def.scale.x * def.scale.y * def.scale.z) : undefined,
-      shape: {
-        type: 'cylinder',
-        radius: Math.max(0.05, Math.max(def.scale.x, def.scale.z) / 2),
-        halfHeight: Math.max(0.05, def.scale.y / 2)
-      }
-    });
-  }
-
-  if (def.type === 'ramp') {
-    const slope = computeRampSlopeCollider(def);
-    return new RigidBody({
-      ...base,
-      rotation: slope.rotation,
-      type: 'static',
-      shape: { type: 'box', halfExtents: slope.halfExtents }
-    });
-  }
-
-  const halfExtents = halfExtentsOf(def);
-
-  if (def.type === 'jump_pad' || def.type === 'hazard') {
-    return new RigidBody({
-      ...base,
-      type: 'static',
-      isTrigger: true,
-      shape: { type: 'box', halfExtents }
-    });
-  }
-
-  if (def.type === 'platform') {
-    return new RigidBody({
-      ...base,
-      type: 'kinematic',
-      shape: { type: 'box', halfExtents }
-    });
-  }
-
-  const dynamic = def.anchored === false;
-  return new RigidBody({
-    ...base,
-    type: dynamic ? 'dynamic' : 'static',
-    mass: dynamic ? Math.max(0.2, def.scale.x * def.scale.y * def.scale.z) : undefined,
-    shape: { type: 'box', halfExtents }
-  });
+  return buildPartRigidBody(def, 'raw');
 }
 
 /** Builds the runtime node for a Studio object, ready to be added to a scene. */
 export function buildLiveNode(def: StudioObject): LiveNode {
   const mesh = buildObjectMesh(def);
   const body = buildNodeBody(def);
-  return new LiveNode(def, mesh, body);
+  const node = new LiveNode(def, mesh, body);
+  if ((def.serviceId ?? 'workspace') !== 'workspace') {
+    node.mesh.visible = false;
+  }
+  return node;
 }

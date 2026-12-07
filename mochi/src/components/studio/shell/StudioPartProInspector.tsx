@@ -1,8 +1,7 @@
 // Pro Part Surface & Physics inspector section inside StudioPropertiesPanel:
-// Shape hot-swap, 15 procedural surface materials, Reflectance, Friction, Elasticity, Locked, CanTouch.
+// Shape hot-swap, 15 procedural surface materials, Reflectance, Friction, Elasticity, CanTouch.
 
 import React from 'react';
-import { Lock, Unlock } from 'lucide-react';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 
 export interface StudioPartProInspectorProps {
@@ -40,11 +39,11 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
 
   const showShape = SHAPE_SET.has(object.type) && !object.csgMesh && showRow('shape geometry block sphere wedge truss');
   const showReflect = showRow('reflectance shine gloss');
-  const showLock = showRow('locked lock cantouch touch');
+  const showCanTouch = showRow('cantouch touch');
   const showFriction = showRow('friction slide ice');
   const showElasticity = showRow('elasticity bounce restitution');
 
-  if (!showShape && !showReflect && !showLock && !showFriction && !showElasticity) {
+  if (!showShape && !showReflect && !showCanTouch && !showFriction && !showElasticity) {
     return null;
   }
 
@@ -133,20 +132,8 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
         </div>
       )}
 
-      {showLock && (
+      {showCanTouch && (
         <div className="flex items-center gap-1.5 pt-0.5">
-          <button
-            type="button"
-            onClick={() => set({ locked: !object.locked })}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[var(--studio-radius-control)] text-xs font-medium transition-colors ${
-              object.locked
-                ? 'bg-studio-warning/20 text-studio-warning font-semibold'
-                : 'bg-studio-card/70 text-studio-muted hover:text-studio-text hover:bg-studio-card'
-            }`}
-          >
-            {object.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-            <span>{object.locked ? 'Locked' : 'Unlocked'}</span>
-          </button>
           <button
             type="button"
             onClick={() => set({ canTouch: object.canTouch === false })}

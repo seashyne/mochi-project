@@ -32,6 +32,16 @@ export function setNodeMaterialTexture(
   preset: string | null
 ): void {
   def.materialTexture = preset;
+  def.textureAccessId = null;
+  def.textureUrl = null;
+  def.normalTextureAccessId = null;
+  def.normalTextureUrl = null;
+  def.roughnessTextureAccessId = null;
+  def.roughnessTextureUrl = null;
+  def.metalnessTextureAccessId = null;
+  def.metalnessTextureUrl = null;
+  def.aoTextureAccessId = null;
+  def.aoTextureUrl = null;
   refreshMaterial(def, mesh);
 }
 

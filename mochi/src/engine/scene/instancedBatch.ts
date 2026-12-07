@@ -56,10 +56,10 @@ const KINDS: Record<InstanceKind, KindConfig> = {
   jump_pad_base: {
     geometry: () => new THREE.CylinderGeometry(0.6, 0.7, 0.2, 16),
     material: (obj) =>
-      createRuntimeMaterial(obj, { color: 0x1e293b, roughness: 0.5 }, true, new THREE.Color(obj.color)),
+      createRuntimeMaterial(obj, { color: 0xffffff, roughness: 0.5 }, true, new THREE.Color(obj.color)),
     castShadow: false,
     receiveShadow: false,
-    useInstanceColor: false
+    useInstanceColor: true
   },
   jump_pad_ring: {
     geometry: () => new THREE.RingGeometry(0.2, 0.5, 16),
@@ -144,31 +144,35 @@ export function buildInstancedBatch(
   kind: InstanceKind,
   variant?: string
 ): THREE.InstancedMesh | null {
-  if (objects.length === 0) return null;
+  const visibleObjects = objects.filter((obj) => obj.visible !== false);
+  if (visibleObjects.length === 0) return null;
 
   const config = KINDS[kind];
   const mesh = new THREE.InstancedMesh(
     config.geometry(),
-    config.material(objects[0], variant),
-    objects.length
+    config.material(visibleObjects[0], variant),
+    visibleObjects.length
   );
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
-  objects.forEach((obj, index) => {
+  visibleObjects.forEach((obj, index) => {
     applyTransform(dummy, obj);
     if (config.local) dummy.matrix.multiply(config.local);
     mesh.setMatrixAt(index, dummy.matrix);
-    if (config.useInstanceColor) mesh.setColorAt(index, color.set(obj.color));
+    if (config.useInstanceColor) {
+      const tintHex = obj.materialTexture && !obj.textureUrl ? '#ffffff' : obj.color;
+      mesh.setColorAt(index, color.set(tintHex));
+    }
   });
 
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.computeBoundingSphere();
-  const transparent = isTransparentSurface(objects[0]);
-  const castShadow = config.castShadow && objects[0].castShadow !== false;
+  const transparent = isTransparentSurface(visibleObjects[0]);
+  const castShadow = config.castShadow && visibleObjects[0].castShadow !== false;
   mesh.name = batchName(kind, variant);
-  mesh.userData = { instanced: true, kind, variant, count: objects.length, transparent };
+  mesh.userData = { instanced: true, kind, variant, count: visibleObjects.length, transparent };
   mesh.castShadow = castShadow;
   mesh.receiveShadow = config.receiveShadow;
   mesh.renderOrder = transparent ? 1 : 0;
@@ -179,6 +183,7 @@ export function createInstancedBatches(objects: StudioObject[]): THREE.Instanced
   const groups = new Map<string, { kind: InstanceKind; variant?: string; transparent: boolean; items: StudioObject[] }>();
 
   for (const obj of objects) {
+    if (obj.visible === false) continue;
     const transparent = isTransparentSurface(obj);
     const shadowFlag = obj.castShadow === false ? '0' : '1';
     for (const target of batchTargetsFor(obj)) {

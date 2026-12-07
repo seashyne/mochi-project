@@ -3,45 +3,13 @@
 // Shift = fine precision (0.1x), Alt = fast (5x), Ctrl/Cmd = snap to step, Esc = cancel drag.
 
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  commitNumericDraft,
+  computeScrubbedValue,
+  type ScrubDeltaParams
+} from './scrubNumberHelpers';
 
-export interface ScrubDeltaParams {
-  startValue: number;
-  deltaX: number;
-  step: number;
-  shiftKey?: boolean;
-  altKey?: boolean;
-  ctrlKey?: boolean;
-  min?: number;
-  max?: number;
-  decimals?: number;
-}
-
-export function computeScrubbedValue({
-  startValue,
-  deltaX,
-  step,
-  shiftKey = false,
-  altKey = false,
-  ctrlKey = false,
-  min,
-  max,
-  decimals = 2
-}: ScrubDeltaParams): number {
-  const safeStep = step > 0 ? step : 0.1;
-  const speedMultiplier = shiftKey ? 0.1 : altKey ? 5 : 1;
-  const rawDelta = (deltaX / 6) * safeStep * speedMultiplier;
-  let next = startValue + rawDelta;
-
-  if (ctrlKey) {
-    next = Math.round(next / safeStep) * safeStep;
-  }
-  if (typeof min === 'number') next = Math.max(min, next);
-  if (typeof max === 'number') next = Math.min(max, next);
-
-  const factor = Math.pow(10, decimals);
-  const rounded = Math.round(next * factor) / factor;
-  return Object.is(rounded, -0) ? 0 : rounded;
-}
+export { computeScrubbedValue, type ScrubDeltaParams };
 
 export interface ScrubAxisInputProps {
   axisLabel?: string;
@@ -78,6 +46,10 @@ export const ScrubAxisInput: React.FC<ScrubAxisInputProps> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const factor = Math.pow(10, decimals);
+  const formattedValue = Number.isFinite(value) ? Math.round(value * factor) / factor : 0;
+  const startValueRef = useRef(formattedValue);
+  const cancelledRef = useRef(false);
   const dragRef = useRef<{
     startX: number;
     startValue: number;
@@ -85,8 +57,14 @@ export const ScrubAxisInput: React.FC<ScrubAxisInputProps> = ({
     fromHandle: boolean;
   } | null>(null);
 
-  const factor = Math.pow(10, decimals);
-  const formattedValue = Number.isFinite(value) ? Math.round(value * factor) / factor : 0;
+  const commitDraft = (raw: string) => {
+    const committed = commitNumericDraft(raw, startValueRef.current, min, max, decimals);
+    setDraft(String(committed));
+    if (committed !== startValueRef.current) {
+      startValueRef.current = committed;
+      onChangeRef.current(committed);
+    }
+  };
 
   useEffect(() => {
     if (!isScrubbing) return undefined;
@@ -213,30 +191,32 @@ export const ScrubAxisInput: React.FC<ScrubAxisInputProps> = ({
           startScrubSession(event.clientX, false);
         }}
         onFocus={() => {
+          cancelledRef.current = false;
+          startValueRef.current = formattedValue;
           setIsFocused(true);
           setDraft(String(formattedValue));
         }}
         onBlur={() => {
+          if (!cancelledRef.current) {
+            commitDraft(draft);
+          }
+          cancelledRef.current = false;
           setIsFocused(false);
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
+            event.preventDefault();
+            commitDraft(draft);
             inputRef.current?.blur();
           } else if (event.key === 'Escape') {
-            setDraft(String(formattedValue));
+            event.preventDefault();
+            cancelledRef.current = true;
+            setDraft(String(startValueRef.current));
             inputRef.current?.blur();
           }
         }}
         onChange={(event) => {
-          const raw = event.target.value;
-          setDraft(raw);
-          const next = Number(raw);
-          if (raw !== '' && Number.isFinite(next)) {
-            let clamped = next;
-            if (typeof min === 'number') clamped = Math.max(min, clamped);
-            if (typeof max === 'number') clamped = Math.min(max, clamped);
-            onChange(clamped);
-          }
+          setDraft(event.target.value);
         }}
         className={`w-full min-w-0 bg-transparent text-[var(--studio-text-sm)] tabular-nums text-studio-text focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
           isFocused ? 'cursor-text' : 'cursor-ew-resize'

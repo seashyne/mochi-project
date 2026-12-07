@@ -14,6 +14,10 @@ export function serializeNode(def: StudioObject): StudioObject {
     ...rest,
     position: { ...def.position },
     rotation: { ...def.rotation },
-    scale: { ...def.scale }
+    scale: { ...def.scale },
+    ...(def.tags ? { tags: [...def.tags] } : {}),
+    ...(def.attributes ? { attributes: { ...def.attributes } } : {}),
+    ...(def.gripOffset ? { gripOffset: { ...def.gripOffset } } : {}),
+    ...(def.gripRotation ? { gripRotation: { ...def.gripRotation } } : {})
   };
 }

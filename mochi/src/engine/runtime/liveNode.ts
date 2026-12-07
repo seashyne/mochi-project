@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RigidBody } from '../physics';
 import { StudioObject } from '../studio/types';
+import { applyLiveNodeColor, disposeLiveNodeMesh } from './liveNodeHelpers';
 import { RuntimeVec3 } from './types';
 
 export interface NodeTransform {
@@ -58,6 +59,7 @@ export class LiveNode {
     // to stay hidden at runtime instead of reappearing as a visible default.
     this.visible = def.visible !== false;
     this.mesh.visible = this.visible;
+    this.mesh.userData = { ...this.mesh.userData, authoredHidden: !this.visible };
     this.applyTransform();
   }
 
@@ -155,27 +157,14 @@ export class LiveNode {
 
   setVisible(visible: boolean): void {
     this.visible = Boolean(visible);
+    this.def.visible = this.visible;
     this.mesh.visible = this.visible;
+    this.mesh.userData = { ...this.mesh.userData, authoredHidden: !this.visible };
   }
 
   setColor(color: string): void {
     this.def.color = color;
-    this.mesh.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-      if (!material) return;
-      const apply = (mat: THREE.Material) => {
-        const standard = mat as THREE.MeshStandardMaterial;
-        if (standard.color?.isColor) {
-          standard.color.set(color);
-          if (standard.emissive?.isColor && standard.emissiveIntensity > 0) {
-            standard.emissive.set(color);
-          }
-        }
-      };
-      if (Array.isArray(material)) material.forEach(apply);
-      else apply(material);
-    });
+    applyLiveNodeColor(this.mesh, this.def, color);
   }
 
   addTouchHandler(handler: TouchHandler): void {
@@ -283,14 +272,7 @@ export class LiveNode {
   dispose(): void {
     this.destroyed = true;
     if (this.owned) {
-      this.mesh.removeFromParent();
-      this.mesh.traverse((child) => {
-        const mesh = child as THREE.Mesh;
-        mesh.geometry?.dispose?.();
-        const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(material)) material.forEach((mat) => mat.dispose());
-        else material?.dispose?.();
-      });
+      disposeLiveNodeMesh(this.mesh);
     }
     this.touchHandlers.length = 0;
     this.updateHandlers.length = 0;

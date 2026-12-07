@@ -166,7 +166,9 @@ export class WasmSpatialIndex {
     let filterFlags = 0;
     if (options?.includeTriggers === true) filterFlags |= FILTER_INCLUDE_TRIGGERS;
     if (options?.respectCanQuery !== false) filterFlags |= FILTER_RESPECT_CAN_QUERY;
-    const hasExclude = Boolean(options?.excludeBodyIds && options.excludeBodyIds.size > 0);
+    const hasIgnorePassThrough = Boolean(options?.ignorePassThrough);
+    const hasExplicitExclude = Boolean(options?.excludeBodyIds && options.excludeBodyIds.size > 0);
+    const hasExclude = hasExplicitExclude || hasIgnorePassThrough;
     const hasInclude = Boolean(options?.includeBodyIds);
     if (hasExclude) filterFlags |= FILTER_HAS_EXCLUDE;
     if (hasInclude) filterFlags |= FILTER_HAS_INCLUDE;
@@ -185,12 +187,19 @@ export class WasmSpatialIndex {
     const mem = kernel.memory.buffer;
     writeRayQueries(new Float32Array(mem, raysPtr, rayCount * 7), rays);
 
-    if (hasExclude && options?.excludeBodyIds) {
+    if (hasExclude) {
       const excl = new Uint8Array(mem, exclPtr, n);
       excl.fill(0);
-      for (const id of options.excludeBodyIds) {
-        const idx = this.idToIndex.get(id);
-        if (idx !== undefined) excl[idx] = 1;
+      if (options?.excludeBodyIds) {
+        for (const id of options.excludeBodyIds) {
+          const idx = this.idToIndex.get(id);
+          if (idx !== undefined) excl[idx] = 1;
+        }
+      }
+      if (hasIgnorePassThrough) {
+        for (let i = 0; i < n; i++) {
+          if (bodies[i].isPassThrough) excl[i] = 1;
+        }
       }
     }
     if (hasInclude && options?.includeBodyIds) {

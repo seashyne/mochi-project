@@ -4,7 +4,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { addFallbackRigAndGrid, applyViewportPreferences } from '../src/engine/studio/studioSceneFx';
+import { addFallbackRigAndGrid, applyViewportPreferences, replaceSceneObjectMesh } from '../src/engine/studio/studioSceneFx';
 import { SceneEnvironment } from '../src/engine/environment/SceneEnvironment';
 import { STARTER_ENVIRONMENT } from '../src/engine/environment/environmentTypes';
 import { STUDIO_MATERIAL_CATALOG } from '../src/engine/studio/proceduralMaterials';
@@ -50,6 +50,10 @@ describe('E2E Production R2: Resize, Gizmos, Pro Properties & Cross-Runtime Pari
       const p = diffObjects(base, moved)!;
       hist.record(p, { mergeKey: 'drag_p1' });
       expect(mergeObjectPatches(p, diffObjects(moved, [{ ...base[0], position: { x: 8, y: 1, z: 0 } }])!)?.updated[0].after.position.x).toBe(8);
+      const addPatch = diffObjects(moved, [...moved, makeProdPart('p2')])!;
+      expect(mergeObjectPatches(p, addPatch)).toBeNull();
+      const entry = { data: base[0], mesh: new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2)) };
+      expect(replaceSceneObjectMesh(scene, entry, { position: { x: 5, y: 1, z: 0 } })).toBe(false);
       expect(applyPatch(moved, hist.undo()!)[0].position.x).toBe(0);
     });
 
@@ -124,7 +128,16 @@ describe('E2E Production R2: Resize, Gizmos, Pro Properties & Cross-Runtime Pari
 
     it('T2-R2-4: canQuery=false blocks raycast/selectionIdAt and visible=false hides LiveNode mesh on adopt', () => {
       const hidden = makeProdPart('h1', 'block', { visible: false, canCollide: false, canQuery: false });
-      const { runtime } = makeHeadlessRuntime();
+      const queryBlocked = makeProdPart('nq_1', 'block', { position: { x: 0, y: 1, z: 0 }, scale: { x: 4, y: 4, z: 4 }, canCollide: true, canQuery: false });
+      const { runtime, physics } = makeHeadlessRuntime();
+      const loaderBody = createObjectBody(queryBlocked)!;
+      const runtimeBody = buildNodeBody(buildNodeDef({ ...queryBlocked }, 'nq_rt'))!;
+      expect([loaderBody.canQuery, runtimeBody.canQuery]).toEqual([false, false]);
+      physics.addBody(loaderBody);
+      expect(physics.raycast({ x: 0, y: 1, z: 10 }, { x: 0, y: 0, z: -1 }, 30).hit).toBe(false);
+      const rtPhysics = new PhysicsWorld();
+      rtPhysics.addBody(runtimeBody);
+      expect(rtPhysics.raycast({ x: 0, y: 1, z: 10 }, { x: 0, y: 0, z: -1 }, 30).hit).toBe(false);
       const node = runtime.world.adopt(hidden, buildRuntimeMesh(hidden), null);
       expect([node.visible, node.mesh.visible]).toEqual([false, false]);
       expect(selectionIdAt(makeCamera([0, 0, 10], [0, 0, 0]), makeRayEntries(), createMockCanvas(400, 400) as unknown as HTMLCanvasElement, 200, 200)).toBe('open_id');

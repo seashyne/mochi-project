@@ -67,20 +67,37 @@ export function createRuntimeMaterial(
     textures && (textures.map || textures.normalMap || textures.roughnessMap || textures.metalnessMap || textures.aoMap)
   );
   if (hasAnyMap && textures) {
-    return applyTransparency(
-      new THREE.MeshStandardMaterial({
-        map: textures.map ?? undefined,
-        normalMap: textures.normalMap ?? undefined,
-        roughnessMap: textures.roughnessMap ?? undefined,
-        metalnessMap: textures.metalnessMap ?? undefined,
-        aoMap: textures.aoMap ?? undefined,
-        color: textures.map || instanced ? 0xffffff : (color ?? fallback.color ?? 0xffffff),
-        roughness: textures.roughnessMap ? 1.0 : 0.9,
-        metalness: textures.metalnessMap ? 1.0 : 0.05,
-        envMapIntensity: textures.metalnessMap ? 0.9 : 0.3
-      }),
-      choice.transparency
-    );
+    const keepUntinted = Boolean(textures.map && !choice.textureUrl);
+    const isNeon = choice.material === 'neon';
+    const isForce = choice.material === 'force_field';
+    const isGlass = choice.material === 'glass';
+    const isIce = choice.material === 'ice';
+    const isMetal = choice.material === 'metal';
+    const refl = typeof choice.reflectance === 'number' && Number.isFinite(choice.reflectance)
+      ? Math.max(0, Math.min(1, choice.reflectance))
+      : 0;
+    const resolvedColor = color ?? (fallback.color ? new THREE.Color(fallback.color) : new THREE.Color('#ffffff'));
+    const matColor = keepUntinted
+      ? 0xffffff
+      : instanced
+        ? (isNeon ? new THREE.Color(0.25, 0.25, 0.25) : 0xffffff)
+        : (isNeon ? resolvedColor.clone().multiplyScalar(0.25) : resolvedColor);
+    const baseOpacity = isGlass ? 0.5 : isIce ? 0.82 : isForce ? 0.55 : 1;
+    const mat = new THREE.MeshStandardMaterial({
+      ...(textures.map ? { map: textures.map } : {}),
+      ...(textures.normalMap ? { normalMap: textures.normalMap } : {}),
+      ...(textures.roughnessMap ? { roughnessMap: textures.roughnessMap } : {}),
+      ...(textures.metalnessMap ? { metalnessMap: textures.metalnessMap } : {}),
+      ...(textures.aoMap ? { aoMap: textures.aoMap } : {}),
+      color: matColor,
+      roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.9) * (1 - refl * 0.85)),
+      metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.05, refl * 0.9)),
+      envMapIntensity: textures.metalnessMap ? 0.9 : isMetal ? 0.95 : refl > 0 ? 0.22 + refl * 0.75 : 0.3,
+      ...(isNeon ? { emissive: resolvedColor.clone(), emissiveIntensity: 0.58 } : {}),
+      ...(isForce ? { emissive: resolvedColor.clone(), emissiveIntensity: 0.75 } : {}),
+      ...(baseOpacity < 0.995 ? { transparent: true, opacity: baseOpacity, depthWrite: baseOpacity >= 0.95 } : {})
+    });
+    return applyTransparency(mat, choice.transparency);
   }
 
   const base: THREE.MeshStandardMaterialParameters = instanced
@@ -122,11 +139,20 @@ export function createRuntimeMaterial(
       }
       return mat;
     }
-    case 'metal':
+    case 'metal': {
+      const refl = typeof choice.reflectance === 'number' && choice.reflectance > 0
+        ? Math.max(0, Math.min(1, choice.reflectance))
+        : 0;
       return applyTransparency(
-        new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, metalness: 0.95 }),
+        new THREE.MeshStandardMaterial({
+          ...base,
+          roughness: Math.max(0.04, 0.2 * (1 - refl * 0.85)),
+          metalness: Math.min(1, Math.max(0.95, refl * 0.9)),
+          envMapIntensity: 0.95
+        }),
         choice.transparency
       );
+    }
     case 'glass': {
       const refl = typeof choice.reflectance === 'number' && choice.reflectance > 0
         ? Math.max(0, Math.min(1, choice.reflectance))

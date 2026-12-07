@@ -119,7 +119,11 @@ export function attachNodeAttributes(
     (value) => {
       const next = Boolean(value);
       node.def.canCollide = next;
-      if (node.body) node.body.isTrigger = !next;
+      const inherentTrigger =
+        node.def.type === 'coin' || node.def.type === 'jump_pad' || node.def.type === 'hazard';
+      if (node.body && !inherentTrigger) {
+        node.body.isPassThrough = !next;
+      }
       notifyChanged(node, 'CanCollide');
     }
   );

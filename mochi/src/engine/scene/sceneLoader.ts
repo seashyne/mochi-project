@@ -232,7 +232,10 @@ export function loadWorldFromManifest(
       mesh.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
       mesh.scale.set(obj.scale.x, obj.scale.y, obj.scale.z);
       mesh.userData = { id: obj.id, type: obj.type };
-      if (obj.visible === false) mesh.visible = false;
+      if (obj.visible === false) {
+        mesh.visible = false;
+        mesh.userData.authoredHidden = true;
+      }
 
       scene.add(mesh);
       meshes.push(mesh);

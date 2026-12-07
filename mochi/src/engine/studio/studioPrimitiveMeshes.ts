@@ -98,7 +98,7 @@ export function buildPrimitiveMesh(
       const group = new THREE.Group();
       const base = new THREE.Mesh(
         new THREE.CylinderGeometry(0.6, 0.7, 0.2, 16),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+        baseMaterial
       );
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.2, 0.5, 16),
@@ -112,15 +112,29 @@ export function buildPrimitiveMesh(
     }
     case 'hazard': {
       const geom = new THREE.BoxGeometry(1, 1, 1);
-      const hazardMat = obj.material
-        ? baseMaterial
-        : new THREE.MeshStandardMaterial({
-            color,
-            roughness: 0.2,
-            emissive: color,
-            emissiveIntensity: 0.5
-          });
-      return new THREE.Mesh(geom, hazardMat);
+      const hasSurface = Boolean(
+        obj.material || obj.materialTexture || obj.textureUrl ||
+        obj.normalTextureUrl || obj.roughnessTextureUrl || obj.metalnessTextureUrl || obj.aoTextureUrl
+      );
+      if (hasSurface) {
+        if (
+          (!obj.material || obj.material === 'plastic') &&
+          baseMaterial instanceof THREE.MeshStandardMaterial
+        ) {
+          baseMaterial.emissive = color.clone();
+          baseMaterial.emissiveIntensity = 0.5;
+        }
+        return new THREE.Mesh(geom, baseMaterial);
+      }
+      return new THREE.Mesh(
+        geom,
+        new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.2,
+          emissive: color,
+          emissiveIntensity: 0.5
+        })
+      );
     }
     case 'spawn': {
       const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);

@@ -10,6 +10,11 @@ import {
   NON_RESIZABLE_TYPES,
   type LocalUnitBounds
 } from './faceResizeMath';
+import {
+  computeScaledPartAxes,
+  measureUpdatedGroupBox,
+  roundGroupCoord
+} from './faceResizeGroupHelpers';
 
 export interface GroupResizeTarget {
   data: StudioObject;
@@ -31,6 +36,7 @@ export interface GroupResizeSnapshot {
   startScale: StudioVec3;
   rotation: StudioVec3;
   isContainer: boolean;
+  bounds?: LocalUnitBounds;
 }
 
 export function collectResizableTargets(
@@ -147,39 +153,67 @@ export function computeGroupOneSidedResize(
     (frame.min.y + frame.max.y) * 0.5,
     (frame.min.z + frame.max.z) * 0.5
   );
+  const expectedAnchorCoord = symmetric
+    ? centerLocal[axis]
+    : sign === 1
+      ? frame.min[axis]
+      : frame.max[axis];
   const anchorLocal = centerLocal.clone();
-  if (!symmetric) {
-    anchorLocal[axis] = sign === 1 ? frame.min[axis] : frame.max[axis];
-  }
+  anchorLocal[axis] = expectedAnchorCoord;
   const anchorWorld = anchorLocal.applyQuaternion(frame.quat);
 
-  return snapshots.map((snap) => {
+  const items = snapshots.map((snap) => {
+    const bounds = snap.bounds ?? DEFAULT_UNIT_BOUNDS;
     const startPos = new THREE.Vector3(snap.startPos.x, snap.startPos.y, snap.startPos.z);
-    const d = startPos.clone().sub(anchorWorld).dot(axisWorldDir);
-    const nextPos = startPos.addScaledVector(axisWorldDir, d * (ratio - 1));
+    const objQuat = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(snap.rotation.x, snap.rotation.y, snap.rotation.z, 'XYZ')
+    );
 
-    let nextScale = { ...snap.startScale };
-    if (!snap.isContainer) {
-      const objQuatInv = new THREE.Quaternion()
-        .setFromEuler(new THREE.Euler(snap.rotation.x, snap.rotation.y, snap.rotation.z, 'XYZ'))
-        .invert();
-      const localDir = axisWorldDir.clone().applyQuaternion(objQuatInv);
-      const fx = 1 + (ratio - 1) * localDir.x * localDir.x;
-      const fy = 1 + (ratio - 1) * localDir.y * localDir.y;
-      const fz = 1 + (ratio - 1) * localDir.z * localDir.z;
-      nextScale = {
-        x: Number(Math.max(0.05, snap.startScale.x * fx).toFixed(3)),
-        y: Number(Math.max(0.05, snap.startScale.y * fy).toFixed(3)),
-        z: Number(Math.max(0.05, snap.startScale.z * fz).toFixed(3))
-      };
+    if (snap.isContainer) {
+      const d = startPos.clone().sub(anchorWorld).dot(axisWorldDir);
+      const pos = startPos.clone().addScaledVector(axisWorldDir, d * (ratio - 1));
+      return { snap, pos, scale: { ...snap.startScale }, objQuat, bounds, isContainer: true };
     }
-    return {
-      id: snap.id,
-      transform: {
-        position: { x: Number(nextPos.x.toFixed(3)), y: Number(nextPos.y.toFixed(3)), z: Number(nextPos.z.toFixed(3)) },
-        rotation: { ...snap.rotation },
-        scale: nextScale
-      }
-    };
+
+    const scale = computeScaledPartAxes(snap.startScale, objQuat, bounds, axisWorldDir, axis, ratio);
+    const cLocal = new THREE.Vector3(
+      (bounds.min.x + bounds.max.x) * 0.5,
+      (bounds.min.y + bounds.max.y) * 0.5,
+      (bounds.min.z + bounds.max.z) * 0.5
+    );
+    const oldCenterWorld = startPos.clone().add(
+      cLocal.clone().multiply(new THREE.Vector3(snap.startScale.x, snap.startScale.y, snap.startScale.z)).applyQuaternion(objQuat)
+    );
+    const oldCenterProj = oldCenterWorld.sub(anchorWorld).dot(axisWorldDir);
+    const newCenterOffsetProj = cLocal
+      .multiply(new THREE.Vector3(scale.x, scale.y, scale.z))
+      .applyQuaternion(objQuat)
+      .dot(axisWorldDir);
+    const startPosProj = startPos.clone().sub(anchorWorld).dot(axisWorldDir);
+    const posShift = oldCenterProj * ratio - newCenterOffsetProj - startPosProj;
+    const pos = startPos.clone().addScaledVector(axisWorldDir, posShift);
+    return { snap, pos, scale, objQuat, bounds, isContainer: false };
   });
+
+  const postBox = measureUpdatedGroupBox(items, frame.quat);
+  if (!postBox.isEmpty()) {
+    const actualAnchorCoord = symmetric
+      ? (postBox.min[axis] + postBox.max[axis]) * 0.5
+      : sign === 1
+        ? postBox.min[axis]
+        : postBox.max[axis];
+    const drift = expectedAnchorCoord - actualAnchorCoord;
+    if (Math.abs(drift) > 1e-9) {
+      for (const item of items) item.pos.addScaledVector(axisWorldDir, drift);
+    }
+  }
+
+  return items.map((item) => ({
+    id: item.snap.id,
+    transform: {
+      position: { x: roundGroupCoord(item.pos.x), y: roundGroupCoord(item.pos.y), z: roundGroupCoord(item.pos.z) },
+      rotation: { ...item.snap.rotation },
+      scale: item.scale
+    }
+  }));
 }
