@@ -208,7 +208,11 @@ export const TerrainGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
 export const ScriptGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
     <RibbonGroup label="Editor">
-      <RibbonButton icon={<IconNavScripts className={sz} />} label="Open Lua" onClick={() => a.onOpenToolboxTab('scripts')} />
+      <RibbonButton
+        icon={<IconNavScripts className={sz} />}
+        label="Open Lua"
+        onClick={a.onOpenScriptEditor ?? (() => a.onOpenToolboxTab('scripts'))}
+      />
       <RibbonButton icon={<IconPlaytest className={sz} />} label="Run" onClick={a.onRunScript} />
     </RibbonGroup>
     <RibbonDivider />

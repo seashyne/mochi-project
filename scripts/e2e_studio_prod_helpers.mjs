@@ -74,10 +74,10 @@ export async function waitForHttp(url, timeoutMs = 45000, serverOrChild = null) 
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {
-    if (child && child.exitCode !== null) {
+    if (child && (child.exitCode !== null || child.signalCode !== null)) {
       const tail = getLogs ? getLogs().trim().slice(-800) : '';
       throw new Error(
-        `Server exited prematurely (code=${child.exitCode}) before ${url} was ready${tail ? `\nLogs:\n${tail}` : ''}`
+        `Server exited prematurely (code=${child.exitCode}, signal=${child.signalCode}) before ${url} was ready${tail ? `\nLogs:\n${tail}` : ''}`
       );
     }
     try {
@@ -108,13 +108,13 @@ export function startViteApp({ config, port, preview = false, env = {} }) {
   child.stdout.on('data', (chunk) => { output += chunk.toString(); });
   child.stderr.on('data', (chunk) => { output += chunk.toString(); });
   const stop = async () => {
-    if (child.exitCode !== null) return;
+    if (child.exitCode !== null || child.signalCode !== null) return;
     child.kill('SIGTERM');
     await Promise.race([
       new Promise((r) => child.once('close', r)),
       new Promise((r) => setTimeout(r, 1500))
     ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   };
   return { child, logs: () => output, stop };
 }

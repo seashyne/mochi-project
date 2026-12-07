@@ -14,7 +14,7 @@ import { ScriptContext } from '../src/engine/runtime/scriptContext';
 import { loadWorldFromManifest, parseManifestObjects } from '../src/engine/scene/sceneLoader';
 import { StudioScriptTab } from '../src/components/studio/StudioScriptTab';
 import { StudioPublicToolboxPanel } from '../src/components/studio/StudioPublicToolboxPanel';
-import { COMMUNITY_STARTER_PREFABS } from '../src/components/studio/toolboxCommunityPrefabs';
+import { COMMUNITY_STARTER_PREFABS, instantiateToolboxEntry } from '../src/components/studio/toolboxCommunityPrefabs';
 import { StudioServerScriptsPanel } from '../src/components/studio/StudioServerScriptsPanel';
 import { normalizeServerManifest, serializeServerManifest } from '../src/engine/scripting/serverManifest';
 import { isEditableScriptTabObject } from '../src/engine/studio/scriptTargetHelpers';
@@ -30,11 +30,11 @@ describe('E2E Production R5: Usable Script System & Cross-System Integration', (
     it('T1-R5-1: StudioScriptRunner executes Luau against live objects and records logs', async () => {
       const runner = new StudioScriptRunner();
       const summary = await runner.run(
-        'local p = world.findPart("TargetBlock")\np.Transparency = 0.5\nprint("ok:" .. p.Name)',
+        'local p = world.findPart("TargetBlock")\np.Transparency = 0.5\nprint("ok:" .. p.Name .. ":" .. tostring(p.Transparency))',
         [makeProdPart('part_live', 'block', { name: 'TargetBlock' })]
       );
       expect(summary.hasError).toBe(false);
-      expect(runner.consoleSession.getSnapshot().entries.some((e) => e.message.includes('ok:TargetBlock'))).toBe(true);
+      expect(runner.consoleSession.getSnapshot().entries.some((e) => e.message.includes('ok:TargetBlock:0.5'))).toBe(true);
       runner.dispose();
     });
 
@@ -83,13 +83,27 @@ describe('E2E Production R5: Usable Script System & Cross-System Integration', (
         onCreateScript: vi.fn(), isTesting: false, logs: [], executionTimeMs: null,
         hasError: false, errorMessage: null, onClear: vi.fn()
       })));
-      for (const tok of ['main.luau (World)', 'GameLoop', 'ServerScriptService', 'Script']) expect(html).toContain(tok);
+      for (const tok of ['main.luau (World)', 'GameLoop', 'ServerScriptService', 'title="Create new Server Script in ServerScriptService"', 'title="Create new LocalScript in StarterPlayer"']) {
+        expect(html).toContain(tok);
+      }
+      const noCreateHtml = plain(renderToString(React.createElement(StudioScriptTab, {
+        code: 'print(0)', onCodeChange: vi.fn(), objects: [scr], activeScriptTargetId: 'scr_1',
+        onSelectScriptTarget: vi.fn(), onObjectScriptChange: vi.fn(), onRunTest: vi.fn(),
+        isTesting: false, logs: [], executionTimeMs: null,
+        hasError: false, errorMessage: null, onClear: vi.fn()
+      })));
+      expect(noCreateHtml).not.toContain('title="Create new Server Script in ServerScriptService"');
       const scriptEntry = COMMUNITY_STARTER_PREFABS.find((item) => item.kind === 'script');
       expect(Boolean(scriptEntry?.payload.luaScript)).toBe(true);
       const tbHtml = plain(renderToString(React.createElement(StudioPublicToolboxPanel, {
         token: null, onInsertObject: vi.fn(), onInsertScript: vi.fn()
       })));
-      for (const tok of ['Search Toolbox', scriptEntry!.name, 'Scripts', 'Add']) expect(tbHtml).toContain(tok);
+      for (const tok of ['Search Toolbox', 'Turbo Speed Boost Script', 'by LuauLab', 'draggable="false"', '<option value="script">Scripts</option>']) {
+        expect(tbHtml).toContain(tok);
+      }
+      const inserted = vi.fn();
+      expect(instantiateToolboxEntry(scriptEntry!, inserted)).toBe(1);
+      expect(inserted).toHaveBeenCalledWith('jump_pad', expect.objectContaining({ name: 'SpeedPad', luaScript: expect.stringContaining('player.setVelocity') }));
     });
 
     it('T1-R5-5: StudioServerScriptsPanel and serverManifest validation manage server scripts & remote events', () => {

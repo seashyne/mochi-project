@@ -109,6 +109,9 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     handleFillMaterial
   } = buildShellTerrainActions(doc, isSculpting, onToggleSculpting);
 
+  const targetIdsFor = (id: string) =>
+    selectedIds.length > 1 && selectedIds.includes(id) ? selectedIds : [id];
+
   const handleUpdateObject = (id: string, updates: Parameters<typeof doc.updateObject>[1]) => {
     applyBatchOrSingleObjectUpdate(selectedIds, id, updates, doc.updateObject);
   };
@@ -125,66 +128,50 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     });
   };
 
+  const handleOpenServerScript = (scriptId: string) => {
+    if (!objects.some((o) => o.id === scriptId)) {
+      const legacy = serverManifest.serverScripts.find((s) => s.id === scriptId);
+      if (legacy) {
+        doc.addObject('script', { id: legacy.id, name: legacy.name, parentId: null, serviceId: 'serverscriptservice', luaScript: legacy.code });
+      }
+    }
+    onOpenInScriptEditor?.(scriptId);
+  };
+
+  const handleInsertToolboxScript = (luaSnippet: string, name?: string) => {
+    const id = doc.addObject('script', {
+      ...(name ? { name } : {}),
+      parentId: selectedObject && selectedObject.type !== 'script' && selectedObject.type !== 'local_script' && selectedObject.type !== 'module_script' ? selectedObject.id : null,
+      serviceId: selectedObject?.serviceId ?? 'serverscriptservice',
+      luaScript: luaSnippet
+    });
+    onOpenInScriptEditor?.(id);
+  };
+
   const ribbonActions: StudioRibbonActions = {
-    gizmoMode,
-    onGizmoMode,
-    snapping,
-    onToggleSnap,
-    onAddObject: doc.addObject,
-    hasSelection,
+    gizmoMode, onGizmoMode, snapping, onToggleSnap, onAddObject: doc.addObject, hasSelection,
     isAnchored: selectedObject ? selectedObject.anchored !== false : true,
     onToggleAnchor: () => selectedId && doc.toggleAnchor(selectedId),
-    onDuplicate: () => doc.duplicateObjects(selectedIds),
-    onDelete: () => doc.deleteObjects(selectedIds),
-    onGroup: () => selectedId && doc.groupSelected(selectedId),
-    onUngroup: () => selectedId && doc.ungroupSelected(selectedId),
-    canUndo: doc.canUndo,
-    canRedo: doc.canRedo,
-    onUndo: doc.undo,
-    onRedo: doc.redo,
-    panels,
-    onTogglePanel,
-    onOpenToolboxTab,
-    onPlaytest,
-    onSave,
-    isSaving,
-    brush,
-    onBrushChange,
-    isSculpting,
-    onToggleSculpting: handleToggleSculpting,
+    onDuplicate: () => doc.duplicateObjects(selectedIds), onDelete: () => doc.deleteObjects(selectedIds),
+    onGroup: () => selectedId && doc.groupSelected(selectedId), onUngroup: () => selectedId && doc.ungroupSelected(selectedId),
+    canUndo: doc.canUndo, canRedo: doc.canRedo, onUndo: doc.undo, onRedo: doc.redo,
+    panels, onTogglePanel, onOpenToolboxTab, onPlaytest, onSave, isSaving,
+    brush, onBrushChange, isSculpting, onToggleSculpting: handleToggleSculpting,
     onRunScript,
-    onBakeLightmap,
-    onPublish,
-    onOpenExperienceSettings,
-    partOps
+    onOpenScriptEditor: () => {
+      if (selectedId && onOpenInScriptEditor) onOpenInScriptEditor(selectedId);
+      else onRibbonTab('script');
+    },
+    onBakeLightmap, onPublish, onOpenExperienceSettings, partOps
   };
 
   const menuActions: StudioMenuActions = {
-    onNewProject: onExit,
-    onOpenProjectManager,
-    onOpenExperienceSettings,
-    onSave,
-    onSaveSnapshot,
-    onSaveAsCopy,
-    onImportProject,
-    onExportProject,
-    onPublish,
-    onExit,
-    canUndo: doc.canUndo,
-    canRedo: doc.canRedo,
-    onUndo: doc.undo,
-    onRedo: doc.redo,
-    onDuplicate: () => doc.duplicateObjects(selectedIds),
-    onDelete: () => doc.deleteObjects(selectedIds),
-    onSelectAll: doc.selectAll,
-    hasSelection,
-    panels,
-    onTogglePanel,
-    onPlaytest,
-    onRunScript,
-    onBakeLightmap,
-    onFocusSelection,
-    onResetPanels
+    onNewProject: onExit, onOpenProjectManager, onOpenExperienceSettings,
+    onSave, onSaveSnapshot, onSaveAsCopy, onImportProject, onExportProject, onPublish, onExit,
+    canUndo: doc.canUndo, canRedo: doc.canRedo, onUndo: doc.undo, onRedo: doc.redo,
+    onDuplicate: () => doc.duplicateObjects(selectedIds), onDelete: () => doc.deleteObjects(selectedIds),
+    onSelectAll: doc.selectAll, hasSelection, panels, onTogglePanel,
+    onPlaytest, onRunScript, onBakeLightmap, onFocusSelection, onResetPanels
   };
 
   return (
@@ -227,6 +214,8 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           onFillMaterial={handleFillMaterial}
           selectedIds={selectedIds}
           mapDesigner={mapDesigner}
+          onInsertScript={handleInsertToolboxScript}
+          onOpenInScriptEditor={handleOpenServerScript}
         />
       }
       viewport={viewport}
@@ -235,11 +224,11 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           objects={objects} selectedId={selectedId} selectedIds={selectedIds} selectedService={selectedService}
           onSelectObject={onSelectObject} onToggleObjectSelect={onToggleObjectSelect} onSelectService={onSelectService}
           onAddObject={doc.addObject} onUpdateObject={handleUpdateObject}
-          onDeleteObject={(id) => doc.deleteObjects([id])} onDeleteSelection={() => doc.deleteObjects(selectedIds)}
-          onDuplicateObject={(id) => doc.duplicateObjects([id])} onDuplicateSelection={() => doc.duplicateObjects(selectedIds)}
+          onDeleteObject={(id) => doc.deleteObjects(targetIdsFor(id))} onDeleteSelection={() => doc.deleteObjects(selectedIds)}
+          onDuplicateObject={(id) => doc.duplicateObjects(targetIdsFor(id))} onDuplicateSelection={() => doc.duplicateObjects(selectedIds)}
           onGroupSelected={doc.groupSelected} onUngroupSelected={doc.ungroupSelected}
           onRenameObject={(id, name) => doc.updateObject(id, { name })} onFocusObject={doc.focusObject}
-          onCutObject={(id) => doc.cutObjects([id])} onCopyObject={(id) => doc.copyObjects([id])}
+          onCutObject={(id) => doc.cutObjects(targetIdsFor(id))} onCopyObject={(id) => doc.copyObjects(targetIdsFor(id))}
           onPasteObjects={doc.pasteObjects} clipboardCount={doc.clipboardCount}
           onReparent={doc.reparentObject} onSelectObjects={doc.select}
           onAddServerScript={() => { const id = doc.addObject('script', { parentId: null, serviceId: 'serverscriptservice' }); onOpenInScriptEditor?.(id); }}

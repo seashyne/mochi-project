@@ -31,7 +31,7 @@ export interface StudioPublicToolboxPanelProps {
   selectedObject?: StudioObject | null;
   objects?: StudioObject[];
   onInsertObject: (type: StudioObjectType, preset?: StudioObject) => void;
-  onInsertScript?: (luaSnippet: string) => void;
+  onInsertScript?: (luaSnippet: string, name?: string) => void;
 }
 
 export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> = ({
@@ -85,7 +85,7 @@ export const StudioPublicToolboxPanel: React.FC<StudioPublicToolboxPanelProps> =
   const handleInsert = (entry: ToolboxEntry) => {
     void defaultApiClient.post(`/api/v1/toolbox/${encodeURIComponent(entry.id)}/use`).catch(() => {});
     if (entry.kind === 'script' && entry.payload?.luaScript && onInsertScript) {
-      onInsertScript(String(entry.payload.luaScript));
+      onInsertScript(String(entry.payload.luaScript), entry.name);
       setStatusMsg(`Inserted script: ${entry.name}`);
       return;
     }

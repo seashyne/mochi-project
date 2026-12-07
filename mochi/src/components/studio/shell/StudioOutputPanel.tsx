@@ -1,7 +1,7 @@
 // Output dock: timestamped editor log with the All / Output / Errors filters and
 // a clear action, mirroring the console every scene editor ships.
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import type { StudioLogEntry } from './useStudioSystemLog';
 
@@ -38,6 +38,7 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
   onToggleCollapse
 }) => {
   const [query, setQuery] = useState('');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const visible = logs.filter((entry) => {
     if (filter === 'errors' && entry.level !== 'error' && entry.level !== 'warn') return false;
     if (filter === 'output' && entry.level === 'error') return false;
@@ -47,6 +48,10 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
     return true;
   });
   const errorCount = logs.filter((entry) => entry.level === 'error').length;
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [visible.length]);
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-studio-panel">
@@ -101,7 +106,7 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
       </div>
 
       {!collapsed && (
-        <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-2.5 py-1.5 font-mono text-[var(--studio-text-sm)] leading-5">
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto studio-scroll px-2.5 py-1.5 font-mono text-[var(--studio-text-sm)] leading-5">
           {visible.length === 0 ? (
             <div className="text-studio-muted/70 py-2 font-sans">No messages yet.</div>
           ) : (

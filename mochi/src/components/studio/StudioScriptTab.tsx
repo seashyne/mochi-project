@@ -6,7 +6,7 @@ import { Box, Code2, Columns2, FileCode2, Plus, Sparkles } from 'lucide-react';
 import { ScriptConsole } from './ScriptConsole';
 import { STUDIO_SCRIPT_COOKBOOK } from './studioScriptCookbook';
 import type { LuaLogEntry } from '../../engine/lua';
-import { isEditableScriptTabObject, scriptBadgeForType } from '../../engine/studio/scriptTargetHelpers';
+import { isBoilerplatePartStub, isEditableScriptTabObject, scriptBadgeForType } from '../../engine/studio/scriptTargetHelpers';
 import { getStudioService, type StudioServiceId } from '../../engine/studio/services';
 import type { StudioObject, StudioObjectType } from '../../engine/studio/types';
 
@@ -81,6 +81,12 @@ export const StudioScriptTab: React.FC<StudioScriptTabProps> = (props) => {
     } else {
       onCodeChange(next);
     }
+  };
+
+  const handleApplyRecipe = (label: string, recipeCode: string) => {
+    const trimmed = activeCode.trim();
+    const isReplaceable = !trimmed || (targetObject ? isBoilerplatePartStub(targetObject) : false);
+    handleCodeChange(isReplaceable ? recipeCode : `${activeCode.trimEnd()}\n\n-- Recipe: ${label}\n${recipeCode}`);
   };
 
   return (
@@ -170,6 +176,15 @@ export const StudioScriptTab: React.FC<StudioScriptTabProps> = (props) => {
                 <Plus className="w-3 h-3" />
                 <span>Local</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onCreateScript('module_script', 'replicatedstorage')}
+                title="Create new ModuleScript in ReplicatedStorage"
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-studio-violet/15 hover:bg-studio-violet/25 text-studio-violet text-[11px] font-semibold transition-colors"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Module</span>
+              </button>
             </>
           )}
 
@@ -207,8 +222,8 @@ export const StudioScriptTab: React.FC<StudioScriptTabProps> = (props) => {
             <button
               key={recipe.id}
               type="button"
-              onClick={() => handleCodeChange(recipe.code)}
-              title={`Replace editor with ${recipe.label} template`}
+              onClick={() => handleApplyRecipe(recipe.label, recipe.code)}
+              title={`Insert ${recipe.label} snippet`}
               className="px-2 py-0.5 rounded bg-studio-card hover:bg-studio-accent/20 border border-studio-border text-[10px] font-medium text-studio-muted hover:text-studio-text whitespace-nowrap transition-colors"
             >
               {recipe.label}

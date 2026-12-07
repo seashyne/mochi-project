@@ -16,6 +16,7 @@ export interface StudioServerScriptsPanelProps {
   onUpdateEvent: (id: string, patch: Partial<RemoteEventDef>) => void;
   onRemoveEvent: (id: string) => void;
   onValidate: () => void;
+  onOpenInEditor?: (id: string) => void;
 }
 
 export const StudioServerScriptsPanel: React.FC<StudioServerScriptsPanelProps> = ({
@@ -28,7 +29,8 @@ export const StudioServerScriptsPanel: React.FC<StudioServerScriptsPanelProps> =
   onAddEvent,
   onUpdateEvent,
   onRemoveEvent,
-  onValidate
+  onValidate,
+  onOpenInEditor
 }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -71,6 +73,16 @@ export const StudioServerScriptsPanel: React.FC<StudioServerScriptsPanelProps> =
                     onChange={(e) => onUpdateScript(script.id, { name: e.target.value })}
                     className="flex-1 min-w-0 bg-transparent text-[11px] font-mono text-studio-text focus:outline-none"
                   />
+                  {onOpenInEditor && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenInEditor(script.id)}
+                      title="Open in Luau Script Editor"
+                      className="px-1.5 py-0.5 rounded text-[9px] font-mono text-studio-accent hover:bg-studio-accent/15"
+                    >
+                      open
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setExpandedId(isOpen ? null : script.id)}

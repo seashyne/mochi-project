@@ -65,6 +65,7 @@ export interface StudioRibbonActions {
   isSculpting: boolean;
   onToggleSculpting: () => void;
   onRunScript: () => void;
+  onOpenScriptEditor?: () => void;
   onBakeLightmap?: () => void;
   onPublish: () => void;
   onOpenExperienceSettings?: () => void;

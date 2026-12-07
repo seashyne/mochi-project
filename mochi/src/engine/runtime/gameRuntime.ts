@@ -18,7 +18,7 @@ import { SessionConsole } from './sessionConsole';
 import { handlePlayerTrigger, TouchContext } from './touchRules';
 import { RuntimeLogSink, RuntimeVec3 } from './types';
 import { GameRuntimeOptions } from './gameRuntimeTypes';
-import { adoptSyntheticScriptNode, buildTouchContext, createOptionalReplication, createSessionIo, mapNodeErrorLine, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
+import { adoptSyntheticScriptNode, buildTouchContext, createOptionalReplication, createSessionIo, mapNodeErrorLine, shouldAutoRunNode, tickGameWorldUi, type ViewportProjectionSource } from './gameRuntimeHelpers';
 import { resolveExperienceCapabilities, type ExperienceSettings, type RuntimeExperienceCapabilities } from './experienceSettingsRuntime';
 import { createLightingApi } from './luaLightingApi';
 import { WorldUiRuntime } from './worldUiRuntime';
@@ -173,7 +173,7 @@ export class GameRuntime {
       if (this.world.get(def.id)) continue;
       const binding = bindings.get(def.id);
       const node = this.world.adopt(def, binding?.mesh ?? null, binding?.body ?? null);
-      if (def.type !== 'module_script' && def.luaScript?.trim()) void this.startScript(node);
+      if (shouldAutoRunNode(def)) void this.startScript(node);
     }
     this.navigation.setObjects(objects);
     this.agents.setObjects(objects);
@@ -195,14 +195,16 @@ export class GameRuntime {
     this.backpack.syncFromWorld();
   }
 
-  /** Executes ad-hoc Lua in the live session (terminal command bar). */
-  async executeCode(code: string, source = 'Command'): Promise<void> {
+  /** Executes ad-hoc Lua in the live session (terminal command bar or Studio Script Editor). */
+  async executeCode(code: string, source = 'Command', targetNodeId?: string | null): Promise<void> {
     const trimmed = code?.trim();
     if (!trimmed || this.disposed) return;
-    const id = `live_${source.replace(/\W/g, '') || 'command'}`;
-    const node = adoptSyntheticScriptNode(this.world, id, source, trimmed);
+    const existingTarget = targetNodeId ? this.world.get(targetNodeId) : undefined;
+    const id = existingTarget ? existingTarget.id : `live_${source.replace(/\W/g, '') || 'command'}`;
+    const node = existingTarget ?? adoptSyntheticScriptNode(this.world, id, source, trimmed);
+    node.def.luaScript = trimmed;
     this.disposeContext(id);
-    this.consoleSession.registerScript(source, trimmed);
+    this.consoleSession.registerScript(existingTarget ? existingTarget.name : source, trimmed);
     await this.startScript(node);
   }
 

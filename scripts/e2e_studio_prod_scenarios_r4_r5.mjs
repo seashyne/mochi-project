@@ -160,6 +160,7 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
   await page.locator('[data-testid="studio-topbar-play"]').click();
   await page.locator('[aria-label="Stop playtest"]').waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('canvas.touch-none').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('text=[play] E2E_LUA_OK:true').first().waitFor({ state: 'visible', timeout: 8000 });
   await page.waitForTimeout(1400);
   const playPx = await sampleCanvasPixels(page, 'canvas.touch-none');
   if (playPx.uniqueBuckets < 3) throw new Error(`Playtest canvas blank (buckets=${playPx.uniqueBuckets})`);
@@ -169,7 +170,7 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
   if (await back3d.isVisible().catch(() => false)) await back3d.click();
   await page.locator('canvas.cursor-crosshair').waitFor({ state: 'visible', timeout: 15000 });
 
-  const publishedGame = apiState ? [...apiState.games.values()][0] : null;
+  const publishedGame = apiState ? [...apiState.games.values()].at(-1) : null;
   if (!publishedGame) throw new Error('No published game in apiState to verify Player Runtime /play/:id');
   const latestVer = apiState.gameVersions.get(publishedGame.currentVersionId);
   if (!latestVer || !String(latestVer.manifestJson).includes('E2E_Script_Part')) {

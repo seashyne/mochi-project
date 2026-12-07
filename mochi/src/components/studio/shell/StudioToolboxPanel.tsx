@@ -58,6 +58,8 @@ export interface StudioToolboxPanelProps {
   onFillMaterial?: (material: TerrainMaterialId) => void;
   selectedIds?: string[];
   mapDesigner?: StudioMapDesignerController;
+  onInsertScript?: (luaSnippet: string, name?: string) => void;
+  onOpenInScriptEditor?: (objectId: string) => void;
   hideTabStrip?: boolean;
 }
 
@@ -96,6 +98,8 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   onFillMaterial,
   selectedIds = [],
   mapDesigner,
+  onInsertScript,
+  onOpenInScriptEditor,
   hideTabStrip = false
 }) => {
   const { uploads, hiddenPrivateCount, refresh } = useUploadedTextures(token);
@@ -162,6 +166,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             selectedObject={selectedObject}
             objects={objects}
             onInsertObject={onAddObject}
+            onInsertScript={onInsertScript}
           />
         )}
         {tab === 'insert' && <StudioObjectPalette onAddObject={onAddObject} />}
@@ -217,6 +222,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             onUpdateEvent={serverManifest.updateEvent}
             onRemoveEvent={serverManifest.removeEvent}
             onValidate={serverManifest.validate}
+            onOpenInEditor={onOpenInScriptEditor}
           />
         )}
         {tab === 'import' && (

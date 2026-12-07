@@ -200,48 +200,50 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
         </div>
       )}
 
-      {/* Terminal Log Console */}
-      <div className={`${showLogs ? '' : 'hidden '}max-h-40 overflow-y-auto space-y-1 pe-1 text-[11px] bg-studio-bg rounded-xl p-2.5 border border-studio-border text-studio-text`}>
-        {logs.length === 0 ? (
-          <div className="text-studio-muted italic py-1">
-            No console output yet. Click 'Run & Test Script' to execute.
-          </div>
-        ) : (
-          logs.map((log, index) => {
-            const timeStr = new Date(log.timestamp).toLocaleTimeString();
-            return (
-              <div
-                key={index}
-                className={`flex items-start gap-x-2 py-0.5 leading-relaxed ${
-                  log.level === 'error'
-                    ? 'text-studio-danger'
-                    : log.level === 'warn'
-                    ? 'text-studio-warning'
-                    : 'text-studio-info'
-                }`}
-              >
-                <span className="text-studio-muted shrink-0 select-none">[{timeStr}]</span>
-                <span className="shrink-0 uppercase font-bold text-[9px] px-1 rounded bg-studio-card border border-studio-border text-studio-text">
-                  {log.level === 'error' ? (
-                    <span className="flex items-center gap-x-0.5">
-                      <AlertCircle className="w-2.5 h-2.5" />
-                      <span>ERR</span>
-                    </span>
-                  ) : log.level === 'warn' ? (
-                    <span className="flex items-center gap-x-0.5">
-                      <AlertTriangle className="w-2.5 h-2.5" />
-                      <span>WARN</span>
-                    </span>
-                  ) : (
-                    <span>INFO</span>
-                  )}
-                </span>
-                <span className="break-all">{log.message}</span>
-              </div>
-            );
-          })
-        )}
-      </div>
+      {/* Terminal Log Console (omitted when StudioOutputPanel renders logs) */}
+      {showLogs && (
+        <div className="max-h-40 overflow-y-auto space-y-1 pe-1 text-[11px] bg-studio-bg rounded-xl p-2.5 border border-studio-border text-studio-text">
+          {logs.length === 0 ? (
+            <div className="text-studio-muted italic py-1">
+              No console output yet. Click 'Run & Test Script' to execute.
+            </div>
+          ) : (
+            logs.map((log, index) => {
+              const timeStr = new Date(log.timestamp).toLocaleTimeString();
+              return (
+                <div
+                  key={index}
+                  className={`flex items-start gap-x-2 py-0.5 leading-relaxed ${
+                    log.level === 'error'
+                      ? 'text-studio-danger'
+                      : log.level === 'warn'
+                      ? 'text-studio-warning'
+                      : 'text-studio-info'
+                  }`}
+                >
+                  <span className="text-studio-muted shrink-0 select-none">[{timeStr}]</span>
+                  <span className="shrink-0 uppercase font-bold text-[9px] px-1 rounded bg-studio-card border border-studio-border text-studio-text">
+                    {log.level === 'error' ? (
+                      <span className="flex items-center gap-x-0.5">
+                        <AlertCircle className="w-2.5 h-2.5" />
+                        <span>ERR</span>
+                      </span>
+                    ) : log.level === 'warn' ? (
+                      <span className="flex items-center gap-x-0.5">
+                        <AlertTriangle className="w-2.5 h-2.5" />
+                        <span>WARN</span>
+                      </span>
+                    ) : (
+                      <span>INFO</span>
+                    )}
+                  </span>
+                  <span className="break-all">{log.message}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
     </div>
   );
 };

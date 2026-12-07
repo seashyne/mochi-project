@@ -18,8 +18,11 @@ import { createReactApi } from './luaReactApi';
 import { createClientPlatformServices } from './luaPlatformApi';
 import { resolveLuaClass } from './nodeFactory';
 import { primaryClassName } from './nodeClasses';
+import { createAgentApi, createAnimationApi } from './luaGlobalsHelpers';
 import { LiveNode } from './liveNode';
 import { parseColor, readProp, toVec3 } from './types';
+
+export { createAgentApi, createAnimationApi };
 
 function firstString(args: unknown[]): string | undefined {
   for (const arg of args) {
@@ -109,6 +112,7 @@ export function createInstanceApi(deps: RuntimeApiDeps): Record<string, unknown>
       const queryRaw = readProp(props, 'CanQuery') ?? readProp(props, 'canQuery');
       const shadowRaw = readProp(props, 'CastShadow') ?? readProp(props, 'castShadow');
       const transRaw = readProp(props, 'Transparency') ?? readProp(props, 'transparency');
+      const visibleRaw = readProp(props, 'Visible') ?? readProp(props, 'visible');
 
       const node = deps.world.create({
         type: resolveLuaClass(className),
@@ -120,7 +124,8 @@ export function createInstanceApi(deps: RuntimeApiDeps): Record<string, unknown>
         canCollide: collideRaw === undefined ? undefined : Boolean(collideRaw),
         canQuery: queryRaw === undefined ? undefined : Boolean(queryRaw),
         castShadow: shadowRaw === undefined ? undefined : Boolean(shadowRaw),
-        transparency: transRaw === undefined ? undefined : Number(transRaw)
+        transparency: transRaw === undefined ? undefined : Number(transRaw),
+        visible: visibleRaw === undefined ? undefined : Boolean(visibleRaw)
       });
 
       if (parentNode) deps.world.setParent(node.id, parentNode.id);
@@ -164,60 +169,6 @@ function createNetworkApi(deps: RuntimeApiDeps): Record<string, unknown> {
 }
 
 /** Builds the full global table injected into one script context. */
-/** `animation.*` drives the scene state graph. No-ops when the world ships none. */
-export function createAnimationApi(deps: RuntimeApiDeps): Record<string, unknown> {
-  const bridge = () => deps.animation;
-
-  return {
-    setParameter: (name: unknown, value: unknown) => {
-      const target = bridge();
-      if (!target) return;
-      if (typeof value === 'number') target.setParameter(String(name), value);
-      else target.setParameter(String(name), Boolean(value));
-    },
-    setBool: (name: unknown, value: unknown) => {
-      bridge()?.setParameter(String(name), Boolean(value));
-    },
-    setNumber: (name: unknown, value: unknown) => {
-      const numeric = Number(value);
-      if (!Number.isFinite(numeric)) return;
-      bridge()?.setParameter(String(name), numeric);
-    },
-    trigger: (name: unknown) => {
-      bridge()?.trigger(String(name));
-    },
-    // wasmoon cannot return JS null (it probes .then) and a JS undefined yields
-    // zero Lua values, which breaks `tostring(x)`. Empty string is the safe miss.
-    getState: () => bridge()?.getState() ?? ''
-  };
-}
-
-/** `agent.*` walks NPC objects. No-ops when the runtime has no agent support. */
-export function createAgentApi(deps: RuntimeApiDeps): Record<string, unknown> {
-  const bridge = () => deps.agents;
-  const key = (value: unknown) => String(value ?? '');
-
-  return {
-    moveTo: (id: unknown, x: unknown, z: unknown, speed?: unknown) => {
-      const targetX = Number(x);
-      const targetZ = Number(z);
-      if (!Number.isFinite(targetX) || !Number.isFinite(targetZ)) return false;
-      const started = bridge()?.moveTo(key(id), targetX, targetZ, Number(speed)) ?? false;
-      deps.log(
-        'info',
-        `[Nav] agent "${key(id)}" moveTo(${targetX}, ${targetZ}) ${started ? 'started' : 'unreachable'}`,
-        'agent'
-      );
-      return started;
-    },
-    stop: (id: unknown) => bridge()?.stop(key(id)),
-    isMoving: (id: unknown) => bridge()?.isMoving(key(id)) ?? false,
-    // wasmoon cannot return null and undefined yields zero Lua values, so the
-    // origin is the documented miss value; `agent.isMoving` is the real check.
-    position: (id: unknown) => bridge()?.position(key(id)) ?? { x: 0, y: 0, z: 0 }
-  };
-}
-
 export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Record<string, unknown> {
   const luaNode = createLuaNode(node, deps);
   const playerApi = deps.playerApi ?? createPlayerApi(deps);
@@ -238,7 +189,8 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
     LocalPlayer: playerApi
   };
   const m30 = createClientPlatformServices(() => deps.platformBridge);
-  const isDedicatedScriptNode = node.type === 'script' || node.type === 'local_script';
+  const isDedicatedScriptNode =
+    node.type === 'script' || node.type === 'local_script' || node.type === 'module_script';
   const resolvedParentNode =
     isDedicatedScriptNode && node.def.parentId
       ? deps.world.get(node.def.parentId) ?? node

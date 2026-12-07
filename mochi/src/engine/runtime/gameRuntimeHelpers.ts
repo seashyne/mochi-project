@@ -20,7 +20,17 @@ import { RuntimeUserInputService } from './userInputService';
 import type { WorldUiRuntime } from './worldUiRuntime';
 import { ReplicationChannel } from '../multiplayer/replication';
 import { createReplicationBridge, type ReplicationBridge } from '../multiplayer/replicationBridge';
+import type { StudioObject } from '../studio/types';
+import { isBoilerplatePartStub } from '../studio/scriptTargetHelpers';
 import type { RuntimeNetworkAdapter } from './types';
+
+/** Shared Playtest & Player Runtime rule: skip ModuleScripts, boilerplate part stubs, and Storage services. */
+export function shouldAutoRunNode(def: StudioObject): boolean {
+  if (def.type === 'module_script' || !def.luaScript?.trim()) return false;
+  if (isBoilerplatePartStub(def)) return false;
+  const svc = def.serviceId ?? 'workspace';
+  return svc !== 'serverstorage' && svc !== 'replicatedstorage';
+}
 
 export function createOptionalReplication(
   network: RuntimeNetworkAdapter | undefined,

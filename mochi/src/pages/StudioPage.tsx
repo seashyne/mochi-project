@@ -39,6 +39,9 @@ import { useStudioScriptRunner } from './studio/useStudioScriptRunner';
 import { useStudioPageOps } from './studio/useStudioPageOps';
 import { useStudioMapDesigner } from './studio/useStudioMapDesigner';
 import { useStudioPartOps } from './studio/useStudioPartOps';
+import { useStudioVersioning } from './studio/useStudioVersioning';
+import { useStudioViewportMenu } from './studio/useStudioViewportMenu';
+import { useServerScriptSync } from './studio/useServerScriptSync';
 
 export interface StudioPageProps {
   onGamePublished: (newGame: GameSummary) => void;
@@ -91,11 +94,9 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
 
   const [scriptCode, setScriptCode] = useState<string>(DEFAULT_LUA_SCRIPT);
   const { environment, updateEnvironment, resetEnvironment, replaceEnvironment } = useStudioEnvironment();
-  const serverManifest = useServerManifest();
-  const [title, setTitle] = useState('My Cyber Obby');
-  const [slug, setSlug] = useState('my-cyber-obby');
-  const [versionNumber, setVersionNumber] = useState('1.0.0');
-  const [description, setDescription] = useState('Fast-paced parkour course built with Mochi 3D Studio.');
+  const rawServerManifest = useServerManifest();
+  const serverManifest = useServerScriptSync(doc, rawServerManifest);
+  const versioning = useStudioVersioning();
 
   const clockHours = clockTimeFromEnvironment(environment);
   const skybox = getSkyboxPreset(environment.skyboxId);
@@ -105,20 +106,24 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     { level: 'info', source: 'Lighting', message: `ClockTime ${formatClockTime(clockHours)} | ${skybox.label} skybox` },
     { level: 'success', source: 'Renderer', message: 'WebGL viewport ready' }
   ]);
-  const scriptRunner = useStudioScriptRunner(log);
+  const scriptRunner = useStudioScriptRunner(log, () => objects, () => activeScriptTargetId);
   const { publishNotice, publishError, setPublishError, isPublishing, publishProgress, publish } = useStudioPublish(t, onGamePublished);
 
   useEffect(() => () => sceneEngine.destroy(), [sceneEngine]);
 
   const team = useStudioTeamBridge({
-    mapId: activeMapId, token, selfId: user?.id ?? null, doc, scriptCode, environment, setScriptCode, setTitle, setSlug, setDescription, setDraftId, setLastSavedAt, replaceEnvironment,
+    mapId: activeMapId, token, selfId: user?.id ?? null, doc, scriptCode, environment, setScriptCode,
+    setTitle: versioning.setTitle, setSlug: versioning.setSlug, setDescription: versioning.setDescription,
+    setDraftId, setLastSavedAt, applyVersionMeta: versioning.applyVersionMeta, replaceEnvironment,
     replaceExperienceSettings: (next) => setExperienceSettings(normalizeExperienceSettings(next as Partial<ExperienceSettings>)),
     replaceAnimations: animation.replaceClips, animations: animation.clips, animationStateMachine: animation.graph, replaceAnimationStateMachine: animation.setGraph, serverManifest, markSaved
   });
 
   const persistence = useStudioSavePublish({
-    token, userId: user?.id ?? null, activeMapId, draftId, isDirty, setDraftId, setLastSavedAt, setIsSaving: setIsSavingDraft, serverManifest, log, markSaved, isTeamLive: team.isLive, saveToTeam: team.save, captureThumbnail: () => sceneEngine.captureThumbnail(), publish, setPublishError,
-    target: { title, slug, description, versionNumber, objects, scriptCode, environment, experienceSettings, animations: animation.clips, animationStateMachine: animation.graph }
+    token, userId: user?.id ?? null, activeMapId, draftId, isDirty, setDraftId, setLastSavedAt, setIsSaving: setIsSavingDraft,
+    applyVersionMeta: versioning.applyVersionMeta, recordPublishSuccess: versioning.recordPublishSuccess,
+    serverManifest, log, markSaved, isTeamLive: team.isLive, saveToTeam: team.save, captureThumbnail: () => sceneEngine.captureThumbnail(), publish, setPublishError,
+    target: { ...versioning.metaSnapshot, objects, scriptCode, environment, experienceSettings, animations: animation.clips, animationStateMachine: animation.graph }
   });
 
   const {
@@ -126,8 +131,9 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     handleExportProject, handleImportProject, handleOpenInScriptEditor, handleCommand
   } = useStudioPageOps({
     doc, animation, serverManifest, environment, experienceSettings, setExperienceSettings, updateEnvironment, replaceEnvironment,
-    title, slug, versionNumber, description, scriptCode,
-    setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
+    ...versioning.metaSnapshot, scriptCode,
+    setTitle: versioning.setTitle, setSlug: versioning.setSlug, setVersionNumber: versioning.setGameVersion, setDescription: versioning.setDescription,
+    applyVersionMeta: versioning.applyVersionMeta, setScriptCode,
     isPlaying, setIsPlaying, onToggleExperienceSettings: () => setIsExperienceSettingsOpen((v) => !v), setRibbonTab, setActiveScriptTargetId,
     saveDraft: persistence.saveDraft, runLuaTest: (code) => scriptRunner.runTest(code),
     clearLogs: log.clear, logPush: log.push
@@ -138,6 +144,8 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     selectedId, selectedIds,
     onDuplicate: duplicateObjects, onDelete: deleteObjects, onGroup: groupSelected,
     onToggleAnchor: toggleAnchor, onUndo: undo, onRedo: redo, onSelectAll: selectAll,
+    onCopy: doc.copyObjects, onCut: doc.cutObjects, onPaste: () => doc.pasteObjects(),
+    onFocus: () => sceneEngine.focusSelection?.(),
     onSave: () => void persistence.saveDraft(),
     onImportProject: handleImportProject,
     onExportProject: handleExportProject,
@@ -154,10 +162,11 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const handleTerrainEdit = useCallback((id: string, terrain: TerrainData) => updateObject(id, { terrain }, { mergeKey: `terrain:${id}` }), [updateObject]);
 
   const mapDesigner = useStudioMapDesigner({
-    doc, sceneEngine, setTitle, setDescription, updateEnvironment,
+    doc, sceneEngine, setTitle: versioning.setTitle, setDescription: versioning.setDescription, updateEnvironment,
     onExitSculpting: () => setIsSculpting(false), logPush: log.push
   });
   const partOps = useStudioPartOps({ doc, logPush: log.push });
+  const viewportMenu = useStudioViewportMenu({ doc, sceneEngine, onOpenInScriptEditor: handleOpenInScriptEditor });
 
   const canvas = (
     <Studio3DCanvas
@@ -167,6 +176,8 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
       environment={environment} brush={isSculpting ? brush : null} onTerrainEdit={handleTerrainEdit}
       gizmoMode={gizmoMode} onGizmoModeChange={(m) => { setGizmoMode(m); setIsSculpting(false); mapDesigner.cancelPlacement(); }}
       snapping={snapping} onSnappingChange={setSnapping} objects={objects} selectedIds={selectedIds}
+      onCopy={() => doc.copyObjects(selectedIds)} onCut={() => doc.cutObjects(selectedIds)} onPaste={() => doc.pasteObjects()} clipboardCount={doc.clipboardCount}
+      onViewportContextMenu={viewportMenu.openViewportMenu}
       mapPlacement={mapDesigner.placement} onMapPlace={mapDesigner.handleMapPlace}
       onRotatePlacement={mapDesigner.rotatePlacement} onCancelPlacement={mapDesigner.cancelPlacement}
       onDropAsset={mapDesigner.handleDropAsset} gizmoSpace={partOps.gizmoSpace} onToggleGizmoSpace={partOps.toggleGizmoSpace}
@@ -188,16 +199,16 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onCreateScript: (type, serviceId) => { const id = doc.addObject(type, { parentId: null, serviceId }); handleOpenInScriptEditor(id); }
       }}
       publish={{
-        projectId: activeMapId || draftId, title, slug, token, versionNumber, description,
+        ...versioning.metaSnapshot, projectId: activeMapId || draftId, token, isDirty,
         notice: publishNotice, error: publishError, isPublishing, progress: publishProgress,
-        onTitleChange: setTitle, onSlugChange: setSlug, onVersionChange: setVersionNumber,
-        onDescriptionChange: setDescription, onSubmit: persistence.submitPublish,
+        onTitleChange: versioning.setTitle, onSlugChange: versioning.setSlug, onVersionChange: versioning.setGameVersion,
+        onDescriptionChange: versioning.setDescription, onChangelogChange: versioning.setChangelog, onSubmit: persistence.submitPublish,
         onSaveDraftNow: () => persistence.saveDraft(), onSaveSnapshot: (label) => persistence.saveSnapshot(label),
         onRestoreArchive: (arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); },
-        onExportMochi: handleExportProject, onClosePublish: () => setRibbonTab('home')
+        onExportMochi: handleExportProject, onImportMochi: handleImportProject, onClosePublish: () => setRibbonTab('home')
       }}
       play={isPlaying ? {
-        objects, title, environment, experienceSettings, scriptCode,
+        objects, title: versioning.title, environment, experienceSettings, scriptCode,
         onStop: () => setIsPlaying(false),
         onLog: (level, message) => log.push(level, 'Playtest', message)
       } : undefined}
@@ -207,89 +218,52 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   return (
     <>
       <StudioShell
-        title={title}
-        isDirty={isDirty}
-        lastSavedAt={lastSavedAt}
-        isSaving={isSavingDraft}
-        doc={doc}
-        environment={environment}
-        onEnvironmentChange={updateEnvironment}
-        onEnvironmentReset={resetEnvironment}
-        serverManifest={serverManifest}
-        token={token}
-        logs={log.logs}
-        onClearLogs={log.clear}
-        outputFilter={outputFilter}
-        onOutputFilter={setOutputFilter}
-        outputCollapsed={outputCollapsed}
+        title={versioning.title} isDirty={isDirty} lastSavedAt={lastSavedAt} isSaving={isSavingDraft}
+        doc={doc} environment={environment} onEnvironmentChange={updateEnvironment} onEnvironmentReset={resetEnvironment}
+        serverManifest={serverManifest} token={token} logs={log.logs} onClearLogs={log.clear}
+        outputFilter={outputFilter} onOutputFilter={setOutputFilter} outputCollapsed={outputCollapsed}
         onToggleOutputCollapse={() => setOutputCollapsed((prev) => !prev)}
-        panels={panels}
-        onTogglePanel={togglePanel}
-        ribbonTab={ribbonTab}
-        onRibbonTab={setRibbonTab}
-        toolboxTab={toolboxTab}
-        onToolboxTab={setToolboxTab}
-        onOpenToolboxTab={openToolboxTab}
-        gizmoMode={gizmoMode}
-        onGizmoMode={(m) => { setGizmoMode(m); setIsSculpting(false); mapDesigner.cancelPlacement(); }}
-        snapping={snapping}
-        onToggleSnap={() => setSnapping((prev) => !prev)}
-        brush={brush}
-        onBrushChange={handleBrushChange}
-        isSculpting={isSculpting}
+        panels={panels} onTogglePanel={togglePanel} ribbonTab={ribbonTab} onRibbonTab={setRibbonTab}
+        toolboxTab={toolboxTab} onToolboxTab={setToolboxTab} onOpenToolboxTab={openToolboxTab}
+        gizmoMode={gizmoMode} onGizmoMode={(m) => { setGizmoMode(m); setIsSculpting(false); mapDesigner.cancelPlacement(); }}
+        snapping={snapping} onToggleSnap={() => setSnapping((prev) => !prev)}
+        brush={brush} onBrushChange={handleBrushChange} isSculpting={isSculpting}
         onToggleSculpting={() => setIsSculpting((prev) => { if (!prev) mapDesigner.cancelPlacement(); return !prev; })}
-        selectedService={selectedService}
-        onSelectService={handleSelectService}
-        onSelectObject={handleSelectObject}
-        onToggleObjectSelect={handleToggleObjectSelect}
-        onCreateConstraint={handleCreateConstraint}
-        onSave={() => void persistence.saveDraft()}
-        onOpenProjectManager={() => setIsProjectManagerOpen(true)}
-        onOpenExperienceSettings={() => setIsExperienceSettingsOpen(true)}
-        onSaveSnapshot={() => void persistence.saveSnapshot()}
-        onSaveAsCopy={() => void persistence.saveAsCopy()}
-        onImportProject={handleImportProject}
-        onExportProject={handleExportProject}
-        onBakeLightmap={handleBakeLightmap}
+        selectedService={selectedService} onSelectService={handleSelectService}
+        onSelectObject={handleSelectObject} onToggleObjectSelect={handleToggleObjectSelect}
+        onCreateConstraint={handleCreateConstraint} onSave={() => void persistence.saveDraft()}
+        onOpenProjectManager={() => setIsProjectManagerOpen(true)} onOpenExperienceSettings={() => setIsExperienceSettingsOpen(true)}
+        onSaveSnapshot={() => void persistence.saveSnapshot()} onSaveAsCopy={() => void persistence.saveAsCopy()}
+        onImportProject={handleImportProject} onExportProject={handleExportProject} onBakeLightmap={handleBakeLightmap}
         onOpenInScriptEditor={handleOpenInScriptEditor}
         onPlaytest={() => { setIsPlaying(true); log.push('info', 'Test', 'Playtest session started'); }}
         onPublish={() => setRibbonTab('publish')}
-        onRunScript={() => { setRibbonTab('script'); void scriptRunner.runTest(scriptCode); }}
-        onCommand={handleCommand}
-        onResetPanels={() => setPanels(DEFAULT_PANELS)}
-        onFocusSelection={() => sceneEngine.focusSelection?.()}
-        onExit={onExit}
-        teamAccessory={<StudioTeamPresence team={team} />}
-        viewport={viewport}
+        onRunScript={() => {
+          setRibbonTab('script');
+          const activeTarget = activeScriptTargetId ? objects.find((o) => o.id === activeScriptTargetId) : null;
+          void scriptRunner.runTest(activeTarget ? (activeTarget.luaScript ?? '') : scriptCode, activeTarget?.id ?? null);
+        }}
+        onCommand={handleCommand} onResetPanels={() => setPanels(DEFAULT_PANELS)}
+        onFocusSelection={() => sceneEngine.focusSelection?.()} onExit={onExit}
+        teamAccessory={<StudioTeamPresence team={team} />} viewport={viewport}
         clockLabel={formatClockTime(clockHours)} skyLabel={skybox.label}
         mapDesigner={mapDesigner} partOps={partOps.actions}
       />
       <StudioModals
-        team={team}
-        projectId={activeMapId || draftId}
-        title={title} slug={slug} versionNumber={versionNumber} description={description}
-        objectCount={objects.length}
-        isProjectManagerOpen={isProjectManagerOpen}
-        onCloseProjectManager={() => setIsProjectManagerOpen(false)}
-        isExperienceSettingsOpen={isExperienceSettingsOpen}
-        onCloseExperienceSettings={() => setIsExperienceSettingsOpen(false)}
+        team={team} projectId={activeMapId || draftId} {...versioning.metaSnapshot} objectCount={objects.length}
+        isProjectManagerOpen={isProjectManagerOpen} onCloseProjectManager={() => setIsProjectManagerOpen(false)}
+        isExperienceSettingsOpen={isExperienceSettingsOpen} onCloseExperienceSettings={() => setIsExperienceSettingsOpen(false)}
         experienceSettings={experienceSettings}
         onUpdateExperienceSettings={(patch) => setExperienceSettings((prev) => normalizeExperienceSettings({ ...prev, ...patch }))}
         onResetExperienceSettings={() => setExperienceSettings(normalizeExperienceSettings(DEFAULT_EXPERIENCE_SETTINGS))}
-        onUpdateMeta={(patch) => {
-          if (patch.title !== undefined) setTitle(patch.title);
-          if (patch.slug !== undefined) setSlug(patch.slug);
-          if (patch.versionNumber !== undefined) setVersionNumber(patch.versionNumber);
-          if (patch.description !== undefined) setDescription(patch.description);
-        }}
-        onSaveNow={() => persistence.saveDraft()}
-        onSaveSnapshot={(label) => persistence.saveSnapshot(label)}
+        onUpdateMeta={versioning.updateMeta}
+        onSaveNow={() => persistence.saveDraft()} onSaveSnapshot={(label) => persistence.saveSnapshot(label)}
         onSaveAsCopy={() => persistence.saveAsCopy()}
         onRestoreArchive={(arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); }}
-        onImportFile={handleImportProject}
-        onExportFile={handleExportProject}
-        onOpenProject={onOpenProject}
+        onImportFile={handleImportProject} onExportFile={handleExportProject} onOpenProject={onOpenProject}
+        onOpenPublish={() => setRibbonTab('publish')}
       />
+      {viewportMenu.menuNode}
     </>
   );
 };

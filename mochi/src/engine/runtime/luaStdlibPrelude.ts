@@ -262,4 +262,5 @@ game = setmetatable({
   end
 })
 workspace = world
+Workspace = world
 `;

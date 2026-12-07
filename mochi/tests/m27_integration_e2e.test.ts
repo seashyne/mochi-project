@@ -143,7 +143,7 @@ describe('M27: Cross-Milestone Integration E2E (M21-M26)', () => {
       parentId: arena.id, position: { x: 0, y: 1.5, z: 2.5 }, scale: { x: 5, y: 4, z: 0.4 },
       transparency: 0.6, canQuery: false
     }));
-    world.spawn(makeObj('ShopSpawn', 'spawn', { position: { x: 0, y: 1, z: 5 }, spawnZone: 'shop', neutral: false }));
+    world.spawn(makeObj('ShopSpawn', 'spawn', { position: { x: 0, y: 1, z: 5 }, spawnZone: 'shop', neutral: false, canQuery: false }));
     world.relinkParents();
 
     // M25 ModuleScript & M26 Remotes in ReplicatedStorage

@@ -63,6 +63,11 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const onCodeChangeRef = useRef(onCodeChange);
+  onCodeChangeRef.current = onCodeChange;
+  const onSyntaxErrorRef = useRef(onSyntaxError);
+  onSyntaxErrorRef.current = onSyntaxError;
+  const isSyncingExternalRef = useRef(false);
   const [mounted, setMounted] = useState(false);
 
   const readOnlyCompartment = useMemo(() => new Compartment(), []);
@@ -92,12 +97,12 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
         highlightActiveLine(),
         StreamLanguage.define(lua),
         studioThemeExtension,
-        createLuaLinter(onSyntaxError),
+        createLuaLinter((err) => onSyntaxErrorRef.current?.(err)),
         luaCompletionsExtension,
         readOnlyCompartment.of(EditorState.readOnly.of(readOnly)),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && onCodeChange) {
-            onCodeChange(update.state.doc.toString());
+          if (update.docChanged && !isSyncingExternalRef.current && onCodeChangeRef.current) {
+            onCodeChangeRef.current(update.state.doc.toString());
           }
         }),
         keymap.of([
@@ -149,9 +154,14 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
     if (!view) return;
     const currentDoc = view.state.doc.toString();
     if (code !== currentDoc) {
-      view.dispatch({
-        changes: { from: 0, to: currentDoc.length, insert: code }
-      });
+      isSyncingExternalRef.current = true;
+      try {
+        view.dispatch({
+          changes: { from: 0, to: currentDoc.length, insert: code }
+        });
+      } finally {
+        isSyncingExternalRef.current = false;
+      }
     }
   }, [code]);
 

@@ -93,15 +93,17 @@ export function mountPlayableWorldSession(params: {
       getSize: () => ({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 500 }),
       followCamera
     });
-    runtime.sync(current.getObjects(), current.getBindings());
     onExperienceSettings?.(current.experienceSettings);
+    runtime.sync(current.getObjects(), current.getBindings());
     onSpawn(current.immediateSpawn ?? null);
 
     current.ready
       .then((point) => {
         if (disposed) return;
-        runtime.sync(current.getObjects(), current.getBindings());
         onExperienceSettings?.(current.experienceSettings);
+        runtime.sync(current.getObjects(), current.getBindings());
+        const code = resolveWorldScript(manifestJson, current.scriptCode);
+        if (code) runtime.runWorldScript(code);
         onSpawn(point);
         ready = Boolean(point);
         onApplySettings();
@@ -110,12 +112,15 @@ export function mountPlayableWorldSession(params: {
       .catch((error) => {
         if (!disposed) {
           console.warn('World loading failed', error);
+          if (current.getObjects().length > 0 || current.update({ x: 0, y: 0, z: 0 })) {
+            ready = true;
+            const code = resolveWorldScript(manifestJson, current.scriptCode);
+            if (code) runtime.runWorldScript(code);
+          }
+          onApplySettings();
           onReady();
         }
       });
-
-    const code = resolveWorldScript(manifestJson, current.scriptCode);
-    if (code) runtime.runWorldScript(code);
   });
 
   return {

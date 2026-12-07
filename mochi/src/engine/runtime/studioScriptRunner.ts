@@ -49,10 +49,9 @@ export class StudioScriptRunner {
   private runtime: GameRuntime | null = null;
 
   /** Rebuilds the headless session so each run starts from the current scene. */
-  async run(code: string, objects: StudioObject[]): Promise<ScriptRunSummary> {
+  async run(code: string, objects: StudioObject[], targetObjectId?: string | null): Promise<ScriptRunSummary> {
     const started = performance.now();
     this.reset();
-//...
     const runtime = new GameRuntime({
       scene: new THREE.Scene(),
       physics: new PhysicsWorld(),
@@ -63,7 +62,8 @@ export class StudioScriptRunner {
     });
     this.runtime = runtime;
     runtime.seedObjects(objects);
-    await runtime.executeCode(code, 'Script Tab');
+    const targetObj = targetObjectId ? objects.find((o) => o.id === targetObjectId) : null;
+    await runtime.executeCode(code, targetObj?.name ?? 'Script Tab', targetObjectId ?? null);
     await runtime.whenIdle();
 
     const failure = this.consoleSession.getSnapshot().entries.find((entry) => entry.level === 'error');
