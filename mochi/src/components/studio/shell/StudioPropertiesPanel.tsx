@@ -2,7 +2,7 @@
 // filter box every property grid needs once the schema grows.
 
 import React, { useState } from 'react';
-import { Code2, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type { EnvironmentState } from '@/engine/environment/environmentTypes';
 import { ATMOSPHERE_MOOD_PRESETS } from '@/engine/environment/atmospherePresets';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
@@ -17,6 +17,7 @@ import {
 } from './StudioObjectProperties';
 import { StudioPartProInspector } from './StudioPartProInspector';
 import { StudioPartQuickBar } from './StudioPartQuickControls';
+import { StudioPartScriptsSection } from './StudioPartScriptsSection';
 import { objectTypeIcon } from './objectIcons';
 import { SERVICE_ICONS } from './StudioExplorerServiceRow';
 
@@ -229,17 +230,14 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
 
         {!service && selectedObject && (
           <>
-            {onOpenInScriptEditor && !NON_SCRIPTABLE_OBJECT_TYPES.has(selectedObject.type) && (
-              <div className="px-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenInScriptEditor(selectedObject.id)}
-                  className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-xs font-semibold text-studio-accent hover:bg-studio-accent/25 transition-colors"
-                >
-                  <Code2 className="w-3.5 h-3.5" />
-                  <span>Open in Luau Script Editor</span>
-                </button>
-              </div>
+            {!NON_SCRIPTABLE_OBJECT_TYPES.has(selectedObject.type) && (
+              <StudioPartScriptsSection
+                object={selectedObject}
+                objects={objects}
+                onAddObject={onAddObject}
+                onUpdateObject={onUpdateObject}
+                onOpenInScriptEditor={onOpenInScriptEditor}
+              />
             )}
             {!NON_SPATIAL_OBJECT_TYPES.has(selectedObject.type) && (
               <StudioPartQuickBar object={selectedObject} onUpdate={onUpdateObject} />

@@ -10,13 +10,13 @@ export const studioTheme = EditorView.theme({
     color: 'rgb(var(--studio-text-rgb))',
     backgroundColor: 'rgb(var(--studio-bg-rgb))',
     fontFamily: 'var(--studio-font-mono, monospace)',
-    fontSize: '12px',
+    fontSize: '13px',
     height: '100%'
   },
   '.cm-content': {
     caretColor: 'rgb(var(--studio-accent-rgb))',
-    lineHeight: '24px',
-    padding: '8px 0'
+    lineHeight: '22px',
+    padding: '10px 4px'
   },
   '&.cm-focused .cm-cursor': {
     borderLeftColor: 'rgb(var(--studio-accent-rgb))',
@@ -53,13 +53,14 @@ export const studioTheme = EditorView.theme({
     borderBottom: '1px solid rgb(var(--studio-accent-rgb))'
   },
   '.cm-gutters': {
-    backgroundColor: 'rgb(var(--studio-panel-rgb) / 0.7)',
-    color: 'rgb(var(--studio-muted-rgb))',
-    borderRight: '1px solid rgb(var(--studio-border-rgb))',
-    lineHeight: '24px'
+    backgroundColor: 'rgb(var(--studio-bg-rgb))',
+    color: 'rgb(var(--studio-muted-rgb) / 0.7)',
+    borderRight: '1px solid rgb(var(--studio-border-rgb) / 0.45)',
+    lineHeight: '22px',
+    paddingRight: '4px'
   },
   '.cm-activeLineGutter': {
-    backgroundColor: 'rgb(var(--studio-panel-rgb))',
+    backgroundColor: 'rgb(var(--studio-panel-rgb) / 0.55)',
     color: 'rgb(var(--studio-text-rgb))'
   },
   '.cm-foldPlaceholder': {

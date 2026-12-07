@@ -175,7 +175,7 @@ describe('M2 Feature 6c & 6d: Locked Dedupe, Non-Spatial Filtering & Script Gate
       expect(html).not.toContain('<textarea');
     }
 
-    for (const type of ['script', 'local_script', 'module_script', 'block', 'terrain'] as StudioObjectType[]) {
+    for (const type of ['script', 'local_script', 'module_script'] as StudioObjectType[]) {
       const html = renderToString(
         <StudioPropertiesPanel
           selectedObject={part({ id: `s_${type}`, type })}
@@ -189,6 +189,25 @@ describe('M2 Feature 6c & 6d: Locked Dedupe, Non-Spatial Filtering & Script Gate
         />
       );
       expect(html).toContain('Open in Luau Script Editor');
+      expect(html).not.toContain('<textarea');
+    }
+
+    for (const type of ['block', 'terrain'] as StudioObjectType[]) {
+      const html = renderToString(
+        <StudioPropertiesPanel
+          selectedObject={part({ id: `s_${type}`, type })}
+          selectedService={null}
+          selectedCount={1}
+          objects={[]}
+          environment={STARTER_ENVIRONMENT}
+          onEnvironmentChange={vi.fn()}
+          onUpdateObject={vi.fn()}
+          onAddObject={vi.fn()}
+          onOpenInScriptEditor={vi.fn()}
+        />
+      );
+      expect(html).toContain('Add child Script under');
+      expect(html).not.toContain('<textarea');
     }
   });
 });

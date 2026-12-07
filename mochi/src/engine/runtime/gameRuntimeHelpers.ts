@@ -24,9 +24,10 @@ import type { StudioObject } from '../studio/types';
 import { isBoilerplatePartStub } from '../studio/scriptTargetHelpers';
 import type { RuntimeNetworkAdapter } from './types';
 
-/** Shared Playtest & Player Runtime rule: skip ModuleScripts, boilerplate part stubs, and Storage services. */
+/** Shared Playtest & Player Runtime rule: skip ModuleScripts, disabled scripts, boilerplate part stubs, and Storage services. */
 export function shouldAutoRunNode(def: StudioObject): boolean {
   if (def.type === 'module_script' || !def.luaScript?.trim()) return false;
+  if ((def.type === 'script' || def.type === 'local_script') && def.visible === false) return false;
   if (isBoilerplatePartStub(def)) return false;
   const svc = def.serviceId ?? 'workspace';
   return svc !== 'serverstorage' && svc !== 'replicatedstorage';

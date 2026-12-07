@@ -112,6 +112,7 @@ export async function startPlaytestScripts(params: {
   const { world, deps, consoleSession, contexts, state, mainScriptCode } = params;
   const scripted = world.getAll().filter((n) => {
     if (n.type === 'module_script' || !n.def.luaScript?.trim()) return false;
+    if ((n.type === 'script' || n.type === 'local_script') && n.def.visible === false) return false;
     if (isBoilerplatePartStub(n.def)) return false;
     const svc = n.def.serviceId ?? 'workspace';
     return svc !== 'serverstorage' && svc !== 'replicatedstorage';

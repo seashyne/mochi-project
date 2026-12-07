@@ -37,8 +37,10 @@ export interface CodeMirrorEditorProps {
   highlightErrorLine?: number | null;
   onJumpToLineRef?: React.MutableRefObject<((line: number, col?: number) => void) | null>;
   onSyntaxError?: (error: LuaSyntaxError | null) => void;
+  onCursorChange?: (pos: { line: number; col: number }) => void;
   className?: string;
   fillHeight?: boolean;
+  borderless?: boolean;
 }
 
 const TOKEN_COLOR_MAP: Record<LuaTokenType, string> = {
@@ -58,8 +60,10 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   highlightErrorLine,
   onJumpToLineRef,
   onSyntaxError,
+  onCursorChange,
   className = '',
-  fillHeight = false
+  fillHeight = false,
+  borderless = false
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -67,6 +71,8 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   onCodeChangeRef.current = onCodeChange;
   const onSyntaxErrorRef = useRef(onSyntaxError);
   onSyntaxErrorRef.current = onSyntaxError;
+  const onCursorChangeRef = useRef(onCursorChange);
+  onCursorChangeRef.current = onCursorChange;
   const isSyncingExternalRef = useRef(false);
   const [mounted, setMounted] = useState(false);
 
@@ -103,6 +109,11 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !isSyncingExternalRef.current && onCodeChangeRef.current) {
             onCodeChangeRef.current(update.state.doc.toString());
+          }
+          if ((update.selectionSet || update.docChanged) && onCursorChangeRef.current) {
+            const head = update.state.selection.main.head;
+            const lineInfo = update.state.doc.lineAt(head);
+            onCursorChangeRef.current({ line: lineInfo.number, col: head - lineInfo.from + 1 });
           }
         }),
         keymap.of([
@@ -176,22 +187,23 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   const heightCls = fillHeight
     ? 'flex-1 min-h-[220px] h-full [&_.cm-editor]:flex-1 [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto'
     : 'h-72';
+  const frameCls = borderless ? 'bg-studio-bg overflow-hidden' : 'rounded-xl border border-studio-border bg-studio-bg overflow-hidden';
 
   if (!mounted) {
     return (
-      <div className={`relative flex rounded-xl border border-studio-border bg-studio-bg overflow-hidden ${heightCls} ${className}`}>
-        <div className="w-11 shrink-0 bg-studio-panel/70 border-e border-studio-border select-none text-studio-muted text-end pe-2.5 py-3 font-mono text-xs leading-6 overflow-hidden">
+      <div className={`relative flex ${frameCls} ${heightCls} ${className}`}>
+        <div className="w-11 shrink-0 bg-studio-panel/70 border-e border-studio-border/50 select-none text-studio-muted text-end pe-2.5 py-2.5 font-mono text-[13px] leading-[22px] overflow-hidden">
           {lines.map((_, idx) => (
-            <div key={idx} className="h-6">
+            <div key={idx} className="h-[22px]">
               {idx + 1}
             </div>
           ))}
         </div>
-        <div className="flex-1 p-3 font-mono text-xs leading-6 pointer-events-none overflow-hidden whitespace-pre text-studio-text">
+        <div className="flex-1 p-2.5 font-mono text-[13px] leading-[22px] pointer-events-none overflow-hidden whitespace-pre text-studio-text">
           {lines.map((line, idx) => {
             const tokens = tokenizeLuaLine(line);
             return (
-              <div key={idx} className="h-6">
+              <div key={idx} className="h-[22px]">
                 {tokens.map((tok, tIdx) => (
                   <span key={tIdx} className={TOKEN_COLOR_MAP[tok.type]}>
                     {tok.value}
@@ -208,7 +220,7 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col rounded-xl border border-studio-border bg-studio-bg overflow-hidden ${heightCls} ${className}`}
+      className={`relative flex flex-col ${frameCls} ${heightCls} ${className}`}
     />
   );
 };

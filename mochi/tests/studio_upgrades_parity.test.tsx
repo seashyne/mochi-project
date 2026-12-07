@@ -48,7 +48,8 @@ describe('Studio Upgrades Parity Suite', () => {
     );
     expect(terrainHtml).toContain('Terrain Grid');
     expect(terrainHtml).toContain('Regenerate hills');
-    expect(terrainHtml).toContain('Open in Luau Script Editor');
+    expect(terrainHtml).toContain('Add child Script under Hills');
+    expect(terrainHtml).not.toContain('<textarea');
 
     const particleHtml = renderToString(
       <StudioPropertiesPanel
@@ -119,9 +120,9 @@ describe('Studio Upgrades Parity Suite', () => {
     );
     expect(html).toContain('main.luau (World)');
     expect(html).toContain('MathUtils');
-    expect(html).toContain('Module');
+    expect(html).toContain('ModuleScript');
     expect(html).toContain('SpinCoin');
-    expect(html).toContain('MathUtils (ModuleScript) - Luau Editor');
+    expect(html).toContain('Luau 5.4');
   });
 
   it('executes command bar insert aliases, time changes, bake/export/import, and live Luau snippets', () => {

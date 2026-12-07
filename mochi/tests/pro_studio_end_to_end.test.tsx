@@ -254,7 +254,8 @@ describe('Pro Studio End-to-End Cross-System Parity', () => {
       />
     );
     expect(tabHtml).toContain('Script_1');
-    expect(tabHtml).not.toContain('>Block_1<');
+    expect(tabHtml).not.toContain('title="Block_1 (Part)"');
+    expect(tabHtml).toContain('script.Parent:');
 
     const world = new RuntimeWorld(new THREE.Scene(), new PhysicsWorld());
     const doorNode = world.spawn(plainBlock);

@@ -37,6 +37,7 @@ export interface StudioScriptView extends StudioScriptRunnerApi {
   activeScriptTargetId?: string | null;
   onSelectScriptTarget?: (id: string | null) => void;
   onObjectScriptChange?: (id: string, code: string) => void;
+  onToggleScriptEnabled?: (id: string, enabled: boolean) => void;
   onBackToViewport?: () => void;
   onCreateScript?: (
     type: Extract<StudioObjectType, 'script' | 'local_script' | 'module_script'>,
@@ -122,6 +123,7 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
       activeScriptTargetId={script.activeScriptTargetId}
       onSelectScriptTarget={script.onSelectScriptTarget}
       onObjectScriptChange={script.onObjectScriptChange}
+      onToggleScriptEnabled={script.onToggleScriptEnabled}
       onRunTest={(codeOverride) => void script.runTest(codeOverride ?? script.code)}
       isTesting={script.isTesting}
       logs={script.logs}

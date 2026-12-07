@@ -159,7 +159,12 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     brush, onBrushChange, isSculpting, onToggleSculpting: handleToggleSculpting,
     onRunScript,
     onOpenScriptEditor: () => {
-      if (selectedId && onOpenInScriptEditor) onOpenInScriptEditor(selectedId);
+      const isScr = (t: string) => t === 'script' || t === 'local_script' || t === 'module_script';
+      const target =
+        selectedObject && isScr(selectedObject.type)
+          ? selectedObject
+          : selectedId ? objects.find((o) => o.parentId === selectedId && isScr(o.type)) : null;
+      if (target && onOpenInScriptEditor) onOpenInScriptEditor(target.id);
       else onRibbonTab('script');
     },
     onBakeLightmap, onPublish, onOpenExperienceSettings, partOps

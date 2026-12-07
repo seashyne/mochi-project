@@ -102,13 +102,18 @@ describe('Part property schema', () => {
     expect(html).toContain('CanCollide');
   });
 
-  it('renders the inline Lua editor for the selected part', () => {
-    const withScript = renderToString(
+  it('keeps parts free of inline Lua textareas and renders RunContext/Enabled on Script objects', () => {
+    const partHtml = renderToString(
       <StudioObjectProperties object={part({ luaScript: 'print("hi")' })} onUpdate={vi.fn()} />
     );
-    expect(withScript).toContain('Script');
-    expect(withScript).toContain('<textarea');
-    expect(withScript).toContain('print(&quot;hi&quot;)');
+    expect(partHtml).not.toContain('<textarea');
+
+    const scriptHtml = renderToString(
+      <StudioObjectProperties object={part({ type: 'script', name: 'GameLoop', visible: true })} onUpdate={vi.fn()} />
+    );
+    expect(scriptHtml).toContain('RunContext');
+    expect(scriptHtml).toContain('Server');
+    expect(scriptHtml).toContain('Enabled');
   });
 
   it('renders the colour swatch palette with a custom picker', () => {

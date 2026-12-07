@@ -14,8 +14,7 @@ export const AUTO_SCRIPTED_TYPES = new Set<StudioObjectType>([
   'hazard',
   'platform',
   'agent',
-  'tool',
-  'spawn'
+  'tool'
 ]);
 
 export const SCRIPT_CLASS_TYPES = new Set<StudioObjectType>([

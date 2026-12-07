@@ -11,6 +11,7 @@ import {
 import { STUDIO_MATERIAL_CATALOG } from '@/engine/studio/proceduralMaterials';
 import { applySizeChange, type SizeAnchorMode } from '@/engine/studio/faceResizeMath';
 import { getStudioService } from '@/engine/studio/services';
+import { SCRIPT_CLASS_TYPES, scriptBadgeForType } from '@/engine/studio/scriptTargetHelpers';
 import { PropertyGroupsView, type PropertyGroupDef } from './propertyControls';
 import { buildWorldUiPropertyGroups } from './worldUiPropertySchema';
 import { StudioTexturePickerField } from './StudioTexturePickerField';
@@ -70,7 +71,6 @@ export function buildObjectPropertyGroups(
     z: Math.round(object.rotation.z * RAD_TO_DEG * 10) / 10
   };
   const isSpatial = !NON_SPATIAL_OBJECT_TYPES.has(object.type);
-  const isScriptable = !NON_SCRIPTABLE_OBJECT_TYPES.has(object.type);
 
   const groups: PropertyGroupDef[] = [
     {
@@ -234,23 +234,26 @@ export function buildObjectPropertyGroups(
 
   groups.push(...buildWorldUiPropertyGroups(object, set));
 
-  if (isScriptable) {
-    groups.push({
-      title: 'Script',
-      rows: [
-        {
-          key: 'luaScript',
-          label: 'Lua',
-          control: {
-            type: 'code',
-            value: object.luaScript ?? '',
-            rows: 4,
-            placeholder: '-- runs on this part at runtime, e.g. script.parent.rotateY(90 * dt)',
-            onChange: (luaScript) => set({ luaScript })
-          }
+  if (SCRIPT_CLASS_TYPES.has(object.type)) {
+    const scriptRows: PropertyGroupDef['rows'] = [
+      {
+        key: 'runContext',
+        label: 'RunContext',
+        control: { type: 'readonly', value: scriptBadgeForType(object.type) }
+      }
+    ];
+    if (object.type !== 'module_script') {
+      scriptRows.push({
+        key: 'enabled',
+        label: 'Enabled',
+        control: {
+          type: 'toggle',
+          value: object.visible !== false,
+          onChange: (enabled) => set({ visible: enabled })
         }
-      ]
-    });
+      });
+    }
+    groups.push({ title: 'Script', rows: scriptRows });
   }
 
   return groups;

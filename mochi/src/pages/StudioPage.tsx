@@ -194,7 +194,9 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
       animation={animation}
       script={{
         ...scriptRunner, code: scriptCode, onCodeChange: setScriptCode, activeScriptTargetId,
-        onSelectScriptTarget: setActiveScriptTargetId, onObjectScriptChange: (id, luaScript) => updateObject(id, { luaScript }),
+        onSelectScriptTarget: setActiveScriptTargetId,
+        onObjectScriptChange: (id, luaScript) => updateObject(id, { luaScript }),
+        onToggleScriptEnabled: (id, visible) => updateObject(id, { visible }),
         onBackToViewport: () => setRibbonTab('home'),
         onCreateScript: (type, serviceId) => { const id = doc.addObject(type, { parentId: null, serviceId }); handleOpenInScriptEditor(id); }
       }}

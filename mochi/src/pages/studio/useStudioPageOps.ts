@@ -9,6 +9,7 @@ import type { StudioAnimationsApi } from '../../components/studio/useStudioAnima
 import type { ServerManifestController } from '../../components/studio/useServerManifest';
 import type { StudioRibbonTab } from '../../components/studio/shell/ribbonTypes';
 import { DEFAULT_CONSTRAINT, type ConstraintKind } from '../../engine/studio/advancedTypes';
+import { isBoilerplatePartStub, SCRIPT_CLASS_TYPES } from '../../engine/studio/scriptTargetHelpers';
 import type { StudioObject } from '../../engine/studio/types';
 import {
   executeStudioCommand,
@@ -170,9 +171,32 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
   }, [applyArchive, logPush]);
 
   const handleOpenInScriptEditor = useCallback((objectId: string) => {
+    const target = objects.find((item) => item.id === objectId) ?? null;
+    if (target && !SCRIPT_CLASS_TYPES.has(target.type)) {
+      const hasLegacyInline = Boolean(target.luaScript?.trim()) && !isBoilerplatePartStub(target);
+      if (!hasLegacyInline) {
+        const existingChild = objects.find(
+          (child) => child.parentId === target.id && SCRIPT_CLASS_TYPES.has(child.type)
+        );
+        if (existingChild) {
+          setActiveScriptTargetId(existingChild.id);
+          setRibbonTab('script');
+          return;
+        }
+        const createdId = addObject('script', {
+          name: 'Script',
+          parentId: target.id,
+          serviceId: target.serviceId ?? 'workspace',
+          luaScript: `-- Script inside ${target.name}\nlocal part = script.Parent\n\npart.Touched:Connect(function(player)\n  print(player.Name .. " touched " .. part.Name)\nend)\n`
+        });
+        setActiveScriptTargetId(createdId);
+        setRibbonTab('script');
+        return;
+      }
+    }
     setActiveScriptTargetId(objectId);
     setRibbonTab('script');
-  }, [setActiveScriptTargetId, setRibbonTab]);
+  }, [objects, addObject, setActiveScriptTargetId, setRibbonTab]);
 
   const handleCommand = useCallback((command: string) => {
     executeStudioCommand(command, {

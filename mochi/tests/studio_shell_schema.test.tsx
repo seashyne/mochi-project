@@ -96,25 +96,28 @@ describe('Part property schema', () => {
     onUpdate
   });
 
-  it('groups identity, transform, appearance, behaviour and script', () => {
+  it('groups identity, transform, appearance, and behaviour for parts without inline script textarea', () => {
     const { groups } = build(part());
     expect(groups.map((group) => group.title)).toEqual([
       'Data',
       'Transform',
       'Appearance',
-      'Behavior',
-      'Script'
+      'Behavior'
     ]);
   });
 
-  it('exposes an inline Lua editor that writes the part script', () => {
+  it('exposes RunContext and Enabled toggle for dedicated Script objects', () => {
     const onUpdate = vi.fn();
-    const { groups } = build(part({ luaScript: 'print("hi")' }), onUpdate);
-    const control = row(groups, 'luaScript').control;
-    if (control.type !== 'code') throw new Error('luaScript must be a code control');
-    expect(control.value).toBe('print("hi")');
-    control.onChange('script.parent.rotateY(90 * dt)');
-    expect(onUpdate).toHaveBeenCalledWith('obj_1', { luaScript: 'script.parent.rotateY(90 * dt)' });
+    const { groups } = build(part({ type: 'script', name: 'GameLoop', visible: true }), onUpdate);
+    expect(groups.map((group) => group.title)).toEqual(['Data', 'Script']);
+    const runCtx = row(groups, 'runContext').control;
+    if (runCtx.type !== 'readonly') throw new Error('runContext must be readonly');
+    expect(runCtx.value).toBe('Server');
+    const enabled = row(groups, 'enabled').control;
+    if (enabled.type !== 'toggle') throw new Error('enabled must be a toggle control');
+    expect(enabled.value).toBe(true);
+    enabled.onChange(false);
+    expect(onUpdate).toHaveBeenCalledWith('obj_1', { visible: false });
   });
 
   it('offers a colour swatch palette plus a custom picker', () => {
