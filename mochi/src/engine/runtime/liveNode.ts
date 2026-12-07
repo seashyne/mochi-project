@@ -153,6 +153,7 @@ export class LiveNode {
     s.y = Math.max(0.01, Number(y) || 1);
     s.z = Math.max(0.01, Number(z) || 1);
     this.mesh.scale.set(s.x, s.y, s.z);
+    this.syncBodyShapeFromScale(s);
   }
 
   setVisible(visible: boolean): void {
@@ -239,6 +240,21 @@ export class LiveNode {
     if (!this.body || this.body.type === 'dynamic') return;
     this.body.setPosition(position.x, position.y, position.z);
     this.body.setRotation(rotation.x, rotation.y, rotation.z);
+    this.syncBodyShapeFromScale(scale);
+  }
+
+  private syncBodyShapeFromScale(scale: RuntimeVec3): void {
+    if (!this.body) return;
+    const sx = Math.max(0.1, Math.abs(scale.x) / 2);
+    const sy = Math.max(0.1, Math.abs(scale.y) / 2);
+    const sz = Math.max(0.1, Math.abs(scale.z) / 2);
+    if (this.body.shape.type === 'box' && this.def.type !== 'ramp') {
+      this.body.shape = { type: 'box', halfExtents: { x: sx, y: sy, z: sz } };
+    } else if (this.body.shape.type === 'cylinder') {
+      this.body.shape = { type: 'cylinder', radius: sx, radiusZ: sz, halfHeight: sy };
+    } else if (this.body.shape.type === 'sphere' && this.def.type === 'sphere') {
+      this.body.shape = { type: 'sphere', radius: Math.max(sx, sy, sz) };
+    }
     this.body.updateAABB();
   }
 

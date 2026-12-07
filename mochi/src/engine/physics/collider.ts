@@ -36,11 +36,15 @@ export class ColliderUtils {
         };
       }
       case 'cylinder': {
-        const r = shape.radius;
+        const rx = shape.radius;
+        const rz = shape.radiusZ ?? shape.radius;
         const hh = shape.halfHeight;
+        if (rotation && !isIdentityRotation(rotation)) {
+          return orientedBoxAABB({ x: rx, y: hh, z: rz }, position, rotationMatrix(rotation));
+        }
         return {
-          min: { x: position.x - r, y: position.y - hh, z: position.z - r },
-          max: { x: position.x + r, y: position.y + hh, z: position.z + r }
+          min: { x: position.x - rx, y: position.y - hh, z: position.z - rz },
+          max: { x: position.x + rx, y: position.y + hh, z: position.z + rz }
         };
       }
     }

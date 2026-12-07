@@ -88,7 +88,7 @@ export class RigidBody {
       y: options.rotation?.y ?? 0,
       z: options.rotation?.z ?? 0
     };
-    if (this.shape.type === 'box' && !isIdentityRotation(this.rotation)) {
+    if ((this.shape.type === 'box' || this.shape.type === 'cylinder') && !isIdentityRotation(this.rotation)) {
       this.rotationMat = rotationMatrix(this.rotation);
     }
     this.aabb = this.computeAABB();
@@ -146,7 +146,7 @@ export class RigidBody {
     this.rotation.y = y;
     this.rotation.z = z;
     this.rotationMat =
-      this.shape.type === 'box' && !isIdentityRotation(this.rotation)
+      (this.shape.type === 'box' || this.shape.type === 'cylinder') && !isIdentityRotation(this.rotation)
         ? rotationMatrix(this.rotation)
         : null;
     this.updateAABB();
@@ -163,6 +163,13 @@ export class RigidBody {
   private computeAABB(): AABB {
     if (this.rotationMat && this.shape.type === 'box') {
       return orientedBoxAABB(this.shape.halfExtents, this.position, this.rotationMat);
+    }
+    if (this.rotationMat && this.shape.type === 'cylinder') {
+      return orientedBoxAABB(
+        { x: this.shape.radius, y: this.shape.halfHeight, z: this.shape.radiusZ ?? this.shape.radius },
+        this.position,
+        this.rotationMat
+      );
     }
     return ColliderUtils.computeAABB(this.shape, this.position);
   }

@@ -158,7 +158,12 @@ export function buildPartRigidBody(obj: StudioObject, idStrategy: BodyIdStrategy
         ...base,
         id: bodyIdFor(obj, 'physics', idStrategy),
         type: 'static',
-        shape: { type: 'box', halfExtents: halfExtents(obj) },
+        shape: {
+          type: 'cylinder',
+          radius: Math.max(0.1, Math.abs(obj.scale.x) / 2),
+          radiusZ: Math.max(0.1, Math.abs(obj.scale.z) / 2),
+          halfHeight: Math.max(0.1, Math.abs(obj.scale.y) / 2)
+        },
         canTouch: isPassThrough ? false : phys.canTouch
       });
     case 'platform':
@@ -218,7 +223,8 @@ export function buildPartRigidBody(obj: StudioObject, idStrategy: BodyIdStrategy
         mass: dynamic ? Math.max(0.2, Math.abs(obj.scale.x * obj.scale.y * obj.scale.z)) : undefined,
         shape: {
           type: 'cylinder',
-          radius: Math.max(0.1, Math.max(Math.abs(obj.scale.x), Math.abs(obj.scale.z)) / 2),
+          radius: Math.max(0.1, Math.abs(obj.scale.x) / 2),
+          radiusZ: Math.max(0.1, Math.abs(obj.scale.z) / 2),
           halfHeight: Math.max(0.1, Math.abs(obj.scale.y) / 2)
         },
         canTouch: isPassThrough ? false : phys.canTouch

@@ -1,5 +1,5 @@
 // Narrowphase 3D Collision Detection and Raycasting algorithms
-// Implements Sphere-Sphere, Box-Box (AABB), and Sphere-Box manifold generation
+// Implements Sphere, Box (AABB/OBB), and Cylinder (circular/elliptical/oriented) manifolds & raycasts
 
 import { CollisionManifold, PhysicsVec3, RaycastHit } from './types';
 import { RigidBody } from './body';
@@ -7,6 +7,12 @@ import { Vec3Math } from './math';
 import { wasmRaycastAABBNormal, wasmTestSphereAABB } from './wasmPhysics';
 import { testObbObbWasm } from './wasmSolver';
 import { IDENTITY_MATRIX, boxBoxObb, rayBoxObb, sphereBoxObb } from './oriented';
+import {
+  raycastCylinder,
+  testBoxCylinder,
+  testCylinderCylinder,
+  testSphereCylinder
+} from './cylinderCollision';
 
 export class CollisionDetector {
   public static testCollision(a: RigidBody, b: RigidBody): CollisionManifold | null {
@@ -21,6 +27,21 @@ export class CollisionDetector {
     }
     if (a.shape.type === 'box' && b.shape.type === 'sphere') {
       return this.testSphereBox(b, a, true);
+    }
+    if (a.shape.type === 'sphere' && b.shape.type === 'cylinder') {
+      return testSphereCylinder(a, b, false);
+    }
+    if (a.shape.type === 'cylinder' && b.shape.type === 'sphere') {
+      return testSphereCylinder(b, a, true);
+    }
+    if (a.shape.type === 'box' && b.shape.type === 'cylinder') {
+      return testBoxCylinder(a, b, false);
+    }
+    if (a.shape.type === 'cylinder' && b.shape.type === 'box') {
+      return testBoxCylinder(b, a, true);
+    }
+    if (a.shape.type === 'cylinder' && b.shape.type === 'cylinder') {
+      return testCylinderCylinder(a, b);
     }
     return null;
   }
@@ -209,6 +230,10 @@ export class CollisionDetector {
         distance: result.distance,
         bodyId: body.id
       };
+    }
+
+    if (body.shape.type === 'cylinder') {
+      return raycastCylinder(origin, dir, body, maxDistance) ?? noHit;
     }
 
     return noHit;

@@ -165,6 +165,17 @@ export class PhysicsWorld {
       });
     }
 
+    if (manifolds.length > 1) {
+      const idx = new Map<string, number>();
+      for (let i = 0; i < bodiesList.length; i++) idx.set(bodiesList[i].id, i);
+      manifolds.sort((m1, m2) => {
+        const a1 = idx.get(m1.bodyA.id) ?? 0;
+        const a2 = idx.get(m2.bodyA.id) ?? 0;
+        if (a1 !== a2) return a1 - a2;
+        return (idx.get(m1.bodyB.id) ?? 0) - (idx.get(m2.bodyB.id) ?? 0);
+      });
+    }
+
     this.solveManifolds(manifolds);
   }
 

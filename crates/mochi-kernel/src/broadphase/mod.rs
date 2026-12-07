@@ -28,6 +28,7 @@ pub(super) const FILTER_HAS_INCLUDE: u32 = 1 << 3;
 pub(super) const SHAPE_AABB: u8 = 0;
 pub(super) const SHAPE_SPHERE: u8 = 1;
 pub(super) const SHAPE_OBB: u8 = 2;
+pub(super) const SHAPE_CYLINDER: u8 = 3;
 
 struct WorldRegistry {
     worlds: Vec<Option<SpatialWorld>>,

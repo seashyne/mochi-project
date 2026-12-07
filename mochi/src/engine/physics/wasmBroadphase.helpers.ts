@@ -17,7 +17,7 @@ export const FLAG_CAN_QUERY = 1 << 2;
 const SHAPE_AABB = 0 << 3;
 const SHAPE_SPHERE = 1 << 3;
 const SHAPE_OBB = 2 << 3;
-const SHAPE_OTHER = 3 << 3;
+const SHAPE_CYLINDER = 3 << 3;
 
 export const FILTER_INCLUDE_TRIGGERS = 1 << 0;
 export const FILTER_RESPECT_CAN_QUERY = 1 << 1;
@@ -33,7 +33,7 @@ export function encodeBodyFlags(body: RigidBody): number {
   if (body.canQuery !== false) f |= FLAG_CAN_QUERY;
   if (body.shape.type === 'box') f |= body.isOriented ? SHAPE_OBB : SHAPE_AABB;
   else if (body.shape.type === 'sphere') f |= SHAPE_SPHERE;
-  else f |= SHAPE_OTHER;
+  else if (body.shape.type === 'cylinder') f |= SHAPE_CYLINDER;
   return f;
 }
 
@@ -63,6 +63,17 @@ export function writeBodyShape(out: Float32Array, offset: number, body: RigidBod
     out[offset + 3] = h.x;
     out[offset + 4] = h.y;
     out[offset + 5] = h.z;
+    for (let k = 0; k < 9; k++) out[offset + 6 + k] = m[k];
+    return;
+  }
+  if (body.shape.type === 'cylinder') {
+    const m = body.getRotationMatrix() ?? IDENTITY_MATRIX;
+    out[offset] = body.position.x;
+    out[offset + 1] = body.position.y;
+    out[offset + 2] = body.position.z;
+    out[offset + 3] = body.shape.radius;
+    out[offset + 4] = body.shape.halfHeight;
+    out[offset + 5] = body.shape.radiusZ ?? body.shape.radius;
     for (let k = 0; k < 9; k++) out[offset + 6 + k] = m[k];
   }
 }

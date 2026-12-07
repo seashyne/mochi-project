@@ -29,6 +29,8 @@ export interface SphereShape {
 export interface CylinderShape {
   type: 'cylinder';
   radius: number;
+  /** Optional Z semi-axis for elliptical cylinders (defaults to `radius`). */
+  radiusZ?: number;
   halfHeight: number;
 }
 
