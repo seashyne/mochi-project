@@ -44,20 +44,20 @@ export const StudioExplorerBgMenu: React.FC<StudioExplorerBgMenuProps> = ({
       <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-studio-muted">
         Explorer Workspace
       </div>
-      <button type="button" className={`${ITEM} font-medium text-studio-accent`} onClick={run(onOpenInsertPicker)}>
+      <button type="button" role="menuitem" className={`${ITEM} font-medium text-studio-accent`} onClick={run(onOpenInsertPicker)}>
         <Search className="w-3.5 h-3.5 shrink-0" />
         <span>Insert Object...</span>
         <span className="ms-auto font-mono text-[10px] text-studio-muted">Ctrl+I</span>
       </button>
-      <button type="button" className={ITEM} onClick={run(() => onInsertQuick('block'))}>
+      <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertQuick('block'))}>
         <Box className="w-3.5 h-3.5 text-studio-accent shrink-0" />
         <span>Insert Part</span>
       </button>
-      <button type="button" className={ITEM} onClick={run(() => onInsertQuick('folder'))}>
+      <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertQuick('folder'))}>
         <FolderPlus className="w-3.5 h-3.5 text-studio-warning shrink-0" />
         <span>Insert Folder</span>
       </button>
-      <button type="button" className={ITEM} onClick={run(() => onInsertQuick('script'))}>
+      <button type="button" role="menuitem" className={ITEM} onClick={run(() => onInsertQuick('script'))}>
         <Code2 className="w-3.5 h-3.5 text-studio-success shrink-0" />
         <span>Insert Script</span>
       </button>
@@ -65,6 +65,7 @@ export const StudioExplorerBgMenu: React.FC<StudioExplorerBgMenuProps> = ({
       {onPasteIntoWorkspace && (
         <button
           type="button"
+          role="menuitem"
           disabled={!canPaste}
           onClick={run(onPasteIntoWorkspace)}
           className={`${ITEM} disabled:opacity-35 disabled:hover:bg-transparent`}
@@ -75,17 +76,17 @@ export const StudioExplorerBgMenu: React.FC<StudioExplorerBgMenuProps> = ({
         </button>
       )}
       {onSelectAll && (
-        <button type="button" className={ITEM} onClick={run(onSelectAll)}>
+        <button type="button" role="menuitem" className={ITEM} onClick={run(onSelectAll)}>
           <Layers className="w-3.5 h-3.5 text-studio-muted shrink-0" />
           <span>Select All</span>
           <span className="ms-auto font-mono text-[10px] text-studio-muted">Ctrl+A</span>
         </button>
       )}
-      <button type="button" className={ITEM} onClick={run(onExpandAll)}>
+      <button type="button" role="menuitem" className={ITEM} onClick={run(onExpandAll)}>
         <ChevronsUpDown className="w-3.5 h-3.5 text-studio-muted shrink-0" />
         <span>Expand All Services</span>
       </button>
-      <button type="button" className={ITEM} onClick={run(onCollapseAll)}>
+      <button type="button" role="menuitem" className={ITEM} onClick={run(onCollapseAll)}>
         <ChevronsDownUp className="w-3.5 h-3.5 text-studio-muted shrink-0" />
         <span>Collapse All Services</span>
       </button>

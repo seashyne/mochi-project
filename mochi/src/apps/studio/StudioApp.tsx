@@ -40,6 +40,10 @@ export const StudioApp: React.FC = () => {
 
   useEffect(() => {
     if (typeof document !== 'undefined') document.title = 'Mochi Studio';
+    if (typeof window === 'undefined') return undefined;
+    const suppressNativeMenu = (event: MouseEvent) => event.preventDefault();
+    window.addEventListener('contextmenu', suppressNativeMenu, true);
+    return () => window.removeEventListener('contextmenu', suppressNativeMenu, true);
   }, []);
 
   useEffect(() => {
@@ -105,7 +109,10 @@ export const StudioApp: React.FC = () => {
   if (!isInitialized) return <AppLoadingScreen background="#16171d" mode="studio" />;
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none">
+    <div
+      onContextMenu={(event) => event.preventDefault()}
+      className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none"
+    >
       {!mapId && <NativeWindowBar appMode="studio" subtitle="Project Workbench" />}
       <NativeUpdateBanner />
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">

@@ -156,7 +156,7 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
     onContextMenu: (id, event) => {
       event.preventDefault();
       event.stopPropagation();
-      onSelectObject(id);
+      if (!selectedIds.includes(id)) onSelectObject(id);
       closeMenus();
       setMenu({ id, x: event.clientX, y: event.clientY });
     },
@@ -193,8 +193,13 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
     const nested = childServices(service.id);
     const allServiceObjects = rootObjects.filter((obj) => (obj.serviceId ?? 'workspace') === service.id);
     const matchingRootCount = visibleIds ? allServiceObjects.filter((o) => visibleIds.has(o.id)).length : allServiceObjects.length;
-    const hasMatchInChildren = isFiltering && (matchingRootCount > 0 || nested.some((c) => rootObjects.some((o) => o.serviceId === c.id && (!visibleIds || visibleIds.has(o.id)))));
-    if (isFiltering && matchingRootCount === 0 && !hasMatchInChildren) return null;
+    const trimmedQuery = query.trim().toLowerCase();
+    const serviceMatchesQuery = Boolean(trimmedQuery) && quickFilter === 'all' &&
+      (service.name.toLowerCase().includes(trimmedQuery) || service.id.toLowerCase().includes(trimmedQuery));
+    const nestedMatchesQuery = Boolean(trimmedQuery) && quickFilter === 'all' &&
+      nested.some((c) => c.name.toLowerCase().includes(trimmedQuery) || c.id.toLowerCase().includes(trimmedQuery));
+    const hasMatchInChildren = isFiltering && (matchingRootCount > 0 || nestedMatchesQuery || nested.some((c) => rootObjects.some((o) => o.serviceId === c.id && (!visibleIds || visibleIds.has(o.id)))));
+    if (isFiltering && !serviceMatchesQuery && matchingRootCount === 0 && !hasMatchInChildren) return null;
     const isCollapsed = hasMatchInChildren ? false : Boolean(collapsed[service.id]);
     return (
       <React.Fragment key={service.id}>
@@ -243,7 +248,7 @@ export const StudioExplorerPanel: React.FC<StudioExplorerPanelProps> = ({
       </div>
 
       <StudioExplorerOverlays
-        objects={objects} selectedService={selectedService} collapsed={collapsed} clipboardCount={clipboardCount}
+        objects={objects} selectedIds={selectedIds} selectedService={selectedService} collapsed={collapsed} clipboardCount={clipboardCount}
         menu={menu} serviceMenu={serviceMenu} bgMenu={bgMenu} picker={picker}
         onCloseMenu={() => setMenu(null)} onCloseServiceMenu={() => setServiceMenu(null)}
         onCloseBgMenu={() => setBgMenu(null)} onClosePicker={() => setPicker(null)}

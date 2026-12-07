@@ -22,7 +22,22 @@ import {
 
 describe('E2E Production R3: Context Menu, Pro Explorer & Shortcuts', () => {
   describe('Tier 1: R3 Core Happy Path', () => {
-    it('T1-R3-1: StudioEditorShell suppresses native contextmenu and StudioExplorerContextMenu renders role="menuitem"', () => {
+    it('T1-R3-1: Studio viewport pointer suppresses native contextmenu, shell renders root, and ExplorerContextMenu renders role="menuitem"', () => {
+      const canvas = createMockCanvas(400, 400);
+      const fakeWindow = createFakeEventTarget();
+      withMockGlobals({ window: fakeWindow }, () => {
+        const detach = attachStudioPointer(canvas as unknown as HTMLCanvasElement, {
+          isGizmoBusy: () => false, onPrimaryDown: () => false, onDragMove: vi.fn(), onDragEnd: vi.fn(),
+          orbit: vi.fn(), pan: vi.fn(), zoom: vi.fn()
+        });
+        const ctxEvt = { preventDefault: vi.fn() };
+        canvas.emit('contextmenu', ctxEvt);
+        expect(ctxEvt.preventDefault).toHaveBeenCalledTimes(1);
+        detach();
+        const postDetachEvt = { preventDefault: vi.fn() };
+        canvas.emit('contextmenu', postDetachEvt);
+        expect(postDetachEvt.preventDefault).not.toHaveBeenCalled();
+      });
       const shellHtml = renderPlain(React.createElement(StudioEditorShell, {
         documentName: 'ProdWorld', isDirty: false, panels: ALL_PANELS, ribbonTab: 'home',
         onRibbonTab: vi.fn(), ribbonActions: ribbonActions(), menuActions: menuActions(),

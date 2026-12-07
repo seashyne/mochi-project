@@ -28,10 +28,10 @@ export function useMenuNavigation(rootRef: RefObject<HTMLDivElement | null>, onC
             : (idx + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
       items[next]?.focus({ preventScroll: true });
     };
-    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('mousedown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('mousedown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
   }, [rootRef, onClose]);

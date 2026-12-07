@@ -29,6 +29,7 @@ import { useMenuNavigation } from './useMenuNavigation';
 
 export interface StudioExplorerContextMenuProps {
   object: StudioObject;
+  selectedCount?: number;
   x: number;
   y: number;
   onClose: () => void;
@@ -54,12 +55,13 @@ const ITEM =
   'w-full flex items-center gap-2 px-2.5 py-1 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-colors text-start';
 
 export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps> = ({
-  object, x, y, onClose, onRename, onCut, onCopy, onPaste, onPasteInto,
+  object, selectedCount = 1, x, y, onClose, onRename, onCut, onCopy, onPaste, onPasteInto,
   canPaste = false, onDuplicate, onDelete, onFocus, onGroup, onUngroup,
   onOpenInsertPicker, onInsertChild, onOpenScript, onToggleLock, onToggleAnchor
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   useMenuNavigation(rootRef, onClose);
+  const countSuffix = selectedCount > 1 ? ` (${selectedCount})` : '';
 
   const run = (action: () => void) => () => {
     action();
@@ -79,7 +81,7 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
       className="fixed z-50 w-[224px] p-1 rounded-lg bg-studio-panel border border-studio-border/80 shadow-2xl max-h-[82vh] overflow-y-auto studio-scroll"
     >
       <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-studio-muted truncate border-b border-studio-border/60 mb-1">
-        {object.name}
+        {object.name}{selectedCount > 1 ? ` (+${selectedCount - 1})` : ''}
       </div>
 
       {onOpenInsertPicker && (
@@ -150,14 +152,14 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
       {onCut && (
         <button type="button" role="menuitem" className={ITEM} onClick={run(() => onCut(object.id))}>
           <Scissors className="w-3.5 h-3.5 text-studio-muted shrink-0" />
-          <span>Cut</span>
+          <span>Cut{countSuffix}</span>
           <span className="ms-auto font-mono text-[10px] text-studio-muted">Ctrl+X</span>
         </button>
       )}
       {onCopy && (
         <button type="button" role="menuitem" className={ITEM} onClick={run(() => onCopy(object.id))}>
           <Copy className="w-3.5 h-3.5 text-studio-muted shrink-0" />
-          <span>Copy</span>
+          <span>Copy{countSuffix}</span>
           <span className="ms-auto font-mono text-[10px] text-studio-muted">Ctrl+C</span>
         </button>
       )}
@@ -176,7 +178,7 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
       )}
       <button type="button" role="menuitem" className={ITEM} onClick={run(() => onDuplicate(object.id))}>
         <Copy className="w-3.5 h-3.5 text-studio-muted shrink-0" />
-        <span>Duplicate</span>
+        <span>Duplicate{countSuffix}</span>
         <span className="ms-auto font-mono text-[10px] text-studio-muted">Ctrl+D</span>
       </button>
       <button type="button" role="menuitem" className={ITEM} onClick={run(() => onFocus(object.id))}>
@@ -212,7 +214,7 @@ export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps>
       <hr className="my-1 border-studio-border/60" />
       <button type="button" role="menuitem" className={`${ITEM} hover:text-studio-danger`} onClick={run(() => onDelete(object.id))}>
         <Trash2 className="w-3.5 h-3.5 shrink-0" />
-        <span>Delete</span>
+        <span>Delete{countSuffix}</span>
         <span className="ms-auto font-mono text-[10px] text-studio-muted">Del</span>
       </button>
     </div>

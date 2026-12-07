@@ -8,7 +8,10 @@ import type { StudioServiceId } from '../../engine/studio/services';
 import { collectClipboard, offsetClipboard, remapClipboard } from '../../engine/studio/studioClipboard';
 import type { TransformUpdate } from '../../engine/studio/multiTransform';
 import { createStudioObjectInstance } from './studioObjectFactory';
+import { buildGroupedModel, collectWithDescendants } from './studioDocumentHelpers';
 import { useStudioPatchHistory, type CommitOptions } from './useStudioPatchHistory';
+
+export { collectWithDescendants };
 
 export interface StudioDocumentApi {
   objects: StudioObject[];
@@ -50,22 +53,6 @@ let sequence = 0;
 function nextObjectId(type: string): string {
   sequence += 1;
   return `obj_${type}_${Date.now()}_${sequence}`;
-}
-
-/** Expands a selection to include every descendant of any selected group. */
-export function collectWithDescendants(objects: StudioObject[], ids: string[]): Set<string> {
-  const doomed = new Set<string>(ids);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const obj of objects) {
-      if (obj.parentId && doomed.has(obj.parentId) && !doomed.has(obj.id)) {
-        doomed.add(obj.id);
-        grew = true;
-      }
-    }
-  }
-  return doomed;
 }
 
 export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObject[]): StudioDocumentApi {
@@ -111,7 +98,9 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
 
   const reparentObject = useCallback((id: string, parentId: string | null, serviceId?: StudioServiceId) => {
     if (id === parentId) return;
-    const subtree = serviceId ? collectWithDescendants(objectsRef.current, [id]) : null;
+    const descendants = collectWithDescendants(objectsRef.current, [id]);
+    if (parentId && descendants.has(parentId)) return;
+    const subtree = serviceId ? descendants : null;
     commit((prev) =>
       prev.map((o) => {
         if (o.id === id) return { ...o, parentId, ...(serviceId ? { serviceId } : {}) };
@@ -214,29 +203,25 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
       : [id];
     const targetSet = new Set(targetIds);
     const members = objectsRef.current.filter((o) => targetSet.has(o.id));
-    const cx = members.length > 0 ? members.reduce((s, o) => s + o.position.x, 0) / members.length : 0;
-    const cy = members.length > 0 ? members.reduce((s, o) => s + o.position.y, 0) / members.length : 0;
-    const cz = members.length > 0 ? members.reduce((s, o) => s + o.position.z, 0) / members.length : 0;
+    if (members.length === 0) return;
     const modelId = nextObjectId('model');
-    const newModel: StudioObject = {
-      id: modelId,
-      name: `Model_${objectsRef.current.filter((o) => o.type === 'model').length + 1}`,
-      type: 'model',
-      position: { x: Number(cx.toFixed(2)), y: Number(cy.toFixed(2)), z: Number(cz.toFixed(2)) },
-      rotation: { x: 0, y: 0, z: 0 },
-      scale: { x: 1, y: 1, z: 1 },
-      color: '#94a3b8'
-    };
-    commit((prev) => [...prev.map((o) => (targetSet.has(o.id) ? { ...o, parentId: modelId } : o)), newModel]);
+    const newModel = buildGroupedModel(objectsRef.current, members, modelId);
+    const serviceId = newModel.serviceId ?? 'workspace';
+    commit((prev) => [...prev.map((o) => (targetSet.has(o.id) ? { ...o, parentId: modelId, serviceId } : o)), newModel]);
     sceneEngine.addObject(newModel);
+    members.forEach((m) => sceneEngine.updateObject(m.id, { parentId: modelId, serviceId }));
     setSelectedIds([modelId]);
     setIsDirty(true);
   }, [commit, sceneEngine]);
 
   const ungroupSelected = useCallback((modelId: string) => {
-    commit((prev) => prev.filter((o) => o.id !== modelId).map((o) => (o.parentId === modelId ? { ...o, parentId: null } : o)));
+    const model = objectsRef.current.find((o) => o.id === modelId);
+    const nextParent = model?.parentId ?? null;
+    const childIds = objectsRef.current.filter((o) => o.parentId === modelId).map((o) => o.id);
+    commit((prev) => prev.filter((o) => o.id !== modelId).map((o) => (o.parentId === modelId ? { ...o, parentId: nextParent } : o)));
     sceneEngine.removeObject(modelId);
-    setSelectedIds([]);
+    childIds.forEach((cid) => sceneEngine.updateObject(cid, { parentId: nextParent }));
+    setSelectedIds(childIds);
     setIsDirty(true);
   }, [commit, sceneEngine]);
 

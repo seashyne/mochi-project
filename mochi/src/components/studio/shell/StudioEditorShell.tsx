@@ -16,6 +16,7 @@ import { StudioStatusBar, type StudioStatusBarProps } from './StudioStatusBar';
 import { StudioWorkspaceCustomizer, type CustomizerTab } from './StudioWorkspaceCustomizer';
 import { StudioActivityRail } from './StudioActivityRail';
 import { StudioCommandPalette } from './StudioCommandPalette';
+import { isEditableContextTarget, StudioEditableContextMenu } from './StudioEditableContextMenu';
 import type { PaletteCategory } from './commandPaletteCatalog';
 import type { StudioToolboxTab } from './StudioToolboxPanel';
 import { StudioDockContainer } from '../layout/StudioDockContainer';
@@ -90,6 +91,7 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
     open: false,
     category: 'all'
   });
+  const [editMenu, setEditMenu] = useState<{ x: number; y: number; target: HTMLElement } | null>(null);
   const [activePresetId, setActivePresetId] = useState<WorkspacePresetId | null>(startupWorkspace);
   const [customLayouts, setCustomLayouts] = useState<CustomSavedLayout[]>(() => loadCustomLayouts());
   const [layoutOverride, setLayoutOverride] = useState<{ version: number; tree: LayoutNode } | null>(() => {
@@ -115,10 +117,10 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
     };
     const onContextMenu = (event: MouseEvent) => event.preventDefault();
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('contextmenu', onContextMenu);
+    window.addEventListener('contextmenu', onContextMenu, true);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('contextmenu', onContextMenu);
+      window.removeEventListener('contextmenu', onContextMenu, true);
     };
   }, []);
 
@@ -192,7 +194,11 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
 
   return (
     <div
-      onContextMenu={(event) => event.preventDefault()}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        const editable = isEditableContextTarget(event.target);
+        setEditMenu(editable ? { x: event.clientX, y: event.clientY, target: editable } : null);
+      }}
       className="studio-shell-root h-full w-full flex flex-col overflow-hidden bg-studio-bg text-studio-text select-none"
     >
       <StudioMenuBar
@@ -277,6 +283,14 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
           onDeleteCustomLayout={handleDeleteCustomLayout}
           onTogglePanel={ribbonActions.onTogglePanel}
           onResetLayout={handleResetLayout}
+        />
+      )}
+      {editMenu && (
+        <StudioEditableContextMenu
+          x={editMenu.x}
+          y={editMenu.y}
+          target={editMenu.target}
+          onClose={() => setEditMenu(null)}
         />
       )}
     </div>

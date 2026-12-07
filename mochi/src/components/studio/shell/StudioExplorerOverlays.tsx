@@ -20,6 +20,7 @@ export interface ExplorerPickerTarget {
 
 export interface StudioExplorerOverlaysProps {
   objects: StudioObject[];
+  selectedIds?: string[];
   selectedService: StudioServiceId | null;
   collapsed: Record<string, boolean>;
   clipboardCount: number;
@@ -55,7 +56,7 @@ export interface StudioExplorerOverlaysProps {
 }
 
 export const StudioExplorerOverlays: React.FC<StudioExplorerOverlaysProps> = ({
-  objects, selectedService, collapsed, clipboardCount,
+  objects, selectedIds = [], selectedService, collapsed, clipboardCount,
   menu, serviceMenu, bgMenu, picker,
   onCloseMenu, onCloseServiceMenu, onCloseBgMenu, onClosePicker,
   onOpenPicker, onExpandContainer, onToggleCollapse, onStartRename,
@@ -68,9 +69,10 @@ export const StudioExplorerOverlays: React.FC<StudioExplorerOverlaysProps> = ({
     {menu && (() => {
       const target = objects.find((o) => o.id === menu.id);
       if (!target) return null;
+      const batchCount = selectedIds.length > 1 && selectedIds.includes(target.id) ? selectedIds.length : 1;
       return (
         <StudioExplorerContextMenu
-          object={target} x={menu.x} y={menu.y} onClose={onCloseMenu} onRename={onStartRename}
+          object={target} selectedCount={batchCount} x={menu.x} y={menu.y} onClose={onCloseMenu} onRename={onStartRename}
           onCut={onCutObject} onCopy={onCopyObject}
           onPaste={onPasteObjects ? () => onPasteObjects() : undefined}
           onPasteInto={onPasteObjects ? (pid) => {
