@@ -12,7 +12,8 @@
 
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { simplifyMesh } from './meshSimplification';
+import { isTauri } from '../../native/tauriBridge';
+import { simplifyMesh, simplifyMeshAsync, type SimplifiedMesh } from './meshSimplification';
 
 /** Distance where the decimated level takes over, in metres. */
 export const MODEL_LOD_DECIMATE_DISTANCE = 45;
@@ -61,50 +62,52 @@ function sequentialIndices(count: number): Uint32Array {
   return indices;
 }
 
-/**
- * Replaces one mesh's geometry with a decimated copy. Returns false when the mesh
- * is skipped or the reduction is not worth the memory. The original geometry is
- * never disposed: it is shared with level 0 and with every clone of this asset.
- */
-export function decimateMesh(mesh: THREE.Mesh): boolean {
-  if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) return false;
-  if (Array.isArray(mesh.material)) return false;
+function prepareDecimateInput(mesh: THREE.Mesh) {
+  if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) return null;
+  if (Array.isArray(mesh.material)) return null;
 
   const material = mesh.material as THREE.Material & { vertexColors?: boolean };
-  if (material.vertexColors) return false;
+  if (material.vertexColors) return null;
 
   const geometry = mesh.geometry;
-  if (!geometry || Object.keys(geometry.morphAttributes).length > 0) return false;
+  if (!geometry || Object.keys(geometry.morphAttributes).length > 0) return null;
 
   const position = geometry.getAttribute('position');
-  if (!position || position.itemSize !== 3) return false;
+  if (!position || position.itemSize !== 3) return null;
 
   const uv = geometry.getAttribute('uv');
-  if (uv && uv.itemSize !== 2) return false;
-  if (!uv && usesUvTextures(material)) return false;
+  if (uv && uv.itemSize !== 2) return null;
+  if (!uv && usesUvTextures(material)) return null;
 
   const index = geometry.getIndex();
   const indexCount = index ? index.count : position.count;
-  if (indexCount < 3 || indexCount % 3 !== 0) return false;
+  if (indexCount < 3 || indexCount % 3 !== 0) return null;
 
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const box = geometry.boundingBox;
-  if (!box) return false;
-  const extent = Math.max(
-    box.max.x - box.min.x,
-    box.max.y - box.min.y,
-    box.max.z - box.min.z
-  );
-  if (!(extent > 0)) return false;
+  if (!box) return null;
+  const extent = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
+  if (!(extent > 0)) return null;
 
-  const cellSize = Math.max(extent / MODEL_LOD_DECIMATE_DIVISIONS, 1e-4);
-  const result = simplifyMesh({
-    positions: position.array as ArrayLike<number>,
-    indices: (index ? index.array : sequentialIndices(position.count)) as ArrayLike<number>,
-    vertexCount: position.count,
+  return {
+    uv,
     indexCount,
-    cellSize
-  });
+    input: {
+      positions: position.array as ArrayLike<number>,
+      indices: (index ? index.array : sequentialIndices(position.count)) as ArrayLike<number>,
+      vertexCount: position.count,
+      indexCount,
+      cellSize: Math.max(extent / MODEL_LOD_DECIMATE_DIVISIONS, 1e-4)
+    }
+  };
+}
+
+function applyDecimatedResult(
+  mesh: THREE.Mesh,
+  result: SimplifiedMesh,
+  indexCount: number,
+  uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined
+): boolean {
   if (result.vertexCount === 0 || result.indexCount > indexCount * 0.9) return false;
 
   const next = new THREE.BufferGeometry();
@@ -126,6 +129,26 @@ export function decimateMesh(mesh: THREE.Mesh): boolean {
   mesh.geometry = next;
   mesh.userData.mochiDecimated = true;
   return true;
+}
+
+/**
+ * Replaces one mesh's geometry with a decimated copy. Returns false when the mesh
+ * is skipped or the reduction is not worth the memory. The original geometry is
+ * never disposed: it is shared with level 0 and with every clone of this asset.
+ */
+export function decimateMesh(mesh: THREE.Mesh): boolean {
+  const prep = prepareDecimateInput(mesh);
+  if (!prep) return false;
+  const result = simplifyMesh(prep.input);
+  return applyDecimatedResult(mesh, result, prep.indexCount, prep.uv);
+}
+
+/** Async decimation backed by native Rust Tokio pool on Desktop Tauri and WASM on Web. */
+export async function decimateMeshAsync(mesh: THREE.Mesh): Promise<boolean> {
+  const prep = prepareDecimateInput(mesh);
+  if (!prep) return false;
+  const result = await simplifyMeshAsync(prep.input);
+  return applyDecimatedResult(mesh, result, prep.indexCount, prep.uv);
 }
 
 /** Disposes only the geometries this module created, never a shared original. */
@@ -158,6 +181,26 @@ export function buildDecimatedLevel(model: THREE.Object3D): THREE.Object3D | nul
   return clone;
 }
 
+/** Async LOD builder using native multi-core Rust (`mochi_simplify_mesh`) on Desktop Tauri. */
+export async function buildDecimatedLevelAsync(model: THREE.Object3D): Promise<THREE.Object3D | null> {
+  const before = countTriangles(model);
+  if (before < MODEL_LOD_DECIMATE_MIN_TRIANGLES) return null;
+
+  const clone = cloneSkinned(model) as THREE.Object3D;
+  const meshes: THREE.Mesh[] = [];
+  clone.traverse((child) => {
+    if (child instanceof THREE.Mesh) meshes.push(child);
+  });
+  await Promise.all(meshes.map((m) => decimateMeshAsync(m)));
+
+  const after = countTriangles(clone);
+  if (after === 0 || after > before * (1 - MODEL_LOD_MIN_SAVING)) {
+    disposeDecimated(clone);
+    return null;
+  }
+  return clone;
+}
+
 function sampleModelColor(model: THREE.Object3D): THREE.Color {
   let found: THREE.Color | undefined;
   model.traverse((child) => {
@@ -169,18 +212,7 @@ function sampleModelColor(model: THREE.Object3D): THREE.Color {
   return found ?? new THREE.Color(0x64748b);
 }
 
-/**
- * Full mesh up close, decimated geometry at the mid distance, a bounds-fit box
- * beyond the proxy distance. Three.js drives the switch from the render camera.
- */
-export function buildModelLod(model: THREE.Object3D, bounds: { x: number; y: number; z: number }): THREE.LOD {
-  const lod = new THREE.LOD();
-  lod.name = 'model_lod';
-  lod.addLevel(model, 0);
-
-  const decimated = buildDecimatedLevel(model);
-  if (decimated) lod.addLevel(decimated, MODEL_LOD_DECIMATE_DISTANCE);
-
+function createLodProxy(model: THREE.Object3D, bounds: { x: number; y: number; z: number }): THREE.Mesh {
   const sizeX = Math.max(0.01, bounds.x);
   const sizeY = Math.max(0.01, bounds.y);
   const sizeZ = Math.max(0.01, bounds.z);
@@ -194,6 +226,47 @@ export function buildModelLod(model: THREE.Object3D, bounds: { x: number; y: num
   );
   proxy.name = 'model_lod_proxy';
   proxy.position.y = sizeY / 2;
-  lod.addLevel(proxy, MODEL_LOD_PROXY_DISTANCE);
+  return proxy;
+}
+
+/**
+ * Full mesh up close, decimated geometry at the mid distance, a bounds-fit box
+ * beyond the proxy distance. On Desktop Tauri, heavy decimation offloads asynchronously
+ * to the native Rust thread pool; on Web, uses in-process Rust WASM.
+ */
+export function buildModelLod(model: THREE.Object3D, bounds: { x: number; y: number; z: number }): THREE.LOD {
+  const lod = new THREE.LOD();
+  lod.name = 'model_lod';
+  lod.addLevel(model, 0);
+
+  if (isTauri()) {
+    void buildDecimatedLevelAsync(model).then((decimated) => {
+      if (!decimated) return;
+      if (!lod.parent) {
+        disposeDecimated(decimated);
+        return;
+      }
+      lod.addLevel(decimated, MODEL_LOD_DECIMATE_DISTANCE);
+    });
+  } else {
+    const decimated = buildDecimatedLevel(model);
+    if (decimated) lod.addLevel(decimated, MODEL_LOD_DECIMATE_DISTANCE);
+  }
+
+  lod.addLevel(createLodProxy(model, bounds), MODEL_LOD_PROXY_DISTANCE);
+  return lod;
+}
+
+/** Awaitable LOD builder (uses native Rust Tokio pool on Desktop, WASM on Web). */
+export async function buildModelLodAsync(
+  model: THREE.Object3D,
+  bounds: { x: number; y: number; z: number }
+): Promise<THREE.LOD> {
+  const lod = new THREE.LOD();
+  lod.name = 'model_lod';
+  lod.addLevel(model, 0);
+  const decimated = await buildDecimatedLevelAsync(model);
+  if (decimated) lod.addLevel(decimated, MODEL_LOD_DECIMATE_DISTANCE);
+  lod.addLevel(createLodProxy(model, bounds), MODEL_LOD_PROXY_DISTANCE);
   return lod;
 }

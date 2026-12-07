@@ -1,18 +1,24 @@
 // Open-world multi-chunk terrain streaming engine with seamless world-space
 // procedural biomes, 2-tier LOD decimation, animated water, and dynamic physics bodies.
+// Uses Rayon multi-core native Rust batches on Desktop Tauri and in-process Rust WASM on Web.
 
 import * as THREE from 'three';
+import { isTauri } from '../../native/tauriBridge';
 import type { PhysicsWorld } from '../physics';
 import type { TerrainData } from './advancedTypes';
-import { buildTerrainGeometry, createTerrainMaterial } from './terrainMesh';
 import { buildTerrainBodies } from './terrainBodies';
-import { sampleTerrainWorld, syncTerrainWaterSurface, type TerrainWorldSample } from './terrainWaterAndPhysics';
+import { buildTerrainGeometry, buildTerrainGeometryAsync, createTerrainMaterial } from './terrainMesh';
+import {
+  evaluateWorldCell,
+  generateStreamChunkData,
+  generateStreamChunksBatchAsync
+} from './terrainStreamingNoise';
 import {
   normalizeTerrainStreaming,
   type TerrainStreamingConfig,
   type TerrainStreamingStats
 } from './terrainStreamingTypes';
-import { evaluateWorldCell, generateStreamChunkData } from './terrainStreamingNoise';
+import { sampleTerrainWorld, syncTerrainWaterSurface, type TerrainWorldSample } from './terrainWaterAndPhysics';
 import type { StudioObject } from './types';
 
 export { evaluateWorldCell, generateStreamChunkData };
@@ -28,12 +34,22 @@ interface LoadedChunk {
   bodyIds: string[];
 }
 
+interface PendingChunkSpec {
+  key: string;
+  cx: number;
+  cz: number;
+  lodStep: 1 | 2;
+  withPhysics: boolean;
+}
+
 export class TerrainChunkStreamer {
   readonly group = new THREE.Group();
   private readonly chunks = new Map<string, LoadedChunk>();
+  private readonly pendingKeys = new Set<string>();
   private readonly material = createTerrainMaterial();
   private config: TerrainStreamingConfig;
   private centerChunk: [number, number] = [0, 0];
+  private disposed = false;
 
   constructor(
     private readonly sourceObj: StudioObject,
@@ -49,13 +65,14 @@ export class TerrainChunkStreamer {
     return this.config.chunkSize * (this.sourceObj.terrain?.cellSize ?? 2);
   }
 
-  /** Streams chunks around world (focusX, focusZ) with per-frame creation budget. */
-  update(focusX: number, focusZ: number, maxCreatesPerFrame = 3): TerrainStreamingStats {
+  private planFrame(
+    focusX: number,
+    focusZ: number,
+    maxCreatesPerFrame: number
+  ): { toCreate: PendingChunkSpec[]; keepKeys: Set<string>; centerCx: number; centerCz: number } {
     const span = this.chunkWorldSpan;
-    const ox = this.sourceObj.position.x;
-    const oz = this.sourceObj.position.z;
-    const centerCx = Math.floor((focusX - ox) / span);
-    const centerCz = Math.floor((focusZ - oz) / span);
+    const centerCx = Math.floor((focusX - this.sourceObj.position.x) / span);
+    const centerCz = Math.floor((focusZ - this.sourceObj.position.z) / span);
     this.centerChunk = [centerCx, centerCz];
 
     const r = this.config.loadRadius;
@@ -63,26 +80,26 @@ export class TerrainChunkStreamer {
     for (let dz = -r; dz <= r; dz++) {
       for (let dx = -r; dx <= r; dx++) {
         const dist = Math.max(Math.abs(dx), Math.abs(dz));
-        const lodStep: 1 | 2 = dist > this.config.lodDistance ? 2 : 1;
-        wanted.push({ cx: centerCx + dx, cz: centerCz + dz, dist, lodStep });
+        wanted.push({ cx: centerCx + dx, cz: centerCz + dz, dist, lodStep: dist > this.config.lodDistance ? 2 : 1 });
       }
     }
     wanted.sort((a, b) => a.dist - b.dist);
 
     const keepKeys = new Set<string>();
-    let created = 0;
+    const toCreate: PendingChunkSpec[] = [];
     for (const item of wanted) {
       const key = `${item.cx},${item.cz}`;
       keepKeys.add(key);
       const existing = this.chunks.get(key);
       if (existing && existing.lodStep === item.lodStep) continue;
-      if (created >= maxCreatesPerFrame) continue;
-      if (existing) this.evictChunk(key);
-      this.createChunk(item.cx, item.cz, item.lodStep, item.dist <= 1);
-      created += 1;
+      if (this.pendingKeys.has(key) || toCreate.length >= maxCreatesPerFrame) continue;
+      toCreate.push({ key, cx: item.cx, cz: item.cz, lodStep: item.lodStep, withPhysics: item.dist <= 1 });
     }
+    return { toCreate, keepKeys, centerCx, centerCz };
+  }
 
-    // Evict distant chunks beyond hysteresis ring (loadRadius + 1)
+  private evictOutOfRange(keepKeys: Set<string>, centerCx: number, centerCz: number): void {
+    const r = this.config.loadRadius;
     for (const [key, chunk] of this.chunks) {
       if (keepKeys.has(key)) continue;
       const dist = Math.max(Math.abs(chunk.cx - centerCx), Math.abs(chunk.cz - centerCz));
@@ -90,7 +107,39 @@ export class TerrainChunkStreamer {
         this.evictChunk(key);
       }
     }
+  }
 
+  /**
+   * Streams chunks around world (focusX, focusZ). On Desktop Tauri, automatically dispatches
+   * missing chunks in a parallel Rayon native Rust batch; on Web, runs in-process Rust WASM.
+   */
+  update(focusX: number, focusZ: number, maxCreatesPerFrame = 3): TerrainStreamingStats {
+    if (this.disposed) return this.getStats();
+    const { toCreate, keepKeys, centerCx, centerCz } = this.planFrame(focusX, focusZ, maxCreatesPerFrame);
+
+    if (toCreate.length > 0) {
+      if (isTauri()) {
+        void this.dispatchNativeBatch(toCreate);
+      } else {
+        for (const spec of toCreate) {
+          if (this.chunks.has(spec.key)) this.evictChunk(spec.key);
+          this.createChunkSync(spec);
+        }
+      }
+    }
+
+    this.evictOutOfRange(keepKeys, centerCx, centerCz);
+    return this.getStats();
+  }
+
+  /** Explicit async streaming pass backed by Rayon multi-core native Rust on Desktop and WASM on Web. */
+  async updateAsync(focusX: number, focusZ: number, maxCreatesPerFrame = 8): Promise<TerrainStreamingStats> {
+    if (this.disposed) return this.getStats();
+    const { toCreate, keepKeys, centerCx, centerCz } = this.planFrame(focusX, focusZ, maxCreatesPerFrame);
+    if (toCreate.length > 0) {
+      await this.dispatchNativeBatch(toCreate);
+    }
+    this.evictOutOfRange(keepKeys, centerCx, centerCz);
     return this.getStats();
   }
 
@@ -124,37 +173,77 @@ export class TerrainChunkStreamer {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.pendingKeys.clear();
     for (const key of Array.from(this.chunks.keys())) this.evictChunk(key);
     this.group.removeFromParent();
     this.material.dispose();
   }
 
-  private createChunk(cx: number, cz: number, lodStep: 1 | 2, withPhysics: boolean): void {
+  private async dispatchNativeBatch(specs: PendingChunkSpec[]): Promise<void> {
     const terrain = this.sourceObj.terrain!;
     const waterLevel = terrain.waterLevel ?? 0;
+    for (const s of specs) this.pendingKeys.add(s.key);
+    try {
+      const batch = await generateStreamChunksBatchAsync(
+        this.config,
+        specs.map((s) => ({ cx: s.cx, cz: s.cz, lodStep: s.lodStep })),
+        terrain.cellSize,
+        terrain.voxelHeight,
+        waterLevel
+      );
+      if (this.disposed) return;
+      const geometries = await Promise.all(
+        batch.map((data) => buildTerrainGeometryAsync(data, { greedy: true }))
+      );
+      if (this.disposed) {
+        geometries.forEach((g) => g.dispose());
+        return;
+      }
+      for (let i = 0; i < specs.length; i++) {
+        const spec = specs[i];
+        const dist = Math.max(Math.abs(spec.cx - this.centerChunk[0]), Math.abs(spec.cz - this.centerChunk[1]));
+        if (dist > this.config.loadRadius + 1) {
+          geometries[i].dispose();
+          continue;
+        }
+        if (this.chunks.has(spec.key)) this.evictChunk(spec.key);
+        this.mountChunk(spec, batch[i], geometries[i]);
+      }
+    } finally {
+      for (const s of specs) this.pendingKeys.delete(s.key);
+    }
+  }
+
+  private createChunkSync(spec: PendingChunkSpec): void {
+    const terrain = this.sourceObj.terrain!;
     const data = generateStreamChunkData(
-      this.config, cx, cz, terrain.cellSize, terrain.voxelHeight, waterLevel, lodStep
+      this.config, spec.cx, spec.cz, terrain.cellSize, terrain.voxelHeight, terrain.waterLevel ?? 0, spec.lodStep
     );
     const geometry = buildTerrainGeometry(data, { greedy: true });
+    this.mountChunk(spec, data, geometry);
+  }
+
+  private mountChunk(spec: PendingChunkSpec, data: TerrainData, geometry: THREE.BufferGeometry): void {
     const mesh = new THREE.Mesh(geometry, this.material);
     const span = this.chunkWorldSpan;
-    const worldX = this.sourceObj.position.x + (cx + 0.5) * span;
-    const worldZ = this.sourceObj.position.z + (cz + 0.5) * span;
+    const worldX = this.sourceObj.position.x + (spec.cx + 0.5) * span;
+    const worldZ = this.sourceObj.position.z + (spec.cz + 0.5) * span;
     mesh.position.set(worldX, this.sourceObj.position.y, worldZ);
     mesh.receiveShadow = true;
-    mesh.userData = { id: this.sourceObj.id, chunkKey: `${cx},${cz}`, lodStep };
+    mesh.userData = { id: this.sourceObj.id, chunkKey: spec.key, lodStep: spec.lodStep };
     syncTerrainWaterSurface(mesh, data);
     this.group.add(mesh);
 
     const proxyObj: StudioObject = {
       ...this.sourceObj,
-      id: `${this.sourceObj.id}_c_${cx}_${cz}`,
+      id: `${this.sourceObj.id}_c_${spec.cx}_${spec.cz}`,
       position: { x: worldX, y: this.sourceObj.position.y, z: worldZ },
       terrain: data
     };
 
     const bodyIds: string[] = [];
-    if (this.physics && withPhysics) {
+    if (this.physics && spec.withPhysics) {
       for (const body of buildTerrainBodies(proxyObj)) {
         if (this.physics.getBody(body.id)) continue;
         this.physics.addBody(body);
@@ -162,8 +251,8 @@ export class TerrainChunkStreamer {
       }
     }
 
-    this.chunks.set(`${cx},${cz}`, {
-      key: `${cx},${cz}`, cx, cz, lodStep, mesh, data, proxyObj, bodyIds
+    this.chunks.set(spec.key, {
+      key: spec.key, cx: spec.cx, cz: spec.cz, lodStep: spec.lodStep, mesh, data, proxyObj, bodyIds
     });
   }
 

@@ -17,7 +17,9 @@ pub extern "C" fn alloc_f32_buffer(count: usize) -> *mut f32 {
     if count == 0 {
         return std::ptr::null_mut();
     }
-    let layout = Layout::array::<f32>(count).unwrap();
+    let Ok(layout) = Layout::array::<f32>(count) else {
+        return std::ptr::null_mut();
+    };
     unsafe { alloc(layout) as *mut f32 }
 }
 
@@ -25,8 +27,9 @@ pub extern "C" fn alloc_f32_buffer(count: usize) -> *mut f32 {
 #[no_mangle]
 pub extern "C" fn free_f32_buffer(ptr: *mut f32, count: usize) {
     if !ptr.is_null() && count > 0 {
-        let layout = Layout::array::<f32>(count).unwrap();
-        unsafe { dealloc(ptr as *mut u8, layout) };
+        if let Ok(layout) = Layout::array::<f32>(count) {
+            unsafe { dealloc(ptr as *mut u8, layout) };
+        }
     }
 }
 
@@ -36,7 +39,9 @@ pub extern "C" fn alloc_u8_buffer(count: usize) -> *mut u8 {
     if count == 0 {
         return std::ptr::null_mut();
     }
-    let layout = Layout::array::<u8>(count).unwrap();
+    let Ok(layout) = Layout::array::<u8>(count) else {
+        return std::ptr::null_mut();
+    };
     unsafe { alloc(layout) }
 }
 
@@ -44,8 +49,9 @@ pub extern "C" fn alloc_u8_buffer(count: usize) -> *mut u8 {
 #[no_mangle]
 pub extern "C" fn free_u8_buffer(ptr: *mut u8, count: usize) {
     if !ptr.is_null() && count > 0 {
-        let layout = Layout::array::<u8>(count).unwrap();
-        unsafe { dealloc(ptr, layout) };
+        if let Ok(layout) = Layout::array::<u8>(count) {
+            unsafe { dealloc(ptr, layout) };
+        }
     }
 }
 
@@ -58,12 +64,17 @@ struct Chunk {
 impl Chunk {
     fn new(min_cap: usize) -> Self {
         let cap = min_cap.next_power_of_two().max(INITIAL_CHUNK_BYTES);
-        let layout = Layout::from_size_align(cap, MIN_ALIGN).unwrap();
+        let Ok(layout) = Layout::from_size_align(cap, MIN_ALIGN) else {
+            return Self { ptr: std::ptr::null_mut(), cap: 0, used: 0 };
+        };
         let ptr = unsafe { alloc(layout) };
         Self { ptr, cap, used: 0 }
     }
 
     fn alloc_aligned(&mut self, bytes: usize, align: usize) -> Option<*mut u8> {
+        if self.ptr.is_null() {
+            return None;
+        }
         let base = self.ptr as usize;
         let current = base + self.used;
         let aligned_addr = (current + (align - 1)) & !(align - 1);
@@ -80,8 +91,9 @@ impl Chunk {
 impl Drop for Chunk {
     fn drop(&mut self) {
         if !self.ptr.is_null() && self.cap > 0 {
-            let layout = Layout::from_size_align(self.cap, MIN_ALIGN).unwrap();
-            unsafe { dealloc(self.ptr, layout) };
+            if let Ok(layout) = Layout::from_size_align(self.cap, MIN_ALIGN) {
+                unsafe { dealloc(self.ptr, layout) };
+            }
         }
     }
 }
@@ -142,7 +154,9 @@ pub extern "C" fn scratch_alloc(bytes: usize, align: usize) -> *mut u8 {
             }
         }
         let mut chunk = Chunk::new(bytes + a);
-        let ptr = chunk.alloc_aligned(bytes, a).expect("fresh chunk fits request");
+        let Some(ptr) = chunk.alloc_aligned(bytes, a) else {
+            return std::ptr::null_mut();
+        };
         arena.chunks.push(chunk);
         arena.total_used += bytes + a;
         ptr

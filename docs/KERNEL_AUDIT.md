@@ -43,6 +43,10 @@ Reproduce with `npm run benchmark:kernel` (2026-11-13).
 | `solve_constraints`, 64 joints x 6 iters | 0.034 ms | 0.056 ms | 1.65x faster | multi-pass joints (>= 4 iters; 1-pass stays inline TS) |
 | `surface_drag_bp`, 2000 parts x 200 moves | 1.25 ms | 11.51 ms | **9.21x faster** | Studio surface-snap drag collisions (>= 64 parts; reuses `bp_*`, +0 B WASM) |
 | `csg_boolean_safe`, wall minus sphere | 0.34 ms (native) | 8.58 ms | **~25x faster** | Native Tauri `spawn_blocking` CSG Union/Subtract (Web falls back to TS; +0 B WASM) |
+| `bp_raycast_batch` (cylinders), 40 rays / 400 cyls | 0.060 ms | 0.227 ms | **3.78x faster** | Exact circular/elliptical/rotated `SHAPE_CYLINDER` DDA raycast in Rust WASM |
+| `auto_weld_bp`, 2000 parts x 200 drops | 4.57 ms | 16.18 ms | **3.54x faster** | Studio Join Surfaces auto-weld (>= 64 parts; reuses `bp_*`, +0 B WASM) |
+| `obb_separation` (single pair), 2000 calls | 3.14 ms | 2.40 ms | **1.31x slower** | Single-pair Float64 packing > 15 scalar dot products; kept zero-alloc inline TS |
+| `terrain_stream_batch` + `model_lod_async` | native Rayon / WASM | sync main-thread | off-thread multi-core | Live-wired `TerrainChunkStreamer` & `buildModelLod` to Tauri Rust workers (+WASM web) |
 
 ## What earns its keep
 

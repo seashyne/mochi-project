@@ -7,7 +7,7 @@ import { TERRAIN_MATERIAL_COLORS } from './advancedTypes';
 import { decodeTerrainGrid, terrainMaterialAt, TerrainGrid } from './terrainCodec';
 import type { TerrainData } from './advancedTypes';
 import { mergeCaveOverhangGeometry, prepareBaseGridForCaveMeshing } from './terrainCaveMesh';
-import { buildTerrainMeshWasm } from './terrainWasm';
+import { buildTerrainMeshAsync, buildTerrainMeshWasm } from './terrainWasm';
 
 const MAX_QUADS = 60_000;
 
@@ -235,6 +235,25 @@ export function buildTerrainGeometry(
     const baseGrid = prepareBaseGridForCaveMeshing(rawGrid);
     const wasmGeom = buildTerrainMeshWasm(baseGrid, greedy);
     if (wasmGeom) return mergeCaveOverhangGeometry(wasmGeom, rawGrid);
+  }
+  return buildTerrainGeometryTypeScript(data, { greedy });
+}
+
+/**
+ * Async terrain mesh builder: uses native multi-core Rust (`mochi_build_terrain_mesh`)
+ * on Desktop Tauri and degrades seamlessly to in-process WASM/TS on Web.
+ */
+export async function buildTerrainGeometryAsync(
+  data: TerrainData,
+  options?: TerrainMeshOptions
+): Promise<THREE.BufferGeometry> {
+  const greedy = options?.greedy === true;
+  if (options?.useKernel !== false) {
+    const rawGrid = decodeTerrainGrid(data);
+    if (!rawGrid) return new THREE.BufferGeometry();
+    const baseGrid = prepareBaseGridForCaveMeshing(rawGrid);
+    const nativeOrWasm = await buildTerrainMeshAsync(baseGrid, greedy);
+    if (nativeOrWasm) return mergeCaveOverhangGeometry(nativeOrWasm, rawGrid);
   }
   return buildTerrainGeometryTypeScript(data, { greedy });
 }

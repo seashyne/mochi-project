@@ -1,12 +1,19 @@
 // Join Surfaces (Auto-Weld) & Weld Selected helpers for Studio Parts.
 // Automatically creates rigid weld constraints between touching parts without duplicating existing welds.
+// Large scenes (>= 64 parts) accelerate neighbor queries through the persistent Rust WASM broadphase (`bp_*`),
+// and rotated parts use Rust WASM OBB SAT (`test_obb_obb`, +0 B WASM).
 
+import { computeObbSeparationVector, isNearZeroRotation } from './obbCollision';
+import { StudioDragSpatialCache, WASM_DRAG_COLLISION_THRESHOLD } from './surfaceDragBroadphase';
 import type { StudioObject } from './types';
+
+const ZERO_ROT = { x: 0, y: 0, z: 0 };
+const sharedWeldSpatialCache = new StudioDragSpatialCache(8);
 
 const WELDABLE_EXCLUDED = new Set([
   'terrain', 'constraint', 'particle', 'sound', 'light', 'folder', 'model',
   'proximity_prompt', 'billboard_gui', 'surface_gui', 'highlight',
-  'module_script', 'remote_event', 'remote_function', 'bindable_event'
+  'script', 'local_script', 'module_script', 'remote_event', 'remote_function', 'bindable_event'
 ]);
 
 function isWeldablePart(obj: StudioObject): boolean {
@@ -16,6 +23,20 @@ function isWeldablePart(obj: StudioObject): boolean {
 }
 
 export function arePartsTouching(a: StudioObject, b: StudioObject, tolerance = 0.08): boolean {
+  if (!isNearZeroRotation(a.rotation) || !isNearZeroRotation(b.rotation)) {
+    const pad = tolerance * 2;
+    const hit = computeObbSeparationVector(
+      a.position,
+      { x: Math.abs(a.scale.x) + pad, y: Math.abs(a.scale.y) + pad, z: Math.abs(a.scale.z) + pad },
+      a.rotation ?? ZERO_ROT,
+      b.position,
+      b.scale,
+      b.rotation ?? ZERO_ROT,
+      0
+    );
+    return hit !== null;
+  }
+
   const ax = Math.abs(a.scale.x) * 0.5;
   const ay = Math.abs(a.scale.y) * 0.5;
   const az = Math.abs(a.scale.z) * 0.5;
@@ -75,8 +96,8 @@ function makeWeldObject(a: StudioObject, b: StudioObject, index: number): Studio
   };
 }
 
-/** Finds all touching weldable parts around `movedId` and creates missing weld constraints. */
-export function buildAutoWeldConstraints(
+/** Pure TypeScript O(n) reference auto-weld builder (fallback & benchmark baseline). */
+export function buildAutoWeldConstraintsTs(
   objects: StudioObject[],
   movedId: string,
   tolerance = 0.08
@@ -90,6 +111,48 @@ export function buildAutoWeldConstraints(
   for (const other of objects) {
     if (other.id === moved.id || !isWeldablePart(other)) continue;
     if (!arePartsTouching(moved, other, tolerance)) continue;
+    const pair = moved.id < other.id ? `${moved.id}::${other.id}` : `${other.id}::${moved.id}`;
+    if (existing.has(pair)) continue;
+    existing.add(pair);
+    created.push(makeWeldObject(moved, other, created.length));
+  }
+
+  return created;
+}
+
+/**
+ * Finds all touching weldable parts around `movedId` and creates missing weld constraints.
+ * Accelerates large scenes (>= 64 parts) through the persistent Rust WASM spatial broadphase.
+ */
+export function buildAutoWeldConstraints(
+  objects: StudioObject[],
+  movedId: string,
+  tolerance = 0.08
+): StudioObject[] {
+  const moved = objects.find((o) => o.id === movedId);
+  if (!moved || !isWeldablePart(moved)) return [];
+
+  const candidates =
+    objects.length >= WASM_DRAG_COLLISION_THRESHOLD
+      ? (sharedWeldSpatialCache.queryNearbyObstacles(
+          moved.position,
+          moved.scale,
+          objects,
+          tolerance + 0.1,
+          moved.rotation
+        ) ?? objects)
+      : objects;
+
+  const touching: StudioObject[] = [];
+  for (const other of candidates) {
+    if (other.id === moved.id || !isWeldablePart(other)) continue;
+    if (arePartsTouching(moved, other, tolerance)) touching.push(other);
+  }
+  if (touching.length === 0) return [];
+
+  const existing = existingWeldPairKeys(objects);
+  const created: StudioObject[] = [];
+  for (const other of touching) {
     const pair = moved.id < other.id ? `${moved.id}::${other.id}` : `${other.id}::${moved.id}`;
     if (existing.has(pair)) continue;
     existing.add(pair);
