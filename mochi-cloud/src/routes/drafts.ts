@@ -26,6 +26,11 @@ import {
 } from '../services/draftDb';
 import { findFileById } from '../services/fileDb';
 import { findCollaborator } from '../services/studioCollabDb';
+import {
+  cleanOptionalDraftString,
+  hydrateDraftManifest,
+  validateOptionalDraftStringFields
+} from './draftsHelpers';
 
 export const draftsRouter = new Hono<{
   Bindings: MochiEnv;
@@ -37,30 +42,25 @@ export const draftsRouter = new Hono<{
 const MAX_INLINE_MANIFEST_BYTES = 64 * 1024;
 const MAX_DRAFT_MANIFEST_BYTES = 16 * 1024 * 1024;
 
-async function hydrateDraftManifest(
-  env: MochiEnv,
-  draft: StudioDraftRecord
-): Promise<StudioDraftRecord> {
-  if (!draft.manifestKey || draft.manifestJson) return draft;
-  const bucket = env.ASSETS as R2Bucket | undefined;
-  if (!bucket || typeof bucket.get !== 'function') return draft;
-  const object = await bucket.get(draft.manifestKey);
-  if (!object) return draft;
-  return { ...draft, manifestJson: await object.text() };
-}
-
 // POST / - Save or update draft project
 draftsRouter.post('/', authMiddleware, async (c) => {
   try {
     const user = c.get('user');
     if (!user) return c.json({ error: 'Unauthorized' }, 401);
 
-    const body = (await c.req.json()) as SaveDraftRequest;
-    if (!body.title || !body.title.trim()) {
+    const body = (await c.req.json().catch(() => null)) as SaveDraftRequest | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return c.json({ error: 'Invalid JSON body' }, 400);
+    }
+    if (typeof body.title !== 'string' || !body.title.trim()) {
       return c.json({ error: 'Draft title is required' }, 400);
     }
     if (!body.manifestJson || typeof body.manifestJson !== 'string') {
       return c.json({ error: 'manifestJson must be a valid JSON string' }, 400);
+    }
+    const fieldError = validateOptionalDraftStringFields(body as unknown as Record<string, unknown>);
+    if (fieldError) {
+      return c.json({ error: fieldError }, 400);
     }
 
     if (new TextEncoder().encode(body.manifestJson).length > MAX_DRAFT_MANIFEST_BYTES) {
@@ -143,7 +143,7 @@ draftsRouter.post('/', authMiddleware, async (c) => {
       }
     }
 
-    const draftId = body.id || crypto.randomUUID();
+    const draftId = cleanOptionalDraftString(body.id) || crypto.randomUUID();
     const existing = await findStudioDraftById(c.env.DB, draftId);
     // Team Create editors may save offline, but ownership never transfers and
     // viewers stay read-only. While a live room exists the DO is the writer.
@@ -187,25 +187,28 @@ draftsRouter.post('/', authMiddleware, async (c) => {
     const saveVersion = existing
       ? Math.max(existing.saveVersion + 1, requestedSave)
       : Math.max(1, requestedSave);
+    const reqGameVersion = cleanOptionalDraftString(body.gameVersion);
+    const reqVersionNumber = cleanOptionalDraftString(body.versionNumber);
     const gameVersion =
-      body.gameVersion?.trim() ||
-      body.versionNumber?.trim() ||
+      reqGameVersion ||
+      reqVersionNumber ||
       existing?.gameVersion ||
       existing?.versionNumber ||
       '0.1.0';
-    const versionNumber = body.versionNumber?.trim() || gameVersion;
-    const publishVersion = body.publishVersion?.trim() || existing?.publishVersion || null;
+    const versionNumber = reqVersionNumber || gameVersion;
+    const publishVersion =
+      cleanOptionalDraftString(body.publishVersion) || existing?.publishVersion || null;
     const publishedVersionId =
-      body.publishedVersionId?.trim() || existing?.publishedVersionId || null;
+      cleanOptionalDraftString(body.publishedVersionId) || existing?.publishedVersionId || null;
 
     const now = new Date().toISOString();
     const record: StudioDraftRecord = {
       id: draftId,
       creatorId: existing?.creatorId || user.id,
-      gameId: body.gameId?.trim() || existing?.gameId || null,
+      gameId: cleanOptionalDraftString(body.gameId) || existing?.gameId || null,
       title: body.title.trim(),
-      description: body.description?.trim() || null,
-      slug: body.slug?.trim() || null,
+      description: cleanOptionalDraftString(body.description),
+      slug: cleanOptionalDraftString(body.slug),
       manifestJson: storedManifest,
       manifestKey,
       manifestHash,

@@ -1,7 +1,7 @@
 // Basic Info, Permissions, Security & Comms, and Monetization sections for ExperienceSettingsModal.
 
 import React from 'react';
-import { Globe2, Lock, Users } from 'lucide-react';
+import { Globe2, Lock, Rocket, Users } from 'lucide-react';
 import {
   EXPERIENCE_GENRES,
   type ExperienceGenre,
@@ -9,6 +9,8 @@ import {
   type ExperienceSettings,
   type ExperienceTextChatMode
 } from '@/engine/studio/experienceSettings';
+import { useOptionalI18n } from '@/i18n/context';
+import { enStudio } from '@/i18n/locales/enStudio';
 import { slugifyProjectTitle } from '@/pages/studio/studioArchiveIo';
 
 const sliderVars = (value: number, min: number, max: number): React.CSSProperties =>
@@ -50,61 +52,75 @@ const SwitchItem: React.FC<{
 export interface ExpBasicInfoProps {
   title: string;
   slug: string;
-  versionNumber: string;
+  versionNumber?: string;
   description: string;
   settings: ExperienceSettings;
   onUpdateMeta: (patch: { title?: string; slug?: string; versionNumber?: string; description?: string }) => void;
   onChange: (patch: Partial<ExperienceSettings>) => void;
+  onOpenPublish?: () => void;
 }
 
 export const ExpBasicInfoTab: React.FC<ExpBasicInfoProps> = ({
-  title, slug, versionNumber, description, settings, onUpdateMeta, onChange
+  title, slug, description, settings, onUpdateMeta, onChange, onOpenPublish
 }) => {
+  const studioT = useOptionalI18n()?.t.studio ?? enStudio;
   const devices: { key: keyof ExperienceSettings['playableDevices']; label: string }[] = [
-    { key: 'desktop', label: 'Desktop' },
-    { key: 'mobile', label: 'Mobile' },
-    { key: 'tablet', label: 'Tablet' },
-    { key: 'gamepad', label: 'Gamepad' }
+    { key: 'desktop', label: studioT.expSettingsDeviceDesktop },
+    { key: 'mobile', label: studioT.expSettingsDeviceMobile },
+    { key: 'tablet', label: studioT.expSettingsDeviceTablet },
+    { key: 'gamepad', label: studioT.expSettingsDeviceGamepad }
   ];
 
   return (
     <div className="space-y-4">
       <section className="p-3.5 rounded-xl bg-studio-surface/70 border border-studio-border/60 space-y-3">
-        <div className="text-xs font-semibold text-studio-text">Experience Identity</div>
+        <div className="text-xs font-semibold text-studio-text">{studioT.expSettingsIdentityHeading}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-studio-muted">Experience Name</span>
+            <span className="text-[11px] font-medium text-studio-muted">{studioT.expSettingsNameLabel}</span>
             <input value={title} onChange={(e) => onUpdateMeta({ title: e.target.value, slug: slugifyProjectTitle(e.target.value) })} className={fieldClass} />
           </label>
           <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-studio-muted">URL Slug</span>
+            <span className="text-[11px] font-medium text-studio-muted">{studioT.expSettingsSlugLabel}</span>
             <input value={slug} onChange={(e) => onUpdateMeta({ slug: slugifyProjectTitle(e.target.value) })} className={`${fieldClass} font-mono`} />
           </label>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-studio-muted">Genre</span>
-            <select
-              value={settings.genre}
-              onChange={(e) => onChange({ genre: e.target.value as ExperienceGenre })}
-              className={fieldClass}
-            >
-              {EXPERIENCE_GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-studio-muted">Release Version</span>
-            <input value={versionNumber} onChange={(e) => onUpdateMeta({ versionNumber: e.target.value })} className={`${fieldClass} tabular-nums`} />
-          </label>
-        </div>
         <label className="space-y-1 block">
-          <span className="text-[11px] font-medium text-studio-muted">Description</span>
+          <span className="text-[11px] font-medium text-studio-muted">{studioT.expSettingsGenreLabel}</span>
+          <select
+            value={settings.genre}
+            onChange={(e) => onChange({ genre: e.target.value as ExperienceGenre })}
+            className={fieldClass}
+          >
+            {EXPERIENCE_GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 block">
+          <span className="text-[11px] font-medium text-studio-muted">{studioT.expSettingsDescLabel}</span>
           <textarea rows={3} value={description} onChange={(e) => onUpdateMeta({ description: e.target.value })} className={fieldClass} />
         </label>
       </section>
 
+      <section className="p-3.5 rounded-xl bg-studio-surface/70 border border-studio-border/60 flex items-center justify-between gap-3 flex-wrap">
+        <div className="min-w-0 space-y-0.5">
+          <div className="text-xs font-semibold text-studio-text">{studioT.expSettingsVersioningHintTitle}</div>
+          <div className="text-[11px] text-studio-muted">{studioT.expSettingsVersioningHint}</div>
+        </div>
+        {onOpenPublish && (
+          <button
+            type="button"
+            data-testid="exp-settings-open-publish-btn"
+            onClick={onOpenPublish}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-accent/15 hover:bg-studio-accent/25 border border-studio-accent/40 text-xs font-semibold text-studio-accent shrink-0 transition-colors"
+          >
+            <Rocket className="w-3.5 h-3.5" />
+            <span>{studioT.expSettingsOpenPublishBtn}</span>
+          </button>
+        )}
+      </section>
+
       <section className="p-3.5 rounded-xl bg-studio-surface/70 border border-studio-border/60 space-y-2.5">
-        <div className="text-xs font-semibold text-studio-text">Playable Devices</div>
+        <div className="text-xs font-semibold text-studio-text">{studioT.expSettingsDevicesHeading}</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {devices.map((d) => {
             const active = settings.playableDevices[d.key];

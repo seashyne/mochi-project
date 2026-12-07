@@ -24,6 +24,7 @@ import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import {
   resolveUniqueGameSlug,
   validatePublishManifest,
+  validateOptionalGameStringFields,
   buildGameUpdatePatch,
   buildPublishMetadataPatch
 } from './gamesHelpers';
@@ -97,14 +98,26 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const body = (await c.req.json()) as CreateGameRequest;
+    const body = (await c.req.json().catch(() => null)) as CreateGameRequest | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return c.json({ error: 'Invalid JSON body' }, 400);
+    }
     const { title, description, thumbnailUrl } = body;
 
-    if (!title || title.trim().length === 0) {
+    if (typeof title !== 'string' || title.trim().length === 0) {
       return c.json({ error: 'Game title is required' }, 400);
     }
+    const fieldError = validateOptionalGameStringFields(
+      body as unknown as Record<string, unknown>,
+      ['description', 'thumbnailUrl', 'slug']
+    );
+    if (fieldError) return c.json({ error: fieldError }, 400);
 
-    const finalSlug = await resolveUniqueGameSlug(c.env.DB, body.slug, title);
+    const finalSlug = await resolveUniqueGameSlug(
+      c.env.DB,
+      typeof body.slug === 'string' ? body.slug : undefined,
+      title
+    );
 
     const meta = extractGameMetaFromSettings(null, body);
     const now = new Date().toISOString();
@@ -112,9 +125,9 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       id: crypto.randomUUID(),
       slug: finalSlug,
       title: title.trim(),
-      description: description?.trim() || null,
+      description: typeof description === 'string' ? description.trim() || null : null,
       creatorId: user.id,
-      thumbnailUrl: thumbnailUrl?.trim() || null,
+      thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() || null : null,
       status: 'draft',
       currentVersionId: null,
       playCount: 0,
@@ -153,6 +166,11 @@ gamesRouter.patch('/:id', authMiddleware, async (c) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return c.json({ error: 'Invalid JSON body' }, 400);
   }
+  const fieldError = validateOptionalGameStringFields(
+    body as unknown as Record<string, unknown>,
+    ['description', 'thumbnailUrl', 'title', 'slug']
+  );
+  if (fieldError) return c.json({ error: fieldError }, 400);
   const { patch, conflictError } = await buildGameUpdatePatch(c.env.DB, game, body);
   if (conflictError) return c.json({ error: conflictError }, 409);
 
@@ -183,10 +201,25 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
       return c.json({ error: 'Forbidden: You do not own this game' }, 403);
     }
 
-    const body = (await c.req.json()) as PublishVersionRequest;
+    const body = (await c.req.json().catch(() => null)) as PublishVersionRequest | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return c.json({ error: 'Invalid JSON body' }, 400);
+    }
+    const fieldError = validateOptionalGameStringFields(
+      body as unknown as Record<string, unknown>,
+      ['description', 'thumbnailUrl', 'title', 'changelog', 'draftId']
+    );
+    if (fieldError) return c.json({ error: fieldError }, 400);
     const { versionNumber, changelog, bundleUrl, manifestJson } = body;
 
-    if (!versionNumber || !bundleUrl || !manifestJson) {
+    if (
+      typeof versionNumber !== 'string' ||
+      !versionNumber.trim() ||
+      typeof bundleUrl !== 'string' ||
+      !bundleUrl.trim() ||
+      typeof manifestJson !== 'string' ||
+      !manifestJson.trim()
+    ) {
       return c.json(
         { error: 'versionNumber, bundleUrl, and manifestJson are required' },
         400
@@ -198,14 +231,14 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
       return c.json(manifestErr.body, manifestErr.status);
     }
 
-    const metadataPatch = buildPublishMetadataPatch(manifestJson, body);
+    const metadataPatch = buildPublishMetadataPatch(manifestJson, body, game);
 
     const now = new Date().toISOString();
     const newVersion: GameVersion = {
       id: crypto.randomUUID(),
       gameId: game.id,
       versionNumber: versionNumber.trim(),
-      changelog: changelog?.trim() || null,
+      changelog: typeof changelog === 'string' ? changelog.trim() || null : null,
       bundleUrl: bundleUrl.trim(),
       manifestJson,
       status: 'published',

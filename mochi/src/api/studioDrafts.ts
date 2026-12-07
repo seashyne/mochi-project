@@ -73,7 +73,7 @@ export class StudioDraftsApi {
     const normalizedExperienceSettings = payload.experienceSettings
       ? normalizeExperienceSettings(payload.experienceSettings)
       : undefined;
-    const versionNumber = payload.versionNumber?.trim() || payload.gameVersion?.trim() || '0.1.0';
+    const versionNumber = payload.versionNumber?.trim() || payload.gameVersion?.trim() || '1.0.0';
     const gameVersion = payload.gameVersion?.trim() || payload.versionNumber?.trim() || '1.0.0';
 
     const manifestJson = JSON.stringify({

@@ -54,12 +54,15 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
   } = ctx;
   let pausedVelocity = ctx.pausedVelocity;
 
+  const disallowShiftLock = caps !== undefined && !caps.allowShiftLock;
+  const rawMode: CameraLockMode =
+    disallowShiftLock && cameraLockMode === 'shift_lock' ? 'free' : (cameraLockMode ?? 'free');
   const effectiveLockMode: CameraLockMode =
-    caps && (!caps.allowShiftLock || caps.cameraMode === 'lock_first_person')
+    caps?.cameraMode === 'lock_first_person'
       ? 'free'
-      : caps?.cameraMode === 'orbital' && (!cameraLockMode || cameraLockMode === 'free')
+      : caps?.cameraMode === 'orbital' && rawMode === 'free'
         ? 'follow'
-        : (cameraLockMode ?? 'free');
+        : rawMode;
 
   followCamera.shoulderOffset = effectiveLockMode === 'shift_lock' ? 1.25 : 0;
 

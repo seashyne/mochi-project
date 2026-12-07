@@ -4,7 +4,10 @@
 
 import { useEffect, useRef, type FormEvent } from 'react';
 import { studioDraftsApi } from '../../api/studioDrafts';
-import type { StudioPublishInput } from '../../components/studio/useStudioPublish';
+import type {
+  StudioPublishInput,
+  StudioPublishResult
+} from '../../components/studio/useStudioPublish';
 import type { ServerManifestController } from '../../components/studio/useServerManifest';
 import type { StudioSystemLogApi } from '../../components/studio/shell/useStudioSystemLog';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
@@ -21,12 +24,23 @@ import {
 import { generateMapId } from '../../routes/studioRouting';
 import { useStudioPreferences } from '../../store/useStudioPreferences';
 import { slugifyProjectTitle, type StudioArchivePayload } from './studioArchiveIo';
+import {
+  extractVersionMeta,
+  type StudioPublishSuccessMeta,
+  type StudioVersionMetaPatch
+} from './useStudioVersioning';
 
 export interface StudioSaveTarget {
   title: string;
   slug: string;
   description: string;
   versionNumber: string;
+  saveVersion?: number;
+  gameVersion?: string;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
+  gameId?: string | null;
+  changelog?: string;
   objects: StudioObject[];
   scriptCode: string;
   environment: EnvironmentState;
@@ -44,6 +58,8 @@ export interface UseStudioSavePublishInput {
   setDraftId: (id: string | null) => void;
   setLastSavedAt: (at: string | null) => void;
   setIsSaving: (saving: boolean) => void;
+  applyVersionMeta?: (meta: StudioVersionMetaPatch) => void;
+  recordPublishSuccess?: (res: StudioPublishSuccessMeta) => void;
   target: StudioSaveTarget;
   serverManifest: ServerManifestController;
   log: StudioSystemLogApi;
@@ -51,7 +67,7 @@ export interface UseStudioSavePublishInput {
   isTeamLive: boolean;
   saveToTeam: () => void;
   captureThumbnail?: () => string | null;
-  publish: (input: StudioPublishInput) => Promise<boolean>;
+  publish: (input: StudioPublishInput) => Promise<StudioPublishResult | null>;
   setPublishError: (message: string) => void;
 }
 
@@ -65,16 +81,23 @@ export interface StudioSavePublishApi {
 export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSavePublishApi {
   const {
     token, userId, activeMapId, draftId, isDirty = false, setDraftId, setLastSavedAt, setIsSaving,
-    target, serverManifest, log, markSaved, isTeamLive, saveToTeam, captureThumbnail, publish, setPublishError
+    applyVersionMeta, recordPublishSuccess, target, serverManifest, log, markSaved,
+    isTeamLive, saveToTeam, captureThumbnail, publish, setPublishError
   } = input;
 
   const buildArchive = (): Omit<StudioArchivePayload, 'format'> => {
     const cleanTitle = target.title.trim() || 'Untitled Experience';
+    const gameVersion = (target.gameVersion ?? target.versionNumber).trim() || '1.0.0';
     const thumb = captureThumbnail?.() ?? undefined;
     return {
       title: cleanTitle,
       slug: target.slug.trim() || slugifyProjectTitle(cleanTitle),
-      versionNumber: target.versionNumber || '1.0.0',
+      versionNumber: gameVersion,
+      gameVersion,
+      ...(target.saveVersion !== undefined ? { saveVersion: target.saveVersion } : {}),
+      ...(target.publishVersion !== undefined ? { publishVersion: target.publishVersion } : {}),
+      ...(target.publishedVersionId !== undefined ? { publishedVersionId: target.publishedVersionId } : {}),
+      ...(target.gameId !== undefined ? { gameId: target.gameId } : {}),
       description: target.description.trim(),
       objects: target.objects,
       scriptCode: target.scriptCode,
@@ -96,9 +119,10 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
     const archive = buildArchive();
     if (!isAutosave) setIsSaving(true);
     try {
-      await saveLocalProject({ id: projectId, archive, isAutosave });
+      const localSaved = await saveLocalProject({ id: projectId, archive, isAutosave });
       if (!draftId) setDraftId(projectId);
       setLastSavedAt(new Date().toLocaleTimeString());
+      applyVersionMeta?.(extractVersionMeta(localSaved));
 
       if (!isAutosave) markSaved();
 
@@ -109,36 +133,36 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
         }
         try {
           const res = await studioDraftsApi.save({
-            id: projectId,
-            title: archive.title,
-            slug: archive.slug,
+            id: projectId, title: archive.title, slug: archive.slug,
             description: archive.description || undefined,
-            objects: archive.objects,
-            scriptCode: archive.scriptCode,
-            environment: archive.environment,
-            serverScripts: serverManifest.serverScripts,
-            remoteEvents: serverManifest.remoteEvents,
-            animations: target.animations,
-            animationStateMachine: target.animationStateMachine ?? undefined,
-            versionNumber: archive.versionNumber,
+            gameId: localSaved.gameId ?? target.gameId ?? null,
+            objects: archive.objects, scriptCode: archive.scriptCode, environment: archive.environment,
+            experienceSettings: target.experienceSettings,
+            serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
+            animations: target.animations, animationStateMachine: target.animationStateMachine ?? undefined,
+            versionNumber: localSaved.gameVersion ?? archive.versionNumber,
+            saveVersion: localSaved.saveVersion ?? target.saveVersion,
+            gameVersion: localSaved.gameVersion ?? archive.gameVersion,
+            publishVersion: localSaved.publishVersion ?? target.publishVersion,
+            publishedVersionId: localSaved.publishedVersionId ?? target.publishedVersionId,
             isAutosave
           }, token);
-          if (res?.draft?.id) setDraftId(res.draft.id);
-          if (!isAutosave) {
-            log.push('success', 'File', `Saved to ${getProjectStorageLabel()} & Cloud (${archive.objects.length} parts)`);
+          if (res?.draft?.id) {
+            setDraftId(res.draft.id);
+            applyVersionMeta?.({
+              ...extractVersionMeta(res.draft),
+              saveVersion: res.draft.saveVersion ?? localSaved.saveVersion
+            });
           }
+          if (!isAutosave) log.push('success', 'File', `Saved to ${getProjectStorageLabel()} & Cloud (${archive.objects.length} parts)`);
         } catch {
-          if (!isAutosave) {
-            log.push('info', 'File', `Saved locally to ${getProjectStorageLabel()} (Cloud offline)`);
-          }
+          if (!isAutosave) log.push('info', 'File', `Saved locally to ${getProjectStorageLabel()} (Cloud offline)`);
         }
       } else if (!isAutosave) {
         log.push('success', 'File', `Saved locally to ${getProjectStorageLabel()} (${archive.objects.length} parts)`);
       }
     } catch (err) {
-      if (!isAutosave) {
-        log.push('error', 'File', err instanceof Error ? err.message : 'Project save failed');
-      }
+      if (!isAutosave) log.push('error', 'File', err instanceof Error ? err.message : 'Project save failed');
     } finally {
       if (!isAutosave) setIsSaving(false);
     }
@@ -149,6 +173,7 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
     const archive = buildArchive();
     const saved = await saveProjectSnapshot(projectId, label || '', archive);
     if (!draftId) setDraftId(saved.id);
+    applyVersionMeta?.(extractVersionMeta(saved));
     setLastSavedAt(new Date().toLocaleTimeString());
     markSaved();
     log.push('success', 'Snapshot', `Saved checkpoint (${saved.snapshots?.length ?? 1} total)`);
@@ -160,8 +185,9 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
     const copyTitle = `${archive.title} (Copy)`;
     await saveLocalProject({
       id: copyId,
-      archive: { ...archive, title: copyTitle, slug: slugifyProjectTitle(copyTitle) },
-      isAutosave: false
+      archive: { ...archive, title: copyTitle, slug: slugifyProjectTitle(copyTitle), saveVersion: 1, publishVersion: null, publishedVersionId: null, gameId: null },
+      isAutosave: false,
+      incrementSaveVersion: false
     });
     log.push('success', 'File', `Duplicated project as "${copyTitle}" (${copyId})`);
     return copyId;
@@ -175,11 +201,9 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
   // Configurable crash-recovery local autosave while document has unsaved edits.
   useEffect(() => {
     if (!isDirty || !autosaveEnabled) return undefined;
-    const timer = setTimeout(() => {
-      void saveRef.current({ isAutosave: true });
-    }, autosaveIntervalSec * 1000);
+    const timer = setTimeout(() => { void saveRef.current({ isAutosave: true }); }, autosaveIntervalSec * 1000);
     return () => clearTimeout(timer);
-  }, [isDirty, autosaveEnabled, autosaveIntervalSec, target.objects, target.scriptCode, target.title, target.environment]);
+  }, [isDirty, autosaveEnabled, autosaveIntervalSec, target.objects, target.scriptCode, target.title, target.environment, target.experienceSettings, target.gameVersion]);
 
   const submitPublish = async (event: FormEvent) => {
     event.preventDefault();
@@ -187,32 +211,29 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
       if (!token || !userId) setPublishError('Authentication required to publish games.');
       return;
     }
-    const published = await publish({
-      title: target.title,
-      slug: target.slug,
-      versionNumber: target.versionNumber,
-      description: target.description,
-      objects: target.objects,
-      scriptCode: target.scriptCode,
-      serverScripts: serverManifest.serverScripts,
-      remoteEvents: serverManifest.remoteEvents,
-      animations: target.animations,
-      animationStateMachine: target.animationStateMachine,
-      environment: target.environment,
-      experienceSettings: target.experienceSettings,
-      token,
-      userId
+    const gameVersion = (target.gameVersion ?? target.versionNumber).trim() || '1.0.0';
+    const res = await publish({
+      title: target.title, slug: target.slug, versionNumber: gameVersion, gameVersion,
+      saveVersion: target.saveVersion, gameId: target.gameId, draftId: draftId || activeMapId || undefined,
+      changelog: target.changelog, description: target.description, objects: target.objects,
+      scriptCode: target.scriptCode, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
+      animations: target.animations, animationStateMachine: target.animationStateMachine,
+      environment: target.environment, experienceSettings: target.experienceSettings,
+      onGameCreated: (gameId) => applyVersionMeta?.({ gameId }),
+      token, userId
     });
-    if (published) {
+    if (res) {
+      recordPublishSuccess?.({ gameId: res.gameId, publishVersion: res.publishVersion, publishedVersionId: res.publishedVersionId });
       await recordPublishedRelease(
         resolveProjectId(),
-        target.versionNumber,
-        target.description,
-        buildArchive()
+        res.publishVersion,
+        target.changelog?.trim() || target.description,
+        { ...buildArchive(), versionNumber: res.publishVersion, gameVersion: res.publishVersion, publishVersion: res.publishVersion, publishedVersionId: res.publishedVersionId, gameId: res.gameId },
+        { gameId: res.gameId, publishedVersionId: res.publishedVersionId }
       ).catch(() => null);
       setLastSavedAt(new Date().toLocaleTimeString());
       markSaved();
-      log.push('success', 'Publish', `Released ${target.title} v${target.versionNumber}`);
+      log.push('success', 'Publish', `Released ${target.title} v${res.publishVersion}`);
     }
   };
 

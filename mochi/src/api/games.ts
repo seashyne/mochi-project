@@ -127,11 +127,15 @@ export class GamesApi {
   }
 
   public async recordPlay(
-    gameId: string
+    gameId: string,
+    token?: string | null
   ): Promise<{ success: boolean; playCount: number }> {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
     return this.client.post<{ success: boolean; playCount: number }>(
       `/api/v1/games/${encodeURIComponent(gameId)}/play`,
-      {}
+      {},
+      token ? { headers } : undefined
     );
   }
 }

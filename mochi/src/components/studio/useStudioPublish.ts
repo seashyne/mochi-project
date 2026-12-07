@@ -2,7 +2,7 @@
 // game record, publishes the version, and exposes progress/notice state.
 
 import { useCallback, useState } from 'react';
-import { GameSummary } from '../../api/types';
+import { GameDetail, GameSummary } from '../../api/types';
 import { gamesApi } from '../../api/games';
 import { buildPublishManifest } from '../../engine/package/publishWorld';
 import { StudioObject } from '../../engine/studio/types';
@@ -17,6 +17,11 @@ export interface StudioPublishInput {
   title: string;
   slug: string;
   versionNumber: string;
+  gameVersion?: string;
+  saveVersion?: number;
+  gameId?: string | null;
+  draftId?: string | null;
+  changelog?: string;
   description: string;
   objects: StudioObject[];
   scriptCode: string;
@@ -26,8 +31,16 @@ export interface StudioPublishInput {
   animationStateMachine?: AnimStateMachineDef | null;
   environment?: EnvironmentState;
   experienceSettings?: ExperienceSettings;
+  onGameCreated?: (gameId: string) => void;
   token: string;
   userId: string;
+}
+
+export interface StudioPublishResult {
+  gameId: string;
+  publishVersion: string;
+  publishedVersionId: string | null;
+  game: GameSummary;
 }
 
 export function useStudioPublish(
@@ -40,18 +53,22 @@ export function useStudioPublish(
   const [publishProgress, setPublishProgress] = useState<string | null>(null);
 
   const publish = useCallback(
-    async (input: StudioPublishInput): Promise<boolean> => {
+    async (input: StudioPublishInput): Promise<StudioPublishResult | null> => {
       setPublishError(null);
       setPublishNotice(null);
       setPublishProgress(null);
       setIsPublishing(true);
-      const version = input.versionNumber.trim() || '1.0.0';
+      const version = (input.gameVersion ?? input.versionNumber).trim() || '1.0.0';
       const cleanSlug =
-        input.slug.trim() || input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        input.slug.trim() ||
+        input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') ||
+        'mochi-world';
       try {
         const manifestJson = await buildPublishManifest({
           title: input.title.trim(),
           version,
+          saveVersion: input.saveVersion,
+          gameVersion: version,
           objects: input.objects,
           scriptCode: input.scriptCode,
           serverScripts: input.serverScripts,
@@ -69,34 +86,64 @@ export function useStudioPublish(
             );
           }
         });
-        const created = await gamesApi.create(
-          {
-            title: input.title.trim(),
-            slug: cleanSlug,
-            description: input.description.trim() || undefined
-          },
-          input.token
-        );
+        const playability = input.experienceSettings?.playability;
+        const maxPlayers = input.experienceSettings?.maxPlayers;
+        const genre = input.experienceSettings?.genre;
+        const allowPrivateServers = input.experienceSettings?.allowPrivateServers;
+        const existingGameId = input.gameId?.trim() || null;
+
+        let targetGameId = existingGameId;
+        let createdGame: GameDetail | null = null;
+        if (!targetGameId) {
+          const created = await gamesApi.create(
+            {
+              title: input.title.trim(),
+              slug: cleanSlug,
+              description: input.description.trim() || undefined,
+              playability,
+              maxPlayers,
+              genre,
+              allowPrivateServers
+            },
+            input.token
+          );
+          createdGame = created.game;
+          targetGameId = created.game.id;
+          input.onGameCreated?.(created.game.id);
+        }
+        const gameSlug = createdGame?.slug || cleanSlug;
         const pubVer = await gamesApi.publish(
-          created.game.id,
+          targetGameId,
           {
             versionNumber: version,
-            changelog: `Initial release v${version}`,
-            bundleUrl: `https://game.lenout.com/games/${created.game.slug}`,
-            manifestJson
+            changelog: input.changelog?.trim() || `Release v${version}`,
+            bundleUrl: `https://game.lenout.com/games/${gameSlug}`,
+            manifestJson,
+            title: input.title.trim(),
+            description: input.description.trim() || undefined,
+            playability,
+            maxPlayers,
+            genre,
+            allowPrivateServers,
+            ...(input.draftId?.trim() ? { draftId: input.draftId.trim() } : {})
           },
           input.token
         );
+        const resolvedGame = pubVer.game ?? createdGame;
         const publishedGame: GameSummary = {
-          id: created.game.id,
-          slug: created.game.slug,
-          title: created.game.title,
-          description: created.game.description,
-          creatorId: input.userId,
-          thumbnailUrl: created.game.thumbnailUrl,
+          id: resolvedGame?.id ?? targetGameId,
+          slug: resolvedGame?.slug ?? gameSlug,
+          title: resolvedGame?.title ?? input.title.trim(),
+          description: resolvedGame?.description ?? (input.description.trim() || null),
+          creatorId: resolvedGame?.creatorId ?? input.userId,
+          thumbnailUrl: resolvedGame?.thumbnailUrl ?? null,
           status: 'published',
-          playCount: 1,
-          createdAt: created.game.createdAt,
+          playCount: resolvedGame?.playCount ?? 0,
+          playability: resolvedGame?.playability ?? playability,
+          maxPlayers: resolvedGame?.maxPlayers ?? maxPlayers,
+          genre: resolvedGame?.genre ?? genre,
+          allowPrivateServers: resolvedGame?.allowPrivateServers ?? allowPrivateServers,
+          createdAt: resolvedGame?.createdAt ?? pubVer.version.createdAt ?? new Date().toISOString(),
           updatedAt: pubVer.version.createdAt || new Date().toISOString(),
           currentVersion: `v${version}`
         };
@@ -104,10 +151,15 @@ export function useStudioPublish(
         setPublishNotice(
           `${t.studio.publishedNotice}: "${publishedGame.title}" (${publishedGame.currentVersion})`
         );
-        return true;
+        return {
+          gameId: publishedGame.id,
+          publishVersion: version,
+          publishedVersionId: pubVer.version?.id ?? null,
+          game: publishedGame
+        };
       } catch (err) {
         setPublishError(err instanceof Error ? err.message : 'Publishing failed');
-        return false;
+        return null;
       } finally {
         setIsPublishing(false);
         setPublishProgress(null);

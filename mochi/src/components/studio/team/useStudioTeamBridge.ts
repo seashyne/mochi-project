@@ -26,6 +26,14 @@ export interface StudioTeamBridgeOptions {
   setDescription: (description: string) => void;
   setDraftId: (id: string) => void;
   setLastSavedAt: (value: string) => void;
+  applyVersionMeta?: (meta: {
+    saveVersion?: number | null;
+    gameVersion?: string | null;
+    versionNumber?: string | null;
+    publishVersion?: string | null;
+    publishedVersionId?: string | null;
+    gameId?: string | null;
+  }) => void;
   replaceEnvironment: (next: unknown) => void;
   replaceExperienceSettings?: (next: unknown) => void;
   replaceAnimations?: (clips: MochiAnimationClip[]) => void;
@@ -52,6 +60,19 @@ export function useStudioTeamBridge(options: StudioTeamBridgeOptions): TeamCreat
     current.setTitle(draft.title);
     if (draft.slug) current.setSlug(draft.slug);
     if (draft.description) current.setDescription(draft.description);
+    current.applyVersionMeta?.({
+      saveVersion: draft.saveVersion ?? (typeof manifest.saveVersion === 'number' ? manifest.saveVersion : undefined),
+      gameVersion: draft.gameVersion ?? (typeof manifest.gameVersion === 'string' ? manifest.gameVersion : undefined) ?? draft.versionNumber,
+      publishVersion: draft.publishVersion !== undefined
+        ? draft.publishVersion
+        : (typeof manifest.publishVersion === 'string' ? manifest.publishVersion : null),
+      publishedVersionId: draft.publishedVersionId !== undefined
+        ? draft.publishedVersionId
+        : (typeof manifest.publishedVersionId === 'string' ? manifest.publishedVersionId : null),
+      gameId: draft.gameId !== undefined
+        ? draft.gameId
+        : (typeof manifest.gameId === 'string' ? manifest.gameId : null)
+    });
 
     // A cloud draft load is authoritative, not a local edit: mark both the
     // object list and the manifest fields before the diff effects can fire.
@@ -68,7 +89,8 @@ export function useStudioTeamBridge(options: StudioTeamBridgeOptions): TeamCreat
     }
     if (typeof manifest.scriptCode === 'string') current.setScriptCode(manifest.scriptCode);
     if (manifest.environment) current.replaceEnvironment(manifest.environment);
-    if (manifest.experienceSettings) current.replaceExperienceSettings?.(manifest.experienceSettings);
+    const expSettings = draft.experienceSettings ?? manifest.experienceSettings;
+    if (expSettings) current.replaceExperienceSettings?.(expSettings);
     current.serverManifest.replaceManifest(manifest);
     if (Array.isArray(manifest.animations)) current.replaceAnimations?.(manifest.animations as MochiAnimationClip[]);
     if (manifest.animationStateMachine !== undefined) {

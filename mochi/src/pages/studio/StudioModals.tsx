@@ -15,6 +15,9 @@ export interface StudioModalsProps {
   title: string;
   slug: string;
   versionNumber: string;
+  saveVersion?: number;
+  publishVersion?: string | null;
+  gameId?: string | null;
   description: string;
   objectCount: number;
   isProjectManagerOpen: boolean;
@@ -32,15 +35,16 @@ export interface StudioModalsProps {
   onImportFile: () => void;
   onExportFile: () => void;
   onOpenProject?: (projectId: string) => void;
+  onOpenPublish?: () => void;
 }
 
 export const StudioModals: React.FC<StudioModalsProps> = ({
-  team, projectId, title, slug, versionNumber, description, objectCount,
+  team, projectId, title, slug, versionNumber, saveVersion, publishVersion, gameId, description, objectCount,
   isProjectManagerOpen, onCloseProjectManager,
   isExperienceSettingsOpen, onCloseExperienceSettings,
   experienceSettings, onUpdateExperienceSettings, onResetExperienceSettings,
   onUpdateMeta, onSaveNow, onSaveSnapshot, onSaveAsCopy, onRestoreArchive,
-  onImportFile, onExportFile, onOpenProject
+  onImportFile, onExportFile, onOpenProject, onOpenPublish
 }) => (
   <>
     <StudioTeamControls team={team} />
@@ -51,6 +55,9 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
       title={title}
       slug={slug}
       versionNumber={versionNumber}
+      saveVersion={saveVersion}
+      publishVersion={publishVersion}
+      gameId={gameId}
       description={description}
       objectCount={objectCount}
       onUpdateMeta={onUpdateMeta}
@@ -74,6 +81,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
       onChange={onUpdateExperienceSettings}
       onReset={onResetExperienceSettings}
       onSaveNow={onSaveNow}
+      onOpenPublish={onOpenPublish}
     />
   </>
 );

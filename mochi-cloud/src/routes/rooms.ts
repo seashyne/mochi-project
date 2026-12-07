@@ -56,8 +56,15 @@ roomsRouter.get('/:id/ws', optionalAuthMiddleware, async (c) => {
   if (accessCode) {
     if (!c.env.DB) return c.json({ error: 'Database unavailable' }, 503);
     const priv = await findPrivateServerByCode(c.env.DB, accessCode);
-    if (!priv || (game && priv.game_id !== game.id)) {
+    if (!priv || !game || priv.game_id !== game.id) {
       return c.json({ error: 'Invalid or expired private server access code' }, 403);
+    }
+    if (game.allowPrivateServers === false) {
+      return c.json({ error: 'Private servers are disabled for this experience' }, 403);
+    }
+    const allowed = await canAccessGamePlayability(c.env.DB, game, c.get('user'));
+    if (!allowed) {
+      return c.json({ error: 'Forbidden: This experience is restricted' }, 403);
     }
     targetRoomId = buildPrivateRoomId(baseRoomId, accessCode);
   } else {

@@ -75,6 +75,35 @@ export async function validatePublishManifest(
   return null;
 }
 
+export function validateOptionalGameStringFields(
+  body: Record<string, unknown>,
+  fields: readonly string[] = ['description', 'thumbnailUrl']
+): string | null {
+  for (const field of fields) {
+    const val = body[field];
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      return `Invalid field type: ${field} must be a string`;
+    }
+  }
+  return null;
+}
+
+function applyOptionalStringPatch(
+  patch: GameMetadataPatch,
+  body: { description?: unknown; thumbnailUrl?: unknown }
+): void {
+  if (body.description === null) {
+    patch.description = null;
+  } else if (typeof body.description === 'string') {
+    patch.description = body.description.trim() || null;
+  }
+  if (body.thumbnailUrl === null) {
+    patch.thumbnailUrl = null;
+  } else if (typeof body.thumbnailUrl === 'string') {
+    patch.thumbnailUrl = body.thumbnailUrl.trim() || null;
+  }
+}
+
 export async function buildGameUpdatePatch(
   db: D1Database,
   game: Game,
@@ -82,8 +111,7 @@ export async function buildGameUpdatePatch(
 ): Promise<{ patch?: GameMetadataPatch; conflictError?: string }> {
   const patch: GameMetadataPatch = {};
   if (typeof body.title === 'string' && body.title.trim()) patch.title = body.title.trim();
-  if (body.description !== undefined) patch.description = body.description?.trim() || null;
-  if (body.thumbnailUrl !== undefined) patch.thumbnailUrl = body.thumbnailUrl?.trim() || null;
+  applyOptionalStringPatch(patch, body);
   if (typeof body.slug === 'string' && body.slug.trim()) {
     const cleanSlug = slugifyGameTitle(body.slug);
     if (cleanSlug && cleanSlug !== game.slug) {
@@ -118,7 +146,8 @@ export async function buildGameUpdatePatch(
 
 export function buildPublishMetadataPatch(
   manifestJson: string,
-  body: PublishVersionRequest
+  body: PublishVersionRequest,
+  existingGame?: Pick<Game, 'playability' | 'maxPlayers' | 'genre' | 'allowPrivateServers'>
 ): GameMetadataPatch {
   let parsedManifest: unknown = null;
   try {
@@ -137,10 +166,22 @@ export function buildPublishMetadataPatch(
     body.allowPrivateServers !== undefined;
   const patch: GameMetadataPatch = {};
   if (typeof body.title === 'string' && body.title.trim()) patch.title = body.title.trim();
-  if (body.description !== undefined) patch.description = body.description?.trim() || null;
-  if (body.thumbnailUrl !== undefined) patch.thumbnailUrl = body.thumbnailUrl?.trim() || null;
+  applyOptionalStringPatch(patch, body);
   if (hasSettingsOrMeta) {
-    Object.assign(patch, extractGameMetaFromSettings(manifestSettings, body));
+    const seededBase = existingGame
+      ? {
+          playability: existingGame.playability,
+          maxPlayers: existingGame.maxPlayers,
+          genre: existingGame.genre,
+          allowPrivateServers: existingGame.allowPrivateServers
+        }
+      : {};
+    const mergedSettings = isSafePlainObject(manifestSettings)
+      ? { ...seededBase, ...manifestSettings }
+      : existingGame
+        ? seededBase
+        : manifestSettings;
+    Object.assign(patch, extractGameMetaFromSettings(mergedSettings, body));
   }
   return patch;
 }

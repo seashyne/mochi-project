@@ -50,6 +50,13 @@ export interface StudioPublishView {
   slug: string;
   token?: string | null;
   versionNumber: string;
+  saveVersion?: number;
+  gameVersion?: string;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
+  gameId?: string | null;
+  changelog?: string;
+  isDirty?: boolean;
   description: string;
   notice: string | null;
   error: string | null;
@@ -59,11 +66,13 @@ export interface StudioPublishView {
   onSlugChange: (value: string) => void;
   onVersionChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
+  onChangelogChange?: (value: string) => void;
   onSubmit: (event: React.FormEvent) => void;
   onSaveDraftNow?: () => Promise<void>;
   onSaveSnapshot?: (label?: string) => Promise<void>;
   onRestoreArchive?: (archive: Omit<StudioArchivePayload, 'format'>) => void;
   onExportMochi?: () => void;
+  onImportMochi?: () => void;
   onClosePublish?: () => void;
 }
 
@@ -178,9 +187,17 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
       {!play && view === 'publish' && (
         <StudioPublishPage
           projectId={publish.projectId}
+          token={publish.token}
           title={publish.title}
           slug={publish.slug}
           versionNumber={publish.versionNumber}
+          saveVersion={publish.saveVersion}
+          gameVersion={publish.gameVersion}
+          publishVersion={publish.publishVersion}
+          publishedVersionId={publish.publishedVersionId}
+          gameId={publish.gameId}
+          changelog={publish.changelog}
+          isDirty={publish.isDirty}
           description={publish.description}
           objects={objects}
           notice={publish.notice}
@@ -191,11 +208,13 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
           onSlugChange={publish.onSlugChange}
           onVersionChange={publish.onVersionChange}
           onDescriptionChange={publish.onDescriptionChange}
+          onChangelogChange={publish.onChangelogChange}
           onSubmit={publish.onSubmit}
           onSaveDraftNow={publish.onSaveDraftNow}
           onSaveSnapshot={publish.onSaveSnapshot}
           onRestoreArchive={publish.onRestoreArchive}
           onExportMochi={publish.onExportMochi}
+          onImportMochi={publish.onImportMochi}
           onClose={publish.onClosePublish}
         />
       )}

@@ -71,6 +71,17 @@ export function hasUnsafeNestedKeys(value: unknown): boolean {
 }
 
 function clampNum(v: unknown, min: number, max: number, fallback: number): number {
+  if (
+    v === null ||
+    v === undefined ||
+    typeof v === 'boolean' ||
+    typeof v === 'object' ||
+    typeof v === 'symbol' ||
+    typeof v === 'bigint' ||
+    (typeof v === 'string' && !v.trim())
+  ) {
+    return fallback;
+  }
   const n = typeof v === 'number' ? v : Number(v);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));

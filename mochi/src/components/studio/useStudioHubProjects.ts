@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { studioDraftsApi, type StudioProjectDraft } from '../../api/studioDrafts';
 import { studioTeamApi } from '../../api/studioTeam';
 import { STARTER_ENVIRONMENT, normalizeEnvironmentState } from '../../engine/environment/environmentTypes';
+import { normalizeExperienceSettings } from '../../engine/studio/experienceSettings';
 import { SKYBOX_PRESETS } from '../../engine/environment/skyboxPresets';
 import {
   deleteLocalProject,
@@ -13,6 +14,8 @@ import {
   getLocalProject,
   listLocalProjects,
   mergeLocalAndCloudDrafts,
+  normalizeSaveVersion,
+  normalizeSemver,
   renameLocalProject,
   saveLocalProject
 } from '../../engine/studio/projectFileStore';
@@ -37,14 +40,49 @@ function extractArchiveFromDraft(draft: StudioProjectDraft): Omit<StudioArchiveP
     manifest = {};
   }
   const isValidSkybox = (id: string) => SKYBOX_PRESETS.some((p) => p.id === id);
+  const gameVersion = normalizeSemver(
+    draft.gameVersion ?? (typeof manifest.gameVersion === 'string' ? manifest.gameVersion : undefined) ?? draft.versionNumber,
+    '1.0.0'
+  );
+  const saveVersion =
+    draft.saveVersion !== undefined
+      ? normalizeSaveVersion(draft.saveVersion, 1)
+      : typeof manifest.saveVersion === 'number'
+        ? normalizeSaveVersion(manifest.saveVersion, 1)
+        : undefined;
+  const publishVersion =
+    draft.publishVersion !== undefined
+      ? draft.publishVersion
+      : typeof manifest.publishVersion === 'string'
+        ? manifest.publishVersion
+        : null;
+  const publishedVersionId =
+    draft.publishedVersionId !== undefined
+      ? draft.publishedVersionId
+      : typeof manifest.publishedVersionId === 'string'
+        ? manifest.publishedVersionId
+        : null;
+  const gameId =
+    draft.gameId !== undefined
+      ? draft.gameId
+      : typeof manifest.gameId === 'string'
+        ? manifest.gameId
+        : null;
+  const rawExp = draft.experienceSettings ?? (manifest.experienceSettings as Record<string, unknown> | undefined);
   return {
     title: draft.title || 'Untitled Experience',
     slug: draft.slug || slugifyProjectTitle(draft.title || draft.id),
-    versionNumber: draft.versionNumber || '1.0.0',
+    versionNumber: gameVersion,
+    gameVersion,
+    ...(saveVersion !== undefined ? { saveVersion } : {}),
+    publishVersion,
+    publishedVersionId,
+    gameId,
     description: draft.description || '',
     objects: Array.isArray(manifest.objects) ? (manifest.objects as StudioObject[]) : createStarterObjects(),
     scriptCode: typeof manifest.scriptCode === 'string' ? manifest.scriptCode : '',
     environment: normalizeEnvironmentState(manifest.environment, isValidSkybox),
+    ...(rawExp ? { experienceSettings: normalizeExperienceSettings(rawExp) } : {}),
     serverScripts: Array.isArray(manifest.serverScripts) ? manifest.serverScripts : undefined,
     remoteEvents: Array.isArray(manifest.remoteEvents) ? manifest.remoteEvents : undefined,
     animations: Array.isArray(manifest.animations) ? (manifest.animations as StudioArchivePayload['animations']) : undefined,
@@ -154,10 +192,16 @@ export function useStudioHubProjects(params: {
         if (token) {
           await studioDraftsApi.save({
             id: mapId, title: loaded.title, slug: loaded.slug, description: loaded.description,
+            gameId: loaded.gameId ?? null,
             objects: loaded.objects, scriptCode: loaded.scriptCode, environment: loaded.environment,
+            experienceSettings: loaded.experienceSettings,
             serverScripts: loaded.serverScripts, remoteEvents: loaded.remoteEvents,
             animations: loaded.animations, animationStateMachine: loaded.animationStateMachine ?? undefined,
-            versionNumber: loaded.versionNumber
+            versionNumber: loaded.versionNumber,
+            saveVersion: loaded.saveVersion,
+            gameVersion: loaded.gameVersion ?? loaded.versionNumber,
+            publishVersion: loaded.publishVersion ?? null,
+            publishedVersionId: loaded.publishedVersionId ?? null
           }, token).catch(() => undefined);
         }
         await fetchDrafts();
@@ -180,8 +224,13 @@ export function useStudioHubProjects(params: {
       const archive = extractArchiveFromDraft(draft);
       await studioDraftsApi.save({
         id: draft.id, title: clean, slug: slugifyProjectTitle(clean),
-        description: archive.description, objects: archive.objects, scriptCode: archive.scriptCode,
-        environment: archive.environment, versionNumber: archive.versionNumber
+        description: archive.description, gameId: archive.gameId ?? null,
+        objects: archive.objects, scriptCode: archive.scriptCode,
+        environment: archive.environment, experienceSettings: archive.experienceSettings,
+        versionNumber: archive.versionNumber, saveVersion: archive.saveVersion,
+        gameVersion: archive.gameVersion ?? archive.versionNumber,
+        publishVersion: archive.publishVersion ?? null,
+        publishedVersionId: archive.publishedVersionId ?? null
       }, token).catch(() => undefined);
     }
     setNotice(`Renamed project to "${clean}"`);
@@ -194,14 +243,26 @@ export function useStudioHubProjects(params: {
     const archive = copied ? copied.archive : (() => {
       const base = extractArchiveFromDraft(draft);
       const copyTitle = `${base.title} (Copy)`;
-      return { ...base, title: copyTitle, slug: slugifyProjectTitle(copyTitle) };
+      return {
+        ...base,
+        title: copyTitle,
+        slug: slugifyProjectTitle(copyTitle),
+        saveVersion: 1,
+        publishVersion: null,
+        publishedVersionId: null,
+        gameId: null
+      };
     })();
-    if (!copied) await saveLocalProject({ id: newId, archive });
+    if (!copied) await saveLocalProject({ id: newId, archive, incrementSaveVersion: false });
     if (token) {
       await studioDraftsApi.save({
         id: newId, title: archive.title, slug: archive.slug, description: archive.description,
+        gameId: null,
         objects: archive.objects, scriptCode: archive.scriptCode, environment: archive.environment,
-        versionNumber: archive.versionNumber
+        experienceSettings: archive.experienceSettings,
+        versionNumber: archive.versionNumber, saveVersion: 1,
+        gameVersion: archive.gameVersion ?? archive.versionNumber,
+        publishVersion: null, publishedVersionId: null
       }, token).catch(() => undefined);
     }
     setNotice(`Duplicated "${draft.title}"`);

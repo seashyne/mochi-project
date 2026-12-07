@@ -145,6 +145,10 @@ export function mergeLocalAndCloudDrafts(
   );
 }
 
+function cleanOptionalString(v: unknown): string | null {
+  return typeof v === 'string' ? v.trim() || null : null;
+}
+
 export function resolveArchiveVersionMeta(
   archive: Omit<StudioArchivePayload, 'format'>,
   existing: LocalStudioProject | null,
@@ -156,22 +160,26 @@ export function resolveArchiveVersionMeta(
   const saveVersion = incrementSave
     ? Math.max(existingSave + 1, explicitSave || 1)
     : Math.max(1, explicitSave || existingSave || 1);
-  const gameVersion = normalizeSemver(
-    archive.gameVersion ?? archive.versionNumber,
-    existing?.gameVersion ?? existing?.versionNumber ?? '1.0.0'
+  const fallbackGameVersion = normalizeSemver(
+    existing?.gameVersion,
+    normalizeSemver(existing?.versionNumber, '1.0.0')
   );
+  const gameVersion =
+    normalizeSemver(archive.gameVersion, '') ||
+    normalizeSemver(archive.versionNumber, '') ||
+    fallbackGameVersion;
   const publishVersion =
     archive.publishVersion !== undefined
-      ? archive.publishVersion?.trim() || null
-      : (existing?.publishVersion ?? existing?.archive?.publishVersion ?? null);
+      ? cleanOptionalString(archive.publishVersion)
+      : cleanOptionalString(existing?.publishVersion ?? existing?.archive?.publishVersion);
   const publishedVersionId =
     archive.publishedVersionId !== undefined
-      ? archive.publishedVersionId?.trim() || null
-      : (existing?.publishedVersionId ?? existing?.archive?.publishedVersionId ?? null);
+      ? cleanOptionalString(archive.publishedVersionId)
+      : cleanOptionalString(existing?.publishedVersionId ?? existing?.archive?.publishedVersionId);
   const gameId =
     archive.gameId !== undefined
-      ? archive.gameId?.trim() || null
-      : (existing?.gameId ?? existing?.archive?.gameId ?? null);
+      ? cleanOptionalString(archive.gameId)
+      : cleanOptionalString(existing?.gameId ?? existing?.archive?.gameId);
   return { saveVersion, gameVersion, publishVersion, publishedVersionId, gameId };
 }
 
@@ -185,7 +193,9 @@ export function buildSnapshotRecord(
   const fullArchive: StudioArchivePayload = {
     format: 'mochi-studio-project-v1',
     ...archive,
+    versionNumber: meta.gameVersion,
     saveVersion: meta.saveVersion,
+    gameVersion: meta.gameVersion,
     publishVersion: meta.publishVersion,
     publishedVersionId: meta.publishedVersionId,
     gameId: meta.gameId

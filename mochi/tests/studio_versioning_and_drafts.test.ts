@@ -127,6 +127,11 @@ describe('M4-2 Studio Versioning, Drafts & Package Contracts', () => {
     );
     expect(pub.version.id).toBe('v2');
     expect(pub.game?.currentVersionId).toBe('v2');
+
+    await api.recordPlay('g1', 'tok-abc');
+    expect(postMock).toHaveBeenCalledWith('/api/v1/games/g1/play', {}, { headers: { Authorization: 'Bearer tok-abc' } });
+    await api.recordPlay('g1');
+    expect(postMock).toHaveBeenCalledWith('/api/v1/games/g1/play', {}, undefined);
   });
 
   it('projectFileStore maintains monotonic saveVersion, isolates publish metadata, and resets on duplicate', async () => {
@@ -158,6 +163,8 @@ describe('M4-2 Studio Versioning, Drafts & Package Contracts', () => {
     expect(p3.saveVersion).toBe(3);
     expect(p3.snapshots?.[0]?.saveVersion).toBe(3);
     expect(p3.snapshots?.[0]?.archive.gameId).toBe('game-42');
+    expect(p3.snapshots?.[0]?.archive.gameVersion).toBe('1.1.0');
+    expect(p3.snapshots?.[0]?.archive.versionNumber).toBe('1.1.0');
 
     // Delete snapshot must NOT bump saveVersion
     const p4 = await deleteProjectSnapshot('proj-1', p3.snapshots![0].id);

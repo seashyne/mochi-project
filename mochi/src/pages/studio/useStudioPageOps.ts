@@ -19,6 +19,8 @@ import {
   type StudioArchivePayload
 } from './studioPageActions';
 
+import type { StudioVersionMetaPatch } from './useStudioVersioning';
+
 export interface UseStudioPageOpsParams {
   doc: StudioDocumentApi;
   animation: StudioAnimationsApi;
@@ -32,11 +34,16 @@ export interface UseStudioPageOpsParams {
   slug: string;
   versionNumber: string;
   description: string;
+  saveVersion?: number;
+  publishVersion?: string | null;
+  publishedVersionId?: string | null;
+  gameId?: string | null;
   scriptCode: string;
   setTitle: (v: string) => void;
   setSlug: (v: string) => void;
   setVersionNumber: (v: string) => void;
   setDescription: (v: string) => void;
+  applyVersionMeta?: (meta: StudioVersionMetaPatch) => void;
   setScriptCode: (v: string) => void;
   isPlaying: boolean;
   setIsPlaying: (v: boolean) => void;
@@ -53,8 +60,8 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
   const {
     doc, animation, serverManifest, environment, experienceSettings, setExperienceSettings,
     updateEnvironment, replaceEnvironment,
-    title, slug, versionNumber, description, scriptCode,
-    setTitle, setSlug, setVersionNumber, setDescription, setScriptCode,
+    title, slug, versionNumber, description, saveVersion, publishVersion, publishedVersionId, gameId, scriptCode,
+    setTitle, setSlug, setVersionNumber, setDescription, applyVersionMeta, setScriptCode,
     isPlaying, setIsPlaying, onToggleExperienceSettings, setRibbonTab, setActiveScriptTargetId,
     saveDraft, runLuaTest, clearLogs, logPush
   } = params;
@@ -121,8 +128,15 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
   const applyArchive = useCallback((loaded: Omit<StudioArchivePayload, 'format'>) => {
     setTitle(loaded.title);
     setSlug(loaded.slug);
-    setVersionNumber(loaded.versionNumber);
+    setVersionNumber(loaded.gameVersion || loaded.versionNumber);
     setDescription(loaded.description);
+    applyVersionMeta?.({
+      saveVersion: loaded.saveVersion ?? 1,
+      gameVersion: loaded.gameVersion ?? loaded.versionNumber,
+      publishVersion: loaded.publishVersion ?? null,
+      publishedVersionId: loaded.publishedVersionId ?? null,
+      gameId: loaded.gameId ?? null
+    });
     doc.replaceObjects(loaded.objects);
     setScriptCode(loaded.scriptCode);
     replaceEnvironment(loaded.environment);
@@ -133,18 +147,23 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
     });
     if (loaded.animations) animation.replaceClips(loaded.animations);
     if (loaded.animationStateMachine !== undefined) animation.setGraph(loaded.animationStateMachine ?? null);
-  }, [doc, replaceEnvironment, setExperienceSettings, serverManifest, animation, setTitle, setSlug, setVersionNumber, setDescription, setScriptCode]);
+  }, [doc, replaceEnvironment, setExperienceSettings, serverManifest, animation, setTitle, setSlug, setVersionNumber, setDescription, applyVersionMeta, setScriptCode]);
 
   const handleExportProject = useCallback(() => {
     void exportStudioProjectFile(
       {
-        title, slug, versionNumber, description, objects, scriptCode,
+        title, slug, versionNumber, gameVersion: versionNumber,
+        ...(saveVersion !== undefined ? { saveVersion } : {}),
+        ...(publishVersion !== undefined ? { publishVersion } : {}),
+        ...(publishedVersionId !== undefined ? { publishedVersionId } : {}),
+        ...(gameId !== undefined ? { gameId } : {}),
+        description, objects, scriptCode,
         environment, experienceSettings, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
         animations: animation.clips, animationStateMachine: animation.graph
       },
       logPush
     );
-  }, [title, slug, versionNumber, description, objects, scriptCode, environment, experienceSettings, serverManifest, animation, logPush]);
+  }, [title, slug, versionNumber, saveVersion, publishVersion, publishedVersionId, gameId, description, objects, scriptCode, environment, experienceSettings, serverManifest, animation, logPush]);
 
   const handleImportProject = useCallback(() => {
     void importStudioProjectFile(applyArchive, logPush);

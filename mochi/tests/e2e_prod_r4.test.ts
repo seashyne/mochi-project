@@ -148,11 +148,24 @@ describe('E2E Production R4 (Client & Runtime): Settings, Publish Page & Separat
       expect(parseStudioArchiveJson('{bad-json')).toBeNull();
     });
 
-    it('T2-R4-2: Saving draft edits does not overwrite live published game version resolved for players', async () => {
-      const v1Manifest = JSON.stringify({ objects: [makeProdPart('live_v1')], version: '1.0.0' });
+    it('T2-R4-2: Saving draft edits preserves publishedReleases/publishVersion and isolates live player manifest', async () => {
       const id = `proj_iso_${Date.now()}`;
       createdIds.push(id);
-      await saveLocalProject({ id, archive: makeArchive({ objects: [makeProdPart('draft_v2')] }) });
+      await saveLocalProject({ id, archive: makeArchive({ versionNumber: '1.0.0', objects: [makeProdPart('live_v1')] }) });
+      await recordPublishedRelease(id, '1.0.0', 'Release v1', makeArchive({ versionNumber: '1.0.0', objects: [makeProdPart('live_v1')] }), {
+        gameId: 'g_live', publishedVersionId: 'ver_1'
+      });
+      await saveLocalProject({ id, archive: makeArchive({ versionNumber: '1.1.0', objects: [makeProdPart('draft_v2')] }) });
+      const stored = await getLocalProject(id);
+      expect(stored?.archive.objects.map((o) => o.id)).toEqual(['draft_v2']);
+      expect(stored?.gameVersion).toBe('1.1.0');
+      expect(stored?.publishVersion).toBe('1.0.0');
+      expect(stored?.publishedReleases?.[0]?.versionNumber).toBe('1.0.0');
+      expect(stored?.publishedReleases?.[0]?.archive.objects.map((o) => o.id)).toEqual(['live_v1']);
+      const v1Manifest = JSON.stringify({
+        objects: stored!.publishedReleases![0].archive.objects,
+        version: stored!.publishedReleases![0].versionNumber
+      });
       const calls: string[] = [];
       const mockFetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
         const p = new URL(String(url), 'https://api.test').pathname;
@@ -165,6 +178,7 @@ describe('E2E Production R4 (Client & Runtime): Settings, Publish Page & Separat
       await withMockFetchAsync(mockFetch, async () => {
         const resolved = await resolvePlayableGameDetails({ id: 'g_live', slug: 'g-live', title: 'Live' } as never);
         expect(resolved.manifestJson).toBe(v1Manifest);
+        expect(resolved.manifestJson).not.toContain('draft_v2');
       });
       expect(calls).toEqual(['GET /api/v1/games/g_live']);
     });
@@ -196,22 +210,33 @@ describe('E2E Production R4 (Client & Runtime): Settings, Publish Page & Separat
       expect((await getLocalProject(id))?.publishedReleases ?? []).toHaveLength(0);
     });
 
-    it('T2-R4-5: Chunked manifest v2 carries experienceSettings through attachWorld', async () => {
+    it('T2-R4-5: Chunked manifest v2 carries experienceSettings and loads chunk objects through attachWorld', async () => {
       const custom = normalizeExperienceSettings({ gravity: 7.2 });
-      let manifest = '';
+      const chunkPart = makeProdPart('chunk_part_1');
+      const chunkUrl = `https://cdn.test/c1_${Date.now()}.json`;
+      const chunkPayload = { chunkId: 'c_0_0_0', objects: [chunkPart] };
       const mockFetch = vi.fn(async (url: RequestInfo | URL) => {
-        const p = new URL(String(url), 'https://api.test').pathname;
-        if (p.endsWith('/multipart/create')) return mockJsonResponse({ existing: true, assetKey: 'k1', publicUrl: 'https://cdn.test/c1.json', sizeBytes: 64 });
-        return mockJsonResponse({ ok: true });
+        const u = new URL(String(url), 'https://api.test');
+        if (u.pathname.endsWith('/multipart/create')) {
+          return mockJsonResponse({ existing: true, assetKey: 'k1', publicUrl: chunkUrl, sizeBytes: 512 });
+        }
+        if (u.href === chunkUrl) {
+          return mockJsonResponse(chunkPayload);
+        }
+        return mockJsonResponse({ error: 'Not found' }, 404);
       }) as unknown as typeof fetch;
       await withMockFetchAsync(mockFetch, async () => {
-        manifest = await buildPublishManifest({ title: 'Chunked', version: '2.0.0', objects: [makeProdPart('p1')], experienceSettings: custom, forceChunked: true, token: 't' });
+        const manifest = await buildPublishManifest({
+          title: 'Chunked', version: '2.0.0', objects: [chunkPart],
+          experienceSettings: custom, forceChunked: true, token: 't'
+        });
+        const physics = new PhysicsWorld();
+        const att = attachWorld(new THREE.Scene(), manifest, physics);
+        await expect(att.ready).resolves.toEqual({ x: 0, y: 1, z: 0 });
+        expect(physics.gravity.y).toBeCloseTo(-7.2, 2);
+        expect(att.getObjects().map((o) => o.id)).toContain('chunk_part_1');
+        att.dispose();
       });
-      const physics = new PhysicsWorld();
-      const att = attachWorld(new THREE.Scene(), manifest, physics);
-      att.ready.catch(() => {});
-      expect(physics.gravity.y).toBeCloseTo(-7.2, 2);
-      att.dispose();
     });
   });
 

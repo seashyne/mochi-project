@@ -31,6 +31,9 @@ export interface StudioProjectManagerModalProps {
   title: string;
   slug: string;
   versionNumber: string;
+  saveVersion?: number;
+  publishVersion?: string | null;
+  gameId?: string | null;
   description: string;
   objectCount: number;
   onUpdateMeta: (patch: { title?: string; slug?: string; versionNumber?: string; description?: string }) => void;
@@ -49,7 +52,7 @@ const fieldClass =
   'w-full px-3 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/80 text-xs text-studio-text focus:outline-none focus:border-studio-accent transition-colors';
 
 export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps> = ({
-  isOpen, onClose, projectId, title, slug, versionNumber, description, objectCount,
+  isOpen, onClose, projectId, title, slug, versionNumber, saveVersion, publishVersion, gameId, description, objectCount,
   onUpdateMeta, onSaveNow, onSaveSnapshot, onSaveAsCopy, onRestoreArchive,
   onImportFile, onExportFile, onOpenProject
 }) => {
@@ -138,14 +141,7 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
   ];
 
   return (
-    <dialog
-      ref={dialogRef}
-      {...({ closedby: 'any' } as Record<string, string>)}
-      data-testid="project-manager-modal"
-      aria-labelledby={titleId}
-      onClose={onClose}
-      className="studio-dialog"
-    >
+    <dialog ref={dialogRef} {...({ closedby: 'any' } as Record<string, string>)} data-testid="project-manager-modal" aria-labelledby={titleId} onClose={onClose} className="studio-dialog">
       <div className="flex flex-col max-h-[84vh]">
         <header className="flex items-center justify-between gap-3 px-4 py-3 bg-studio-ribbon border-b border-studio-border shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -160,7 +156,7 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
                 </span>
               </div>
               <p className="text-[11px] text-studio-muted truncate">
-                {title} &middot; v{versionNumber} &middot; {autosaveEnabled ? `Auto-save ${autosaveIntervalSec}s` : 'Auto-save off'}
+                {title} &middot; Save #{saveVersion ?? currentProject?.saveVersion ?? 1} &middot; Game v{versionNumber} &middot; {publishVersion ?? currentProject?.publishVersion ? `Live v${publishVersion ?? currentProject?.publishVersion}` : 'Unpublished'} &middot; {autosaveEnabled ? `Auto-save ${autosaveIntervalSec}s` : 'Auto-save off'}
               </p>
             </div>
           </div>
@@ -236,13 +232,18 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <label className="space-y-1 block">
-                      <span className="text-[11px] font-medium text-studio-muted">Version</span>
+                      <span className="text-[11px] font-medium text-studio-muted">Game Version</span>
                       <input value={versionNumber} onChange={(e) => onUpdateMeta({ versionNumber: e.target.value })} className={`${fieldClass} tabular-nums`} />
                     </label>
                     <label className="space-y-1 block sm:col-span-2">
                       <span className="text-[11px] font-medium text-studio-muted">Description</span>
                       <input value={description} onChange={(e) => onUpdateMeta({ description: e.target.value })} className={fieldClass} />
                     </label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-studio-muted">
+                    <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border font-mono">Save #{saveVersion ?? currentProject?.saveVersion ?? 1}</span>
+                    <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border font-mono">{publishVersion ?? currentProject?.publishVersion ? `Published v${publishVersion ?? currentProject?.publishVersion}` : 'Unpublished'}</span>
+                    {(gameId ?? currentProject?.gameId) && <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border font-mono truncate max-w-[180px]">Game ID: {gameId ?? currentProject?.gameId}</span>}
                   </div>
                 </div>
 
@@ -264,27 +265,11 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
             )}
 
             {tab === 'snapshots' && (
-              <ProjectSnapshotsTab
-                snapshots={snapshots}
-                snapLabel={snapLabel}
-                onSnapLabel={setSnapLabel}
-                onCreateSnapshot={() => void handleCreateSnapshot()}
-                onRestore={handleRestore}
-                onDelete={(id) => void handleDeleteSnap(id)}
-              />
+              <ProjectSnapshotsTab snapshots={snapshots} snapLabel={snapLabel} onSnapLabel={setSnapLabel} onCreateSnapshot={() => void handleCreateSnapshot()} onRestore={handleRestore} onDelete={(id) => void handleDeleteSnap(id)} />
             )}
 
             {tab === 'projects' && (
-              <SavedProjectsTab
-                projects={projects}
-                currentProjectId={projectId}
-                confirmDeleteId={confirmDeleteId}
-                onConfirmDelete={setConfirmDeleteId}
-                onOpenProject={onOpenProject ? (id) => { onOpenProject(id); onClose(); } : undefined}
-                onDuplicate={(id) => void handleDuplicate(id)}
-                onExport={(proj) => void handleExportItem(proj)}
-                onDelete={(id) => void handleDeleteProject(id)}
-              />
+              <SavedProjectsTab projects={projects} currentProjectId={projectId} confirmDeleteId={confirmDeleteId} onConfirmDelete={setConfirmDeleteId} onOpenProject={onOpenProject ? (id) => { onOpenProject(id); onClose(); } : undefined} onDuplicate={(id) => void handleDuplicate(id)} onExport={(proj) => void handleExportItem(proj)} onDelete={(id) => void handleDeleteProject(id)} />
             )}
           </div>
         </div>

@@ -6,6 +6,8 @@ import {
   Coins, Globe2, Info, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserCheck, X
 } from 'lucide-react';
 import type { ExperienceSettings } from '@/engine/studio/experienceSettings';
+import { useOptionalI18n } from '@/i18n/context';
+import { enStudio } from '@/i18n/locales/enStudio';
 import {
   ExpBasicInfoTab,
   ExpMonetizationTab,
@@ -27,13 +29,14 @@ export interface ExperienceSettingsModalProps {
   onClose: () => void;
   title: string;
   slug: string;
-  versionNumber: string;
+  versionNumber?: string;
   description: string;
   settings: ExperienceSettings;
   onUpdateMeta: (patch: { title?: string; slug?: string; versionNumber?: string; description?: string }) => void;
   onChange: (patch: Partial<ExperienceSettings>) => void;
   onReset: () => void;
   onSaveNow?: () => Promise<void>;
+  onOpenPublish?: () => void;
 }
 
 const NAV_ITEMS: { id: ExperienceSettingsTab; label: string; desc: string; icon: React.ReactNode }[] = [
@@ -47,12 +50,19 @@ const NAV_ITEMS: { id: ExperienceSettingsTab; label: string; desc: string; icon:
 
 export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = ({
   open, onClose, title, slug, versionNumber, description,
-  settings, onUpdateMeta, onChange, onReset, onSaveNow
+  settings, onUpdateMeta, onChange, onReset, onSaveNow, onOpenPublish
 }) => {
+  const studioT = useOptionalI18n()?.t.studio ?? enStudio;
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [tab, setTab] = useState<ExperienceSettingsTab>('basic');
   const [saving, setSaving] = useState(false);
+
+  const navItems = NAV_ITEMS.map((item) =>
+    item.id === 'basic'
+      ? { ...item, label: studioT.expSettingsTabBasic, desc: studioT.expSettingsTabBasicDesc }
+      : item
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -113,7 +123,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 id={titleId} className="text-sm font-bold text-studio-text truncate">
-                  Experience Settings
+                  {studioT.expSettingsTitle}
                 </h2>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-studio-accent/15 text-studio-accent shrink-0">
                   {settings.genre}
@@ -139,7 +149,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             aria-label="Experience settings categories"
             className="sm:w-52 shrink-0 p-2 border-b sm:border-b-0 sm:border-e border-studio-border/70 bg-studio-surface/65 flex sm:flex-col gap-1 overflow-x-auto"
           >
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = tab === item.id;
               return (
                 <button
@@ -171,6 +181,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
               <ExpBasicInfoTab
                 title={title} slug={slug} versionNumber={versionNumber} description={description}
                 settings={settings} onUpdateMeta={onUpdateMeta} onChange={onChange}
+                onOpenPublish={onOpenPublish ? () => { onClose(); onOpenPublish(); } : undefined}
               />
             )}
             {tab === 'permissions' && <ExpPermissionsTab settings={settings} onChange={onChange} />}
@@ -188,7 +199,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-border bg-studio-card text-xs font-medium text-studio-muted hover:text-studio-text transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Defaults</span>
+            <span>{studioT.expSettingsResetBtn}</span>
           </button>
           <div className="flex items-center gap-2">
             <button
@@ -196,7 +207,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
               onClick={onClose}
               className="px-3.5 py-1.5 rounded-lg border border-studio-border bg-studio-card text-xs font-medium text-studio-text hover:bg-studio-card/80 transition-colors"
             >
-              Cancel
+              {studioT.expSettingsCancelBtn}
             </button>
             <button
               type="button"
@@ -206,7 +217,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+              <span>{saving ? studioT.expSettingsSavingBtn : studioT.expSettingsSaveBtn}</span>
             </button>
           </div>
         </footer>
