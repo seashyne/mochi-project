@@ -18,17 +18,17 @@ export interface StudioViewportCore {
 export function createStudioViewportCore(canvas: HTMLCanvasElement): StudioViewportCore {
   const width = canvas.clientWidth || 800;
   const height = canvas.clientHeight || 500;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  renderer.setPixelRatio(Math.min(dpr, 2));
   renderer.setSize(width, height, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 1.08;
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
   configureModelLoader(renderer);
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  renderer.setPixelRatio(Math.min(dpr, 2));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x16181e);

@@ -50,14 +50,14 @@ function createCachedCanvasTexture(
   const existing = cache.get(pattern);
   if (existing) return existing;
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  paintPattern(ctx, 128, pattern, forBump);
+  paintPattern(ctx, 256, pattern, forBump);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = forBump ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;

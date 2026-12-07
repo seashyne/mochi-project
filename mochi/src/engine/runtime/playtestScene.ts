@@ -47,8 +47,8 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
     bloomEnabled: state.bloomEnabled,
     bloomIntensity: state.bloomIntensity,
     bloomThreshold: state.bloomThreshold,
-    contrast: state.contrast,
-    saturation: state.saturation,
+    contrast: state.contrast ?? 1.05,
+    saturation: state.saturation ?? 1.15,
     tintColor: state.tintColor
   });
 

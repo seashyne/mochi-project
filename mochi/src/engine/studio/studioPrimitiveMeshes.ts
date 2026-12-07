@@ -69,11 +69,11 @@ export function buildPrimitiveMesh(
       return new THREE.Mesh(geom, baseMaterial);
     }
     case 'sphere': {
-      const geom = new THREE.SphereGeometry(0.5, 24, 16);
+      const geom = new THREE.SphereGeometry(0.5, 32, 24);
       return new THREE.Mesh(geom, baseMaterial);
     }
     case 'cylinder': {
-      const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 24);
+      const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 36);
       return new THREE.Mesh(geom, baseMaterial);
     }
     case 'ramp': {
@@ -89,7 +89,7 @@ export function buildPrimitiveMesh(
       return new THREE.Mesh(geom, baseMaterial);
     }
     case 'coin': {
-      const geom = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 24);
+      const geom = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 36);
       const mesh = new THREE.Mesh(geom, baseMaterial);
       mesh.rotation.z = Math.PI / 2;
       return mesh;
@@ -97,11 +97,11 @@ export function buildPrimitiveMesh(
     case 'jump_pad': {
       const group = new THREE.Group();
       const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.6, 0.7, 0.2, 16),
+        new THREE.CylinderGeometry(0.6, 0.7, 0.2, 32),
         baseMaterial
       );
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.2, 0.5, 16),
+        new THREE.RingGeometry(0.2, 0.5, 32),
         new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
@@ -137,7 +137,7 @@ export function buildPrimitiveMesh(
       );
     }
     case 'spawn': {
-      const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
+      const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 48);
       return new THREE.Mesh(geom, baseMaterial);
     }
     case 'seat':

@@ -141,7 +141,7 @@ export class SceneEnvironment {
     const preset = getSkyboxPreset(state.skyboxId);
     const profile = computeDayNightLightProfile(state);
     this.sun.color.copy(profile.sunColor);
-    this.sun.intensity = preset.sunIntensity * state.brightness * profile.sunIntensityScale;
+    this.sun.intensity = preset.sunIntensity * state.brightness * profile.sunIntensityScale * 1.12;
     const lightDir = profile.isNight
       ? computeMoonVector(state)
       : sunDirection(state.sunAzimuth, state.sunElevation);
@@ -172,7 +172,7 @@ export class SceneEnvironment {
     if (options.assetBase !== undefined) this.assetBase = options.assetBase;
     this.applyLighting(state);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = state.exposure;
+    renderer.toneMappingExposure = state.exposure * 1.08;
     if (renderer.shadowMap) {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;

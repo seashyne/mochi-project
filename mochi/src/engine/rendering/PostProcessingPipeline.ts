@@ -59,7 +59,7 @@ export const COLOR_GRADING_SHADER = {
     varying vec2 vUv;
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
-      vec3 color = (texel.rgb - 0.5) * uContrast + 0.5;
+      vec3 color = (texel.rgb - 0.18) * uContrast + 0.18;
       float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
       color = mix(vec3(luma), color, uSaturation);
       color *= uTint;
@@ -113,15 +113,26 @@ export class PostProcessingPipeline {
 
   private initComposer(): void {
     try {
-      const width = this.renderer.domElement?.width || 800;
-      const height = this.renderer.domElement?.height || 450;
-      const composer = new EffectComposer(this.renderer);
+      const dpr = typeof this.renderer.getPixelRatio === 'function' ? this.renderer.getPixelRatio() : 1;
+      const cssW = this.renderer.domElement?.clientWidth || this.renderer.domElement?.width || 800;
+      const cssH = this.renderer.domElement?.clientHeight || this.renderer.domElement?.height || 450;
+      const bufW = Math.max(1, Math.floor(cssW * dpr));
+      const bufH = Math.max(1, Math.floor(cssH * dpr));
+      // 4x hardware MSAA in WebGL2 keeps edges razor-sharp even while bloom/grading runs.
+      const samples = this.renderer.capabilities?.isWebGL2 ? 4 : 0;
+      const renderTarget = new THREE.WebGLRenderTarget(bufW, bufH, {
+        type: THREE.HalfFloatType,
+        samples
+      });
+      const composer = new EffectComposer(this.renderer, renderTarget);
+      composer.setPixelRatio(dpr);
+      composer.setSize(cssW, cssH);
       composer.addPass(new RenderPass(this.scene, this.camera));
 
       // Half-resolution bloom target keeps WebGL2 fillrate well inside budget.
       const bloomRes = new THREE.Vector2(
-        Math.max(1, Math.floor(width / 2)),
-        Math.max(1, Math.floor(height / 2))
+        Math.max(1, Math.floor(bufW / 2)),
+        Math.max(1, Math.floor(bufH / 2))
       );
       const bloomPass = new UnrealBloomPass(
         bloomRes,
@@ -221,10 +232,12 @@ export class PostProcessingPipeline {
   }
 
   public setSize(width: number, height: number): void {
+    const dpr = typeof this.renderer.getPixelRatio === 'function' ? this.renderer.getPixelRatio() : 1;
+    this.composer?.setPixelRatio(dpr);
     this.composer?.setSize(width, height);
     this.bloomPass?.resolution.set(
-      Math.max(1, Math.floor(width / 2)),
-      Math.max(1, Math.floor(height / 2))
+      Math.max(1, Math.floor((width * dpr) / 2)),
+      Math.max(1, Math.floor((height * dpr) / 2))
     );
   }
 

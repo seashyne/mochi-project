@@ -46,8 +46,8 @@ function syncPostProcessing(sceneEngine: StudioScene, env: EnvironmentState): vo
     bloomEnabled: env.bloomEnabled !== false,
     bloomIntensity: env.bloomIntensity ?? 0.25,
     bloomThreshold: env.bloomThreshold ?? 1.15,
-    contrast: env.contrast ?? 1.0,
-    saturation: env.saturation ?? 1.0,
+    contrast: env.contrast ?? 1.05,
+    saturation: env.saturation ?? 1.15,
     tintColor: env.tintColor ?? '#ffffff'
   });
 }

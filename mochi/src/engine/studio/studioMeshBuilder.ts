@@ -49,11 +49,11 @@ export function createStudioMaterial(
         ? color.clone().multiplyScalar(0.25)
         : color.clone();
     const mat = new THREE.MeshStandardMaterial({
-      map: textures.map ?? undefined,
-      normalMap: textures.normalMap ?? undefined,
-      roughnessMap: textures.roughnessMap ?? undefined,
-      metalnessMap: textures.metalnessMap ?? undefined,
-      aoMap: textures.aoMap ?? undefined,
+      ...(textures.map ? { map: textures.map } : {}),
+      ...(textures.normalMap ? { normalMap: textures.normalMap } : {}),
+      ...(textures.roughnessMap ? { roughnessMap: textures.roughnessMap } : {}),
+      ...(textures.metalnessMap ? { metalnessMap: textures.metalnessMap } : {}),
+      ...(textures.aoMap ? { aoMap: textures.aoMap } : {}),
       color: baseColor,
       roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.9) * (1 - refl * 0.85)),
       metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.05, refl * 0.9)),
