@@ -5,7 +5,8 @@ import type { CustomSkyboxFormat } from './environmentTypes';
 
 const iblScaleCache = new WeakMap<THREE.Texture, number>();
 
-export const DEFAULT_SHADOW_HALF_EXTENT = 85;
+export const DEFAULT_SHADOW_HALF_EXTENT = 65;
+export const MIN_SHADOW_HALF_EXTENT = 32;
 export const MAX_SHADOW_HALF_EXTENT = 160;
 export const SUN_LIGHT_DISTANCE = 100;
 
@@ -65,7 +66,7 @@ export function sunDirection(azimuthDeg: number, elevationDeg: number): THREE.Ve
 export function quantizeShadowHalfExtent(camDist: number): number {
   const target = Math.max(0, camDist) * 0.75;
   const stepped = Math.ceil(target / 16) * 16;
-  return Math.min(MAX_SHADOW_HALF_EXTENT, Math.max(DEFAULT_SHADOW_HALF_EXTENT, stepped));
+  return Math.min(MAX_SHADOW_HALF_EXTENT, Math.max(MIN_SHADOW_HALF_EXTENT, stepped));
 }
 
 const _focus = new THREE.Vector3();

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { buildProceduralStudioMaterial } from '../studio/proceduralMaterials';
 import type { MaterialTextureSet } from '../materials/materialTextures';
+import { applyPbrDepthEnhancement } from '../materials/pbrDepthShader';
 import {
   applyTransparency,
   clampTransparency,
@@ -85,17 +86,25 @@ export function createRuntimeMaterial(
     const baseOpacity = isGlass ? 0.5 : isIce ? 0.82 : isForce ? 0.55 : 1;
     const mat = new THREE.MeshStandardMaterial({
       ...(textures.map ? { map: textures.map } : {}),
-      ...(textures.normalMap ? { normalMap: textures.normalMap } : {}),
+      ...(textures.normalMap ? { normalMap: textures.normalMap, normalScale: new THREE.Vector2(1.25, 1.25) } : {}),
       ...(textures.roughnessMap ? { roughnessMap: textures.roughnessMap } : {}),
       ...(textures.metalnessMap ? { metalnessMap: textures.metalnessMap } : {}),
-      ...(textures.aoMap ? { aoMap: textures.aoMap } : {}),
+      ...(textures.aoMap ? { aoMap: textures.aoMap, aoMapIntensity: 1.15 } : {}),
       color: matColor,
-      roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.9) * (1 - refl * 0.85)),
-      metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.05, refl * 0.9)),
-      envMapIntensity: textures.metalnessMap ? 0.9 : isMetal ? 0.95 : refl > 0 ? 0.22 + refl * 0.75 : 0.3,
+      roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.88) * (1 - refl * 0.85)),
+      metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.0, refl * 0.9)),
+      envMapIntensity: textures.metalnessMap ? 0.9 : isMetal ? 0.95 : refl > 0 ? 0.22 + refl * 0.75 : 0.34,
       ...(isNeon ? { emissive: resolvedColor.clone(), emissiveIntensity: 0.58 } : {}),
       ...(isForce ? { emissive: resolvedColor.clone(), emissiveIntensity: 0.75 } : {}),
       ...(baseOpacity < 0.995 ? { transparent: true, opacity: baseOpacity, depthWrite: baseOpacity >= 0.95 } : {})
+    });
+    applyPbrDepthEnhancement(mat, {
+      presetId: textures.presetId ?? choice.materialTexture,
+      category: textures.category,
+      heightMap: textures.heightMap,
+      hasNormalMap: Boolean(textures.normalMap),
+      hasAoMap: Boolean(textures.aoMap),
+      isReflectiveOverride: isMetal || isGlass || isIce || refl > 0.1
     });
     return applyTransparency(mat, choice.transparency);
   }

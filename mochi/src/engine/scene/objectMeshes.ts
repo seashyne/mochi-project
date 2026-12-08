@@ -13,13 +13,14 @@ import {
   buildWedgeGeometry
 } from '../studio/partGeometries';
 import { createRuntimeMaterial } from './runtimeMaterial';
+import { applyMetricUvScale } from '../materials/metricUvScale';
 
 // Per-type shading used when an object asks for no surface. Kept here rather than in
 // the branches so a live material swap (a script setting `Material`) gets the same
 // numbers as the mesh built at load.
 const SHADING: Partial<Record<StudioObject['type'], THREE.MeshStandardMaterialParameters>> = {
-  block: { roughness: 0.35, metalness: 0.3 },
-  platform: { roughness: 0.35, metalness: 0.3 },
+  block: { roughness: 0.48, metalness: 0.06 },
+  platform: { roughness: 0.48, metalness: 0.06 },
   coin: { roughness: 0.2, metalness: 0.9 },
   spawn: { roughness: 0.3, metalness: 0.7 },
   agent: { roughness: 0.4, metalness: 0.15 },
@@ -42,6 +43,7 @@ export function materialFor(obj: StudioObject): THREE.Material {
 
 export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
   const built = buildObjectMeshRaw(obj);
+  applyMetricUvScale(built, obj);
   if (obj.visible === false) built.visible = false;
   return built;
 }

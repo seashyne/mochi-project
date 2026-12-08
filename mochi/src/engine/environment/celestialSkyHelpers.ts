@@ -21,6 +21,42 @@ const PHASE_LABELS = [
 ] as const;
 
 const sharedTextureCache = new Map<string, THREE.Texture>();
+let cachedSunCoronaTexture: THREE.Texture | null = null;
+
+/**
+ * Generates a smooth exponential radial atmospheric glow texture for the solar halo.
+ * Unlike the crisp sun disc PNG, its alpha decays smoothly to 0 well before the quad edge
+ * so the sun never exhibits a hard second ring or bullseye outline.
+ */
+export function createSunCoronaTexture(): THREE.Texture {
+  if (cachedSunCoronaTexture) return cachedSunCoronaTexture;
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  const half = (size - 1) * 0.5;
+  for (let y = 0; y < size; y++) {
+    const dy = (y - half) / half;
+    for (let x = 0; x < size; x++) {
+      const dx = (x - half) / half;
+      const r = Math.min(1, Math.hypot(dx, dy));
+      // Smooth Rayleigh/Mie double-exponential corona fading cleanly to 0 before quad edge.
+      const edgeFade = Math.max(0, 1 - r) * Math.max(0, 1 - r);
+      const glow = (0.58 * Math.exp(-r * r * 24) + 0.42 * Math.exp(-r * 4.4)) * edgeFade;
+      const idx = (y * size + x) * 4;
+      data[idx] = 255;
+      data[idx + 1] = Math.round(252 - r * 42);
+      data[idx + 2] = Math.round(238 - r * 98);
+      data[idx + 3] = Math.max(0, Math.min(255, Math.round(glow * 245)));
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  cachedSunCoronaTexture = tex;
+  return tex;
+}
 
 export function loadSpriteTexture(url: string): THREE.Texture | null {
   if (typeof window === 'undefined' || typeof Image === 'undefined') return null;

@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { StudioObject, StudioMaterial } from './types';
 import { getMaterialTextureSet, getTextureSetFromUrl } from '../materials/materialTextures';
+import { applyMetricUvScale } from '../materials/metricUvScale';
+import { applyPbrDepthEnhancement } from '../materials/pbrDepthShader';
 import { createTerrainData } from './terrainCodec';
 import { buildTerrainGeometry, createTerrainMaterial } from './terrainMesh';
 import { syncTerrainWaterSurface } from './terrainWaterAndPhysics';
@@ -50,16 +52,24 @@ export function createStudioMaterial(
         : color.clone();
     const mat = new THREE.MeshStandardMaterial({
       ...(textures.map ? { map: textures.map } : {}),
-      ...(textures.normalMap ? { normalMap: textures.normalMap } : {}),
+      ...(textures.normalMap ? { normalMap: textures.normalMap, normalScale: new THREE.Vector2(1.25, 1.25) } : {}),
       ...(textures.roughnessMap ? { roughnessMap: textures.roughnessMap } : {}),
       ...(textures.metalnessMap ? { metalnessMap: textures.metalnessMap } : {}),
-      ...(textures.aoMap ? { aoMap: textures.aoMap } : {}),
+      ...(textures.aoMap ? { aoMap: textures.aoMap, aoMapIntensity: 1.15 } : {}),
       color: baseColor,
-      roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.9) * (1 - refl * 0.85)),
-      metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.05, refl * 0.9)),
-      envMapIntensity: textures.metalnessMap ? 0.9 : isMetal ? 0.95 : refl > 0 ? 0.22 + refl * 0.75 : 0.3,
+      roughness: textures.roughnessMap ? 1.0 : Math.max(0.04, (isMetal ? 0.24 : isGlass ? 0.08 : isIce ? 0.12 : 0.88) * (1 - refl * 0.85)),
+      metalness: textures.metalnessMap ? 1.0 : Math.min(1, Math.max(isMetal ? 0.92 : isGlass ? 0.12 : 0.0, refl * 0.9)),
+      envMapIntensity: textures.metalnessMap ? 0.9 : isMetal ? 0.95 : refl > 0 ? 0.22 + refl * 0.75 : 0.34,
       ...(isNeon ? { emissive: color.clone(), emissiveIntensity: 0.58 } : {}),
       ...(isForce ? { emissive: color.clone(), emissiveIntensity: 0.75 } : {})
+    });
+    applyPbrDepthEnhancement(mat, {
+      presetId: textures.presetId ?? texturePreset,
+      category: textures.category,
+      heightMap: textures.heightMap,
+      hasNormalMap: Boolean(textures.normalMap),
+      hasAoMap: Boolean(textures.aoMap),
+      isReflectiveOverride: isMetal || isGlass || isIce || refl > 0.1
     });
     const baseOpacity = isGlass ? 0.5 : isIce ? 0.82 : isForce ? 0.55 : 1;
     const finalOpacity = Math.max(0, Math.min(1, baseOpacity * (1 - t)));
@@ -110,6 +120,7 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
     }
   );
   const built = buildPrimitiveMesh(obj, color, baseMaterial);
+  applyMetricUvScale(built, obj);
   const castShadow = obj.castShadow !== false;
   built.traverse((child) => {
     if ((child as THREE.Mesh).isMesh) {
@@ -145,6 +156,7 @@ export function applyMeshAppearance(mesh: THREE.Object3D, obj: StudioObject): vo
   const isForce = obj.material === 'force_field';
   const baseOpacity = isGlass ? 0.5 : isIce ? 0.82 : isForce ? 0.55 : 1;
   const finalOpacity = Math.max(0, Math.min(1, baseOpacity * (1 - t)));
+  applyMetricUvScale(mesh, obj);
 
   mesh.traverse((child) => {
     if (!(child instanceof THREE.Mesh) || child.name === 'TerrainWaterSurface') return;

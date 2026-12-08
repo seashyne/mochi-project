@@ -91,7 +91,7 @@ describe('runtime materials', () => {
 
     const merged = createInstancedBatches([plastic, alsoPlastic]);
     expect(merged).toHaveLength(1);
-    expect(materialOf(merged[0]).roughness).toBeCloseTo(0.35);
+    expect(materialOf(merged[0]).roughness).toBeCloseTo(0.48);
   });
 
   it('batches neon by colour, because the emissive is baked in', () => {
@@ -143,7 +143,7 @@ describe('published material', () => {
       .map((batch) => (batch as THREE.Mesh).material as THREE.MeshStandardMaterial)
       .map((material) => material.metalness)
       .sort((a, b) => a - b);
-    expect(metalness[0]).toBeCloseTo(0.3);
+    expect(metalness[0]).toBeCloseTo(0.06);
     expect(metalness[1]).toBeCloseTo(0.95);
 
     attachment.dispose();

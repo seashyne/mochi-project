@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RigidBody } from '../physics';
 import { StudioObject } from '../studio/types';
 import { applyLiveNodeColor, disposeLiveNodeMesh } from './liveNodeHelpers';
+import { applyMetricUvScale } from '../materials/metricUvScale';
 import { RuntimeVec3 } from './types';
 
 export interface NodeTransform {
@@ -153,6 +154,7 @@ export class LiveNode {
     s.y = Math.max(0.01, Number(y) || 1);
     s.z = Math.max(0.01, Number(z) || 1);
     this.mesh.scale.set(s.x, s.y, s.z);
+    applyMetricUvScale(this.mesh, this.def);
     this.syncBodyShapeFromScale(s);
   }
 
@@ -225,6 +227,7 @@ export class LiveNode {
     this.mesh.position.set(position.x, position.y, position.z);
     this.mesh.rotation.set(rotation.x, rotation.y, rotation.z);
     this.mesh.scale.set(scale.x, scale.y, scale.z);
+    applyMetricUvScale(this.mesh, this.def);
   }
 
   /** Pushes script-authored transforms into non-dynamic bodies before the solver runs. */

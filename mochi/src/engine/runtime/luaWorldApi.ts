@@ -19,6 +19,27 @@ function firstString(args: unknown[]): string | undefined {
   return undefined;
 }
 
+function parseClockHours(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return ((value % 24) + 24) % 24;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    const match = /^(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?$/.exec(trimmed);
+    if (match) {
+      const h = Number(match[1]);
+      const m = match[2] ? Number(match[2]) : 0;
+      const s = match[3] ? Number(match[3]) : 0;
+      if (Number.isFinite(h) && Number.isFinite(m) && Number.isFinite(s)) {
+        return (((h + m / 60 + s / 3600) % 24) + 24) % 24;
+      }
+    }
+    const numeric = Number(trimmed);
+    if (Number.isFinite(numeric)) return ((numeric % 24) + 24) % 24;
+  }
+  return null;
+}
+
 export interface WorldApiHelpers {
   resolveNode: (value: unknown) => LiveNode | undefined;
   wrapNode: (node: LiveNode) => Record<string, unknown>;
@@ -139,6 +160,15 @@ export function buildWorldApi(
     return deps.world.resolveSpawnPoint(zone === undefined || zone === null ? undefined : String(zone));
   };
   api.getTime = () => deps.getTime();
+  api.setTime = (...raw: unknown[]) => {
+    const [value] = stripSelf(raw);
+    const hours = parseClockHours(value);
+    if (hours === null) return;
+    if (deps.lightingApi) {
+      deps.lightingApi.ClockTime = hours;
+    }
+    deps.log('info', `[World] Time set to ${hours.toFixed(2)}h`, 'world');
+  };
 
   return api;
 }

@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { StudioObject } from '../studio/types';
+import { applyMetricUvScale, hasTiledSurface } from '../materials/metricUvScale';
 import { createRuntimeMaterial, isTransparentSurface, surfaceKey } from './runtimeMaterial';
 
 export type InstanceKind =
@@ -32,7 +33,7 @@ const KINDS: Record<InstanceKind, KindConfig> = {
   box: {
     geometry: () => new THREE.BoxGeometry(1, 1, 1),
     material: (obj) =>
-      createRuntimeMaterial(obj, { color: 0xffffff, roughness: 0.35, metalness: 0.3 }, true, new THREE.Color(obj.color)),
+      createRuntimeMaterial(obj, { color: 0xffffff, roughness: 0.48, metalness: 0.06 }, true, new THREE.Color(obj.color)),
     castShadow: true,
     receiveShadow: true,
     useInstanceColor: true
@@ -153,6 +154,9 @@ export function buildInstancedBatch(
     config.material(visibleObjects[0], variant),
     visibleObjects.length
   );
+  if (hasTiledSurface(visibleObjects[0])) {
+    applyMetricUvScale(mesh, visibleObjects[0]);
+  }
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
@@ -186,8 +190,11 @@ export function createInstancedBatches(objects: StudioObject[]): THREE.Instanced
     if (obj.visible === false) continue;
     const transparent = isTransparentSurface(obj);
     const shadowFlag = obj.castShadow === false ? '0' : '1';
+    const scaleBucket = hasTiledSurface(obj)
+      ? `:sc${Math.round(Math.abs(obj.scale.x) * 10)}x${Math.round(Math.abs(obj.scale.y) * 10)}x${Math.round(Math.abs(obj.scale.z) * 10)}`
+      : '';
     for (const target of batchTargetsFor(obj)) {
-      const key = `${target.kind}:${target.variant ?? ''}:${surfaceKey(obj)}:s${shadowFlag}`;
+      const key = `${target.kind}:${target.variant ?? ''}:${surfaceKey(obj)}:s${shadowFlag}${scaleBucket}`;
       const group = groups.get(key);
       if (group) group.items.push(obj);
       else groups.set(key, { ...target, transparent, items: [obj] });

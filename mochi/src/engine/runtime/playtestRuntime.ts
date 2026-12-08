@@ -267,7 +267,7 @@ export class PlaytestRuntime {
     bundle.followCamera.setTarget(position);
     this.audio.setListener(position, bundle.followCamera.getYaw());
     bundle.followCamera.update(bundle.camera, dt);
-    bundle.environment.update(dt, bundle.camera.position);
+    bundle.environment.update(dt, bundle.camera.position, position);
     this.worldUi?.update({
       dt, camera: bundle.camera, playerPosition: position, playerApi: this.deps?.playerApi,
       viewportWidth: this.options.canvas.clientWidth || 800, viewportHeight: this.options.canvas.clientHeight || 500, playerBodyId: PLAYER_BODY_ID

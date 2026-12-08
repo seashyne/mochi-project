@@ -57,13 +57,13 @@ function createCachedCanvasTexture(
   paintPattern(ctx, 256, pattern, forBump);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = forBump ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
+  tex.repeat.set(1, 1);
   tex.needsUpdate = true;
   cache.set(pattern, tex);
   return tex;

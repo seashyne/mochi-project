@@ -6,6 +6,19 @@ export interface MaterialMapPaths {
   color: string;
   normal?: string;
   roughness?: string;
+  height?: string;
+  ao?: string;
+  metalness?: string;
+}
+
+export interface MaterialSurfaceProfile {
+  tileMeters: number;
+  normalStrength: number;
+  parallaxScale: number;
+  cavityStrength: number;
+  macroVariation: number;
+  aoIntensity: number;
+  minRoughness: number;
 }
 
 export interface MaterialPreset {
@@ -15,6 +28,8 @@ export interface MaterialPreset {
   maps: MaterialMapPaths;
 }
 
+const METALNESS_PRESETS = new Set(['metal_plate', 'diamond_plate', 'painted_metal', 'wood_planks']);
+
 function pbrPreset(id: string, name: string, category: string): MaterialPreset {
   return {
     id,
@@ -23,7 +38,10 @@ function pbrPreset(id: string, name: string, category: string): MaterialPreset {
     maps: {
       color: `/materials/${id}/color.jpg`,
       normal: `/materials/${id}/normal.jpg`,
-      roughness: `/materials/${id}/roughness.jpg`
+      roughness: `/materials/${id}/roughness.jpg`,
+      height: `/materials/${id}/height.jpg`,
+      ao: `/materials/${id}/ao.jpg`,
+      ...(METALNESS_PRESETS.has(id) ? { metalness: `/materials/${id}/metalness.jpg` } : {})
     }
   };
 }
@@ -76,4 +94,53 @@ export function resolveMaterialUrl(path: string, assetBase = ''): string {
   const base = assetBase.replace(/\/+$/, '');
   if (!base) return path;
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+const DEFAULT_SURFACE_PROFILE: MaterialSurfaceProfile = {
+  tileMeters: 3.2,
+  normalStrength: 1.25,
+  parallaxScale: 0.028,
+  cavityStrength: 0.34,
+  macroVariation: 0.1,
+  aoIntensity: 1.15,
+  minRoughness: 0.18
+};
+
+const CATEGORY_SURFACE_PROFILES: Record<string, Partial<MaterialSurfaceProfile>> = {
+  nature: { tileMeters: 3.2, normalStrength: 1.4, parallaxScale: 0.038, cavityStrength: 0.42, macroVariation: 0.16, aoIntensity: 1.25, minRoughness: 0.74 },
+  stone: { tileMeters: 3.0, normalStrength: 1.5, parallaxScale: 0.044, cavityStrength: 0.42, macroVariation: 0.13, aoIntensity: 1.25, minRoughness: 0.56 },
+  masonry: { tileMeters: 2.4, normalStrength: 1.45, parallaxScale: 0.042, cavityStrength: 0.4, macroVariation: 0.08, aoIntensity: 1.2, minRoughness: 0.62 },
+  concrete: { tileMeters: 3.4, normalStrength: 1.2, parallaxScale: 0.024, cavityStrength: 0.3, macroVariation: 0.14, aoIntensity: 1.15, minRoughness: 0.68 },
+  wood: { tileMeters: 2.6, normalStrength: 1.35, parallaxScale: 0.032, cavityStrength: 0.36, macroVariation: 0.08, aoIntensity: 1.15, minRoughness: 0.48 },
+  metal: { tileMeters: 2.2, normalStrength: 1.15, parallaxScale: 0.024, cavityStrength: 0.28, macroVariation: 0.04, aoIntensity: 1.1, minRoughness: 0.18 },
+  fabric: { tileMeters: 1.8, normalStrength: 1.35, parallaxScale: 0.026, cavityStrength: 0.34, macroVariation: 0.06, aoIntensity: 1.15, minRoughness: 0.74 },
+  road: { tileMeters: 3.4, normalStrength: 1.25, parallaxScale: 0.024, cavityStrength: 0.32, macroVariation: 0.14, aoIntensity: 1.15, minRoughness: 0.68 },
+  wall: { tileMeters: 2.6, normalStrength: 1.35, parallaxScale: 0.034, cavityStrength: 0.36, macroVariation: 0.08, aoIntensity: 1.15, minRoughness: 0.62 }
+};
+
+const PRESET_SURFACE_OVERRIDES: Record<string, Partial<MaterialSurfaceProfile>> = {
+  grass_field: { tileMeters: 3.0, normalStrength: 1.45, parallaxScale: 0.04, cavityStrength: 0.44, macroVariation: 0.17, aoIntensity: 1.3, minRoughness: 0.8 },
+  moss_forest: { tileMeters: 2.8, normalStrength: 1.5, parallaxScale: 0.044, cavityStrength: 0.45, macroVariation: 0.17, aoIntensity: 1.3, minRoughness: 0.8 },
+  dirt_ground: { tileMeters: 3.2, normalStrength: 1.45, parallaxScale: 0.04, cavityStrength: 0.42, macroVariation: 0.16, aoIntensity: 1.25, minRoughness: 0.78 },
+  snow_fresh: { tileMeters: 3.4, normalStrength: 1.15, parallaxScale: 0.03, cavityStrength: 0.26, macroVariation: 0.1, aoIntensity: 1.05, minRoughness: 0.76 },
+  lava_flow: { tileMeters: 3.4, normalStrength: 1.6, parallaxScale: 0.05, cavityStrength: 0.38, macroVariation: 0.12, aoIntensity: 1.1, minRoughness: 0.42 },
+  brick_red: { tileMeters: 2.4, normalStrength: 1.55, parallaxScale: 0.046, cavityStrength: 0.46, macroVariation: 0.08, aoIntensity: 1.25, minRoughness: 0.66 },
+  stone_paving: { tileMeters: 2.8, normalStrength: 1.6, parallaxScale: 0.05, cavityStrength: 0.48, macroVariation: 0.12, aoIntensity: 1.3, minRoughness: 0.62 },
+  slate_rock: { tileMeters: 3.0, normalStrength: 1.6, parallaxScale: 0.048, cavityStrength: 0.45, macroVariation: 0.14, aoIntensity: 1.25, minRoughness: 0.6 },
+  gravel_pebble: { tileMeters: 2.6, normalStrength: 1.55, parallaxScale: 0.046, cavityStrength: 0.46, macroVariation: 0.14, aoIntensity: 1.3, minRoughness: 0.68 },
+  marble_white: { tileMeters: 3.2, normalStrength: 0.55, parallaxScale: 0.0, cavityStrength: 0.12, macroVariation: 0.05, aoIntensity: 0.85, minRoughness: 0.12 },
+  ceramic_tiles: { tileMeters: 2.0, normalStrength: 1.3, parallaxScale: 0.028, cavityStrength: 0.34, macroVariation: 0.03, aoIntensity: 1.15, minRoughness: 0.2 },
+  wood_floor: { tileMeters: 2.6, normalStrength: 1.15, parallaxScale: 0.022, cavityStrength: 0.28, macroVariation: 0.06, aoIntensity: 1.1, minRoughness: 0.32 },
+  leather_brown: { tileMeters: 1.6, normalStrength: 1.2, parallaxScale: 0.02, cavityStrength: 0.26, macroVariation: 0.05, aoIntensity: 1.05, minRoughness: 0.38 }
+};
+
+export function getMaterialSurfaceProfile(
+  presetId: string | null | undefined,
+  categoryHint?: string | null
+): MaterialSurfaceProfile {
+  const preset = getMaterialPreset(presetId);
+  const category = (preset?.category ?? categoryHint ?? '').toLowerCase();
+  const catPatch = CATEGORY_SURFACE_PROFILES[category] ?? {};
+  const idPatch = presetId ? (PRESET_SURFACE_OVERRIDES[presetId] ?? {}) : {};
+  return { ...DEFAULT_SURFACE_PROFILE, ...catPatch, ...idPatch };
 }

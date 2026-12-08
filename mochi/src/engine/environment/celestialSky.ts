@@ -16,6 +16,7 @@ import {
   CELESTIAL_SUN_URL,
   computeMoonVector,
   computeSunVector,
+  createSunCoronaTexture,
   loadSpriteTexture,
   MOON_PHASE_FRAMES,
   moonPhaseIndex,
@@ -132,8 +133,11 @@ export class CelestialSky {
     const sunTex = loadSpriteTexture(resolveSkyboxUrl(CELESTIAL_SUN_URL, assetBase));
     if (sunTex) {
       this.sunMat.map = sunTex;
-      this.haloMat.map = sunTex;
       this.sunMat.needsUpdate = true;
+    }
+    const coronaTex = createSunCoronaTexture();
+    if (coronaTex) {
+      this.haloMat.map = coronaTex;
       this.haloMat.needsUpdate = true;
     }
     const moonBase = loadSpriteTexture(resolveSkyboxUrl(CELESTIAL_MOON_PHASES_URL, assetBase));
@@ -167,20 +171,20 @@ export class CelestialSky {
 
     const hideCustomSun =
       Boolean(state.customSkyboxUrl) && !state.skyZenithColor && !state.skyHorizonColor;
-    const sunScale = 34 * (state.sunSize ?? 1.0);
+    const sunScale = 22 * (state.sunSize ?? 1.0);
     this.sunSprite.position.copy(sunDir).multiplyScalar(SKY_RADIUS);
     this.sunHalo.position.copy(this.sunSprite.position);
     this.sunSprite.scale.set(sunScale, sunScale, 1);
-    this.sunHalo.scale.set(sunScale * 3.0, sunScale * 3.0, 1);
+    this.sunHalo.scale.set(sunScale * 5.2, sunScale * 5.2, 1);
 
     const sunVis =
       isNight || hideCustomSun ? 0 : THREE.MathUtils.smoothstep(state.sunElevation, -4, 6);
     this.sunSprite.visible = sunVis > 0.01;
     this.sunHalo.visible = sunVis > 0.01;
     this.sunMat.opacity = sunVis;
-    this.haloMat.opacity = sunVis * 0.36;
-    this.sunMat.color.set(isSunset ? '#ffd6a3' : '#fff8e8');
-    this.haloMat.color.set(isSunset ? '#ff9955' : '#ffdf9e');
+    this.haloMat.opacity = sunVis * 0.55;
+    this.sunMat.color.set(isSunset ? '#ffdfa8' : '#fffaf0');
+    this.haloMat.color.set(isSunset ? '#ff9d52' : '#ffe3a8');
 
     const moonScale = 28 * (state.moonSize ?? 1.0);
     this.moonSprite.position.copy(moonDir).multiplyScalar(SKY_RADIUS);

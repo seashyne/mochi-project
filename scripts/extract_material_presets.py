@@ -28,8 +28,42 @@ TEXTURE_ROOT = ROOT / "access" / "Texture"
 OUTPUT_DIR = ROOT / "mochi" / "public" / "materials"
 
 TARGET_SIZE = 512
-COLOR_QUALITY = 78
-DATA_QUALITY = 82
+ROUGH_SIZE = 384
+AUX_SIZE = 256
+COLOR_QUALITY = 76
+NORMAL_QUALITY = 78
+ROUGH_QUALITY = 70
+AUX_QUALITY = 70
+
+# Physically plausible [min, max] roughness (0..255) per preset so matte surfaces
+# like grass, snow, dirt, and concrete never sparkle like wet plastic while
+# polished stone, glazed tile, and bare metal keep crisp specular contrast.
+ROUGHNESS_RANGES: dict[str, tuple[int, int]] = {
+    "grass_field": (212, 250),
+    "moss_forest": (208, 248),
+    "dirt_ground": (202, 248),
+    "snow_fresh": (198, 244),
+    "gravel_pebble": (182, 242),
+    "brick_red": (180, 242),
+    "stone_paving": (168, 238),
+    "slate_rock": (162, 234),
+    "granite_rock": (148, 224),
+    "concrete_plain": (186, 236),
+    "plaster_wall": (188, 236),
+    "asphalt_road": (182, 240),
+    "fabric_weave": (206, 246),
+    "carpet_soft": (214, 248),
+    "wood_planks": (156, 236),
+    "wood_grain": (132, 214),
+    "wood_floor": (96, 186),
+    "leather_brown": (108, 192),
+    "ceramic_tiles": (58, 198),
+    "marble_white": (32, 92),
+    "lava_flow": (138, 235),
+    "metal_plate": (68, 218),
+    "diamond_plate": (58, 198),
+    "painted_metal": (72, 224),
+}
 
 # id -> (relative archive path under access/Texture, display name, category)
 PRESETS: dict[str, tuple[str, str, str]] = {
@@ -59,19 +93,67 @@ PRESETS: dict[str, tuple[str, str, str]] = {
     "leather_brown": ("01/Leather036D_1K-JPG.zip", "Brown Leather", "fabric"),
 }
 
-MAP_SUFFIXES = {
-    "color": ("_Color.jpg", COLOR_QUALITY),
-    "normal": ("_NormalGL.jpg", DATA_QUALITY),
-    "roughness": ("_Roughness.jpg", DATA_QUALITY),
+MAP_SPECS: dict[str, tuple[str, int, int, bool]] = {
+    "color": ("_Color.jpg", TARGET_SIZE, COLOR_QUALITY, False),
+    "normal": ("_NormalGL.jpg", TARGET_SIZE, NORMAL_QUALITY, False),
+    "roughness": ("_Roughness.jpg", ROUGH_SIZE, ROUGH_QUALITY, True),
+    "height": ("_Displacement.jpg", AUX_SIZE, AUX_QUALITY, True),
+    "ao": ("_AmbientOcclusion.jpg", AUX_SIZE, AUX_QUALITY, True),
+    "metalness": ("_Metalness.jpg", AUX_SIZE, AUX_QUALITY, True),
 }
 
 
-def resize_and_save(raw: bytes, target: Path, quality: int, grayscale: bool) -> int:
+def remap_grayscale_range(image: Image.Image, lo_target: int, hi_target: int) -> Image.Image:
+    """Linearly remaps grayscale percentiles [2%, 98%] into [lo_target, hi_target]."""
+    hist = image.histogram()
+    total = sum(hist)
+    if total == 0:
+        return image
+    p_lo, p_hi = 0, 255
+    acc = 0
+    for idx, count in enumerate(hist):
+        acc += count
+        if acc >= total * 0.02:
+            p_lo = idx
+            break
+    acc = 0
+    for idx, count in enumerate(hist):
+        acc += count
+        if acc >= total * 0.98:
+            p_hi = idx
+            break
+    span = max(1, p_hi - p_lo)
+    out_span = hi_target - lo_target
+    lut = [
+        max(0, min(255, int(round(lo_target + max(0.0, min(1.0, (v - p_lo) / span)) * out_span))))
+        for v in range(256)
+    ]
+    return image.point(lut)
+
+
+def derive_ao_from_height(height_img: Image.Image) -> Image.Image:
+    """Synthesizes subtle crevice ambient occlusion when a pack omits _AmbientOcclusion."""
+    # Deep valleys (low height) darken down to ~0.48; peaks stay bright (1.0).
+    lut = [int(round(122 + (v / 255.0) ** 0.72 * 133)) for v in range(256)]
+    return height_img.point(lut)
+
+
+def resize_and_save(
+    raw: bytes,
+    target: Path,
+    size: int,
+    quality: int,
+    grayscale: bool,
+    remap: tuple[int, int] | None = None,
+) -> tuple[int, Image.Image]:
     with Image.open(io.BytesIO(raw)) as image:
         converted = image.convert("L" if grayscale else "RGB")
-        converted = converted.resize((TARGET_SIZE, TARGET_SIZE), Image.LANCZOS)
+        converted = converted.resize((size, size), Image.LANCZOS)
+        if grayscale and remap is not None:
+            converted = remap_grayscale_range(converted, remap[0], remap[1])
         converted.save(target, format="JPEG", quality=quality, optimize=True)
-    return target.stat().st_size
+        out_img = converted.copy()
+    return target.stat().st_size, out_img
 
 
 def extract_one(preset_id: str, rel_archive: str, label: str, category: str) -> dict | None:
@@ -85,22 +167,38 @@ def extract_one(preset_id: str, rel_archive: str, label: str, category: str) -> 
 
     maps: dict[str, str] = {}
     total_bytes = 0
+    height_image: Image.Image | None = None
 
     with zipfile.ZipFile(archive) as zf:
         names = zf.namelist()
-        for map_name, (suffix, quality) in MAP_SUFFIXES.items():
+        for map_name, (suffix, size, quality, grayscale) in MAP_SPECS.items():
             entry = next((n for n in names if n.endswith(suffix)), None)
             if not entry:
                 continue
             output_name = f"{map_name}.jpg"
-            size = resize_and_save(
+            remap: tuple[int, int] | None = None
+            if map_name == "roughness":
+                remap = ROUGHNESS_RANGES.get(preset_id)
+            elif map_name == "height":
+                remap = (10, 248)
+            size_bytes, saved_img = resize_and_save(
                 zf.read(entry),
                 target_dir / output_name,
+                size,
                 quality,
-                grayscale=(map_name == "roughness"),
+                grayscale=grayscale,
+                remap=remap,
             )
+            if map_name == "height":
+                height_image = saved_img
             maps[map_name] = f"/materials/{preset_id}/{output_name}"
-            total_bytes += size
+            total_bytes += size_bytes
+
+    if "ao" not in maps and height_image is not None:
+        ao_path = target_dir / "ao.jpg"
+        derive_ao_from_height(height_image).save(ao_path, format="JPEG", quality=AUX_QUALITY, optimize=True)
+        maps["ao"] = f"/materials/{preset_id}/ao.jpg"
+        total_bytes += ao_path.stat().st_size
 
     if "color" not in maps:
         print(f"skip {preset_id}: no color map inside {archive.name}")

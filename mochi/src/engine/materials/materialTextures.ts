@@ -12,6 +12,9 @@ export interface MaterialTextureSet {
   roughnessMap: THREE.Texture | null;
   metalnessMap?: THREE.Texture | null;
   aoMap?: THREE.Texture | null;
+  heightMap?: THREE.Texture | null;
+  presetId?: string;
+  category?: string;
 }
 
 const cache = new Map<string, MaterialTextureSet>();
@@ -24,7 +27,11 @@ function loadTexture(path: string, assetBase: string, isColor: boolean): THREE.T
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    texture.anisotropy = 4;
+    texture.channel = 0;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.anisotropy = 16;
     return texture;
   } catch {
     return null;
@@ -47,7 +54,12 @@ export function getMaterialTextureSet(
     normalMap: preset.maps.normal ? loadTexture(preset.maps.normal, assetBase, false) : null,
     roughnessMap: preset.maps.roughness
       ? loadTexture(preset.maps.roughness, assetBase, false)
-      : null
+      : null,
+    metalnessMap: preset.maps.metalness ? loadTexture(preset.maps.metalness, assetBase, false) : null,
+    aoMap: preset.maps.ao ? loadTexture(preset.maps.ao, assetBase, false) : null,
+    heightMap: preset.maps.height ? loadTexture(preset.maps.height, assetBase, false) : null,
+    presetId: preset.id,
+    category: preset.category
   };
   cache.set(key, set);
   return set;
@@ -96,6 +108,7 @@ export function clearMaterialTextureCache(): void {
     set.roughnessMap?.dispose();
     set.metalnessMap?.dispose();
     set.aoMap?.dispose();
+    set.heightMap?.dispose();
   }
   cache.clear();
 }
