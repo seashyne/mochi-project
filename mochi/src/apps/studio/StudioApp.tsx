@@ -30,7 +30,7 @@ function readStudioMapId(): string | null {
 }
 
 export const StudioApp: React.FC = () => {
-  const { isInitialized } = useAppBootstrap();
+  const { isInitialized } = useAppBootstrap('studio');
   useDesktopShellGuard();
   const onStudioHost = typeof window !== 'undefined' && isStudioSubdomain(window.location.hostname);
 

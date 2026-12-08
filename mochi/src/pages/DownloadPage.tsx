@@ -45,8 +45,6 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
   }, []);
 
   const currentArtifact = os === 'windows' || os === 'linux' || os === 'android' ? manifest?.artifacts?.[os] : undefined;
-  const playerSha = currentArtifact?.playerSha256 ?? currentArtifact?.sha256;
-  const studioSha = currentArtifact?.studioSha256 ?? currentArtifact?.sha256;
 
   return (
     <div className="mochi-page max-w-5xl mx-auto space-y-6">
@@ -78,12 +76,15 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
                 {os === 'android' ? <Smartphone className="w-4 h-4 text-[#00a2ff]" /> : <Monitor className="w-4 h-4 text-[#00a2ff]" />}
                 Mochi Player
               </span>
-              <span className="font-mono text-xs text-[color:var(--mochi-text-muted)]">
-                v{MOCHI_VERSIONS.web.version} ({MOCHI_VERSIONS.web.semver})
+              <span
+                className="text-xs text-[color:var(--mochi-text-muted)]"
+                title={`Core v${MOCHI_VERSIONS.web.semver}`}
+              >
+                v{MOCHI_VERSIONS.web.version}
               </span>
             </div>
             <p className="text-xs text-[color:var(--mochi-text-sub)]">
-              {os === 'windows' ? 'Windows 10/11 (.msi / .exe)' : os === 'android' ? 'Android 10+ (.apk / .aab)' : os === 'macos' ? 'Play directly via WebGL2' : 'Linux x64 (.AppImage / .deb)'}
+              {os === 'windows' ? 'Windows 10/11 (.msi / .exe)' : os === 'android' ? 'Android 10+ (.apk / .aab)' : os === 'macos' ? 'Play directly in your browser' : 'Linux x64 (.AppImage / .deb)'}
             </p>
             <div className="flex flex-wrap gap-2 items-center">
               {currentArtifact?.playerUrl ? (
@@ -95,11 +96,6 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
                   <Globe className="w-3.5 h-3.5" /> {p.downloadWebFallback}
                 </button>
               )}
-              {playerSha && (
-                <span className="font-mono text-[10px] text-[color:var(--mochi-text-muted)]" title={playerSha}>
-                  SHA256: {playerSha.slice(0, 12)}...
-                </span>
-              )}
             </div>
           </div>
 
@@ -108,8 +104,11 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
               <span className="inline-flex items-center gap-2 font-bold text-sm text-[color:var(--mochi-text)]">
                 <Wrench className="w-4 h-4 text-amber-400" /> Mochi Studio
               </span>
-              <span className="font-mono text-xs text-[color:var(--mochi-text-muted)]">
-                v{MOCHI_VERSIONS.studio.version} ({MOCHI_VERSIONS.studio.semver})
+              <span
+                className="text-xs text-[color:var(--mochi-text-muted)]"
+                title={`Core v${MOCHI_VERSIONS.studio.semver}`}
+              >
+                v{MOCHI_VERSIONS.studio.version}
               </span>
             </div>
             <p className="text-xs text-[color:var(--mochi-text-sub)]">
@@ -124,11 +123,6 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
                 <a href="https://studio-game.lenout.com" target="_blank" rel="noopener noreferrer" className="mochi-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold">
                   <Globe className="w-3.5 h-3.5" /> {p.downloadStudioBtn}
                 </a>
-              )}
-              {studioSha && (
-                <span className="font-mono text-[10px] text-[color:var(--mochi-text-muted)]" title={studioSha}>
-                  SHA256: {studioSha.slice(0, 12)}...
-                </span>
               )}
             </div>
           </div>

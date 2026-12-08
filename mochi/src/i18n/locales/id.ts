@@ -125,7 +125,7 @@ export const id: TranslationDictionary = {
   },
   catalog: {
     title: 'Dunia 3D Terbit',
-    subtitle: 'Main instan di browser dengan WebGL2, streaming aset Cloudflare R2, dan ruang multipemain Durable Object.',
+    subtitle: 'Masuk langsung ke dunia 3D di browser dan bermain bersama teman secara real-time.',
     searchPlaceholder: 'Cari game atau kreator...',
     playNow: 'Main Sekarang',
     plays: 'kali dimainkan',
@@ -137,9 +137,9 @@ export const id: TranslationDictionary = {
   },
   studio: idStudio,
   player: {
-    runtimeBadge: 'Runtime 3D WebGL2',
-    defaultTitle: 'Dunia Sandbox 3D Interaktif',
-    defaultDesc: 'Akumulator tick fisika 60Hz tetap dengan render frame terinterpolasi 120Hz.',
+    runtimeBadge: 'Mode 3D Browser',
+    defaultTitle: 'Dunia 3D Interaktif',
+    defaultDesc: 'Pengalaman 3D multipemain yang interaktif.',
     resume: 'Lanjutkan',
     pause: 'Jeda',
     resetScene: 'Reset Adegan',

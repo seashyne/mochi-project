@@ -8,6 +8,7 @@ export interface SocialFriend {
   name: string;
   username?: string;
   numericId?: number;
+  avatarUrl?: string | null;
   presence: SocialPresence;
   currentGameId?: string | null;
   currentGameTitle?: string | null;
@@ -51,6 +52,8 @@ export interface SocialGroup {
   description: string;
   members: number;
   joined: boolean;
+  ownerId?: string | null;
+  myRole?: 'owner' | 'developer' | 'member' | null;
 }
 
 export type TradeStatus = 'open' | 'completed' | 'cancelled';

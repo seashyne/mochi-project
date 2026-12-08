@@ -125,7 +125,7 @@ export const th: TranslationDictionary = {
   },
   catalog: {
     title: 'โลก 3D ที่เผยแพร่แล้ว',
-    subtitle: 'เล่นบนเบราว์เซอร์ได้ทันที ขับเคลื่อนด้วย WebGL2, สตรีมมิ่งผ่าน R2 และห้องเล่นหลายคนบน Durable Objects',
+    subtitle: 'เล่นบนเบราว์เซอร์ได้ทันที โหลดฉากไว พร้อมห้องเล่นหลายคนแบบเรียลไทม์',
     searchPlaceholder: 'ค้นหาเกม หรือ ผู้สร้างสรรค์...',
     playNow: 'เล่นเลย',
     plays: 'การเล่น',
@@ -137,9 +137,9 @@ export const th: TranslationDictionary = {
   },
   studio: thStudio,
   player: {
-    runtimeBadge: 'รันไทม์ WebGL2 3D',
-    defaultTitle: 'โลกแซนด์บ็อกซ์ 3D อินเทอร์แอคทีฟ',
-    defaultDesc: 'ตัวคำนวณฟิสิกส์ 60Hz คงที่ พร้อมเรนเดอร์เฟรมแทรก 120Hz',
+    runtimeBadge: 'โหมด 3D บนเบราว์เซอร์',
+    defaultTitle: 'โลก 3D อินเทอร์แอคทีฟ',
+    defaultDesc: 'ประสบการณ์โลก 3D ออนไลน์แบบอินเทอร์แอคทีฟ',
     resume: 'เล่นต่อ',
     pause: 'หยุดชั่วคราว',
     resetScene: 'รีเซ็ตฉาก',

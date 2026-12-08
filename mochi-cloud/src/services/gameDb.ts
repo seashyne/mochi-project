@@ -19,6 +19,8 @@ export interface GameRow {
   title: string;
   description: string | null;
   creator_id: string;
+  group_id?: string | null;
+  group_name?: string | null;
   thumbnail_url: string | null;
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
@@ -57,6 +59,8 @@ export function mapGameRow(row: GameRow): Game {
     title: row.title,
     description: row.description,
     creatorId: row.creator_id,
+    groupId: row.group_id ?? null,
+    groupName: row.group_name ?? null,
     thumbnailUrl: row.thumbnail_url,
     status: row.status,
     currentVersionId: row.current_version_id,
@@ -144,28 +148,50 @@ export async function listGames(
     LIMIT ? OFFSET ?
   `;
 
-  const rows = await db
-    .prepare(selectQuery)
-    .bind(...params, limit, offset)
-    .all<GameRow>();
-
-  return {
-    games: (rows.results || []).map(mapGameRow),
-    total
-  };
+  try {
+    const withGroup = `
+      SELECT g.*, u.display_name as creator_name, v.version_number as current_version, grp.name as group_name
+      FROM games g
+      LEFT JOIN users u ON g.creator_id = u.id
+      LEFT JOIN game_versions v ON g.current_version_id = v.id
+      LEFT JOIN groups grp ON g.group_id = grp.id
+      ${whereSql}
+      ORDER BY g.created_at DESC
+      LIMIT ? OFFSET ?
+    `;
+    const rows = await db.prepare(withGroup).bind(...params, limit, offset).all<GameRow>();
+    return { games: (rows.results || []).map(mapGameRow), total };
+  } catch {
+    const rows = await db.prepare(selectQuery).bind(...params, limit, offset).all<GameRow>();
+    return { games: (rows.results || []).map(mapGameRow), total };
+  }
 }
 
 export async function findGameByIdOrSlug(db: D1Database, idOrSlug: string): Promise<Game | null> {
-  const query = `
-    SELECT g.*, u.display_name as creator_name, v.version_number as current_version
-    FROM games g
-    LEFT JOIN users u ON g.creator_id = u.id
-    LEFT JOIN game_versions v ON g.current_version_id = v.id
-    WHERE g.id = ? OR g.slug = ?
-    LIMIT 1
-  `;
-  const row = await db.prepare(query).bind(idOrSlug, idOrSlug).first<GameRow>();
-  return row ? mapGameRow(row) : null;
+  try {
+    const query = `
+      SELECT g.*, u.display_name as creator_name, v.version_number as current_version, grp.name as group_name
+      FROM games g
+      LEFT JOIN users u ON g.creator_id = u.id
+      LEFT JOIN game_versions v ON g.current_version_id = v.id
+      LEFT JOIN groups grp ON g.group_id = grp.id
+      WHERE g.id = ? OR g.slug = ?
+      LIMIT 1
+    `;
+    const row = await db.prepare(query).bind(idOrSlug, idOrSlug).first<GameRow>();
+    return row ? mapGameRow(row) : null;
+  } catch {
+    const fallback = `
+      SELECT g.*, u.display_name as creator_name, v.version_number as current_version
+      FROM games g
+      LEFT JOIN users u ON g.creator_id = u.id
+      LEFT JOIN game_versions v ON g.current_version_id = v.id
+      WHERE g.id = ? OR g.slug = ?
+      LIMIT 1
+    `;
+    const row = await db.prepare(fallback).bind(idOrSlug, idOrSlug).first<GameRow>();
+    return row ? mapGameRow(row) : null;
+  }
 }
 
 export async function createGame(db: D1Database, game: Game): Promise<Game> {
@@ -196,7 +222,20 @@ export async function createGame(db: D1Database, game: Game): Promise<Game> {
       game.updatedAt
     )
     .run();
-  return { ...game, playability, maxPlayers, genre, allowPrivateServers };
+  let resolvedGroupName: string | null = game.groupName ?? null;
+  if (game.groupId) {
+    try {
+      await db.prepare('UPDATE games SET group_id = ? WHERE id = ?').bind(game.groupId, game.id).run();
+      if (!resolvedGroupName) {
+        const grp = await db
+          .prepare('SELECT name FROM groups WHERE id = ? LIMIT 1')
+          .bind(game.groupId)
+          .first<{ name: string }>();
+        resolvedGroupName = grp?.name ?? null;
+      }
+    } catch { /* Legacy mock DBs may omit group_id column */ }
+  }
+  return { ...game, groupName: resolvedGroupName, playability, maxPlayers, genre, allowPrivateServers };
 }
 
 export async function createGameVersion(

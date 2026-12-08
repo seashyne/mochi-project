@@ -105,7 +105,7 @@ export function useCreatorAssetUpload(token?: string | null) {
     async (file: File, mode: CreatorUploadMode): Promise<CreatorUploadedAsset | null> => {
       setError(null);
       if (!token) {
-        setError('Sign in to upload custom assets to Cloudflare R2.');
+        setError('Sign in to upload custom assets.');
         return null;
       }
       setIsUploading(true);

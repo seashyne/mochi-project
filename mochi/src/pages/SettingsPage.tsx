@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/context';
 import { AccountProfileHero } from '../components/settings/AccountProfileHero';
 import { AccountProfileSection } from '../components/settings/AccountProfileSection';
 import { AccountSecurityCard } from '../components/settings/AccountSecurityCard';
+import { AccountSessionsCard } from '../components/settings/AccountSessionsCard';
 import { SettingsAppearanceSection } from '../components/settings/SettingsAppearanceSection';
 
 const AvatarEditorModal = React.lazy(() =>
@@ -111,11 +112,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           )}
 
           {activeSection === 'security' && (
-            <AccountSecurityCard
-              user={user}
-              onSignOut={onSignOut}
-              onOpenProfile={handleOpenProfileSection}
-            />
+            <>
+              <AccountSecurityCard
+                user={user}
+                onSignOut={onSignOut}
+                onOpenProfile={handleOpenProfileSection}
+              />
+              <AccountSessionsCard />
+            </>
           )}
 
           {activeSection === 'preferences' && (

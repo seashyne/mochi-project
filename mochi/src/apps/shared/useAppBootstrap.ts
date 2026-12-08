@@ -5,7 +5,9 @@ import { useEffect } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { usePreferenceStore } from '../../store/usePreferenceStore';
+import { useAccountSessionsStore } from '../../store/useAccountSessionsStore';
 import { shopApi } from '../../api/shop';
+import type { AccountSessionSurface } from '../../api/profileSessions';
 import { initWasmPhysics } from '../../engine/physics/wasmPhysics';
 import type { UserProfile } from '../../api/types';
 
@@ -16,7 +18,7 @@ export interface AppBootstrapState {
   logout: () => void;
 }
 
-export function useAppBootstrap(): AppBootstrapState {
+export function useAppBootstrap(surface: AccountSessionSurface = 'player'): AppBootstrapState {
   const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
   const isInitialized = useAuthStore((s) => s.isInitialized);
@@ -36,6 +38,7 @@ export function useAppBootstrap(): AppBootstrapState {
     if (!isInitialized) return;
     if (!userId || !token) {
       useThemeStore.getState().syncOwnedThemes([]);
+      useAccountSessionsStore.getState().clear();
       return;
     }
     shopApi
@@ -44,7 +47,13 @@ export function useAppBootstrap(): AppBootstrapState {
         useThemeStore.getState().syncOwnedThemes(inv.map((entry) => entry.itemId));
       })
       .catch(() => {});
-  }, [isInitialized, userId, token]);
+
+    void useAccountSessionsStore.getState().heartbeat(surface, token);
+    const interval = window.setInterval(() => {
+      void useAccountSessionsStore.getState().heartbeat(surface, token);
+    }, 45_000);
+    return () => window.clearInterval(interval);
+  }, [isInitialized, userId, token, surface]);
 
   return { user, token, isInitialized, logout };
 }

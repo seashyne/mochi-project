@@ -11,6 +11,7 @@ import { getThemePreset } from '../../theme/themeCatalog';
 import { STUDIO_TEMPLATES, StudioTemplateDefinition } from './templates/studioTemplates';
 import { StudioHubTemplates } from './StudioHubTemplates';
 import { StudioHubRecentList } from './StudioHubRecentList';
+import { StudioHubCommunitySection } from './StudioHubCommunitySection';
 import { StudioHubSidebar, type StudioHubSection } from './StudioHubSidebar';
 import { useStudioHubProjects, type ProjectSourceFilter } from './useStudioHubProjects';
 
@@ -80,6 +81,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
 
   const showTemplates = activeSection === 'workspace' || activeSection === 'templates';
   const showProjects = activeSection === 'workspace' || activeSection === 'projects';
+  const showCommunity = activeSection === 'community';
 
   return (
     <div
@@ -100,6 +102,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
         presetName={activePreset.name}
         onToggleTheme={toggleTheme}
         username={user?.username}
+        avatarUrl={user?.avatarUrl}
         onRequireAuth={onRequireAuth}
         onBackToPortal={onBackToPortal}
       />
@@ -112,7 +115,9 @@ export const StudioHub: React.FC<StudioHubProps> = ({
                 ? 'Starter Templates'
                 : activeSection === 'projects'
                   ? 'Project Files'
-                  : 'Experience Hub'}
+                  : activeSection === 'community'
+                    ? 'Community Groups'
+                    : 'Experience Hub'}
             </span>
             <span className="text-[11px] font-medium tabular-nums px-2 py-0.5 rounded-full bg-studio-panel border border-studio-border/80 text-studio-muted shrink-0">
               {filteredDrafts.length} projects
@@ -216,6 +221,13 @@ export const StudioHub: React.FC<StudioHubProps> = ({
             </div>
           )}
 
+          {showCommunity && (
+            <StudioHubCommunitySection
+              onOpenMap={onOpenMap}
+              onRequireAuth={onRequireAuth}
+            />
+          )}
+
           {showTemplates && (
             <section data-testid="template-chooser-section">
               <div className="flex items-center justify-between mb-3">
@@ -224,7 +236,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
                     Start with a Template
                   </h2>
                   <p className="text-xs text-studio-muted mt-0.5">
-                    Launch an isolated 3D scene ready for Map Designer, Terrain, and Luau scripting
+                    Start a new 3D world with scenes, terrain, and interactive gameplay
                   </p>
                 </div>
                 {searchQuery && (
@@ -254,7 +266,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
                     Recent Experiences &amp; Project Files
                   </h2>
                   <p className="text-xs text-studio-muted mt-0.5">
-                    Local disk projects, version snapshots, and synced cloud drafts
+                    Your saved worlds, snapshots, and synced cloud projects
                   </p>
                 </div>
               </div>

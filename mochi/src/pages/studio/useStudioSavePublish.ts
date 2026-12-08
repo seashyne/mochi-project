@@ -40,6 +40,7 @@ export interface StudioSaveTarget {
   publishVersion?: string | null;
   publishedVersionId?: string | null;
   gameId?: string | null;
+  groupId?: string | null;
   changelog?: string;
   objects: StudioObject[];
   scriptCode: string;
@@ -136,6 +137,7 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
             id: projectId, title: archive.title, slug: archive.slug,
             description: archive.description || undefined,
             gameId: localSaved.gameId ?? target.gameId ?? null,
+            ...(target.groupId ? { groupId: target.groupId } : {}),
             objects: archive.objects, scriptCode: archive.scriptCode, environment: archive.environment,
             experienceSettings: target.experienceSettings,
             serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
@@ -214,7 +216,7 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
     const gameVersion = (target.gameVersion ?? target.versionNumber).trim() || '1.0.0';
     const res = await publish({
       title: target.title, slug: target.slug, versionNumber: gameVersion, gameVersion,
-      saveVersion: target.saveVersion, gameId: target.gameId, draftId: draftId || activeMapId || undefined,
+      saveVersion: target.saveVersion, gameId: target.gameId, groupId: target.groupId, draftId: draftId || activeMapId || undefined,
       changelog: target.changelog, description: target.description, objects: target.objects,
       scriptCode: target.scriptCode, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
       animations: target.animations, animationStateMachine: target.animationStateMachine,

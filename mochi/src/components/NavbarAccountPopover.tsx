@@ -8,6 +8,8 @@ import { useI18n } from '../i18n/context';
 import { SUPPORTED_LANGUAGES } from '../i18n/types';
 import { useThemeStore, type MochiThemePreference } from '../store/useThemeStore';
 import type { MochiNavTab } from './MochiNavbar';
+import { UserAvatar } from './common/UserAvatar';
+import { AccountSessionsStrip } from './common/AccountSessionsStrip';
 
 export interface NavbarAccountPopoverProps {
   id: string;
@@ -79,9 +81,17 @@ export const NavbarAccountPopover: React.FC<NavbarAccountPopoverProps> = ({
       className="absolute end-0 top-full mt-2 w-72 rounded-2xl bg-[var(--mochi-card)] border border-[color:var(--mochi-border-light)] shadow-2xl p-3 space-y-2.5 z-50 text-xs text-[color:var(--mochi-text)]"
     >
       <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[color:var(--mochi-border)]">
-        <div className="min-w-0">
-          <div className="font-extrabold truncate">{user.displayName || user.username}</div>
-          <div className="text-[11px] font-mono text-[color:var(--mochi-text-muted)]">#{user.numericId}</div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <UserAvatar
+            name={user.displayName || user.username}
+            avatarUrl={user.avatarUrl}
+            size="sm"
+            online
+          />
+          <div className="min-w-0">
+            <div className="font-extrabold truncate">{user.displayName || user.username}</div>
+            <div className="text-[11px] font-mono text-[color:var(--mochi-text-muted)]">#{user.numericId}</div>
+          </div>
         </div>
         <button
           type="button"
@@ -92,6 +102,8 @@ export const NavbarAccountPopover: React.FC<NavbarAccountPopoverProps> = ({
           <span>{t.nav.profile}</span>
         </button>
       </div>
+
+      <AccountSessionsStrip compact />
 
       <div className="space-y-1.5">
         <div className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--mochi-text-muted)]">

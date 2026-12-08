@@ -9,6 +9,7 @@ import { UserProfile } from '../api/types';
 import { canAccessAdminPortal } from '../api/admin';
 import { EMPTY_ANNOUNCEMENTS } from '../store/socialTypes';
 import { useSocialStore } from '../store/useSocialStore';
+import { UserAvatar } from './common/UserAvatar';
 
 export type MochiNavTab =
   | 'home'
@@ -206,9 +207,12 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
               onClick={() => setAccountOpen((open) => !open)}
               className="flex items-center gap-x-2 ps-1 pe-2 py-1 rounded-full border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:border-[color:var(--mochi-blue)] transition-colors text-start"
             >
-              <div className="mochi-btn-primary w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">
-                {user.displayName?.[0]?.toUpperCase() || user.username[0]?.toUpperCase()}
-              </div>
+              <UserAvatar
+                name={user.displayName || user.username}
+                avatarUrl={user.avatarUrl}
+                size="xs"
+                online
+              />
               <span className="hidden lg:inline text-xs font-bold truncate max-w-[100px] text-[color:var(--mochi-text)]">
                 {user.displayName || user.username}
               </span>

@@ -6,6 +6,7 @@ export interface UserProfile {
   username: string;
   email: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   role: string;
   isVerified?: boolean;
   coins?: number;
@@ -30,6 +31,7 @@ export interface RegisterRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+  surface?: 'player' | 'studio' | 'mobile';
 }
 
 export type GamePlayability = 'public' | 'friends' | 'private';
@@ -40,6 +42,8 @@ export interface GameSummary {
   title: string;
   description: string | null;
   creatorId: string;
+  groupId?: string | null;
+  groupName?: string | null;
   thumbnailUrl: string | null;
   status: 'draft' | 'published' | 'archived' | 'rejected';
   playCount: number;
@@ -139,6 +143,7 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  groupId?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -168,6 +173,7 @@ export interface PublishVersionRequest {
   maxPlayers?: number;
   genre?: string;
   allowPrivateServers?: boolean;
+  groupId?: string | null;
   draftId?: string;
 }
 

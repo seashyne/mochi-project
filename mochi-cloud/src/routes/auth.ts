@@ -19,6 +19,13 @@ import { createOtpRecord } from '../services/otpService';
 import { sendTransactionalEmail, buildOtpEmailTemplate } from '../services/emailService';
 import { fetchUserFlags, sanitizeUser } from './authHelpers';
 import { authVerificationRouter } from './authVerification';
+import {
+  maskIpHint,
+  normalizeSurface,
+  parseDeviceLabel,
+  revokeAccountSession,
+  upsertAccountSession
+} from '../services/sessionDb';
 
 export const authRouter = new Hono<{
   Bindings: MochiEnv;
@@ -88,11 +95,19 @@ authRouter.post('/register', async (c) => {
 
     if (instant) {
       const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+      const sid = `sess_${crypto.randomUUID().slice(0, 16)}`;
       const token = await signToken(
-        { id: createdUser.id, numericId: createdUser.numericId, username: createdUser.username, email: createdUser.email, role: createdUser.role },
+        { id: createdUser.id, numericId: createdUser.numericId, username: createdUser.username, email: createdUser.email, role: createdUser.role, sid },
         secret,
         7 * 24 * 3600
       );
+      await upsertAccountSession(c.env.DB, {
+        id: sid,
+        userId: createdUser.id,
+        deviceLabel: parseDeviceLabel(c.req.header('User-Agent')),
+        surface: 'player',
+        ipHint: maskIpHint(c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For'))
+      });
       c.header('Set-Cookie', buildSessionCookie(token));
       return c.json({
         success: true,
@@ -100,7 +115,8 @@ authRouter.post('/register', async (c) => {
         userId: createdUser.id,
         email: cleanEmail,
         user: sanitizeUser(createdUser, true),
-        token
+        token,
+        sessionId: sid
       }, 201);
     }
 
@@ -129,7 +145,7 @@ authRouter.post('/register', async (c) => {
 // POST /api/v1/auth/login - Authenticate with email/username and password
 authRouter.post('/login', async (c) => {
   try {
-    const body = (await c.req.json()) as LoginRequest;
+    const body = (await c.req.json()) as LoginRequest & { surface?: unknown; deviceLabel?: unknown };
     const { email, password } = body;
     if (!email || !password) return c.json({ error: 'Email and password are required' }, 400);
 
@@ -151,15 +167,26 @@ authRouter.post('/login', async (c) => {
     }
 
     const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+    const sid = `sess_${crypto.randomUUID().slice(0, 16)}`;
     const token = await signToken(
-      { id: user.id, numericId: user.numericId, username: user.username, email: user.email, role: user.role },
+      { id: user.id, numericId: user.numericId, username: user.username, email: user.email, role: user.role, sid },
       secret,
       7 * 24 * 3600
     );
+    await upsertAccountSession(c.env.DB, {
+      id: sid,
+      userId: user.id,
+      deviceLabel: parseDeviceLabel(
+        c.req.header('User-Agent'),
+        typeof body.deviceLabel === 'string' ? body.deviceLabel : undefined
+      ),
+      surface: normalizeSurface(body.surface),
+      ipHint: maskIpHint(c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For'))
+    });
 
     // The browser client uses the httpOnly cookie; native callers keep the token.
     c.header('Set-Cookie', buildSessionCookie(token));
-    return c.json({ user: sanitizeUser(user, true, userRow), token }, 200);
+    return c.json({ user: sanitizeUser(user, true, userRow), token, sessionId: sid }, 200);
   } catch (err) {
     return c.json({ error: `Login failed: ${(err as Error).message}` }, 500);
   }
@@ -244,9 +271,18 @@ authRouter.get('/users/:identifier', async (c) => {
   return c.json({ user: sanitizeUser(user, userRow?.is_verified === 1, userRow), games: gamesRes.games }, 200);
 });
 
-// POST /api/v1/auth/logout - Clears the session cookie. Safe to call while signed
-// out, and it never needs a token: clearing a cookie grants nothing.
+// POST /api/v1/auth/logout - Clears the session cookie and revokes current sid if present.
 authRouter.post('/logout', async (c) => {
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+    const { verifyToken } = await import('../middleware/auth');
+    const payload = token ? await verifyToken<{ id: string; sid?: string }>(token, secret) : null;
+    if (payload?.id && payload?.sid && c.env.DB) {
+      await revokeAccountSession(c.env.DB, payload.id, payload.sid);
+    }
+  }
   c.header('Set-Cookie', clearSessionCookie());
   return c.json({ success: true }, 200);
 });

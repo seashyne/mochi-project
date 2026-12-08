@@ -125,7 +125,7 @@ export const en: TranslationDictionary = {
   },
   catalog: {
     title: 'Published 3D Worlds',
-    subtitle: 'Instant browser play powered by WebGL2, Cloudflare R2 asset streaming, and Durable Object multiplayer rooms.',
+    subtitle: 'Jump into 3D worlds right in your browser and play live with friends.',
     searchPlaceholder: 'Search games or creators...',
     playNow: 'Play Now',
     plays: 'plays',
@@ -137,9 +137,9 @@ export const en: TranslationDictionary = {
   },
   studio: enStudio,
   player: {
-    runtimeBadge: 'WebGL2 3D Runtime',
-    defaultTitle: 'Interactive 3D Sandbox World',
-    defaultDesc: 'Fixed 60Hz physics tick accumulator with 120Hz interpolated frame rendering.',
+    runtimeBadge: 'Instant 3D Play',
+    defaultTitle: 'Interactive 3D World',
+    defaultDesc: 'Interactive 3D multiplayer experience.',
     resume: 'Resume',
     pause: 'Pause',
     resetScene: 'Reset Scene',

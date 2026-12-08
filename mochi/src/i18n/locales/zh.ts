@@ -125,7 +125,7 @@ export const zh: TranslationDictionary = {
   },
   catalog: {
     title: '已发布的 3D 虚拟世界',
-    subtitle: '基于 WebGL2、Cloudflare R2 资源流和 Durable Object 多人房间驱动的网页端即时游玩。',
+    subtitle: '直接在浏览器中畅玩 3D 世界，并与好友实时联机。',
     searchPlaceholder: '搜索游戏或创作者...',
     playNow: '立即畅玩',
     plays: '次游玩',
@@ -137,9 +137,9 @@ export const zh: TranslationDictionary = {
   },
   studio: zhStudio,
   player: {
-    runtimeBadge: 'WebGL2 3D 运行环境',
-    defaultTitle: '交互式 3D 沙盒虚拟世界',
-    defaultDesc: '固定 60Hz 物理时钟累加器与 120Hz 插值帧渲染。',
+    runtimeBadge: '网页 3D 即玩',
+    defaultTitle: '交互式 3D 世界',
+    defaultDesc: '交互式多人在线 3D 体验。',
     resume: '继续',
     pause: '暂停',
     resetScene: '重置场景',

@@ -159,7 +159,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages, onFoll
                 status={friend.presence}
                 statusTitle={presenceLabel(friend.presence)}
                 innerGradient={friend.innerGradient}
-                snapshotUrl={buildAvatarSnapshotSvg(friend.name)}
+                snapshotUrl={friend.avatarUrl || buildAvatarSnapshotSvg(friend.name)}
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm font-bold text-[color:var(--mochi-text)] truncate">{friend.name}</p>

@@ -1,9 +1,10 @@
 // Horizontal Friends Online carousel for DashboardHome with 1-click Join triggers.
 
 import React from 'react';
-import { Gamepad2, Hammer, Plus, UserPlus } from 'lucide-react';
+import { Gamepad2, Hammer, UserPlus } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import type { SocialFriend } from '../../store/useSocialStore';
+import { UserAvatar } from '../common/UserAvatar';
 
 export interface HomeFriendsCarouselProps {
   friends: SocialFriend[];
@@ -67,13 +68,6 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
           const isInGame = friend.presence === 'in_game' && Boolean(friend.currentGameId);
           const isStudio = friend.presence === 'studio';
           const isOnline = friend.presence !== 'offline';
-          const dotClass = isInGame
-            ? 'bg-emerald-400'
-            : isStudio
-              ? 'bg-sky-400'
-              : isOnline
-                ? 'bg-emerald-400'
-                : 'bg-slate-500';
           const statusText = isInGame
             ? friend.currentGameTitle || p.friendInGame
             : isStudio
@@ -95,15 +89,12 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
               }}
               className="shrink-0 w-28 p-2.5 rounded-2xl border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center gap-1.5 text-center transition-all group"
             >
-              <div className="relative">
-                <div className="w-11 h-11 rounded-full bg-[var(--mochi-surface)] border border-[color:var(--mochi-border-light)] flex items-center justify-center font-extrabold text-sm text-[color:var(--mochi-text)]">
-                  {friend.name?.[0]?.toUpperCase() || <Plus className="w-4 h-4" aria-hidden="true" />}
-                </div>
-                <span
-                  aria-hidden="true"
-                  className={`w-3 h-3 rounded-full border-2 border-[color:var(--mochi-card)] absolute bottom-0 end-0 ${dotClass}`}
-                />
-              </div>
+              <UserAvatar
+                name={friend.name}
+                avatarUrl={friend.avatarUrl}
+                size="md"
+                online={isOnline}
+              />
               <div className="text-xs font-bold text-[color:var(--mochi-text)] truncate w-full">
                 {friend.name}
               </div>

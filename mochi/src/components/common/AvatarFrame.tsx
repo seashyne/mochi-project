@@ -1,7 +1,7 @@
 // Reusable Tiered Gaming Avatar Frame Component
 // Renders rank-styled metallic or holographic borders (bronze, silver, gold, cyber) with optional presence overlay
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Gamepad2, Code2 } from 'lucide-react';
 import { PresenceStatus, PRESENCE_STATUS_CONFIG } from './PresenceBadge';
 
@@ -82,6 +82,13 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
   const radiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-2xl';
   const innerRadiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-[14px]';
   const cleanInitials = (initials.trim().slice(0, 2) || 'M').toUpperCase();
+  const [imageFailed, setImageFailed] = useState(false);
+
+  // A new photo or snapshot resets the fallback so a previous failure does not
+  // permanently hide the freshly loaded image.
+  useEffect(() => {
+    setImageFailed(false);
+  }, [snapshotUrl]);
 
   const presenceConfig = status ? PRESENCE_STATUS_CONFIG[status] : null;
 
@@ -91,9 +98,19 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
         className={`mochi-avatar-frame ${sizeConfig.outer} ${sizeConfig.pad} ${radiusClass} bg-gradient-to-tr ${tierConfig.ring} ${tierConfig.glow} transition-transform duration-200`}
       >
         <div
-          className={`w-full h-full overflow-hidden ${innerRadiusClass} bg-gradient-to-b ${innerGradient} flex items-center justify-center font-extrabold tracking-tight text-white border border-white/10 ${sizeConfig.text}`}
+          className={`relative w-full h-full overflow-hidden ${innerRadiusClass} bg-gradient-to-b ${innerGradient} flex items-center justify-center font-extrabold tracking-tight text-white border border-white/10 ${sizeConfig.text}`}
         >
-          {snapshotUrl ? <img src={snapshotUrl} alt="" className="w-full h-full object-cover" /> : cleanInitials}
+          {/* Initials stay in the DOM as the accessible name and the fallback
+              layer when the photo or snapshot fails to load. */}
+          <span className="select-none">{cleanInitials}</span>
+          {snapshotUrl && !imageFailed && (
+            <img
+              src={snapshotUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              onError={() => setImageFailed(true)}
+            />
+          )}
         </div>
       </div>
 

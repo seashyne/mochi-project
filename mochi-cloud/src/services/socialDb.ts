@@ -7,6 +7,7 @@ export interface FriendRecord {
   id: string;
   username: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   numericId: number;
   role: string;
   addedAt: string;
@@ -53,21 +54,47 @@ export async function resolveSocialTarget(db: D1Database, rawIdentifier: string)
 }
 
 export async function listFriends(db: D1Database, userId: string): Promise<FriendRecord[]> {
-  const res = await db
-    .prepare(
-      `SELECT u.id, u.username, u.display_name, u.numeric_id, u.role, f.created_at
-         FROM friendships f
-         JOIN users u ON u.id = f.friend_id
-        WHERE f.user_id = ? AND u.is_banned = 0
-        ORDER BY f.created_at DESC`
-    )
-    .bind(userId)
-    .all<{ id: string; username: string; display_name: string | null; numeric_id: number; role: string; created_at: string }>();
+  let rows: {
+    id: string;
+    username: string;
+    display_name: string | null;
+    avatar_url?: string | null;
+    numeric_id: number;
+    role: string;
+    created_at: string;
+  }[] = [];
 
-  return (res.results || []).map((row) => ({
+  try {
+    const res = await db
+      .prepare(
+        `SELECT u.id, u.username, u.display_name, u.avatar_url, u.numeric_id, u.role, f.created_at
+           FROM friendships f
+           JOIN users u ON u.id = f.friend_id
+          WHERE f.user_id = ? AND u.is_banned = 0
+          ORDER BY f.created_at DESC`
+      )
+      .bind(userId)
+      .all<typeof rows[number]>();
+    rows = res.results || [];
+  } catch {
+    const res = await db
+      .prepare(
+        `SELECT u.id, u.username, u.display_name, u.numeric_id, u.role, f.created_at
+           FROM friendships f
+           JOIN users u ON u.id = f.friend_id
+          WHERE f.user_id = ? AND u.is_banned = 0
+          ORDER BY f.created_at DESC`
+      )
+      .bind(userId)
+      .all<typeof rows[number]>();
+    rows = res.results || [];
+  }
+
+  return rows.map((row) => ({
     id: row.id,
     username: row.username,
     displayName: row.display_name,
+    avatarUrl: row.avatar_url ?? null,
     numericId: row.numeric_id,
     role: row.role,
     addedAt: row.created_at

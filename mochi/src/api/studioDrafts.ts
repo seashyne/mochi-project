@@ -13,6 +13,8 @@ import {
 export interface StudioProjectDraft {
   id: string;
   creatorId: string;
+  groupId?: string | null;
+  groupName?: string | null;
   gameId: string | null;
   title: string;
   description: string | null;
@@ -43,6 +45,7 @@ export interface SaveDraftPayload {
   description?: string;
   slug?: string;
   gameId?: string | null;
+  groupId?: string | null;
   objects: StudioObject[];
   scriptCode: string;
   language?: string;
@@ -104,6 +107,7 @@ export class StudioDraftsApi {
         description: payload.description,
         slug: payload.slug,
         gameId: payload.gameId,
+        ...(payload.groupId !== undefined ? { groupId: payload.groupId } : {}),
         manifestJson,
         versionNumber: payload.versionNumber,
         ...(payload.saveVersion !== undefined ? { saveVersion: payload.saveVersion } : {}),

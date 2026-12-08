@@ -22,8 +22,8 @@ export const AppLoadingScreen: React.FC<AppLoadingScreenProps> = ({
         <div className="text-xs font-bold tracking-[0.2em] text-studio-text uppercase">
           {mode === 'studio' ? 'MOCHI STUDIO' : 'MOCHI PLAYER'}
         </div>
-        <div className="text-[10px] font-mono text-studio-muted">
-          Initializing Rust Kernel &middot; WebGL2
+        <div className="text-xs text-studio-muted">
+          {mode === 'studio' ? 'Preparing 3D Workspace...' : 'Loading Mochi Player...'}
         </div>
       </div>
       <div className="w-44 h-1 rounded-full bg-studio-bg overflow-hidden border border-studio-border">

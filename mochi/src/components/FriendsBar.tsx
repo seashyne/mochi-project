@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/context';
 import { useAuthStore } from '../store/useAuthStore';
 import { AvatarFrame, AvatarFrameTier } from './common/AvatarFrame';
 import { PresenceBadge, PresenceStatus } from './common/PresenceBadge';
+import { buildAvatarSnapshotSvg } from '../engine/avatar/avatarSnapshot';
 
 export interface FriendEntry {
   id: string;
@@ -84,6 +85,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
                 status="online"
                 statusTitle={t.dashboard.online}
                 innerGradient="from-sky-900 via-slate-900 to-indigo-950"
+                snapshotUrl={user.avatarUrl || buildAvatarSnapshotSvg(user.displayName || user.username)}
               />
             </div>
 

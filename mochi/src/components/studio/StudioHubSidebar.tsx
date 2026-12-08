@@ -3,12 +3,14 @@
 // language switcher, theme pack toggle, and native engine status indicator.
 
 import React from 'react';
-import { Cpu, ExternalLink, Moon, Plus, Sun, UserCircle2 } from 'lucide-react';
+import { ExternalLink, Moon, Plus, Sun, UserCircle2, Users } from 'lucide-react';
 import { isTauri } from '../../native/tauriBridge';
 import { useI18n } from '../../i18n/context';
 import { useStudioPreferences } from '../../store/useStudioPreferences';
 import { WORKSPACE_PRESETS, type WorkspacePresetId } from './layout/layoutPresets';
 import { MochiBrandMark } from '../common/MochiBrandMark';
+import { UserAvatar } from '../common/UserAvatar';
+import { AccountSessionsStrip } from '../common/AccountSessionsStrip';
 import {
   IconFolder,
   IconNavAssets,
@@ -18,7 +20,7 @@ import {
 } from './icons';
 import type { ProjectSourceFilter } from './useStudioHubProjects';
 
-export type StudioHubSection = 'workspace' | 'templates' | 'projects';
+export type StudioHubSection = 'workspace' | 'templates' | 'projects' | 'community';
 
 export interface StudioHubSidebarProps {
   activeSection: StudioHubSection;
@@ -33,6 +35,7 @@ export interface StudioHubSidebarProps {
   presetName: string;
   onToggleTheme: () => void;
   username?: string | null;
+  avatarUrl?: string | null;
   onRequireAuth?: () => void;
   onBackToPortal?: () => void;
 }
@@ -58,11 +61,12 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
   presetName,
   onToggleTheme,
   username,
+  avatarUrl,
   onRequireAuth,
   onBackToPortal
 }) => {
   const native = isTauri();
-  const { lang, setLang } = useI18n();
+  const { t, lang, setLang } = useI18n();
   const startupWorkspace = useStudioPreferences((s) => s.defaultStartupWorkspace);
   const updatePreferences = useStudioPreferences((s) => s.updatePreferences);
 
@@ -91,7 +95,7 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-studio-muted truncate">
-              {native ? 'Native 3D Workbench' : '3D Creator Workbench'}
+              {native ? 'Desktop Studio' : '3D Game Creator'}
             </p>
           </div>
         </div>
@@ -137,7 +141,7 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
           >
             <span className="flex items-center gap-2">
               <IconSvcDatabase className="w-4 h-4" />
-              <span>Local Disk Vault</span>
+              <span>Saved on Device</span>
             </span>
             <span className="px-1.5 py-[1px] rounded-full bg-studio-bg text-[10px] tabular-nums text-studio-muted">{counts.local}</span>
           </button>
@@ -162,6 +166,17 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
               <span>Starter Templates</span>
             </span>
           </button>
+          <button
+            type="button"
+            data-testid="hub-nav-community"
+            onClick={() => onSection('community')}
+            className={navBtn(activeSection === 'community')}
+          >
+            <span className="flex items-center gap-2">
+              <Users className="w-4 h-4" aria-hidden="true" />
+              <span>{t.team.communityNavLabel}</span>
+            </span>
+          </button>
         </nav>
 
         <div className="pt-2 border-t border-studio-border/60 space-y-2">
@@ -183,19 +198,6 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
       </div>
 
       <div className="space-y-2 pt-3 border-t border-studio-border/60">
-        <div className="px-2.5 py-2 rounded-lg bg-studio-bg/90 border border-studio-border/70 space-y-0.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="flex items-center gap-1.5 text-studio-text font-semibold">
-              <Cpu className="w-3.5 h-3.5 text-studio-success" />
-              <span>{native ? 'Rust Native Host' : 'WASM Kernel'}</span>
-            </span>
-            <span className="text-[10px] font-semibold text-studio-success">READY</span>
-          </div>
-          <div className="text-[10px] text-studio-muted">
-            {native ? 'Atomic .mochi disk store active' : 'Offline IndexedDB store active'}
-          </div>
-        </div>
-
         <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-studio-panel border border-studio-border/70">
           {HUB_LANGS.map((item) => (
             <button
@@ -236,9 +238,12 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
         </button>
 
         {username ? (
-          <div className="px-2.5 py-1.5 rounded-lg bg-studio-panel border border-studio-border/80 flex items-center gap-2 text-xs text-studio-text">
-            <UserCircle2 className="w-4 h-4 text-studio-accent shrink-0" />
-            <span className="truncate font-semibold">{username}</span>
+          <div className="space-y-2">
+            <div className="px-2.5 py-1.5 rounded-lg bg-studio-panel border border-studio-border/80 flex items-center gap-2 text-xs text-studio-text">
+              <UserAvatar name={username} avatarUrl={avatarUrl} size="xs" online tone="studio" />
+              <span className="truncate font-semibold">{username}</span>
+            </div>
+            <AccountSessionsStrip compact tone="studio" />
           </div>
         ) : (
           onRequireAuth && (

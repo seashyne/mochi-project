@@ -7,6 +7,7 @@ export interface User {
   email: string;
   passwordHash: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   role: string;
   coins?: number;
   isBanned?: boolean;
@@ -23,6 +24,7 @@ export interface UserPublic {
   username: string;
   email: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   role: string;
   coins?: number;
   isBanned?: boolean;
@@ -39,6 +41,8 @@ export interface Game {
   title: string;
   description: string | null;
   creatorId: string;
+  groupId?: string | null;
+  groupName?: string | null;
   thumbnailUrl: string | null;
   status: 'draft' | 'published' | 'rejected' | 'archived';
   currentVersionId: string | null;
@@ -113,6 +117,7 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  groupId?: string | null;
   playability?: ExperiencePlayability;
   maxPlayers?: number;
   genre?: string;

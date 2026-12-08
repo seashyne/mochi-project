@@ -5,6 +5,7 @@ import { Hash, LogOut, Settings, Shield, ShieldCheck, Shirt } from 'lucide-react
 import { useI18n } from '../../i18n/context';
 import { UserProfile } from '../../api/types';
 import { AvatarFrame, AvatarFrameTier } from '../common/AvatarFrame';
+import { buildAvatarSnapshotSvg } from '../../engine/avatar/avatarSnapshot';
 
 export interface AccountProfileHeroProps {
   user: UserProfile | null;
@@ -59,6 +60,7 @@ export const AccountProfileHero: React.FC<AccountProfileHeroProps> = ({
             size="lg"
             shape="rounded"
             status="online"
+            snapshotUrl={user.avatarUrl || buildAvatarSnapshotSvg(user.displayName || user.username)}
           />
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">

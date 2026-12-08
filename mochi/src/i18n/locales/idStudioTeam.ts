@@ -35,5 +35,16 @@ export const idStudioTeam: StudioTeamTranslations = {
   lockedObjects: 'objek terkunci untuk diedit',
   saveNow: 'Simpan Sekarang',
   resync: 'Sinkron Ulang',
-  sharedBadge: 'Dibagikan'
+  sharedBadge: 'Dibagikan',
+  communityNavLabel: 'Grup Komunitas',
+  communitySectionTitle: 'Grup Komunitas & Ko-Kreasi',
+  communitySectionHint: 'Bangun game 3D bersama tim komunitas Anda dengan Team Create langsung.',
+  communityNoGroupsTitle: 'Gabung atau buat grup komunitas',
+  communityNoGroupsHint: 'Buat grup untuk mengundang pengembang dan membangun dunia bersama di Mochi Studio.',
+  communityCreateGroupBtn: 'Komunitas Baru',
+  communityGroupNamePlaceholder: 'Nama komunitas...',
+  communityNewGameBtn: 'Game Grup Baru',
+  communityPublishGroupLabel: 'Terbitkan sebagai Game Komunitas',
+  communityPersonalProject: 'Akun Pribadi',
+  activeDevicesHeader: 'Perangkat yang Masuk'
 };

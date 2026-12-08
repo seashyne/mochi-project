@@ -20,6 +20,7 @@ export interface StudioPublishInput {
   gameVersion?: string;
   saveVersion?: number;
   gameId?: string | null;
+  groupId?: string | null;
   draftId?: string | null;
   changelog?: string;
   description: string;
@@ -100,6 +101,7 @@ export function useStudioPublish(
               title: input.title.trim(),
               slug: cleanSlug,
               description: input.description.trim() || undefined,
+              ...(input.groupId ? { groupId: input.groupId } : {}),
               playability,
               maxPlayers,
               genre,

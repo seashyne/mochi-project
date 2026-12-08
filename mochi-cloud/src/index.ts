@@ -4,6 +4,7 @@ import { corsMiddleware } from './middleware/cors';
 import { isCdnHostname, serveCdnRequest } from './services/cdnServe';
 import { healthRouter } from './routes/health';
 import { authRouter } from './routes/auth';
+import { accountProfilesRouter } from './routes/accountProfiles';
 import { authRecoveryRouter } from './routes/authRecovery';
 import { draftsRouter } from './routes/drafts';
 import { studioTeamRouter } from './routes/studioTeam';
@@ -23,6 +24,7 @@ import { telemetryRouter } from './routes/telemetry';
 import { reportsRouter } from './routes/reports';
 import { socialRouter } from './routes/social';
 import { socialCommunityRouter } from './routes/socialCommunity';
+import { groupStudioRouter } from './routes/groupStudio';
 import { billingRouter } from './routes/billing';
 import { globalStoresRouter } from './routes/globalStores';
 import { teleportRouter } from './routes/teleport';
@@ -62,6 +64,7 @@ app.get('/', (c) => {
 
 // Modular sub-routers
 app.route('/api/v1/health', healthRouter);
+app.route('/api/v1/auth', accountProfilesRouter);
 app.route('/api/v1/auth', authRouter);
 app.route('/api/v1/auth', authRecoveryRouter);
 // Team Create routes are mounted first: "/shared" and "/:id/team/*" must not
@@ -82,6 +85,7 @@ app.route('/api/v1/shop', shopRouter);
 app.route('/api/v1/parties', partiesRouter);
 app.route('/api/v1/telemetry', telemetryRouter);
 app.route('/api/v1/reports', reportsRouter);
+app.route('/api/v1/social', groupStudioRouter);
 app.route('/api/v1/social', socialCommunityRouter);
 app.route('/api/v1/social', socialRouter);
 app.route('/api/v1/billing', billingRouter);

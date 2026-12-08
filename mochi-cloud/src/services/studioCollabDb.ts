@@ -7,6 +7,7 @@ export type CollabRole = 'editor' | 'viewer';
 export interface StudioCollaborator {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   role: CollabRole;
   invitedBy: string | null;
   createdAt: string;
@@ -47,12 +48,14 @@ interface CollaboratorRow {
 
 interface CollaboratorWithUsernameRow extends CollaboratorRow {
   username: string;
+  avatar_url?: string | null;
 }
 
 function mapRow(row: CollaboratorWithUsernameRow): StudioCollaborator {
   return {
     userId: row.user_id,
     username: row.username,
+    avatarUrl: row.avatar_url ?? null,
     role: row.role === 'viewer' ? 'viewer' : 'editor',
     invitedBy: row.invited_by,
     createdAt: row.created_at
@@ -63,17 +66,31 @@ export async function listCollaborators(
   db: D1Database,
   mapId: string
 ): Promise<StudioCollaborator[]> {
-  const result = await db
-    .prepare(
-      `SELECT c.user_id, c.role, c.invited_by, c.created_at, u.username
-       FROM studio_collaborators c
-       LEFT JOIN users u ON u.id = c.user_id
-       WHERE c.map_id = ?
-       ORDER BY c.created_at ASC`
-    )
-    .bind(mapId)
-    .all<CollaboratorWithUsernameRow>();
-  return (result.results || []).map(mapRow);
+  try {
+    const result = await db
+      .prepare(
+        `SELECT c.user_id, c.role, c.invited_by, c.created_at, u.username, u.avatar_url
+         FROM studio_collaborators c
+         LEFT JOIN users u ON u.id = c.user_id
+         WHERE c.map_id = ?
+         ORDER BY c.created_at ASC`
+      )
+      .bind(mapId)
+      .all<CollaboratorWithUsernameRow>();
+    return (result.results || []).map(mapRow);
+  } catch {
+    const result = await db
+      .prepare(
+        `SELECT c.user_id, c.role, c.invited_by, c.created_at, u.username
+         FROM studio_collaborators c
+         LEFT JOIN users u ON u.id = c.user_id
+         WHERE c.map_id = ?
+         ORDER BY c.created_at ASC`
+      )
+      .bind(mapId)
+      .all<CollaboratorWithUsernameRow>();
+    return (result.results || []).map(mapRow);
+  }
 }
 
 export async function findCollaborator(

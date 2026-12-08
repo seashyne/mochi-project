@@ -1,9 +1,10 @@
-// Groups page: create community groups and join or leave them
+// Groups page: create community groups, join/leave, inspect members, and co-create 3D games
 
 import React, { useState } from 'react';
 import { Globe2, Plus, Users } from 'lucide-react';
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
+import { GroupCommunityView } from '../components/groups/GroupCommunityView';
 import { useI18n } from '../i18n/context';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSocialStore } from '../store/useSocialStore';
@@ -17,6 +18,7 @@ export const GroupsPage: React.FC = () => {
   const toggleCloudGroup = useSocialStore((state) => state.toggleCloudGroup);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   const handleCreate = (event: React.FormEvent) => {
     event.preventDefault();
@@ -25,6 +27,17 @@ export const GroupsPage: React.FC = () => {
     setName('');
     setDescription('');
   };
+
+  if (selectedGroupId) {
+    return (
+      <div className="mochi-page">
+        <GroupCommunityView
+          groupId={selectedGroupId}
+          onBack={() => setSelectedGroupId(null)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mochi-page">
@@ -78,15 +91,24 @@ export const GroupsPage: React.FC = () => {
               <p className="text-xs text-[color:var(--mochi-text-sub)] line-clamp-2 min-h-[2rem]">
                 {group.description || p.groupsSubtitle}
               </p>
-              <button
-                type="button"
-                onClick={() => void toggleCloudGroup(group.id, token)}
-                className={`inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  group.joined ? 'mochi-btn-secondary' : 'mochi-btn-primary'
-                }`}
-              >
-                {group.joined ? p.leaveGroup : p.joinGroup}
-              </button>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroupId(group.id)}
+                  className="mochi-btn-primary flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold transition-colors"
+                >
+                  {p.groupViewDetailsBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void toggleCloudGroup(group.id, token)}
+                  className={`inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                    group.joined ? 'mochi-btn-secondary' : 'mochi-btn-primary'
+                  }`}
+                >
+                  {group.joined ? p.leaveGroup : p.joinGroup}
+                </button>
+              </div>
             </div>
           ))}
         </div>

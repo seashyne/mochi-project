@@ -35,5 +35,16 @@ export const enStudioTeam: StudioTeamTranslations = {
   lockedObjects: 'object(s) locked for editing',
   saveNow: 'Save Now',
   resync: 'Resync',
-  sharedBadge: 'Shared'
+  sharedBadge: 'Shared',
+  communityNavLabel: 'Community Groups',
+  communitySectionTitle: 'Community Groups & Co-Creation',
+  communitySectionHint: 'Build 3D games together with your community team and live Team Create.',
+  communityNoGroupsTitle: 'Join or create a community group',
+  communityNoGroupsHint: 'Create a group to invite developers and build worlds side by side in Mochi Studio.',
+  communityCreateGroupBtn: 'New Community',
+  communityGroupNamePlaceholder: 'Community name...',
+  communityNewGameBtn: 'New Group Game',
+  communityPublishGroupLabel: 'Publish as Community Game',
+  communityPersonalProject: 'Personal Account',
+  activeDevicesHeader: 'Signed-In Devices'
 };

@@ -104,7 +104,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
   };
 
   const genreLabel = getCategoryLabel(inferWorldCategory(game), p);
-  const creatorLabel = game.creatorName || 'Mochi';
+  const creatorLabel = game.groupName ? `${game.groupName} (${game.creatorName || 'Mochi'})` : (game.creatorName || 'Mochi');
 
   return (
     <div className="mochi-page max-w-6xl mx-auto">

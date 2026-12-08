@@ -1,12 +1,14 @@
 // Identity card with live display-name editing and avatar customization entry
 
-import React, { useState } from 'react';
-import { Check, Hash, Pencil, Shield, Shirt, X } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Camera, Check, Hash, Pencil, RotateCcw, Shield, Shirt, X } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import { UserProfile } from '../../api/types';
 import { authApi } from '../../api/auth';
+import { profileSessionsApi, resizeProfilePhotoFile } from '../../api/profileSessions';
 import { useAuthStore } from '../../store/useAuthStore';
 import { AvatarFrame, AvatarFrameTier } from '../common/AvatarFrame';
+import { buildAvatarSnapshotSvg } from '../../engine/avatar/avatarSnapshot';
 
 export interface ProfileIdentityCardProps {
   user: UserProfile;
@@ -28,11 +30,50 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
   onOpenAvatar
 }) => {
   const { t } = useI18n();
+  const photoInputId = useId();
+  const token = useAuthStore((s) => s.token);
   const [isEditing, setIsEditing] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const handlePhotoSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setIsUploadingPhoto(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const squareDataUrl = await resizeProfilePhotoFile(file, 256);
+      const res = await profileSessionsApi.uploadAvatarPhoto(squareDataUrl, token);
+      useAuthStore.getState().updateUser({ avatarUrl: res.avatarUrl });
+      onUserUpdated(res.user);
+      setNotice(t.pages.profilePhotoSuccessToast);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.pages.profilePhotoError);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleResetPhoto = async () => {
+    setIsUploadingPhoto(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await profileSessionsApi.clearAvatarPhoto(token);
+      useAuthStore.getState().updateUser({ avatarUrl: null });
+      onUserUpdated(res.user);
+      setNotice(t.pages.profilePhotoResetToast);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.pages.profilePhotoError);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   const startEdit = () => {
     setDraftName(user.displayName || user.username);
@@ -73,6 +114,7 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
           size="lg"
           shape="rounded"
           status="online"
+          snapshotUrl={user.avatarUrl || buildAvatarSnapshotSvg(user.displayName || user.username)}
         />
         <div className="min-w-0 flex-1">
           {isEditing ? (
@@ -149,13 +191,45 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
       {error && <p className="text-xs text-rose-400">{error}</p>}
 
       {isSelf && (
-        <button
-          type="button"
-          onClick={onOpenAvatar}
-          className="mochi-btn-secondary inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold"
-        >
-          <Shirt className="w-4 h-4" /> {t.profile.customizeAvatar}
-        </button>
+        <div className="pt-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id={photoInputId}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={isUploadingPhoto}
+              onChange={(e) => void handlePhotoSelected(e)}
+              className="sr-only"
+            />
+            <label
+              htmlFor={photoInputId}
+              data-testid="profile-photo-upload-label"
+              className="mochi-btn-primary inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            >
+              <Camera className="w-4 h-4" aria-hidden="true" />
+              <span>{isUploadingPhoto ? t.pages.profilePhotoUploading : t.pages.profilePhotoUploadBtn}</span>
+            </label>
+            {user.avatarUrl && (
+              <button
+                type="button"
+                disabled={isUploadingPhoto}
+                onClick={() => void handleResetPhoto()}
+                className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.pages.profilePhotoResetBtn}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenAvatar}
+              className="mochi-btn-secondary inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold"
+            >
+              <Shirt className="w-4 h-4" aria-hidden="true" /> {t.profile.customizeAvatar}
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{t.pages.profilePhotoHint}</p>
+        </div>
       )}
     </div>
   );

@@ -7,6 +7,7 @@ export interface CloudFriend {
   id: string;
   username: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   numericId: number;
   role: string;
   addedAt: string;

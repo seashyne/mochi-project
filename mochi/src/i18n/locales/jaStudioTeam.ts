@@ -35,5 +35,16 @@ export const jaStudioTeam: StudioTeamTranslations = {
   lockedObjects: '個のオブジェクトが編集のためロック中',
   saveNow: '今すぐ保存',
   resync: '再同期',
-  sharedBadge: '共有中'
+  sharedBadge: '共有中',
+  communityNavLabel: 'コミュニティグループ',
+  communitySectionTitle: 'コミュニティグループと共同制作',
+  communitySectionHint: 'コミュニティチームと一緒にTeam Createで3Dワールドを作成できます。',
+  communityNoGroupsTitle: 'コミュニティグループに参加または作成',
+  communityNoGroupsHint: 'グループを作成して開発者を招待し、Mochi Studioで共同開発しましょう。',
+  communityCreateGroupBtn: '新しいコミュニティ',
+  communityGroupNamePlaceholder: 'コミュニティ名...',
+  communityNewGameBtn: 'グループゲームを作成',
+  communityPublishGroupLabel: 'コミュニティ作品として公開',
+  communityPersonalProject: '個人アカウント',
+  activeDevicesHeader: 'ログイン中のデバイス'
 };

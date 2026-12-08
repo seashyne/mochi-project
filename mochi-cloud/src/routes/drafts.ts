@@ -26,6 +26,7 @@ import {
 } from '../services/draftDb';
 import { findFileById } from '../services/fileDb';
 import { findCollaborator } from '../services/studioCollabDb';
+import { canEditDraftRecord, canEditGroupProject, getGroupMemberRole } from '../services/groupStudioDb';
 import {
   cleanOptionalDraftString,
   hydrateDraftManifest,
@@ -145,13 +146,12 @@ draftsRouter.post('/', authMiddleware, async (c) => {
 
     const draftId = cleanOptionalDraftString(body.id) || crypto.randomUUID();
     const existing = await findStudioDraftById(c.env.DB, draftId);
-    // Team Create editors may save offline, but ownership never transfers and
-    // viewers stay read-only. While a live room exists the DO is the writer.
-    if (existing && existing.creatorId !== user.id && user.role !== 'admin') {
-      const grant = await findCollaborator(c.env.DB, draftId, user.id);
-      if (grant !== 'editor') {
-        return c.json({ error: 'Forbidden: You cannot write this draft' }, 403);
-      }
+    const reqGroupId = cleanOptionalDraftString(body.groupId);
+    if (!existing && reqGroupId && !(await canEditGroupProject(c.env.DB, reqGroupId, user.id))) {
+      return c.json({ error: 'Forbidden: Only group owners or developers can create group drafts' }, 403);
+    }
+    if (existing && !(await canEditDraftRecord(c.env.DB, existing, user, await findCollaborator(c.env.DB, draftId, user.id)))) {
+      return c.json({ error: 'Forbidden: You cannot write this draft' }, 403);
     }
 
     const manifestBytes = new TextEncoder().encode(effectiveManifestJson);
@@ -205,6 +205,7 @@ draftsRouter.post('/', authMiddleware, async (c) => {
     const record: StudioDraftRecord = {
       id: draftId,
       creatorId: existing?.creatorId || user.id,
+      groupId: reqGroupId || existing?.groupId || null,
       gameId: cleanOptionalDraftString(body.gameId) || existing?.gameId || null,
       title: body.title.trim(),
       description: cleanOptionalDraftString(body.description),
@@ -255,7 +256,10 @@ draftsRouter.get('/:id', authMiddleware, async (c) => {
 
   if (draft.creatorId !== user.id && user.role !== 'admin') {
     const granted = await findCollaborator(c.env.DB, id, user.id);
-    if (!granted) return c.json({ error: 'Forbidden: You do not have access to this draft' }, 403);
+    const groupRole = draft.groupId ? await getGroupMemberRole(c.env.DB, draft.groupId, user.id) : null;
+    if (!granted && groupRole !== 'owner' && groupRole !== 'developer') {
+      return c.json({ error: 'Forbidden: You do not have access to this draft' }, 403);
+    }
   }
 
   return c.json({ draft: await hydrateDraftManifest(c.env, draft) }, 200);

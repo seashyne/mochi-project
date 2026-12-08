@@ -73,5 +73,6 @@ export interface AppVariables {
     username: string;
     email: string;
     role: string;
+    sid?: string;
   };
 }

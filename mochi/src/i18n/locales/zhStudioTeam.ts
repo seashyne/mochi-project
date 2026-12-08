@@ -35,5 +35,16 @@ export const zhStudioTeam: StudioTeamTranslations = {
   lockedObjects: '个对象因编辑被锁定',
   saveNow: '立即保存',
   resync: '重新同步',
-  sharedBadge: '已共享'
+  sharedBadge: '已共享',
+  communityNavLabel: '社区群组',
+  communitySectionTitle: '社区群组与协作开发',
+  communitySectionHint: '与社区成员一起通过实时 Team Create 协作打造 3D 游戏。',
+  communityNoGroupsTitle: '加入或创建社区群组',
+  communityNoGroupsHint: '创建群组以邀请开发者在 Mochi Studio 中协作建造世界。',
+  communityCreateGroupBtn: '新建社区',
+  communityGroupNamePlaceholder: '社区名称...',
+  communityNewGameBtn: '新建社区游戏',
+  communityPublishGroupLabel: '以社区名义发布游戏',
+  communityPersonalProject: '个人账号',
+  activeDevicesHeader: '已登录此账号的设备'
 };

@@ -265,7 +265,7 @@ export const enPages: PagesTranslations = {
   joinPrivateServer: 'Join Private',
   leaderboardEmpty: 'No global scores recorded yet.',
   downloadTitle: 'Download Mochi Native App',
-  downloadSubtitle: 'Native installers for Windows, Linux, and Android alongside instant WebGL2 play.',
+  downloadSubtitle: 'Native installers for Windows, Linux, and Android alongside instant browser play.',
   downloadPlayerBtn: 'Download Player',
   downloadStudioBtn: 'Open Mochi Studio',
   downloadWebFallback: 'Play Instantly on Web',

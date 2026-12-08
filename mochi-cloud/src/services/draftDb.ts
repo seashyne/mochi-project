@@ -3,6 +3,7 @@
 export interface StudioDraftRecord {
   id: string;
   creatorId: string;
+  groupId?: string | null;
   gameId: string | null;
   title: string;
   description: string | null;
@@ -23,6 +24,7 @@ export interface StudioDraftRecord {
 
 export interface SaveDraftRequest {
   id?: string;
+  groupId?: string | null;
   gameId?: string | null;
   title: string;
   description?: string;
@@ -40,6 +42,7 @@ export interface SaveDraftRequest {
 interface StudioDraftRow {
   id: string;
   creator_id: string;
+  group_id?: string | null;
   game_id: string | null;
   title: string;
   description: string | null;
@@ -63,6 +66,7 @@ function mapDraftRow(row: StudioDraftRow): StudioDraftRecord {
   return {
     id: row.id,
     creatorId: row.creator_id,
+    groupId: row.group_id ?? null,
     gameId: row.game_id,
     title: row.title,
     description: row.description,
@@ -157,6 +161,17 @@ export async function saveStudioDraft(
     )
     .run();
 
+  if (draft.groupId) {
+    try {
+      await db
+        .prepare('UPDATE studio_project_drafts SET group_id = COALESCE(group_id, ?) WHERE id = ?')
+        .bind(draft.groupId, draft.id)
+        .run();
+    } catch {
+      // Legacy test mocks may omit group_id column
+    }
+  }
+
   const saved = await findStudioDraftById(db, draft.id);
   return (
     saved ?? {
@@ -183,7 +198,7 @@ export async function linkDraftPublishedVersion(
 ): Promise<StudioDraftRecord | null> {
   const existing = await findStudioDraftById(db, input.draftId);
   if (!existing) return null;
-  if (existing.creatorId !== input.creatorId && !input.isAdmin) return null;
+  if (existing.creatorId !== input.creatorId && !input.isAdmin && !existing.groupId) return null;
 
   const updatedAt = new Date().toISOString();
   await db

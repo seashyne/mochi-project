@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { X, Users, Save, RefreshCw, UserPlus, Lock, Radio } from 'lucide-react';
 import type { InviteRole } from '@/api/studioTeam';
 import { useI18n } from '@/i18n/context';
+import { UserAvatar } from '../../common/UserAvatar';
 import type { TeamCreateApi } from './useTeamCreate';
 
 export interface StudioTeamPanelProps {
@@ -150,7 +151,10 @@ export const StudioTeamPanel: React.FC<StudioTeamPanelProps> = ({ team, onClose 
                 data-testid={`team-member-${member.userId}`}
                 className="rounded-xl bg-studio-card border border-studio-border px-3 py-2 flex items-center justify-between gap-2"
               >
-                <span className="text-xs font-semibold truncate">{member.username}</span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <UserAvatar name={member.username} avatarUrl={member.avatarUrl} size="xs" tone="studio" />
+                  <span className="text-xs font-semibold truncate">{member.username}</span>
+                </span>
                 {team.isOwner ? (
                   <div className="flex items-center gap-1.5">
                     <select
@@ -187,9 +191,10 @@ export const StudioTeamPanel: React.FC<StudioTeamPanelProps> = ({ team, onClose 
             )}
             {team.collaborators.map((person) => (
               <div key={person.userId} className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5">
-                  <Radio className="w-3 h-3 text-studio-success" />
-                  {person.username}
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <UserAvatar name={person.username} avatarUrl={person.avatarUrl} size="xs" online tone="studio" />
+                  <Radio className="w-3 h-3 text-studio-success shrink-0" />
+                  <span className="truncate">{person.username}</span>
                 </span>
                 <span className="text-[10px] text-studio-muted">
                   {roleLabel(person.role)}

@@ -125,7 +125,7 @@ export const ja: TranslationDictionary = {
   },
   catalog: {
     title: '公開中の3Dワールド',
-    subtitle: 'WebGL2、Cloudflare R2アセット配信、Durable Objectマルチプレイヤーによるブラウザ即時プレイ。',
+    subtitle: 'ブラウザですぐに3Dワールドをプレイして、仲間とリアルタイムで楽しめます。',
     searchPlaceholder: 'ゲームやクリエイターを検索...',
     playNow: '今すぐプレイ',
     plays: '回プレイ',
@@ -137,9 +137,9 @@ export const ja: TranslationDictionary = {
   },
   studio: jaStudio,
   player: {
-    runtimeBadge: 'WebGL2 3D ランタイム',
-    defaultTitle: 'インタラクティブ 3D サンドボックスワールド',
-    defaultDesc: '固定 60Hz 物理シミュレーションと 120Hz 補間フレームレンダリング。',
+    runtimeBadge: 'ブラウザ3Dプレイ',
+    defaultTitle: 'インタラクティブ 3Dワールド',
+    defaultDesc: 'インタラクティブなマルチプレイヤー3D体験。',
     resume: '再開',
     pause: '一時停止',
     resetScene: 'シーンをリセット',

@@ -114,7 +114,8 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const team = useStudioTeamBridge({
     mapId: activeMapId, token, selfId: user?.id ?? null, doc, scriptCode, environment, setScriptCode,
     setTitle: versioning.setTitle, setSlug: versioning.setSlug, setDescription: versioning.setDescription,
-    setDraftId, setLastSavedAt, applyVersionMeta: versioning.applyVersionMeta, replaceEnvironment,
+    setDraftId, setLastSavedAt, applyVersionMeta: versioning.applyVersionMeta,
+    hydrateGroupId: versioning.hydrateGroupId, replaceEnvironment,
     replaceExperienceSettings: (next) => setExperienceSettings(normalizeExperienceSettings(next as Partial<ExperienceSettings>)),
     replaceAnimations: animation.replaceClips, animations: animation.clips, animationStateMachine: animation.graph, replaceAnimationStateMachine: animation.setGraph, serverManifest, markSaved
   });

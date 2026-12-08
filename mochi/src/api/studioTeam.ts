@@ -10,6 +10,7 @@ export type InviteRole = 'editor' | 'viewer';
 export interface TeamMember {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   role: InviteRole;
   invitedBy: string | null;
   createdAt: string;
@@ -31,6 +32,7 @@ export interface SharedDraft extends StudioProjectDraft {
 export interface TeamCollaborator {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   role: TeamRole;
   joinedAt: number;
 }

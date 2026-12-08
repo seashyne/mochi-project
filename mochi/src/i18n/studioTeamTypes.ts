@@ -36,4 +36,15 @@ export interface StudioTeamTranslations {
   saveNow: string;
   resync: string;
   sharedBadge: string;
+  communityNavLabel: string;
+  communitySectionTitle: string;
+  communitySectionHint: string;
+  communityNoGroupsTitle: string;
+  communityNoGroupsHint: string;
+  communityCreateGroupBtn: string;
+  communityGroupNamePlaceholder: string;
+  communityNewGameBtn: string;
+  communityPublishGroupLabel: string;
+  communityPersonalProject: string;
+  activeDevicesHeader: string;
 }

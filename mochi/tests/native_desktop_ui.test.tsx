@@ -42,7 +42,7 @@ describe('Bespoke Native Desktop App Shell & UX', () => {
 
     const splash = renderToString(<AppLoadingScreen mode="studio" />);
     expect(splash).toContain('MOCHI STUDIO');
-    expect(splash).toContain('Initializing Rust Kernel');
+    expect(splash).toContain('Preparing 3D Workspace...');
   });
 
   it('renders StudioHub as a standalone desktop workbench with left navigation rail', () => {
@@ -55,7 +55,7 @@ describe('Bespoke Native Desktop App Shell & UX', () => {
     expect(html).toContain('data-testid="studio-hub-sidebar"');
     expect(html).toContain('New Blank Project');
     expect(html).toContain('Open .mochi');
-    expect(html).toContain('Local Disk Vault');
+    expect(html).toContain('Saved on Device');
     expect(html).toContain('template-chooser-section');
     expect(html).toContain('recent-drafts-section');
   });
@@ -72,7 +72,7 @@ describe('Bespoke Native Desktop App Shell & UX', () => {
       />
     );
     expect(html).toContain('native-player-welcome');
-    expect(html).toContain('NATIVE CLIENT');
+    expect(html).toContain('DESKTOP APP');
     expect(html).toContain('Featured 3D Worlds');
   });
 

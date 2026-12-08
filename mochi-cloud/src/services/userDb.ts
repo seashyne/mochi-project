@@ -9,6 +9,7 @@ export interface UserRow {
   password_hash: string;
   display_name: string | null;
   role: string;
+  avatar_url?: string | null;
   coins?: number | null;
   is_banned?: number | null;
   is_verified?: number | null;
@@ -27,6 +28,7 @@ export function mapUserRow(row: UserRow): User {
     email: row.email,
     passwordHash: row.password_hash,
     displayName: row.display_name,
+    avatarUrl: row.avatar_url ?? null,
     role: row.role,
     coins: typeof row.coins === 'number' ? row.coins : undefined,
     isBanned: typeof row.is_banned === 'number' ? row.is_banned === 1 : undefined,
@@ -197,46 +199,79 @@ export async function updateUserPassword(
     .run();
 }
 
+export async function updateUserAvatarUrl(
+  db: D1Database,
+  userId: string,
+  avatarUrl: string | null
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db
+    .prepare('UPDATE users SET avatar_url = ?, updated_at = ? WHERE id = ?')
+    .bind(avatarUrl, now, userId)
+    .run();
+}
+
 export interface CommunityMember {
   id: string;
   numericId: number;
   username: string;
   displayName: string | null;
+  avatarUrl: string | null;
   role: string;
   headColor: string | null;
   torsoColor: string | null;
   createdAt: string;
 }
 
-// Queries real verified users and their avatar palette from D1 for the Social/Friends carousel
+// Queries real verified users and their avatar palette / photo from D1 for the Social/Friends carousel
 export async function listCommunityUsers(db: D1Database, limit = 24): Promise<CommunityMember[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT u.id, u.numeric_id, u.username, u.display_name, u.role, u.created_at,
-              a.head_color, a.torso_color
-       FROM users u
-       LEFT JOIN user_avatars a ON u.id = a.user_id
-       WHERE (u.is_banned IS NULL OR u.is_banned = 0)
-       ORDER BY u.numeric_id ASC
-       LIMIT ?`
-    )
-    .bind(limit)
-    .all<{
-      id: string;
-      numeric_id: number | null;
-      username: string;
-      display_name: string | null;
-      role: string;
-      created_at: string;
-      head_color: string | null;
-      torso_color: string | null;
-    }>();
+  let results: {
+    id: string;
+    numeric_id: number | null;
+    username: string;
+    display_name: string | null;
+    avatar_url?: string | null;
+    role: string;
+    created_at: string;
+    head_color: string | null;
+    torso_color: string | null;
+  }[] = [];
+  try {
+    const res = await db
+      .prepare(
+        `SELECT u.id, u.numeric_id, u.username, u.display_name, u.avatar_url, u.role, u.created_at,
+                a.head_color, a.torso_color
+         FROM users u
+         LEFT JOIN user_avatars a ON u.id = a.user_id
+         WHERE (u.is_banned IS NULL OR u.is_banned = 0)
+         ORDER BY u.numeric_id ASC
+         LIMIT ?`
+      )
+      .bind(limit)
+      .all<typeof results[number]>();
+    results = res.results || [];
+  } catch {
+    const res = await db
+      .prepare(
+        `SELECT u.id, u.numeric_id, u.username, u.display_name, u.role, u.created_at,
+                a.head_color, a.torso_color
+         FROM users u
+         LEFT JOIN user_avatars a ON u.id = a.user_id
+         WHERE (u.is_banned IS NULL OR u.is_banned = 0)
+         ORDER BY u.numeric_id ASC
+         LIMIT ?`
+      )
+      .bind(limit)
+      .all<typeof results[number]>();
+    results = res.results || [];
+  }
 
-  return (results || []).map((r) => ({
+  return results.map((r) => ({
     id: r.id,
     numericId: r.numeric_id || 1,
     username: r.username,
     displayName: r.display_name,
+    avatarUrl: r.avatar_url ?? null,
     role: r.role,
     headColor: r.head_color,
     torsoColor: r.torso_color,

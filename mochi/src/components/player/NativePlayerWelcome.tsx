@@ -36,12 +36,12 @@ export const NativePlayerWelcome: React.FC<NativePlayerWelcomeProps> = ({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-studio-text">Mochi Player</h1>
-              <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border text-[10px] font-mono text-studio-accent">
-                NATIVE CLIENT
+              <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border text-[10px] font-semibold text-studio-accent">
+                DESKTOP APP
               </span>
             </div>
             <p className="text-xs text-studio-muted max-w-md">
-              Sign in to sync your avatar, join multiplayer worlds, and launch 3D experiences with local Rust asset caching.
+              Sign in to sync your avatar, join multiplayer worlds, and launch 3D experiences.
             </p>
           </div>
         </div>

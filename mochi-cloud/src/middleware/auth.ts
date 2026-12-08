@@ -6,6 +6,7 @@ import {
   requiresCsrfGuard
 } from '../services/sessionCookie';
 import { MochiEnv, AppVariables } from '../types/env';
+import { isSessionRevoked } from '../services/sessionDb';
 
 // Base64url utilities
 function base64UrlEncode(data: Uint8Array): string {
@@ -179,17 +180,26 @@ export async function authMiddleware(
     username: string;
     email: string;
     role: string;
+    sid?: string;
   }>(token, secret);
 
   if (!payload) {
     return c.json({ error: 'Unauthorized: Invalid or expired token' }, 401);
   }
 
+  if (payload.sid && c.env.DB) {
+    const revoked = await isSessionRevoked(c.env.DB, payload.sid);
+    if (revoked) {
+      return c.json({ error: 'Unauthorized: Session has been signed out' }, 401);
+    }
+  }
+
   c.set('user', {
     id: payload.id,
     username: payload.username,
     email: payload.email,
-    role: payload.role
+    role: payload.role,
+    sid: payload.sid
   });
 
   await next();

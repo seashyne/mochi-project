@@ -19,6 +19,7 @@ import {
   canAccessGamePlayability
 } from '../services/db';
 import { linkDraftPublishedVersion } from '../services/draftDb';
+import { canEditGroupProject, canManageGroupGame } from '../services/groupStudioDb';
 import { extractGameMetaFromSettings } from '../services/experienceSettingsValidation';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import {
@@ -94,32 +95,26 @@ gamesRouter.get('/:id', optionalAuthMiddleware, async (c) => {
 gamesRouter.post('/', authMiddleware, async (c) => {
   try {
     const user = c.get('user');
-    if (!user) {
-      return c.json({ error: 'Unauthorized' }, 401);
-    }
+    if (!user) return c.json({ error: 'Unauthorized' }, 401);
 
     const body = (await c.req.json().catch(() => null)) as CreateGameRequest | null;
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return c.json({ error: 'Invalid JSON body' }, 400);
-    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'Invalid JSON body' }, 400);
     const { title, description, thumbnailUrl } = body;
 
-    if (typeof title !== 'string' || title.trim().length === 0) {
-      return c.json({ error: 'Game title is required' }, 400);
-    }
+    if (typeof title !== 'string' || title.trim().length === 0) return c.json({ error: 'Game title is required' }, 400);
     const fieldError = validateOptionalGameStringFields(
       body as unknown as Record<string, unknown>,
       ['description', 'thumbnailUrl', 'slug']
     );
     if (fieldError) return c.json({ error: fieldError }, 400);
 
-    const finalSlug = await resolveUniqueGameSlug(
-      c.env.DB,
-      typeof body.slug === 'string' ? body.slug : undefined,
-      title
-    );
+    const finalSlug = await resolveUniqueGameSlug(c.env.DB, typeof body.slug === 'string' ? body.slug : undefined, title);
 
     const meta = extractGameMetaFromSettings(null, body);
+    const groupId = typeof body.groupId === 'string' && body.groupId.trim() ? body.groupId.trim() : null;
+    if (groupId && !(await canEditGroupProject(c.env.DB, groupId, user.id))) {
+      return c.json({ error: 'Forbidden: Only group owners or developers can create group games' }, 403);
+    }
     const now = new Date().toISOString();
     const newGame: Game = {
       id: crypto.randomUUID(),
@@ -127,6 +122,7 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       title: title.trim(),
       description: typeof description === 'string' ? description.trim() || null : null,
       creatorId: user.id,
+      groupId,
       thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() || null : null,
       status: 'draft',
       currentVersionId: null,
@@ -139,8 +135,8 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       updatedAt: now
     };
 
-    await createGame(c.env.DB, newGame);
-    return c.json({ game: newGame }, 201);
+    const created = await createGame(c.env.DB, newGame);
+    return c.json({ game: created }, 201);
   } catch (err) {
     return c.json(
       { error: `Game creation failed: ${(err as Error).message}` },
@@ -158,7 +154,7 @@ gamesRouter.patch('/:id', authMiddleware, async (c) => {
 
   const game = await findGameByIdOrSlug(c.env.DB, idOrSlug);
   if (!game) return c.json({ error: 'Game not found' }, 404);
-  if (game.creatorId !== user.id && user.role !== 'admin') {
+  if (!(await canManageGroupGame(c.env.DB, game, user))) {
     return c.json({ error: 'Forbidden: You do not own this game' }, 403);
   }
 
@@ -196,8 +192,8 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
       return c.json({ error: 'Game not found' }, 404);
     }
 
-    // Enforce creator ownership
-    if (game.creatorId !== user.id && user.role !== 'admin') {
+    // Enforce creator or community group developer ownership
+    if (!(await canManageGroupGame(c.env.DB, game, user))) {
       return c.json({ error: 'Forbidden: You do not own this game' }, 403);
     }
 

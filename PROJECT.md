@@ -141,6 +141,7 @@ The web client builds as two independent apps that share one engine and one API 
 | M31 | Full 7-Slot 3D Avatar UGC & Emotes      | `hair`/`face`/`back`/`pants`/`emote` rig, creator `.glb` upload + `mochi-kernel` UGC audit, offscreen avatar snapshots | M28 | DONE |
 | M32 | Studio Pro UX & Creator Analytics       | Visual 2D UI Editor, Public Creator Toolbox Marketplace, multi-client playtest simulator, Creator Analytics dashboard | M30 | DONE |
 | M33 | Trust Queue, Profanity Filter & Release | `AdminPortal` Trust Queue (`player_reports`), Edge profanity filter, `/download` OS portal & CI SHA-256 native matrix | M29 | DONE (CODE) |
+| M39 | Profiles, Multi-Session Accounts & Group Co-Creation | Uploaded profile photos (`users.avatar_url`), per-surface account sessions with owner-only revoke, community group roster with roles, and role-gated shared group worlds (`group_id` on drafts & games) | M29, M38 | DONE |
 
 ## Interface Contracts
 
@@ -268,6 +269,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi/src/components/common/NativeUpdateBanner.tsx` & `scripts/load-rooms.mjs` - M35 native HTTPS updater banner and M36 live multi-room WebSocket bench
 - `mochi/src/config/version.ts` & `docs/ROADMAP_M28_M33.md` / `docs/ROADMAP_M34_M36.md` / `docs/ROADMAP_M37_THEME.md` - Dual release versioning (`26.1.0` / `26.0.0-creator` CalVer + `0.1.0` core SemVer) and M28-M37 specs
 - `mochi/src/components/{MochiNavbar,NavbarAccountPopover,Sidebar}.tsx`, `home/{HomeFriendsCarousel,GameCard3D}.tsx`, `shop/CommerceTabsBar.tsx`, & `pages/AvatarPage.tsx` - M38 Player & Portal Redesign (slim single-row topbar, compact 7+More sidebar, Friends Online carousel, clean key-art covers, full-page `/avatar` customizer, unified commerce tabs)
+- `mochi-cloud/src/routes/{accountProfiles,groupStudio}.ts` & `mochi/src/components/{groups/GroupCommunityView,studio/StudioHubCommunitySection}.tsx` - M39 Profile Photos, Multi-Session Accounts & Community Group Co-Creation (`0031` migration, `docs/ROADMAP_M39_PROFILES_SESSIONS_GROUPS.md`)
 
 ## Invariants & Compliance Rules
 

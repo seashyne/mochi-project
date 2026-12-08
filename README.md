@@ -156,6 +156,7 @@ Detailed architectural specifications are maintained in the `docs/` directory:
 - [Publishing Lifecycle](docs/PUBLISHING.md): Bundle manifest specification (`mochi-game.json`), SHA-256 asset verification, and CDN caching.
 - [Platform Roadmap](docs/ROADMAP.md): Evolutionary path from web-first desktop/tablet to PWA and Capacitor native containers.
 - [Domain Migration Runbook](docs/MIGRATION.md): Step-by-step checklist to rebind temporary subdomains to any custom domain.
+- [Local Development & Testing Guide](docs/LOCAL_DEV_GUIDE.md): Commands and setup for local Web, Cloud/D1, Tauri v2, Vitest, Rust, and Chrome E2E testing.
 
 ---
 

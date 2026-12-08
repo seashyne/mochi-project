@@ -52,7 +52,7 @@ function tierFor(role: string, key: string): { tier: SocialTier; innerGradient: 
 function mapFriend(f: CloudFriend): SocialFriend {
   const style = tierFor(f.role, f.username);
   return {
-    id: f.id, name: f.displayName || f.username, username: f.username, numericId: f.numericId,
+    id: f.id, name: f.displayName || f.username, username: f.username, numericId: f.numericId, avatarUrl: f.avatarUrl ?? null,
     presence: f.presence ?? 'online',
     currentGameId: f.currentGameId ?? null,
     currentGameTitle: f.currentGameTitle ?? null,

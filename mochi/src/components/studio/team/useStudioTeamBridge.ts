@@ -33,7 +33,9 @@ export interface StudioTeamBridgeOptions {
     publishVersion?: string | null;
     publishedVersionId?: string | null;
     gameId?: string | null;
+    groupId?: string | null;
   }) => void;
+  hydrateGroupId?: (groupId: string | null) => void;
   replaceEnvironment: (next: unknown) => void;
   replaceExperienceSettings?: (next: unknown) => void;
   replaceAnimations?: (clips: MochiAnimationClip[]) => void;
@@ -56,6 +58,9 @@ export function useStudioTeamBridge(options: StudioTeamBridgeOptions): TeamCreat
 
   const handleDraftLoaded = useCallback((draft: StudioProjectDraft, manifest: Record<string, unknown>) => {
     const current = ref.current;
+    const resolvedGroupId =
+      (typeof draft.groupId === 'string' && draft.groupId.trim() ? draft.groupId : null) ??
+      (typeof manifest.groupId === 'string' && manifest.groupId.trim() ? manifest.groupId : null);
     current.setDraftId(draft.id);
     current.setTitle(draft.title);
     if (draft.slug) current.setSlug(draft.slug);
@@ -73,6 +78,10 @@ export function useStudioTeamBridge(options: StudioTeamBridgeOptions): TeamCreat
         ? draft.gameId
         : (typeof manifest.gameId === 'string' ? manifest.gameId : null)
     });
+    // Group membership travels on its own channel: it is authoritative on load
+    // (a group-less draft clears a previously loaded group id) and it is not
+    // part of the version-meta payload contract.
+    current.hydrateGroupId?.(resolvedGroupId);
 
     // A cloud draft load is authoritative, not a local edit: mark both the
     // object list and the manifest fields before the diff effects can fire.

@@ -22,6 +22,7 @@ import {
   setTeamSession,
   upsertCollaborator
 } from '../services/studioCollabDb';
+import { getGroupMemberRole, listGroupDraftsForMember } from '../services/groupStudioDb';
 
 type Ctx = Context<{ Bindings: MochiEnv; Variables: AppVariables }>;
 type TeamRole = 'owner' | CollabRole;
@@ -45,8 +46,12 @@ async function loadDraftAccess(env: MochiEnv, id: string, user: SessionUser): Pr
   if (!draft) return null;
   if (draft.creatorId === user.id || user.role === 'admin') return { draft, role: 'owner' };
   const granted = await findCollaborator(env.DB, id, user.id);
-  if (!granted) return null;
-  return { draft, role: granted === 'viewer' ? 'viewer' : 'editor' };
+  if (granted) return { draft, role: granted === 'viewer' ? 'viewer' : 'editor' };
+  if (draft.groupId) {
+    const groupRole = await getGroupMemberRole(env.DB, draft.groupId, user.id);
+    if (groupRole === 'owner' || groupRole === 'developer') return { draft, role: 'editor' };
+  }
+  return null;
 }
 
 function userOf(c: Ctx): SessionUser | null {
@@ -86,15 +91,20 @@ async function notifyRevoke(env: MochiEnv, draftId: string, userId: string): Pro
   }
 }
 
-// GET /api/v1/games/drafts/shared - drafts where the caller is a collaborator
+// GET /api/v1/games/drafts/shared - drafts where caller is collaborator or group developer
 studioTeamRouter.get('/shared', authMiddleware, async (c: Ctx) => {
   const user = userOf(c);
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
-  const drafts = await listSharedStudioDrafts(c.env.DB, user.id);
-  const withRoles = await Promise.all(drafts.map(async (draft) => ({
+  const direct = await listSharedStudioDrafts(c.env.DB, user.id);
+  const withRoles = await Promise.all(direct.map(async (draft) => ({
     ...draft,
     accessRole: (await findCollaborator(c.env.DB, draft.id, user.id)) || 'editor'
   })));
+  const groupDrafts = await listGroupDraftsForMember(c.env.DB, user.id);
+  const seen = new Set(withRoles.map((d) => d.id));
+  for (const gd of groupDrafts) {
+    if (!seen.has(gd.id)) withRoles.push({ ...gd, accessRole: 'editor' });
+  }
   return c.json({ drafts: withRoles, total: withRoles.length }, 200);
 });
 

@@ -22,6 +22,7 @@ export interface StudioVersionMetaPatch {
   publishVersion?: string | null;
   publishedVersionId?: string | null;
   gameId?: string | null;
+  groupId?: string | null;
 }
 
 export interface StudioPublishSuccessMeta {
@@ -39,7 +40,8 @@ export function extractVersionMeta(
     gameVersion: src.gameVersion ?? src.versionNumber,
     publishVersion: src.publishVersion,
     publishedVersionId: src.publishedVersionId,
-    gameId: src.gameId
+    gameId: src.gameId,
+    groupId: src.groupId
   };
 }
 
@@ -54,6 +56,7 @@ export function useStudioVersioning() {
   const [publishVersion, setPublishVersion] = useState<string | null>(null);
   const [publishedVersionId, setPublishedVersionId] = useState<string | null>(null);
   const [gameId, setGameId] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(null);
   const [changelog, setChangelog] = useState<string>('');
 
   const updateMeta = useCallback((patch: StudioMetaPatch) => {
@@ -87,6 +90,15 @@ export function useStudioVersioning() {
     if (meta.gameId !== undefined) {
       setGameId(typeof meta.gameId === 'string' ? meta.gameId.trim() || null : null);
     }
+    if (meta.groupId !== undefined) {
+      setGroupId(typeof meta.groupId === 'string' ? meta.groupId.trim() || null : null);
+    }
+  }, []);
+
+  // Group membership is authoritative on draft load: a draft without a group
+  // must clear a previously loaded group id instead of inheriting it.
+  const hydrateGroupId = useCallback((groupId: string | null) => {
+    setGroupId(typeof groupId === 'string' ? groupId.trim() || null : null);
   }, []);
 
   const recordPublishSuccess = useCallback((res: StudioPublishSuccessMeta) => {
@@ -107,9 +119,10 @@ export function useStudioVersioning() {
       publishVersion,
       publishedVersionId,
       gameId,
+      groupId,
       changelog
     }),
-    [title, slug, description, gameVersion, saveVersion, publishVersion, publishedVersionId, gameId, changelog]
+    [title, slug, description, gameVersion, saveVersion, publishVersion, publishedVersionId, gameId, groupId, changelog]
   );
 
   return {
@@ -123,6 +136,7 @@ export function useStudioVersioning() {
     setChangelog,
     updateMeta,
     applyVersionMeta,
+    hydrateGroupId,
     recordPublishSuccess
   };
 }

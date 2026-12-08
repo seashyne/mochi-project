@@ -30,7 +30,8 @@ export async function fetchCommunitySnapshot(token?: string | null): Promise<{
       name: g.name,
       description: g.description,
       members: g.members,
-      joined: g.joined
+      joined: g.joined,
+      ownerId: g.ownerId
     })),
     announcements,
     readNoticeIds: announcements.filter((a) => a.isRead).map((a) => a.id),
