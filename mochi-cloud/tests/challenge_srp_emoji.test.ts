@@ -18,7 +18,8 @@ describe('Adversarial Challenge Probe 4: Line Limit & Emoji Sweep', () => {
     '.workbuddy-ai',
     'scripts',
     'target',
-    'gen'
+    'gen',
+    '.zwork'
   ]);
   const ignoredFiles = new Set(['package-lock.json', 'godot-master.zip']);
   const ignoredExtensions = new Set(['.glb', '.wasm', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.zip']);
