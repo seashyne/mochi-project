@@ -29,11 +29,11 @@ export const SettingsSwitchRow: React.FC<SettingsSwitchRowProps> = ({
 }) => (
   <label
     htmlFor={id}
-    className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 cursor-pointer transition-colors"
+    className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-[color:var(--player-hover)] mochi-hud-hover-strong border border-[color:var(--player-hud-border)] cursor-pointer transition-colors"
   >
     <div className="min-w-0">
-      <div className="text-[13.5px] font-semibold text-slate-100">{label}</div>
-      {hint && <div className="text-xs text-slate-300">{hint}</div>}
+      <div className="text-[13.5px] font-semibold mochi-hud-text">{label}</div>
+      {hint && <div className="text-xs mochi-hud-text-sub">{hint}</div>}
     </div>
     <input
       id={id}
@@ -74,13 +74,13 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Graphics Mode: Auto vs Manual */}
-      <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
+      <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-white">
+          <div className="flex items-center gap-2 text-xs font-bold mochi-hud-text">
             <Monitor className="w-4 h-4 mochi-hud-accent-text" aria-hidden="true" />
             <span>{t.pages.graphicsMode}</span>
           </div>
-          <div className="inline-flex rounded-xl bg-[#090b10] p-1 border border-white/10">
+          <div className="inline-flex rounded-xl bg-[color:var(--mochi-bg)] p-1 border border-[color:var(--player-hud-border)]">
             <button
               type="button"
               onClick={() => onUpdate({ graphicsMode: 'auto' })}
@@ -88,7 +88,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                 settings.graphicsMode === 'auto'
                   ? 'mochi-hud-accent-btn'
-                  : 'text-slate-400 hover:text-white'
+                  : 'mochi-hud-text-sub hover:text-[color:var(--player-hud-text)]'
               }`}
             >
               {t.pages.graphicsAuto}
@@ -100,7 +100,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                 settings.graphicsMode === 'manual'
                   ? 'mochi-hud-accent-btn'
-                  : 'text-slate-400 hover:text-white'
+                  : 'mochi-hud-text-sub hover:text-[color:var(--player-hud-text)]'
               }`}
             >
               {t.pages.graphicsManual}
@@ -111,12 +111,12 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
         {/* 10-Step Interactive Graphics Quality Meter */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-300 font-semibold">{t.pages.graphicsQuality}</span>
+            <span className="mochi-hud-text-sub font-semibold">{t.pages.graphicsQuality}</span>
             <span className="inline-flex items-center gap-2 font-mono">
-              <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 mochi-hud-accent-text font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] mochi-hud-accent-text font-bold">
                 {tierLabel} · {effectiveLevel}/10
               </span>
-              <span className="text-[11px] text-slate-400 tabular-nums">
+              <span className="text-[11px] mochi-hud-text-sub tabular-nums">
                 {profile.pixelRatio.toFixed(2)}x DPR
               </span>
             </span>
@@ -128,7 +128,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
               onClick={() => onSetQualityLevel(effectiveLevel - 1)}
               disabled={effectiveLevel <= 1}
               aria-label="Decrease graphics quality"
-              className="mochi-hud-btn px-2.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white"
+              className="mochi-hud-btn px-2.5 rounded-lg bg-[color:var(--player-hover)] mochi-hud-hover-strong disabled:opacity-35 mochi-hud-text"
             >
               <Minus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -145,8 +145,8 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
                     aria-pressed={step === effectiveLevel}
                     className={`h-9 rounded-lg border transition-all ${
                       active
-                        ? 'mochi-hud-accent-btn border-white/35 shadow-sm'
-                        : 'bg-white/10 border-white/15 hover:bg-white/20'
+                        ? 'mochi-hud-accent-btn border-[color:var(--player-accent)] shadow-sm'
+                        : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-hover-strong'
                     }`}
                   />
                 );
@@ -158,7 +158,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
               onClick={() => onSetQualityLevel(effectiveLevel + 1)}
               disabled={effectiveLevel >= 10}
               aria-label="Increase graphics quality"
-              className="mochi-hud-btn px-2.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white"
+              className="mochi-hud-btn px-2.5 rounded-lg bg-[color:var(--player-hover)] mochi-hud-hover-strong disabled:opacity-35 mochi-hud-text"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -186,9 +186,9 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
           checked={settings.showPerfStats}
           onChange={(showPerfStats) => onUpdate({ showPerfStats })}
         />
-        <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
+        <div className="px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <label htmlFor="mochi-opt-bloom-int" className="font-semibold text-white">
+            <label htmlFor="mochi-opt-bloom-int" className="font-semibold mochi-hud-text">
               {t.pages.gfxBloomIntensity}
             </label>
             <span className="font-mono font-bold mochi-hud-accent-text tabular-nums">
@@ -210,8 +210,8 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
-          <span className="block text-xs font-semibold text-white">{t.pages.gfxTargetFps}</span>
+        <div className="px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-2">
+          <span className="block text-xs font-semibold mochi-hud-text">{t.pages.gfxTargetFps}</span>
           <div className="grid grid-cols-4 gap-1.5">
             {[0, 30, 60, 120].map((fps) => (
               <button
@@ -222,7 +222,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
                 className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   settings.targetFps === fps
                     ? 'mochi-hud-accent-btn'
-                    : 'bg-white/[0.05] text-slate-300 hover:bg-white/10'
+                    : 'bg-[color:var(--player-hover)] mochi-hud-text-sub mochi-hud-hover-strong'
                 }`}
               >
                 {fps === 0 ? t.pages.gfxFpsAuto : `${fps}`}
@@ -231,9 +231,9 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
           </div>
         </div>
 
-        <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
+        <div className="px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <label htmlFor="mochi-opt-fov" className="font-semibold text-white">
+            <label htmlFor="mochi-opt-fov" className="font-semibold mochi-hud-text">
               {t.pages.graphicsFov}
             </label>
             <span className="font-mono font-bold mochi-hud-accent-text tabular-nums">{settings.fov}&deg;</span>

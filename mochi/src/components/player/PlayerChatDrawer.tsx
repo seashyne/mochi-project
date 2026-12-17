@@ -135,20 +135,20 @@ export const PlayerChatDrawer: React.FC<PlayerChatDrawerProps> = ({
   return (
     <aside
       aria-label={t.pages.messagesTitle}
-      className={`absolute top-14 start-3 z-30 w-[min(24rem,calc(100%-1.5rem))] rounded-2xl bg-[#070b14]/75 backdrop-blur-md border border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-100 ${
+      className={`absolute top-14 start-3 z-30 w-[min(24rem,calc(100%-1.5rem))] mochi-hud-pill rounded-2xl flex flex-col overflow-hidden mochi-hud-text ${
         className ?? ''
       }`}
     >
       {/* Compact translucent message log */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.07]">
-        <span className="text-[11px] font-bold tracking-wide text-slate-300 uppercase">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-[color:var(--player-hud-border)]">
+        <span className="text-[11px] font-bold tracking-wide mochi-hud-text-sub uppercase">
           {t.pages.messagesTitle}
         </span>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close chat"
-          className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+          className="p-1 rounded-md mochi-hud-text-sub hover:text-[color:var(--player-hud-text)] mochi-hud-hover"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -156,11 +156,11 @@ export const PlayerChatDrawer: React.FC<PlayerChatDrawerProps> = ({
 
       <div className="h-[min(32dvh,16rem)] overflow-y-auto px-3 py-2 space-y-1.5 text-[13px] leading-snug">
         {messages.length === 0 ? (
-          <p className="text-xs text-slate-400 italic py-4 text-center">{t.pages.chatEmptyPrompt}</p>
+          <p className="text-xs mochi-hud-text-sub italic py-4 text-center">{t.pages.chatEmptyPrompt}</p>
         ) : (
           messages.map((msg) =>
             msg.isSystem ? (
-              <div key={msg.id} className="text-[11px] font-mono text-sky-300/80 italic">
+              <div key={msg.id} className="text-[11px] font-mono mochi-hud-accent-text opacity-80 italic">
                 {msg.text}
               </div>
             ) : (
@@ -169,7 +169,7 @@ export const PlayerChatDrawer: React.FC<PlayerChatDrawerProps> = ({
                   <Crown className="inline w-3 h-3 text-amber-300 me-1 -mt-0.5" aria-hidden="true" />
                 )}
                 <span className="font-extrabold mochi-hud-accent-text me-1.5">[{msg.sender}]:</span>
-                <span className="text-slate-100">{msg.text}</span>
+                <span className="mochi-hud-text">{msg.text}</span>
               </div>
             )
           )
@@ -182,7 +182,7 @@ export const PlayerChatDrawer: React.FC<PlayerChatDrawerProps> = ({
           e.preventDefault();
           submitChat();
         }}
-        className="px-2.5 py-2 border-t border-white/[0.08] bg-black/25 flex items-center gap-1.5"
+        className="px-2.5 py-2 border-t border-[color:var(--player-hud-border)] bg-[color:var(--player-hover)] flex items-center gap-1.5"
       >
         <input
           ref={inputRef}
@@ -199,7 +199,7 @@ export const PlayerChatDrawer: React.FC<PlayerChatDrawerProps> = ({
           }}
           placeholder={t.pages.chatPlaceholder}
           aria-label={t.pages.messagesTitle}
-          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white/[0.07] border border-white/10 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[var(--mochi-hud-accent,#38bdf8)]"
+          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] text-xs mochi-hud-text placeholder:text-[color:var(--player-hud-text-muted)] focus:outline-none focus:border-[color:var(--player-accent)]"
         />
         <button
           type="submit"

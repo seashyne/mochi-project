@@ -159,14 +159,14 @@ export const OtpVerificationStep: React.FC<OtpVerificationStepProps> = ({
     <div className="space-y-4">
       {/* Verification Shield Header */}
       <div className="text-center space-y-1.5">
-        <div className="w-11 h-11 mx-auto rounded-2xl bg-[#00a2ff]/12 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8] shadow-mochi-cyan mb-2">
+        <div className="w-11 h-11 mx-auto rounded-2xl bg-[color:var(--player-accent-soft)] border border-[color:var(--player-accent)]/60 flex items-center justify-center mochi-hud-accent-text mb-2">
           <ShieldCheck className="w-5 h-5" />
         </div>
-        <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h3 className="text-base font-extrabold text-[color:var(--mochi-text)] tracking-tight">
           {t.auth.verifyEmailTitle}
         </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-400">{t.auth.verifyEmailDesc}</p>
-        <div className="inline-block px-3 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-xs font-mono font-semibold text-[#00a2ff] dark:text-[#38bdf8] max-w-full truncate">
+        <p className="text-xs text-[color:var(--mochi-text-sub)]">{t.auth.verifyEmailDesc}</p>
+        <div className="inline-block px-3 py-1 rounded-full bg-[color:var(--mochi-card)] border border-[color:var(--mochi-border)] text-xs font-mono font-semibold text-[color:var(--player-accent)] max-w-full truncate">
           {email}
         </div>
       </div>
@@ -207,9 +207,9 @@ export const OtpVerificationStep: React.FC<OtpVerificationStepProps> = ({
       </div>
 
       {/* Countdown Status Strip */}
-      <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#090b10]/70 border border-slate-200 dark:border-white/[0.07] text-[11px] text-slate-600 dark:text-slate-400">
+      <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-[color:var(--mochi-card)] border border-[color:var(--mochi-border)] text-[11px] text-[color:var(--mochi-text-sub)]">
         <span className="inline-flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-[#38bdf8]" />
+          <Clock className="w-3.5 h-3.5 mochi-hud-accent-text" />
           <span>{t.auth.expiresIn}</span>
         </span>
         <span
@@ -243,7 +243,7 @@ export const OtpVerificationStep: React.FC<OtpVerificationStepProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 transition-colors"
+            className="text-xs text-[color:var(--mochi-text-sub)] hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t.auth.backToSignIn}</span>
@@ -253,7 +253,7 @@ export const OtpVerificationStep: React.FC<OtpVerificationStepProps> = ({
             type="button"
             onClick={handleResend}
             disabled={resendCooldown > 0 || isResending}
-            className="text-xs font-bold text-[#38bdf8] hover:text-white disabled:text-slate-500 disabled:cursor-not-allowed transition-colors font-mono"
+            className="text-xs font-bold text-[color:var(--player-accent)] hover:text-[color:var(--mochi-text)] disabled:text-[color:var(--mochi-text-muted)] disabled:cursor-not-allowed transition-colors font-mono"
           >
             {resendCooldown > 0
               ? `${t.auth.resendWait} ${resendCooldown}s`

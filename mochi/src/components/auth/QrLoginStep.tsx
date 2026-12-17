@@ -38,22 +38,22 @@ export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) =
     <div className="space-y-4">
       {/* Header */}
       <div className="text-center space-y-1.5">
-        <div className="w-11 h-11 mx-auto rounded-2xl bg-[#00a2ff]/12 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8] shadow-mochi-cyan mb-2">
+        <div className="w-11 h-11 mx-auto rounded-2xl bg-[color:var(--player-accent-soft)] border border-[color:var(--player-accent)]/60 flex items-center justify-center mochi-hud-accent-text mb-2">
           <QrCode className="w-5 h-5" />
         </div>
-        <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h3 className="text-base font-extrabold text-[color:var(--mochi-text)] tracking-tight">
           {t.auth.qrCode}
         </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-400">{t.auth.qrDesc}</p>
+        <p className="text-xs text-[color:var(--mochi-text-sub)]">{t.auth.qrDesc}</p>
       </div>
 
       {/* Cyber QR Matrix Graphic */}
-      <div className="relative mx-auto w-48 h-48 rounded-2xl bg-[#090b10] border border-[#00a2ff]/40 p-4 flex flex-col items-center justify-center shadow-mochi-cyan overflow-hidden group">
+      <div className="relative mx-auto w-48 h-48 rounded-2xl bg-[color:var(--mochi-bg)] border border-[color:var(--player-accent)]/60 p-4 flex flex-col items-center justify-center shadow-mochi-cyan overflow-hidden group">
         <div className="absolute inset-0 bg-mochi-grid bg-[size:12px_12px] opacity-40 pointer-events-none" />
-        <div className="absolute top-0 start-0 end-0 h-0.5 bg-gradient-to-r from-transparent via-[#00a2ff] to-transparent animate-pulse" />
+        <div className="absolute top-0 start-0 end-0 h-0.5 bg-gradient-to-r from-transparent via-[color:var(--player-accent)] to-transparent animate-pulse" />
 
         {/* Clean SVG QR Pattern Representation */}
-        <svg viewBox="0 0 100 100" className="w-36 h-36 text-[#38bdf8] relative z-10" fill="currentColor">
+        <svg viewBox="0 0 100 100" className="w-36 h-36 mochi-hud-accent-text relative z-10" fill="currentColor">
           <rect x="10" y="10" width="24" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="4" />
           <rect x="17" y="17" width="10" height="10" rx="1.5" />
           <rect x="66" y="10" width="24" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="4" />
@@ -79,7 +79,7 @@ export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) =
           <rect x="84" y="84" width="6" height="6" />
         </svg>
 
-        <div className="absolute bottom-2 text-[9px] font-mono tracking-widest text-slate-400 uppercase">
+        <div className="absolute bottom-2 text-[9px] font-mono tracking-widest text-[color:var(--mochi-text-muted)] uppercase">
           SECURE_SESSION_2026
         </div>
       </div>
@@ -98,7 +98,7 @@ export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) =
           onClick={() => handleInstantCompanionAuth('testplayer@game.lenout.com', 'MochiPlayer2026!')}
           className="mochi-btn-primary w-full py-2.5 rounded-xl text-xs font-bold tracking-wide flex items-center justify-center gap-2"
         >
-          <Smartphone className="w-3.5 h-3.5 text-white" />
+          <Smartphone className="w-3.5 h-3.5 text-[color:var(--player-on-accent)]" />
           <span>{t.auth.authorizeTestPlayer}</span>
         </button>
 
@@ -108,7 +108,7 @@ export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) =
           onClick={() => handleInstantCompanionAuth('admin@game.lenout.com', 'Admin@Mochi2026!')}
           className="mochi-btn-secondary w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2"
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+          <ShieldCheck className="w-3.5 h-3.5 mochi-hud-accent-text" />
           <span>{t.auth.authorizeAdmin}</span>
         </button>
       </div>
@@ -117,7 +117,7 @@ export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) =
       <button
         type="button"
         onClick={onBack}
-        className="w-full py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-colors pt-2 border-t border-slate-200 dark:border-white/[0.06]"
+        className="w-full py-2 text-xs font-medium text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] flex items-center justify-center gap-1.5 transition-colors pt-2 border-t border-[color:var(--mochi-border)]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>{t.auth.backToSignIn}</span>

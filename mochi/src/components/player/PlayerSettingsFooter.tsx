@@ -22,7 +22,7 @@ export const PlayerSettingsFooter: React.FC<PlayerSettingsFooterProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5 border-t border-white/10 bg-[#080b12]/70">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5 border-t border-[color:var(--player-hud-border)] bg-[color:var(--player-hud-bg)]">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -40,7 +40,7 @@ export const PlayerSettingsFooter: React.FC<PlayerSettingsFooterProps> = ({
           <button
             type="button"
             onClick={onTogglePause}
-            className="mochi-hud-btn px-3.5 text-xs font-semibold text-slate-200 bg-white/[0.06] hover:bg-white/10 border border-white/10"
+            className="mochi-hud-btn mochi-hud-hover px-3.5 text-xs font-semibold mochi-hud-text bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)]"
           >
             {isPaused ? (
               <Play className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
@@ -57,7 +57,7 @@ export const PlayerSettingsFooter: React.FC<PlayerSettingsFooterProps> = ({
             onRespawn();
             onClose();
           }}
-          className="mochi-hud-btn px-3.5 text-xs font-semibold text-slate-100 bg-white/10 hover:bg-white/15 border border-white/15"
+          className="mochi-hud-btn mochi-hud-hover px-3.5 text-xs font-semibold mochi-hud-text bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)]"
         >
           <LocateFixed className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
           <span>{t.pages.playerRespawn}</span>

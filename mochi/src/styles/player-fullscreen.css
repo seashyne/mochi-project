@@ -7,7 +7,7 @@
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background-color: #090b10;
+  background-color: var(--mochi-bg);
   container: player-stage / inline-size;
 }
 
@@ -40,10 +40,10 @@
   width: min(24rem, 90dvw);
   height: 100vh;
   height: 100dvh;
-  background: linear-gradient(180deg, rgba(14, 19, 31, 0.98) 0%, rgba(9, 13, 22, 0.99) 100%);
-  color: #f1f5f9;
-  border-inline-end: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 24px 0 64px -12px rgba(0, 0, 0, 0.9);
+  background: var(--player-drawer-surface);
+  color: var(--player-hud-text);
+  border-inline-end: 1px solid var(--player-drawer-border);
+  box-shadow: var(--player-shadow-dialog);
   padding-top: max(1rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
   padding-inline-start: max(1rem, env(safe-area-inset-left, 0px));
@@ -51,59 +51,13 @@
 }
 
 .mochi-player-sidebar-backdrop {
-  background: rgba(4, 7, 13, 0.72);
+  background: var(--player-scrim);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 
-.mochi-hud-pill {
-  background: rgba(11, 15, 25, 0.76);
-  backdrop-filter: blur(18px) saturate(1.3);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.mochi-hud-btn {
-  min-block-size: var(--player-target-size);
-  min-inline-size: var(--player-target-size);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  border-radius: 0.65rem;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
-}
-
-.mochi-hud-btn:active {
-  transform: scale(0.96);
-}
-
-.mochi-hud-btn:focus-visible {
-  outline: 2px solid var(--mochi-hud-accent, #38bdf8);
-  outline-offset: 2px;
-}
-
-.mochi-hud-accent-text {
-  color: var(--mochi-hud-accent, #38bdf8);
-}
-
-.mochi-hud-accent-btn {
-  background: var(--mochi-btn-gradient, linear-gradient(135deg, #00a2ff 0%, #38bdf8 100%));
-  color: var(--mochi-on-accent, #ffffff);
-}
-
-.mochi-hud-active-pill {
-  box-shadow: 0 0 0 2px var(--mochi-hud-accent, #38bdf8);
-}
-
-.mochi-hud-scale-compact {
-  --player-target-size: 28px;
-}
-
-.mochi-hud-scale-large {
-  --player-target-size: 38px;
-}
+/* HUD pill, buttons and accent classes live in player-tokens.css
+ * so every preset restyles them through --player-* tokens. */
 
 .mochi-reduce-motion *,
 .mochi-reduce-motion *::before,

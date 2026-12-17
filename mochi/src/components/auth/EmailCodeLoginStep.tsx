@@ -80,13 +80,13 @@ export const EmailCodeLoginStep: React.FC<EmailCodeLoginStepProps> = ({
     <div className="space-y-4">
       {/* Header */}
       <div className="text-center space-y-1.5">
-        <div className="w-11 h-11 mx-auto rounded-2xl bg-[#00a2ff]/12 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8] shadow-mochi-cyan mb-2">
+        <div className="w-11 h-11 mx-auto rounded-2xl bg-[color:var(--player-accent-soft)] border border-[color:var(--player-accent)]/60 flex items-center justify-center mochi-hud-accent-text mb-2">
           <Mail className="w-5 h-5" />
         </div>
-        <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h3 className="text-base font-extrabold text-[color:var(--mochi-text)] tracking-tight">
           {step === 'email' ? t.auth.emailCode : t.auth.verifyEmailTitle}
         </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-400">
+        <p className="text-xs text-[color:var(--mochi-text-sub)]">
           {step === 'email' ? t.auth.emailCodeDesc : t.auth.emailCodeCodeDesc}
         </p>
       </div>
@@ -108,7 +108,7 @@ export const EmailCodeLoginStep: React.FC<EmailCodeLoginStepProps> = ({
       {step === 'email' ? (
         <form onSubmit={handleSendCode} className="space-y-3">
           <div className="relative">
-            <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Mail className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="email"
               value={email}
@@ -130,12 +130,12 @@ export const EmailCodeLoginStep: React.FC<EmailCodeLoginStepProps> = ({
         </form>
       ) : (
         <form onSubmit={handleVerifyCode} className="space-y-3">
-          <div className="text-center text-xs font-mono text-[#00a2ff] dark:text-[#38bdf8] bg-slate-100 dark:bg-white/[0.04] p-2 rounded-xl border border-slate-200 dark:border-white/10 truncate">
+          <div className="text-center text-xs font-mono text-[color:var(--player-accent)] bg-[color:var(--mochi-card)] p-2 rounded-xl border border-[color:var(--mochi-border)] truncate">
             {email}
           </div>
 
           <div className="relative">
-            <ShieldCheck className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <ShieldCheck className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={code}
@@ -162,7 +162,7 @@ export const EmailCodeLoginStep: React.FC<EmailCodeLoginStepProps> = ({
       <button
         type="button"
         onClick={onBack}
-        className="w-full py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-colors pt-2 border-t border-slate-200 dark:border-white/[0.06]"
+        className="w-full py-2 text-xs font-medium text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] flex items-center justify-center gap-1.5 transition-colors pt-2 border-t border-[color:var(--mochi-border)]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>{t.auth.backToSignIn}</span>

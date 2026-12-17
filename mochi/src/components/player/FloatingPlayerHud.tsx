@@ -80,7 +80,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             onClick={onToggleMenu}
             aria-expanded={isMenuOpen}
             aria-label={t.pages.playerMenu}
-            className={`mochi-hud-btn px-2 text-xs font-bold text-white hover:bg-white/10 ${
+            className={`mochi-hud-btn mochi-hud-hover px-2 text-xs font-bold mochi-hud-text ${
               isMenuOpen ? 'mochi-hud-active-pill' : ''
             }`}
           >
@@ -96,7 +96,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             aria-expanded={isSettingsOpen}
             aria-label={t.pages.gameOpenSettings}
             title={`${t.pages.gameOpenSettings} (Esc)`}
-            className={`mochi-hud-btn px-2.5 text-xs font-bold text-white hover:bg-white/10 ${
+            className={`mochi-hud-btn mochi-hud-hover px-2.5 text-xs font-bold mochi-hud-text ${
               isSettingsOpen ? 'mochi-hud-active-pill mochi-hud-accent-text' : ''
             }`}
           >
@@ -114,7 +114,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             className={`mochi-hud-btn px-2.5 text-xs font-bold ${
               isChatOpen
                 ? 'mochi-hud-accent-btn shadow-md'
-                : 'text-slate-100 hover:text-white hover:bg-white/10'
+                : 'mochi-hud-text mochi-hud-hover'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -129,10 +129,10 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             aria-pressed={!micMuted}
             aria-label={micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
             title={micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
-            className={`mochi-hud-btn px-2 text-xs font-bold ${
+            className={`mochi-hud-btn mochi-hud-hover px-2 text-xs font-bold ${
               !micMuted
                 ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
-                : 'text-slate-300 hover:text-white hover:bg-white/10'
+                : 'mochi-hud-text mochi-hud-text-sub'
             }`}
           >
             {micMuted ? <MicOff className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" /> : <Mic className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />}
@@ -146,10 +146,10 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             aria-pressed={cameraLockMode === 'shift_lock'}
             aria-label={t.pages.cameraShiftLock}
             title={`${t.pages.cameraShiftLock} (Alt)`}
-            className={`mochi-hud-btn px-2 text-xs font-bold ${
+            className={`mochi-hud-btn mochi-hud-hover px-2 text-xs font-bold ${
               cameraLockMode === 'shift_lock'
                 ? 'mochi-hud-active-pill mochi-hud-accent-text'
-                : 'text-slate-300 hover:text-white hover:bg-white/10'
+                : 'mochi-hud-text mochi-hud-text-sub'
             }`}
           >
             <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
@@ -169,7 +169,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             className={`mochi-hud-btn px-2.5 text-xs font-bold ${
               isTabRosterOpen
                 ? 'mochi-hud-accent-btn shadow-md'
-                : 'text-slate-100 hover:text-white hover:bg-white/10'
+                : 'mochi-hud-text mochi-hud-hover'
             }`}
           >
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -183,7 +183,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
           type="button"
           onClick={onToggleFullscreen}
           aria-label={isFullscreen ? t.pages.displayWindowed : t.pages.displayFullscreen}
-          className="mochi-hud-btn px-2 text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10"
+          className="mochi-hud-btn mochi-hud-hover px-2 text-xs font-semibold mochi-hud-text"
         >
           {isFullscreen ? (
             <Minimize2 className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
