@@ -229,6 +229,12 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    - `creator@game.lenout.com` (UPDATE password/is_verified) —
      `mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql:51`
 
+   ตรวจ D1 production (`mochi-db`, 17 ธันวาคม 2026) แล้ว: บัญชีที่ email อยู่บน
+   `lenout.com`/`tonnam.online` มีเพียง `admin@game.lenout.com` และ
+   `testplayer@game.lenout.com` เท่านั้น ไม่พบบัญชี `creator@game.lenout.com` ใน D1
+   (UPDATE ใน 0005 ไม่ได้แก้แถวใด) และไม่มีการ seed email อื่นใน migration หรือ
+   script ทั้งหมด (seed อื่นอ้าง `usr_admin_master_001`/`usr_test_player_002` ด้วย id)
+
    ปุ่ม quick sign-in ใน `mochi/src/components/auth/QrLoginStep.tsx:98,108` ใช้
    `testplayer@game.lenout.com` และ `admin@game.lenout.com` จึงต้องแก้พร้อมกันกับ
    seed รอบถัดไป และ seed ใหม่ควรใช้ `@game.tonnam.online`
