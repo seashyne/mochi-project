@@ -60,4 +60,14 @@ export interface StudioTranslations extends StudioPublishTranslations {
   propsSelectionPrimary: string;
   /** Hint that shared rows in the selection notice write to every selected part. */
   propsSelectionSyncHint: string;
+  /** Title on the Studio sign-in gate shown to an unauthenticated visitor. */
+  authGateTitle: string;
+  /** Body copy on the Studio sign-in gate. */
+  authGateSubtitle: string;
+  /** Primary button on the Studio sign-in gate. */
+  authGateSignIn: string;
+  /** Secondary button on the Studio sign-in gate. */
+  authGateSignUp: string;
+  /** Footnote on the Studio sign-in gate naming the shared account session. */
+  authGateNote: string;
 }

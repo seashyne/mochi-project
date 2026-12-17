@@ -4,6 +4,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { StudioHub } from '../../components/studio/StudioHub';
+import { StudioAuthGate } from '../../components/studio/StudioAuthGate';
 import { AuthModal, AuthMode } from '../../components/AuthModal';
 import type { GameSummary, UserProfile } from '../../api/types';
 import {
@@ -30,7 +31,7 @@ function readStudioMapId(): string | null {
 }
 
 export const StudioApp: React.FC = () => {
-  const { isInitialized } = useAppBootstrap('studio');
+  const { user, isInitialized } = useAppBootstrap('studio');
   useDesktopShellGuard();
   const onStudioHost = typeof window !== 'undefined' && isStudioSubdomain(window.location.hostname);
 
@@ -107,6 +108,31 @@ export const StudioApp: React.FC = () => {
   };
 
   if (!isInitialized) return <AppLoadingScreen background="#16171d" mode="studio" />;
+
+  // Same sign-in agreement as the Player portal: the workbench and the hub
+  // require an account. `user` is the session the shared AuthModal issues.
+  if (!user) {
+    return (
+      <div
+        onContextMenu={(event) => event.preventDefault()}
+        className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none"
+      >
+        {!mapId && <NativeWindowBar appMode="studio" subtitle="Sign In" />}
+        <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <StudioAuthGate
+            onOpenSignIn={() => { setAuthMode('signin'); setIsAuthOpen(true); }}
+            onOpenSignUp={() => { setAuthMode('signup'); setIsAuthOpen(true); }}
+          />
+        </main>
+        <AuthModal
+          isOpen={isAuthOpen}
+          onClose={handleCloseAuth}
+          onSuccess={handleAuthSuccess}
+          initialMode={authMode}
+        />
+      </div>
+    );
+  }
 
   return (
     <div

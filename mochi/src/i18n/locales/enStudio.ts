@@ -54,5 +54,10 @@ export const enStudio: StudioTranslations = {
   propsSelectionEditing: 'editing',
   propsSelectionPrimary: 'the primary part',
   propsSelectionSyncHint: 'Appearance & Behavior sync to all',
+  authGateTitle: 'Sign in to use Mochi Studio',
+  authGateSubtitle: 'Mochi Studio uses the same account as the Mochi web portal. Sign in to create and publish 3D experiences.',
+  authGateSignIn: 'Sign In',
+  authGateSignUp: 'Create Account',
+  authGateNote: 'Same login as the Mochi web portal',
   expSettingsSavingBtn: 'Saving...'
 };

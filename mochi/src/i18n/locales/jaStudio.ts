@@ -54,5 +54,10 @@ export const jaStudio: StudioTranslations = {
   propsSelectionEditing: '編集中',
   propsSelectionPrimary: 'メインのパーツ',
   propsSelectionSyncHint: '外観と動作はすべての選択パーツに適用されます',
+  authGateTitle: 'Mochi Studio を利用するにはログインしてください',
+  authGateSubtitle: 'Mochi Studio は Mochi ウェブポータルと同じアカウントを使います。ログインして 3D 体験を作成・公開しましょう。',
+  authGateSignIn: 'ログイン',
+  authGateSignUp: 'アカウント作成',
+  authGateNote: 'Mochi ウェブポータルと同じログイン',
   expSettingsSavingBtn: '保存中...'
 };

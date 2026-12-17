@@ -253,7 +253,7 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
               className="w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-studio-panel hover:bg-studio-card border border-studio-border/80 text-studio-muted hover:text-studio-text flex items-center justify-center gap-1.5 transition-colors"
             >
               <UserCircle2 className="w-3.5 h-3.5" />
-              <span>Sign In for Cloud Sync</span>
+              <span>{t.studio.authGateSignIn}</span>
             </button>
           )
         )}
