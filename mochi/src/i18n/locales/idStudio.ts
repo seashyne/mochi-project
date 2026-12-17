@@ -48,5 +48,7 @@ export const idStudio: StudioTranslations = {
   expSettingsResetBtn: 'Reset Default',
   expSettingsCancelBtn: 'Batal',
   expSettingsSaveBtn: 'Simpan Pengaturan',
+  propsMixed: 'Bervariasi',
+  propsMixedTitle: 'Bagian yang dipilih berbeda pada nilai ini. Edit akan diterapkan ke semua bagian terpilih.',
   expSettingsSavingBtn: 'Menyimpan...'
 };

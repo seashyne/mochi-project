@@ -48,5 +48,7 @@ export const thStudio: StudioTranslations = {
   expSettingsResetBtn: 'คืนค่าเริ่มต้น',
   expSettingsCancelBtn: 'ยกเลิก',
   expSettingsSaveBtn: 'บันทึกการตั้งค่า',
+  propsMixed: 'ต่างกัน',
+  propsMixedTitle: 'ชิ้นที่เลือกมีค่านี้ไม่ตรงกัน การแก้ไขจะถูกใช้กับทุกชิ้นที่เลือก',
   expSettingsSavingBtn: 'กำลังบันทึก...'
 };

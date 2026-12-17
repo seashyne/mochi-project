@@ -3,11 +3,16 @@
 
 import React from 'react';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
+import type { SharedFieldKey } from '@/engine/studio/sharedPropertyFields';
+import { StudioMixedBadge } from './StudioMixedBadge';
+import { useStudioMixedCopy } from './useStudioMixedCopy';
 
 export interface StudioPartProInspectorProps {
   object: StudioObject;
   onUpdate: (id: string, updates: Partial<StudioObject>) => void;
   filter?: string;
+  /** Shared fields the current multi-selection disagrees on. */
+  mixedKeys?: ReadonlySet<SharedFieldKey>;
 }
 
 const SHAPE_CHIPS: { type: StudioObjectType; label: string }[] = [
@@ -29,9 +34,12 @@ const NON_PART_TYPES = new Set<StudioObjectType>([
 export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
   object,
   onUpdate,
-  filter = ''
+  filter = '',
+  mixedKeys
 }) => {
   if (NON_PART_TYPES.has(object.type)) return null;
+  const mixedCopy = useStudioMixedCopy();
+  const mixed = (field: SharedFieldKey) => mixedKeys?.has(field) ?? false;
 
   const needle = filter.trim().toLowerCase();
   const showRow = (label: string) => !needle || label.toLowerCase().includes(needle);
@@ -81,6 +89,10 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
       {showReflect && (
         <div className="flex items-center gap-2">
           <span className="w-[38%] shrink-0 text-xs text-studio-muted">Reflectance</span>
+          {mixed('reflectance') && (
+            <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} />
+          )}
+
           <input
             type="range"
             min={0}
@@ -99,6 +111,10 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
       {showFriction && (
         <div className="flex items-center gap-2">
           <span className="w-[38%] shrink-0 text-xs text-studio-muted">Friction</span>
+          {mixed('friction') && (
+            <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} />
+          )}
+
           <input
             type="range"
             min={0}
@@ -117,6 +133,10 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
       {showElasticity && (
         <div className="flex items-center gap-2">
           <span className="w-[38%] shrink-0 text-xs text-studio-muted">Elasticity</span>
+          {mixed('elasticity') && (
+            <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} />
+          )}
+
           <input
             type="range"
             min={0}
@@ -144,6 +164,9 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
             }`}
           >
             CanTouch: {object.canTouch !== false ? 'On' : 'Off'}
+            {mixed('canTouch') && (
+              <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} />
+            )}
           </button>
         </div>
       )}

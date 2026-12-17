@@ -48,5 +48,7 @@ export const enStudio: StudioTranslations = {
   expSettingsResetBtn: 'Reset Defaults',
   expSettingsCancelBtn: 'Cancel',
   expSettingsSaveBtn: 'Save Settings',
+  propsMixed: 'Mixed',
+  propsMixedTitle: 'Selected parts disagree on this value. Editing it applies to all of them.',
   expSettingsSavingBtn: 'Saving...'
 };

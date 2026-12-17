@@ -4,9 +4,11 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { CustomSkyboxFormat, SkyboxPresetId } from '@/engine/environment/environmentTypes';
+import type { SharedFieldKey } from '@/engine/studio/sharedPropertyFields';
 import { BufferedTextField, CodeField, SwatchField } from './propertyExtraFields';
 import { ScrubAxisInput, ScrubVector3Field } from './ScrubNumberField';
 import { SkyboxPickerField } from './SkyboxPickerField';
+import { StudioMixedBadge, StudioMixedDash } from './StudioMixedBadge';
 import type { CustomSkyboxPatch } from './CustomSkyboxField';
 
 export type PropertyControl =
@@ -34,6 +36,8 @@ export interface PropertyRowDef {
   key: string;
   label: string;
   control: PropertyControl;
+  /** Shared fields this row edits. A multi-selection that disagrees on one of them marks the row mixed. */
+  sharedKeys?: SharedFieldKey[];
   selectOptionsOverride?: { value: string; label: string }[];
   renderOverride?: () => React.ReactNode;
   extraBelow?: React.ReactNode;
@@ -47,7 +51,12 @@ export interface PropertyGroupDef {
 const inputClass =
   'studio-control w-full min-w-0 bg-studio-bg border border-studio-border tabular-nums text-studio-text focus:outline-none focus:border-studio-accent';
 
-export const PropertyControlView: React.FC<{ control: PropertyControl }> = ({ control }) => {
+export const PropertyControlView: React.FC<{
+  control: PropertyControl;
+  /** The selection disagrees on this value, so the control shows no definite state. */
+  mixed?: boolean;
+  mixedTitle?: string;
+}> = ({ control, mixed = false, mixedTitle }) => {
   switch (control.type) {
     case 'number':
       return (
@@ -86,6 +95,20 @@ export const PropertyControlView: React.FC<{ control: PropertyControl }> = ({ co
         </div>
       );
     case 'toggle':
+      if (mixed) {
+        return (
+          <button
+            type="button"
+            onClick={() => control.onChange(!control.value)}
+            role="switch"
+            aria-checked="mixed"
+            title={mixedTitle}
+            className="w-8 h-4 rounded-full border border-dashed border-studio-warning/70 bg-studio-bg relative transition-colors"
+          >
+            <StudioMixedDash title={mixedTitle} />
+          </button>
+        );
+      }
       return (
         <button
           type="button"
@@ -172,9 +195,21 @@ export const PropertyControlView: React.FC<{ control: PropertyControl }> = ({ co
   }
 };
 
-export const PropertyGroupsView: React.FC<{ groups: PropertyGroupDef[]; filter?: string }> = ({
+export const PropertyGroupsView: React.FC<{
+  groups: PropertyGroupDef[];
+  filter?: string;
+  /** Shared fields the current multi-selection disagrees on. */
+  mixedKeys?: ReadonlySet<SharedFieldKey>;
+  /** Localized label for a row whose shared value differs across the selection. */
+  mixedLabel?: string;
+  /** Localized explanation for the mixed state. */
+  mixedTitle?: string;
+}> = ({
   groups,
-  filter = ''
+  filter = '',
+  mixedKeys,
+  mixedLabel = 'Mixed',
+  mixedTitle
 }) => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const needle = filter.trim().toLowerCase();
@@ -205,10 +240,17 @@ export const PropertyGroupsView: React.FC<{ groups: PropertyGroupDef[]; filter?:
                     ? { ...row.control, options: row.selectOptionsOverride }
                     : row.control;
 
+                const isMixed = Boolean(
+                  row.sharedKeys?.some((field) => mixedKeys?.has(field))
+                );
+
                 return effectiveControl.type === 'vector3' ? (
                   <div key={row.key} className="px-3 py-1.5 space-y-1 hover:bg-studio-card/30">
-                    <div className="text-xs text-studio-muted font-medium">{row.label}</div>
-                    {row.renderOverride ? row.renderOverride() : <PropertyControlView control={effectiveControl} />}
+                    <div className="text-xs text-studio-muted font-medium flex items-center gap-1.5">
+                      {row.label}
+                      {isMixed && <StudioMixedBadge label={mixedLabel} title={mixedTitle} />}
+                    </div>
+                    {row.renderOverride ? row.renderOverride() : <PropertyControlView control={effectiveControl} mixed={isMixed} mixedTitle={mixedTitle} />}
                     {row.extraBelow}
                   </div>
                 ) : (
@@ -217,8 +259,9 @@ export const PropertyGroupsView: React.FC<{ groups: PropertyGroupDef[]; filter?:
                       <span className="w-[36%] shrink-0 text-xs text-studio-muted truncate" title={row.label}>
                         {row.label}
                       </span>
+                      {isMixed && <StudioMixedBadge label={mixedLabel} title={mixedTitle} />}
                       <div className="flex-1 min-w-0">
-                        {row.renderOverride ? row.renderOverride() : <PropertyControlView control={effectiveControl} />}
+                        {row.renderOverride ? row.renderOverride() : <PropertyControlView control={effectiveControl} mixed={isMixed} mixedTitle={mixedTitle} />}
                       </div>
                     </div>
                     {row.extraBelow}

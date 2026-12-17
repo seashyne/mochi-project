@@ -6,16 +6,23 @@ import { Eye, EyeOff, Lock, Unlock, Shield, ShieldOff, Anchor } from 'lucide-rea
 import { computeOneSidedResize } from '@/engine/studio/faceResizeHandles';
 import { getObjectLocalUnitBounds, type SizeAnchorMode } from '@/engine/studio/faceResizeMath';
 import type { StudioObject } from '@/engine/studio/types';
+import type { SharedFieldKey } from '@/engine/studio/sharedPropertyFields';
+import { StudioMixedBadge } from './StudioMixedBadge';
+import { useStudioMixedCopy } from './useStudioMixedCopy';
 
 export const StudioPartQuickBar: React.FC<{
   object: StudioObject;
   onUpdate: (id: string, updates: Partial<StudioObject>) => void;
-}> = ({ object, onUpdate }) => {
+  /** Shared fields the current multi-selection disagrees on. */
+  mixedKeys?: ReadonlySet<SharedFieldKey>;
+}> = ({ object, onUpdate, mixedKeys }) => {
   const set = (updates: Partial<StudioObject>) => onUpdate(object.id, updates);
+  const mixedCopy = useStudioMixedCopy();
   const isVisible = object.visible !== false;
   const canCollide = object.canCollide !== false;
   const isAnchored = object.anchored !== false;
   const isLocked = Boolean(object.locked);
+  const mixed = (field: SharedFieldKey) => mixedKeys?.has(field) ?? false;
 
   return (
     <div className="px-2.5 pt-2 grid grid-cols-2 gap-1" data-testid="studio-part-quick-bar">
@@ -30,6 +37,10 @@ export const StudioPartQuickBar: React.FC<{
       >
         {isVisible ? <Eye className="w-3 h-3 text-studio-success" /> : <EyeOff className="w-3 h-3" />}
         <span>{isVisible ? 'Visible' : 'Hidden'}</span>
+        {mixed('visible') && (
+          <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} compact />
+        )}
+
       </button>
 
       <button
@@ -43,6 +54,10 @@ export const StudioPartQuickBar: React.FC<{
       >
         {canCollide ? <Shield className="w-3 h-3" /> : <ShieldOff className="w-3 h-3" />}
         <span>{canCollide ? 'Collide: On' : 'Pass-Through'}</span>
+        {mixed('canCollide') && (
+          <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} compact />
+        )}
+
       </button>
 
       <button
@@ -56,6 +71,10 @@ export const StudioPartQuickBar: React.FC<{
       >
         <Anchor className="w-3 h-3" />
         <span>{isAnchored ? 'Anchored' : 'Unanchored'}</span>
+        {mixed('anchored') && (
+          <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} compact />
+        )}
+
       </button>
 
       <button
@@ -69,6 +88,10 @@ export const StudioPartQuickBar: React.FC<{
       >
         {isLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
         <span>{isLocked ? 'Locked' : 'Unlocked'}</span>
+        {mixed('locked') && (
+          <StudioMixedBadge label={mixedCopy.label} title={mixedCopy.title} compact />
+        )}
+
       </button>
     </div>
   );

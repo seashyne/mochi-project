@@ -48,4 +48,8 @@ export interface StudioTranslations extends StudioPublishTranslations {
   expSettingsCancelBtn: string;
   expSettingsSaveBtn: string;
   expSettingsSavingBtn: string;
+  /** Label for a property whose value differs across the current selection. */
+  propsMixed: string;
+  /** Explanation shown when the selection disagrees on a shared value. */
+  propsMixedTitle: string;
 }

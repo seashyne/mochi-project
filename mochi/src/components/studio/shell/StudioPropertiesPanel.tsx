@@ -1,12 +1,13 @@
 // Properties dock: shows the schema for the selected service or part, with the
 // filter box every property grid needs once the schema grows.
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { EnvironmentState } from '@/engine/environment/environmentTypes';
 import { ATMOSPHERE_MOOD_PRESETS } from '@/engine/environment/atmospherePresets';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 import { getStudioService, type StudioServiceId } from '@/engine/studio/services';
+import { mixedSharedFieldKeys } from '@/engine/studio/sharedPropertyFields';
 import { StudioAdvancedInspector } from '../StudioAdvancedInspector';
 import { PropertyGroupsView } from './propertyControls';
 import { buildServicePropertyGroups } from './servicePropertySchema';
@@ -25,6 +26,8 @@ export interface StudioPropertiesPanelProps {
   selectedObject: StudioObject | null;
   selectedService: StudioServiceId | null;
   selectedCount: number;
+  /** Ids of every selected part, so shared fields can be compared. */
+  selectedIds?: string[];
   objects: StudioObject[];
   environment: EnvironmentState;
   onEnvironmentChange: (patch: Partial<EnvironmentState>) => void;
@@ -41,6 +44,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
   selectedObject,
   selectedService,
   selectedCount,
+  selectedIds,
   objects,
   environment,
   onEnvironmentChange,
@@ -53,6 +57,11 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
   playerCount
 }) => {
   const [filter, setFilter] = useState('');
+  const selection = useMemo(() => {
+    const byId = new Map(objects.map((object) => [object.id, object]));
+    return (selectedIds ?? []).map((id) => byId.get(id)).filter((o): o is StudioObject => Boolean(o));
+  }, [selectedIds, objects]);
+  const mixedKeys = useMemo(() => mixedSharedFieldKeys(selection), [selection]);
   const service = selectedService ? getStudioService(selectedService) : null;
   const isEnvironmentService =
     selectedService === 'lighting' || selectedService === 'sky' || selectedService === 'atmosphere';
@@ -240,15 +249,16 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
               />
             )}
             {!NON_SPATIAL_OBJECT_TYPES.has(selectedObject.type) && (
-              <StudioPartQuickBar object={selectedObject} onUpdate={onUpdateObject} />
+              <StudioPartQuickBar object={selectedObject} onUpdate={onUpdateObject} mixedKeys={mixedKeys} />
             )}
             <StudioObjectProperties
               object={selectedObject}
               onUpdate={onUpdateObject}
               filter={filter}
               onOpenMaterialLibrary={onOpenToolboxTab ? () => onOpenToolboxTab('materials') : undefined}
+              mixedKeys={mixedKeys}
             />
-            <StudioPartProInspector object={selectedObject} onUpdate={onUpdateObject} filter={filter} />
+            <StudioPartProInspector object={selectedObject} onUpdate={onUpdateObject} filter={filter} mixedKeys={mixedKeys} />
             <div className="px-2 pb-2">
               <StudioAdvancedInspector
                 selectedObject={selectedObject}

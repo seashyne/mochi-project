@@ -5,6 +5,7 @@ import { bakeLightmapAtlasAsync, type LightmapChart } from '../../engine/renderi
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import { environmentPatchForClockTime } from '../../engine/environment/timeOfDay';
 import type { StudioObject, StudioObjectType } from '../../engine/studio/types';
+import { isSharedFieldKey } from '../../engine/studio/sharedPropertyFields';
 import type { TerrainBiomeId, TerrainData, TerrainMaterialId } from '../../engine/studio/advancedTypes';
 import { createTerrainData } from '../../engine/studio/terrainCodec';
 import { fillTerrainMaterial, generateTerrainBiome, sampleTerrainWorld } from '../../engine/studio/terrainBiomesAndWater';
@@ -25,14 +26,6 @@ export {
   type LogFn,
   type StudioArchivePayload
 };
-
-const BATCHABLE_KEYS = new Set<keyof StudioObject>([
-  'color', 'material', 'transparency', 'visible', 'castShadow', 'anchored',
-  'canCollide', 'canQuery', 'canTouch', 'locked', 'reflectance', 'friction', 'elasticity',
-  'tags', 'materialTexture', 'textureAccessId', 'textureUrl',
-  'normalTextureAccessId', 'normalTextureUrl', 'roughnessTextureAccessId', 'roughnessTextureUrl',
-  'metalnessTextureAccessId', 'metalnessTextureUrl', 'aoTextureAccessId', 'aoTextureUrl'
-]);
 
 const INSERT_ALIASES: Record<string, StudioObjectType> = {
   block: 'block', part: 'block', cube: 'block',
@@ -80,7 +73,7 @@ export function applyBatchOrSingleObjectUpdate(
     selectedIds.length > 1 &&
     selectedIds.includes(targetId) &&
     keys.length > 0 &&
-    keys.every((k) => BATCHABLE_KEYS.has(k));
+    keys.every((k) => isSharedFieldKey(k));
 
   if (isBatchable) {
     for (const id of selectedIds) updateObject(id, updates);

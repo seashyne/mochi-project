@@ -48,5 +48,7 @@ export const zhStudio: StudioTranslations = {
   expSettingsResetBtn: '恢复默认',
   expSettingsCancelBtn: '取消',
   expSettingsSaveBtn: '保存设置',
+  propsMixed: '不同',
+  propsMixedTitle: '所选部件在此值上不一致。编辑将应用于所有选中部件。',
   expSettingsSavingBtn: '正在保存...'
 };

@@ -246,6 +246,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           selectedObject={selectedObject}
           selectedService={selectedService}
           selectedCount={selectedIds.length}
+          selectedIds={selectedIds}
           objects={objects}
           environment={environment}
           onEnvironmentChange={onEnvironmentChange}
