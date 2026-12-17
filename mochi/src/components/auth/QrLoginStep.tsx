@@ -1,38 +1,18 @@
 // Glassmorphic QR Code Authentication and Companion Device Sign-In
-// Renders secure cryptographic session challenge and instant verified companion sign-in
+// Renders secure cryptographic session challenge for companion device sign-in
 
-import React, { useState } from 'react';
-import { QrCode, ArrowLeft, Smartphone, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { QrCode, ArrowLeft } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
-import { authApi } from '../../api/auth';
 import { UserProfile } from '../../api/types';
-import { useAuthStore } from '../../store/useAuthStore';
 
 export interface QrLoginStepProps {
   onSuccess: (user: UserProfile) => void;
   onBack: () => void;
 }
 
-export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) => {
+export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onBack }) => {
   const { t } = useI18n();
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleInstantCompanionAuth = async (email: string, pass: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await authApi.login({ email, password: pass });
-      if (res.token) {
-        useAuthStore.getState().login(res.token, res.user);
-      }
-      onSuccess(res.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.auth.failed);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -82,35 +62,6 @@ export const QrLoginStep: React.FC<QrLoginStepProps> = ({ onSuccess, onBack }) =
         <div className="absolute bottom-2 text-[9px] font-mono tracking-widest text-[color:var(--mochi-text-muted)] uppercase">
           SECURE_SESSION_2026
         </div>
-      </div>
-
-      {error && (
-        <div className="text-center text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 p-2 rounded-xl">
-          {error}
-        </div>
-      )}
-
-      {/* One-click Instant Companion Auth Shortcut for Testing */}
-      <div className="space-y-2 pt-1">
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={() => handleInstantCompanionAuth('testplayer@game.lenout.com', 'MochiPlayer2026!')}
-          className="mochi-btn-primary w-full py-2.5 rounded-xl text-xs font-bold tracking-wide flex items-center justify-center gap-2"
-        >
-          <Smartphone className="w-3.5 h-3.5 text-[color:var(--player-on-accent)]" />
-          <span>{t.auth.authorizeTestPlayer}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={() => handleInstantCompanionAuth('admin@game.lenout.com', 'Admin@Mochi2026!')}
-          className="mochi-btn-secondary w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2"
-        >
-          <ShieldCheck className="w-3.5 h-3.5 mochi-hud-accent-text" />
-          <span>{t.auth.authorizeAdmin}</span>
-        </button>
       </div>
 
       {/* Back Button */}

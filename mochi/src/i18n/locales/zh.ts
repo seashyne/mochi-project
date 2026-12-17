@@ -105,9 +105,7 @@ export const zh: TranslationDictionary = {
     emailCodeCodeDesc: '输入发送至您收件箱的 6 位登录验证码。',
     sendLoginCode: '发送登录验证码',
     loginCodeSent: '登录验证码已发送至您的邮箱。',
-    qrDesc: '使用 Mochi 手机应用扫描，或使用下方已授权的快捷入口。',
-    authorizeTestPlayer: '以测试玩家身份授权',
-    authorizeAdmin: '以管理员身份授权'
+    qrDesc: '使用 Mochi 手机应用扫描以登录。'
   },
   dashboard: {
     homeTitle: '首页大厅',

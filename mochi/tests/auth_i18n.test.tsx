@@ -47,9 +47,9 @@ describe('auth flow multi-language rendering', () => {
 
   it('renders the QR step in Chinese', () => {
     const html = renderLocale('zh', <QrLoginStep onSuccess={noop} onBack={noop} />);
-    expect(html).toContain('使用 Mochi 手机应用扫描');
-    expect(html).toContain('以测试玩家身份授权');
+    expect(html).toContain('使用 Mochi 手机应用扫描以登录');
     expect(html).not.toContain('Authorize as Test Player');
+    expect(html).not.toContain('game.lenout.com');
   });
 
   it('renders localized password toggle labels and sign-up hints', () => {

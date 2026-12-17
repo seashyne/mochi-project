@@ -105,9 +105,7 @@ export const en: TranslationDictionary = {
     emailCodeCodeDesc: 'Enter the 6-digit login code delivered to your inbox.',
     sendLoginCode: 'Send Login Code',
     loginCodeSent: 'Login code sent to your email.',
-    qrDesc: 'Scan with the Mochi Mobile App or use an authorized shortcut below.',
-    authorizeTestPlayer: 'Authorize as Test Player',
-    authorizeAdmin: 'Authorize as Admin'
+    qrDesc: 'Scan with the Mochi Mobile App to sign in.'
   },
   dashboard: {
     homeTitle: 'Home',

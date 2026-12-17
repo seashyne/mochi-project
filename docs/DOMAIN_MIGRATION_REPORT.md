@@ -162,11 +162,12 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 
 ทั้งสามรายการแก้ในรอบปิดงานวันที่ 17 ธันวาคม 2026 (commit `8cffc14` และ commit ถัดไป)
 
-`QrLoginStep.tsx` บรรทัด 98 และ 108 ใช้ `testplayer@game.lenout.com` และ
-`admin@game.lenout.com` ซึ่งตรงกับ seed ใน
-`mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql` (บัญชีทดสอบและ admin
-ยังสร้างด้วย email บน domain เดิม) จึงยังใช้งานได้ ไม่นับเป็นช่องว่าง แต่ควรปรับให้
-สอดคล้องกันเมื่อมีการแก้ seed (บันทึกรายละเอียดบัญชี seed ไว้ในข้อ 7.7 แล้ว)
+`QrLoginStep.tsx` เคยใช้ `testplayer@game.lenout.com` และ `admin@game.lenout.com`
+ในปุ่ม quick sign-in ซึ่งตรงกับ seed ใน
+`mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql` ปุ่มทางลัดและ credential
+ที่ hardcode ถูกนำออกแล้วเมื่อ 17 ธันวาคม 2026 (ลบคีย์ i18n `authorizeTestPlayer`/
+`authorizeAdmin` ออกจากทั้ง 5 ภาษา) จึงไม่มีการอ้างถึง email seed ใน UI อีก
+(บันทึกรายละเอียดบัญชี seed ไว้ในข้อ 7.7)
 
 ### 6.3 เทสต์และ migration
 
@@ -235,9 +236,10 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    (UPDATE ใน 0005 ไม่ได้แก้แถวใด) และไม่มีการ seed email อื่นใน migration หรือ
    script ทั้งหมด (seed อื่นอ้าง `usr_admin_master_001`/`usr_test_player_002` ด้วย id)
 
-   ปุ่ม quick sign-in ใน `mochi/src/components/auth/QrLoginStep.tsx:98,108` ใช้
-   `testplayer@game.lenout.com` และ `admin@game.lenout.com` จึงต้องแก้พร้อมกันกับ
-   seed รอบถัดไป และ seed ใหม่ควรใช้ `@game.tonnam.online`
+   ปุ่ม quick sign-in ที่เคย hardcode `testplayer@game.lenout.com` และ
+   `admin@game.lenout.com` ใน `mochi/src/components/auth/QrLoginStep.tsx` ถูกนำออกแล้ว
+   เมื่อ 17 ธันวาคม 2026 เหลือเพียง QR step กับปุ่มย้อนกลับ (ไม่มี email seed ใน UI)
+   และ seed รอบถัดไปควรใช้ `@game.tonnam.online`
    (ผลกระทบ: การจัดการบัญชี ไม่กระทบการใช้งานปัจจุบัน)
 
 ## 8. ข้อเสนอแนะ

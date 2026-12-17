@@ -102,8 +102,6 @@ export interface TranslationDictionary {
     sendLoginCode: string;
     loginCodeSent: string;
     qrDesc: string;
-    authorizeTestPlayer: string;
-    authorizeAdmin: string;
   };
   dashboard: {
     homeTitle: string;

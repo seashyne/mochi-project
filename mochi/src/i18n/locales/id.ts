@@ -105,9 +105,7 @@ export const id: TranslationDictionary = {
     emailCodeCodeDesc: 'Masukkan 6 digit kode masuk yang dikirim ke kotak masuk kamu.',
     sendLoginCode: 'Kirim Kode Masuk',
     loginCodeSent: 'Kode masuk dikirim ke email kamu.',
-    qrDesc: 'Pindai dengan Aplikasi Mochi Mobile atau gunakan pintasan resmi di bawah.',
-    authorizeTestPlayer: 'Otorisasi sebagai Pemain Uji',
-    authorizeAdmin: 'Otorisasi sebagai Admin'
+    qrDesc: 'Pindai dengan Aplikasi Mochi Mobile untuk masuk.'
   },
   dashboard: {
     homeTitle: 'Beranda',
