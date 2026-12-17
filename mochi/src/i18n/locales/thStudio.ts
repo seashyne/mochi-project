@@ -50,5 +50,9 @@ export const thStudio: StudioTranslations = {
   expSettingsSaveBtn: 'บันทึกการตั้งค่า',
   propsMixed: 'ต่างกัน',
   propsMixedTitle: 'ชิ้นที่เลือกมีค่านี้ไม่ตรงกัน การแก้ไขจะถูกใช้กับทุกชิ้นที่เลือก',
+  propsSelectionParts: 'ชิ้นที่เลือก',
+  propsSelectionEditing: 'กำลังแก้ไข',
+  propsSelectionPrimary: 'ชิ้นหลัก',
+  propsSelectionSyncHint: 'หน้าตาและพฤติกรรมจะถูกใช้กับทุกชิ้น',
   expSettingsSavingBtn: 'กำลังบันทึก...'
 };

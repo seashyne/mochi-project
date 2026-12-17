@@ -10,6 +10,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import { StudioObjectProperties } from '../src/components/studio/shell/StudioObjectProperties';
+import { StudioSelectionNotice } from '../src/components/studio/shell/StudioSelectionNotice';
 import {
   isSharedFieldMixed,
   mixedSharedFieldKeys,
@@ -84,6 +85,19 @@ describe('Multi-select property grid', () => {
   it('shows a toggle with no definite state when the selection disagrees', () => {
     const html = renderGrid(new Set(['anchored']));
     expect(html).toContain('aria-checked="mixed"');
+  });
+
+  it('names the primary part and the shared groups in the selection notice', () => {
+    const html = plain(renderToString(<StudioSelectionNotice count={3} primaryName="Wall" />));
+    expect(html).toContain('3 parts selected');
+    expect(html).toContain('editing Wall');
+    // renderToString escapes the ampersand, so match the entity, not the raw text.
+    expect(html).toContain('Appearance &amp; Behavior sync to all');
+  });
+
+  it('falls back to a generic label when the selection has no primary part', () => {
+    const html = plain(renderToString(<StudioSelectionNotice count={2} primaryName={null} />));
+    expect(html).toContain('editing the primary part');
   });
 });
 

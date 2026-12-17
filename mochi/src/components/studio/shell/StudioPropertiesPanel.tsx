@@ -21,6 +21,7 @@ import { StudioPartQuickBar } from './StudioPartQuickControls';
 import { StudioPartScriptsSection } from './StudioPartScriptsSection';
 import { objectTypeIcon } from './objectIcons';
 import { SERVICE_ICONS } from './StudioExplorerServiceRow';
+import { StudioSelectionNotice } from './StudioSelectionNotice';
 
 export interface StudioPropertiesPanelProps {
   selectedObject: StudioObject | null;
@@ -148,9 +149,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
           </div>
         )}
         {selectedCount > 1 && (
-          <div className="mx-2.5 my-2 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-accent/12 text-xs text-studio-accent">
-            {selectedCount} parts selected - editing {selectedObject?.name ?? 'the primary part'} (Appearance &amp; Behavior sync to all)
-          </div>
+          <StudioSelectionNotice count={selectedCount} primaryName={selectedObject?.name ?? null} />
         )}
 
         {service && (

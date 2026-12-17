@@ -52,4 +52,12 @@ export interface StudioTranslations extends StudioPublishTranslations {
   propsMixed: string;
   /** Explanation shown when the selection disagrees on a shared value. */
   propsMixedTitle: string;
+  /** Notice shown when several parts are selected, after the count. */
+  propsSelectionParts: string;
+  /** Word before the name of the part being edited in the selection notice. */
+  propsSelectionEditing: string;
+  /** Stand-in for the part name when the selection has no resolvable primary part. */
+  propsSelectionPrimary: string;
+  /** Hint that shared rows in the selection notice write to every selected part. */
+  propsSelectionSyncHint: string;
 }

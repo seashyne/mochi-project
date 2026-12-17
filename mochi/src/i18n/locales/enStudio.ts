@@ -50,5 +50,9 @@ export const enStudio: StudioTranslations = {
   expSettingsSaveBtn: 'Save Settings',
   propsMixed: 'Mixed',
   propsMixedTitle: 'Selected parts disagree on this value. Editing it applies to all of them.',
+  propsSelectionParts: 'parts selected',
+  propsSelectionEditing: 'editing',
+  propsSelectionPrimary: 'the primary part',
+  propsSelectionSyncHint: 'Appearance & Behavior sync to all',
   expSettingsSavingBtn: 'Saving...'
 };

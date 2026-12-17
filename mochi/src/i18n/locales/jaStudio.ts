@@ -50,5 +50,9 @@ export const jaStudio: StudioTranslations = {
   expSettingsSaveBtn: '設定を保存',
   propsMixed: '異なる',
   propsMixedTitle: '選択中のパーツで、この値が一致していません。編集すると選択中のすべてに適用されます。',
+  propsSelectionParts: '個のパーツを選択中',
+  propsSelectionEditing: '編集中',
+  propsSelectionPrimary: 'メインのパーツ',
+  propsSelectionSyncHint: '外観と動作はすべての選択パーツに適用されます',
   expSettingsSavingBtn: '保存中...'
 };

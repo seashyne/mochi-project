@@ -50,5 +50,9 @@ export const zhStudio: StudioTranslations = {
   expSettingsSaveBtn: '保存设置',
   propsMixed: '不同',
   propsMixedTitle: '所选部件在此值上不一致。编辑将应用于所有选中部件。',
+  propsSelectionParts: '个部件已选中',
+  propsSelectionEditing: '正在编辑',
+  propsSelectionPrimary: '主部件',
+  propsSelectionSyncHint: '外观与行为将同步到所有选中部件',
   expSettingsSavingBtn: '正在保存...'
 };

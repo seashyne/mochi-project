@@ -50,5 +50,9 @@ export const idStudio: StudioTranslations = {
   expSettingsSaveBtn: 'Simpan Pengaturan',
   propsMixed: 'Bervariasi',
   propsMixedTitle: 'Bagian yang dipilih berbeda pada nilai ini. Edit akan diterapkan ke semua bagian terpilih.',
+  propsSelectionParts: 'bagian dipilih',
+  propsSelectionEditing: 'mengedit',
+  propsSelectionPrimary: 'bagian utama',
+  propsSelectionSyncHint: 'Appearance & Behavior disinkronkan ke semua bagian',
   expSettingsSavingBtn: 'Menyimpan...'
 };
