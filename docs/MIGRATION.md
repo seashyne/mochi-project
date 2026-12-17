@@ -1,6 +1,6 @@
 # Mochi Domain Migration Runbook
 
-Last migration: **2026-12-16** - from `lenout.com` (Cloudflare account `lenout`)
+Last migration: **2026-12-16** - from `lenout.com` (legacy Cloudflare account)
 to `tonnam.online` (Cloudflare account `alphaBot`). This document records what a
 domain move actually touches, then gives the runbook for the next one.
 

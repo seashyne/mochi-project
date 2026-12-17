@@ -180,8 +180,9 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    (17 ธันวาคม 2026)
 3. **ยังไม่ดำเนินการ (rollback แล้ว 17 ธันวาคม 2026)** เดิมทดลอง deploy worker ขนาดเล็ก
    ที่คืน `301` ทับบน worker เดิมทั้งสาม (`mochi-web`, `mochi-studio`, `mochi-cloud-api`)
-   ใน Cloudflare account ที่เป็นเจ้าของ custom domain ของ host เดิม แล้วจึง rollback
-   กลับ version เดิมทั้งสามตัวตามที่เจ้าของระบบยืนยัน ตอนนี้ host เดิมกลับมาตอบ `200`
+   ใน Cloudflare account ที่เป็นเจ้าของ custom domain ของ host เดิม (คนละ account กับ
+   `alphaBot` ที่โฮสต์ `tonnam.online` ทั้ง 8 host — worker ฝั่ง `alphaBot` ไม่ถูกแก้ไข)
+   แล้วจึง rollback กลับ version เดิมทั้งสามตัวตามที่เจ้าของระบบยืนยัน ตอนนี้ host เดิมกลับมาตอบ `200`
    ตามข้อ 5.4 การตั้ง redirect ต้องทำผ่าน Cloudflare Redirect Rules (dashboard หรือ
    API token ที่มีสิทธิ์ Zone Rulesets:Edit เพราะ OAuth token ของ wrangler มีเพียง
    zone read) การจับคู่ที่ต้องตั้ง:
