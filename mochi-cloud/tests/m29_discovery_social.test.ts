@@ -134,9 +134,9 @@ describe('M29 Game Discovery, Server Shards & D1 Community API', () => {
       DB: db,
       ASSETS: {} as R2Bucket,
       GAME_ROOM: gameRoomStub,
-      ALLOWED_ORIGINS: 'https://game.lenout.com',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     } as MochiEnv;
 

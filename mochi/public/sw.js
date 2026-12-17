@@ -15,7 +15,7 @@ const IMMUTABLE_PREFIXES = ['/assets/', '/draco/', '/basis/'];
 // Creator media keeps stable paths, so it is served from cache and refreshed in
 // the background instead of being trusted forever.
 const MEDIA_PREFIXES = ['/models/', '/skyboxes/', '/materials/', '/wasm/', '/fonts/'];
-const PUBLIC_CDN_ORIGIN = 'https://assets-game.lenout.com';
+const PUBLIC_CDN_ORIGIN = 'https://assets.tonnam.online';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

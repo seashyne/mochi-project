@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
 import { ManifestAssetRef } from '../src/services/manifestValidation';
 
-export const PUBLIC_URL = 'https://assets-game.lenout.com';
+export const PUBLIC_URL = 'https://assets.tonnam.online';
 export const bytesOf = (value: string) => new TextEncoder().encode(value);
 export const digestOf = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 

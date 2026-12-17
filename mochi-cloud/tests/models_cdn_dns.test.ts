@@ -1,5 +1,6 @@
 // Direct CDN Subdomain Edge Serving for 3D Models and Assets
-// Validates models-game.lenout.com and assets-game.lenout.com hostname routing
+// Validates models.tonnam.online and assets.tonnam.online hostname routing; the
+// (classic lenout asset hosts stay readable for cached clients.)
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { app } from '../src/index';
@@ -41,10 +42,10 @@ function makeCdnEnv(): MochiEnv {
     } as unknown as R2Bucket,
     GAME_ROOM: {} as DurableObjectNamespace,
     STUDIO_DRAFT: {} as DurableObjectNamespace,
-    ALLOWED_ORIGINS: 'https://game.lenout.com,https://studio-game.lenout.com',
-    API_HOSTNAME: 'api-game.lenout.com',
-    PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
-    PUBLIC_MODELS_URL: 'https://models-game.lenout.com',
+    ALLOWED_ORIGINS: 'https://tonnam.online,https://studio.tonnam.online',
+    API_HOSTNAME: 'api.tonnam.online',
+    PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
+    PUBLIC_MODELS_URL: 'https://models.tonnam.online',
     JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
   };
 }
@@ -56,21 +57,21 @@ describe('CDN Models and Assets Subdomain Routing', () => {
     env = makeCdnEnv();
   });
 
-  it('recognizes CDN hostnames accurately', () => {
+  it('recognizes CDN hostnames accurately, including the legacy lenout hosts', () => {
     expect(isCdnHostname('assets.lenout.com')).toBe(true);
     expect(isCdnHostname('cdn.lenout.com')).toBe(true);
     expect(isCdnHostname('models-game.lenout.com')).toBe(true);
     expect(isCdnHostname('assets-game.lenout.com')).toBe(true);
     expect(isCdnHostname('api.lenout.com')).toBe(false);
     expect(isCdnHostname('studio.lenout.com')).toBe(false);
-    expect(isCdnHostname('api-game.lenout.com')).toBe(false);
+    expect(isCdnHostname('api.tonnam.online')).toBe(false);
     expect(isCdnHostname('game.lenout.com')).toBe(false);
     expect(isCdnHostname('studio-game.lenout.com')).toBe(false);
   });
 
-  it('serves root informational probe on assets.lenout.com', async () => {
+  it('serves root informational probe on assets.tonnam.online', async () => {
     const res = await app.request(
-      'https://assets.lenout.com/',
+      'https://assets.tonnam.online/',
       { method: 'GET' },
       env
     );
@@ -80,9 +81,9 @@ describe('CDN Models and Assets Subdomain Routing', () => {
     expect(data.bucket).toBe('mochi-assets');
   });
 
-  it('serves root informational probe on models-game.lenout.com', async () => {
+  it('serves root informational probe on models.tonnam.online', async () => {
     const res = await app.request(
-      'https://models-game.lenout.com/',
+      'https://models.tonnam.online/',
       { method: 'GET' },
       env
     );
@@ -93,9 +94,9 @@ describe('CDN Models and Assets Subdomain Routing', () => {
     expect(data.bucket).toBe('mochi-assets');
   });
 
-  it('serves root informational probe on assets-game.lenout.com', async () => {
+  it('serves root informational probe on access-assets.tonnam.online', async () => {
     const res = await app.request(
-      'https://assets-game.lenout.com/',
+      'https://access-assets.tonnam.online/',
       { method: 'GET' },
       env
     );
@@ -107,7 +108,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('serves 3D GLB model with model/gltf-binary and CORS', async () => {
     const res = await app.request(
-      'https://models-game.lenout.com/models/trees/oak.glb',
+      'https://models.tonnam.online/models/trees/oak.glb',
       { method: 'GET' },
       env
     );
@@ -120,7 +121,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('supports Range partial content requests for progressive 3D streaming', async () => {
     const res = await app.request(
-      'https://models-game.lenout.com/models/trees/oak.glb',
+      'https://models.tonnam.online/models/trees/oak.glb',
       {
         method: 'GET',
         headers: { Range: 'bytes=0-9' }
@@ -135,7 +136,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('handles OPTIONS preflight on CDN domains', async () => {
     const res = await app.request(
-      'https://models-game.lenout.com/models/trees/oak.glb',
+      'https://models.tonnam.online/models/trees/oak.glb',
       { method: 'OPTIONS' },
       env
     );
@@ -146,7 +147,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('returns 404 for missing objects on CDN domain', async () => {
     const res = await app.request(
-      'https://models-game.lenout.com/not-found.glb',
+      'https://models.tonnam.online/not-found.glb',
       { method: 'GET' },
       env
     );
@@ -156,7 +157,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('serves mutable releases/latest.json with short revalidation cache and CORS', async () => {
     const res = await app.request(
-      'https://assets-game.lenout.com/releases/latest.json',
+      'https://assets.tonnam.online/releases/latest.json',
       { method: 'GET' },
       env
     );
@@ -167,7 +168,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('serves CDN material catalog index with short SWR cache and material maps as immutable', async () => {
     const indexRes = await app.request(
-      'https://assets-game.lenout.com/catalog/v1/materials/index.json',
+      'https://assets.tonnam.online/catalog/v1/materials/index.json',
       { method: 'GET' },
       env
     );
@@ -176,7 +177,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
     expect(indexRes.headers.get('Cache-Control')).toBe('public, max-age=300, stale-while-revalidate=3600');
 
     const mapRes = await app.request(
-      'https://assets-game.lenout.com/catalog/v1/materials/bricks_104/color.jpg',
+      'https://assets.tonnam.online/catalog/v1/materials/bricks_104/color.jpg',
       { method: 'GET' },
       env
     );
@@ -185,7 +186,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
     expect(mapRes.headers.get('Cache-Control')).toContain('immutable');
 
     const skyIndexRes = await app.request(
-      'https://assets-game.lenout.com/catalog/v1/skyboxes/index.json',
+      'https://assets.tonnam.online/catalog/v1/skyboxes/index.json',
       { method: 'GET' },
       env
     );
@@ -195,7 +196,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
 
   it('rejects access to private drafts without a valid token (Mode 2)', async () => {
     const res = await app.request(
-      'https://assets-game.lenout.com/drafts/usr_01/map_draft.glb',
+      'https://assets.tonnam.online/drafts/usr_01/map_draft.glb',
       { method: 'GET' },
       env
     );
@@ -211,7 +212,7 @@ describe('CDN Models and Assets Subdomain Routing', () => {
       7200
     );
     const res = await app.request(
-      `https://assets-game.lenout.com/drafts/usr_01/map_draft.glb?token=${validToken}`,
+      `https://assets.tonnam.online/drafts/usr_01/map_draft.glb?token=${validToken}`,
       { method: 'GET' },
       env
     );

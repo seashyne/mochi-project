@@ -1,5 +1,5 @@
 // Studio Subdomain App Architecture & Multi-Tenant Routing Test Suite
-// Verifies studio-game.lenout.com detection, root Hub routing, and cross-subdomain auth
+// Verifies studio.tonnam.online detection (legacy lenout studio hosts stay recognised), root Hub routing, and cross-subdomain auth
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
@@ -28,43 +28,43 @@ class MockStorage implements Storage {
 
 describe('Studio Subdomain: Architecture & Host Detection', () => {
   it('correctly identifies studio subdomains vs main portal hosts', () => {
-    expect(isStudioSubdomain('studio-game.lenout.com')).toBe(true);
-    expect(isStudioSubdomain('studio.lenout.com')).toBe(true);
-    expect(isStudioSubdomain('studio-preview.lenout.com')).toBe(true);
+    expect(isStudioSubdomain('studio.tonnam.online')).toBe(true);
+    expect(isStudioSubdomain('studio-preview.tonnam.online')).toBe(true);
+    expect(isStudioSubdomain('studio-staging.tonnam.online')).toBe(true);
     expect(isStudioSubdomain('studio.localhost')).toBe(true);
 
-    expect(isStudioSubdomain('game.lenout.com')).toBe(false);
-    expect(isStudioSubdomain('api-game.lenout.com')).toBe(false);
-    expect(isStudioSubdomain('assets-game.lenout.com')).toBe(false);
-    expect(isStudioSubdomain('lenout.com')).toBe(false);
+    expect(isStudioSubdomain('tonnam.online')).toBe(false);
+    expect(isStudioSubdomain('api.tonnam.online')).toBe(false);
+    expect(isStudioSubdomain('assets.tonnam.online')).toBe(false);
+    expect(isStudioSubdomain('www.tonnam.online')).toBe(false);
     expect(isStudioSubdomain('localhost')).toBe(false);
   });
 
   it('treats root path as studio on studio subdomain without requiring /studio prefix', () => {
-    const hubRoute = parseStudioRoute('/', '', 'studio-game.lenout.com');
+    const hubRoute = parseStudioRoute('/', '', 'studio.tonnam.online');
     expect(hubRoute.isStudio).toBe(true);
     expect(hubRoute.mapId).toBeNull();
 
-    const normalRoot = parseStudioRoute('/', '', 'game.lenout.com');
+    const normalRoot = parseStudioRoute('/', '', 'tonnam.online');
     expect(normalRoot.isStudio).toBe(false);
     expect(normalRoot.mapId).toBeNull();
   });
 
   it('parses direct UUID path on studio subdomain without /studio prefix', () => {
     const targetUuid = 'c686b8f3-31a5-44cd-b06c-5fc89e53f9d0';
-    const directRoute = parseStudioRoute(`/${targetUuid}`, '', 'studio-game.lenout.com');
+    const directRoute = parseStudioRoute(`/${targetUuid}`, '', 'studio.tonnam.online');
     expect(directRoute.isStudio).toBe(true);
     expect(directRoute.mapId).toBe(targetUuid);
 
-    const prefixedRoute = parseStudioRoute(`/studio/${targetUuid}`, '', 'studio-game.lenout.com');
+    const prefixedRoute = parseStudioRoute(`/studio/${targetUuid}`, '', 'studio.tonnam.online');
     expect(prefixedRoute.isStudio).toBe(true);
     expect(prefixedRoute.mapId).toBe(targetUuid);
   });
 
   it('isStudioPathname returns true for any path when on studio subdomain', () => {
-    expect(isStudioPathname('/', 'studio-game.lenout.com')).toBe(true);
-    expect(isStudioPathname('/c686b8f3-31a5-44cd-b06c-5fc89e53f9d0', 'studio-game.lenout.com')).toBe(true);
-    expect(isStudioPathname('/', 'game.lenout.com')).toBe(false);
+    expect(isStudioPathname('/', 'studio.tonnam.online')).toBe(true);
+    expect(isStudioPathname('/c686b8f3-31a5-44cd-b06c-5fc89e53f9d0', 'studio.tonnam.online')).toBe(true);
+    expect(isStudioPathname('/', 'tonnam.online')).toBe(false);
   });
 });
 
@@ -73,7 +73,7 @@ describe('Studio Subdomain: Cross-Site Link Resolution', () => {
 
   beforeEach(() => {
     mockWindow = {
-      location: { hostname: 'game.lenout.com', protocol: 'https:' }
+      location: { hostname: 'tonnam.online', protocol: 'https:' }
     };
     (globalThis as unknown as { window?: unknown }).window = mockWindow;
   });

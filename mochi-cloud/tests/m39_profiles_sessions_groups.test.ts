@@ -53,9 +53,9 @@ describe('M39 Profile Photos, Multi-Session Accounts, LAN CORS & Group Studio', 
       DB: db,
       ASSETS: createMemoryR2(),
       GAME_ROOM: {} as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5174,local-lan',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5174,local-lan',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
   });
@@ -75,7 +75,7 @@ describe('M39 Profile Photos, Multi-Session Accounts, LAN CORS & Group Studio', 
     }, env);
     expect(badPort.headers.get('Access-Control-Allow-Origin')).not.toBe('http://10.80.136.232:8080');
 
-    const strictEnv = { ...env, ALLOWED_ORIGINS: 'https://game.lenout.com' };
+    const strictEnv = { ...env, ALLOWED_ORIGINS: 'https://tonnam.online' };
     const strictLan = await app.request('/api/v1/health', {
       headers: { Origin: 'http://10.80.136.232:5174' }
     }, strictEnv);
@@ -93,7 +93,7 @@ describe('M39 Profile Photos, Multi-Session Accounts, LAN CORS & Group Studio', 
     }, env);
     expect(uploadRes.status).toBe(200);
     const uploaded = (await uploadRes.json()) as { avatarUrl: string; user: { avatarUrl: string | null } };
-    expect(uploaded.avatarUrl).toContain('https://assets-game.lenout.com/avatars/');
+    expect(uploaded.avatarUrl).toContain('https://assets.tonnam.online/avatars/');
 
     const form = new FormData();
     form.append('file', new File([new Uint8Array([137, 80, 78, 71])], 'avatar.png', { type: 'image/png' }));
@@ -108,7 +108,7 @@ describe('M39 Profile Photos, Multi-Session Accounts, LAN CORS & Group Studio', 
       headers: { Authorization: `Bearer ${alice.token}` }
     }, env);
     const meJson = (await meRes.json()) as { user: { avatarUrl: string | null } };
-    expect(meJson.user.avatarUrl).toContain('https://assets-game.lenout.com/avatars/');
+    expect(meJson.user.avatarUrl).toContain('https://assets.tonnam.online/avatars/');
 
     const clearRes = await app.request('/api/v1/auth/avatar-photo', {
       method: 'DELETE',
@@ -260,7 +260,7 @@ describe('M39 Profile Photos, Multi-Session Accounts, LAN CORS & Group Studio', 
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bob.token}` },
       body: JSON.stringify({
         versionNumber: '1.0.0',
-        bundleUrl: 'https://assets-game.lenout.com/games/coop/v1.json',
+        bundleUrl: 'https://assets.tonnam.online/games/coop/v1.json',
         manifestJson: JSON.stringify({ objects: [{ id: 'p1' }], scriptCode: 'print("ok")' }),
         draftId: projJson.draft.id
       })

@@ -66,15 +66,15 @@ describe('Binary room frame decoding', () => {
 
 describe('Binary room WebSocket URL', () => {
   it('adds binary=1 only when requested', () => {
-    const binaryUrl = getRoomWebSocketUrl('lobby', 'tok', 'usr_1', 'https://api-game.lenout.com', true);
+    const binaryUrl = getRoomWebSocketUrl('lobby', 'tok', 'usr_1', 'https://api.tonnam.online', true);
     expect(binaryUrl).toContain('binary=1');
     expect(binaryUrl).toContain('token=tok');
     expect(binaryUrl).toContain('playerId=usr_1');
 
-    const jsonUrl = getRoomWebSocketUrl('lobby', 'tok', 'usr_1', 'https://api-game.lenout.com');
+    const jsonUrl = getRoomWebSocketUrl('lobby', 'tok', 'usr_1', 'https://api.tonnam.online');
     expect(jsonUrl).not.toContain('binary=1');
 
-    const pinned = getRoomWebSocketUrl('lobby', 'tok', 'usr_1', 'https://api-game.lenout.com', true, 'game_1', 3);
+    const pinned = getRoomWebSocketUrl('lobby', 'tok', 'usr_1', 'https://api.tonnam.online', true, 'game_1', 3);
     expect(pinned).toContain('gameId=game_1');
     expect(pinned).toContain('shard=3');
     expect(jsonUrl).not.toContain('shard=');
@@ -90,8 +90,8 @@ describe('room invites', () => {
   });
 
   it('builds an invite link for a shard', () => {
-    const location = { origin: 'https://game.lenout.com', pathname: '/play/map_1' };
-    expect(buildRoomInviteUrl(2, location)).toBe('https://game.lenout.com/play/map_1?shard=2');
-    expect(buildRoomInviteUrl(null, location)).toBe('https://game.lenout.com/play/map_1');
+    const location = { origin: 'https://tonnam.online', pathname: '/play/map_1' };
+    expect(buildRoomInviteUrl(2, location)).toBe('https://tonnam.online/play/map_1?shard=2');
+    expect(buildRoomInviteUrl(null, location)).toBe('https://tonnam.online/play/map_1');
   });
 });

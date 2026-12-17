@@ -29,7 +29,7 @@ const sampleGame: GameSummary = {
 
 describe('M30 Client Platform Services, Private Servers & Game Store UI', () => {
   it('builds WebSocket URL with private server accessCode and reads query param', () => {
-    const url = getRoomWebSocketUrl('room_neon-obby', 'tok', 'u2', 'https://api-game.lenout.com', true, 'g1', undefined, 'vip_abc123');
+    const url = getRoomWebSocketUrl('room_neon-obby', 'tok', 'u2', 'https://api.tonnam.online', true, 'g1', undefined, 'vip_abc123');
     expect(url).toContain('accessCode=vip_abc123');
     expect(readAccessCodeParam('?accessCode=vip_abc123')).toBe('vip_abc123');
     expect(readAccessCodeParam('?shard=2')).toBeUndefined();

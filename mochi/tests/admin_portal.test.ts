@@ -19,7 +19,7 @@ describe('Admin Backoffice API, RBAC Guards, and Route Resolution', () => {
     mockFetch = vi.fn();
     vi.stubGlobal('fetch', mockFetch);
     client = new ApiClient({
-      baseUrl: 'https://api-game.lenout.com',
+      baseUrl: 'https://api.tonnam.online',
       authToken: 'test-admin-jwt'
     });
     api = new AdminApi(client);
@@ -55,7 +55,7 @@ describe('Admin Backoffice API, RBAC Guards, and Route Resolution', () => {
     });
 
     const [calledUrl, init] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(calledUrl).toBe('https://api-game.lenout.com/api/v1/admin/stats');
+    expect(calledUrl).toBe('https://api.tonnam.online/api/v1/admin/stats');
     expect(init.method).toBe('GET');
   });
 
@@ -129,7 +129,7 @@ describe('Admin Backoffice API, RBAC Guards, and Route Resolution', () => {
     expect(patchRes.user.isBanned).toBe(true);
 
     const [patchUrl, patchInit] = mockFetch.mock.calls[1] as [string, RequestInit];
-    expect(patchUrl).toBe('https://api-game.lenout.com/api/v1/admin/users/usr_01');
+    expect(patchUrl).toBe('https://api.tonnam.online/api/v1/admin/users/usr_01');
     expect(patchInit.method).toBe('PATCH');
     expect(JSON.parse(String(patchInit.body))).toEqual({
       role: 'admin',

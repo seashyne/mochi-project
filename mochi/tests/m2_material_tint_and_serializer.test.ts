@@ -28,7 +28,7 @@ describe('M2 Features 6e & 7e: Material & Texture Tinting Parity', () => {
     const customPart = part({
       id: 'custom_tint',
       color: '#ff3366',
-      textureUrl: 'https://access-game.lenout.com/custom.png'
+      textureUrl: 'https://access-assets.tonnam.online/custom.png'
     });
 
     const rtMesh = buildRuntimeMesh(customPart) as THREE.Mesh;
@@ -113,11 +113,11 @@ describe('M2 Features 6e & 7e: Material & Texture Tinting Parity', () => {
   it('clears custom PBR map fields in setNodeMaterialTexture', () => {
     const obj = part({
       textureAccessId: 'acc_1',
-      textureUrl: 'https://access-game.lenout.com/a.png',
-      normalTextureUrl: 'https://access-game.lenout.com/n.png',
-      roughnessTextureUrl: 'https://access-game.lenout.com/r.png',
-      metalnessTextureUrl: 'https://access-game.lenout.com/m.png',
-      aoTextureUrl: 'https://access-game.lenout.com/ao.png'
+      textureUrl: 'https://access-assets.tonnam.online/a.png',
+      normalTextureUrl: 'https://access-assets.tonnam.online/n.png',
+      roughnessTextureUrl: 'https://access-assets.tonnam.online/r.png',
+      metalnessTextureUrl: 'https://access-assets.tonnam.online/m.png',
+      aoTextureUrl: 'https://access-assets.tonnam.online/ao.png'
     });
     const mesh = buildRuntimeMesh(obj);
     setNodeMaterialTexture(obj, mesh, 'wood_planks');
@@ -146,7 +146,7 @@ describe('M2 Feature 7d: Serializer & buildNodeDef Round-Trip Parity', () => {
       friction: 0.2,
       elasticity: 0.8,
       materialTexture: 'slate_rock',
-      textureUrl: 'https://access-game.lenout.com/a.png',
+      textureUrl: 'https://access-assets.tonnam.online/a.png',
       textureAccessId: 'acc_a',
       serviceId: 'workspace',
       tags: ['VIP', 'Hazard'],
@@ -165,7 +165,7 @@ describe('M2 Feature 7d: Serializer & buildNodeDef Round-Trip Parity', () => {
       friction: 0.2,
       elasticity: 0.8,
       materialTexture: 'slate_rock',
-      textureUrl: 'https://access-game.lenout.com/a.png',
+      textureUrl: 'https://access-assets.tonnam.online/a.png',
       textureAccessId: 'acc_a',
       serviceId: 'workspace'
     });
@@ -190,9 +190,9 @@ describe('M2 Feature 7d: Serializer & buildNodeDef Round-Trip Parity', () => {
         friction: 0.15,
         elasticity: 0.75,
         materialTexture: 'marble_white',
-        textureUrl: 'https://access-game.lenout.com/c.png',
+        textureUrl: 'https://access-assets.tonnam.online/c.png',
         textureAccessId: 'acc_c',
-        normalTextureUrl: 'https://access-game.lenout.com/n.png',
+        normalTextureUrl: 'https://access-assets.tonnam.online/n.png',
         normalTextureAccessId: 'acc_n',
         serviceId: 'replicatedstorage',
         tags: ['TagA'],
@@ -210,9 +210,9 @@ describe('M2 Feature 7d: Serializer & buildNodeDef Round-Trip Parity', () => {
       friction: 0.15,
       elasticity: 0.75,
       materialTexture: 'marble_white',
-      textureUrl: 'https://access-game.lenout.com/c.png',
+      textureUrl: 'https://access-assets.tonnam.online/c.png',
       textureAccessId: 'acc_c',
-      normalTextureUrl: 'https://access-game.lenout.com/n.png',
+      normalTextureUrl: 'https://access-assets.tonnam.online/n.png',
       normalTextureAccessId: 'acc_n',
       serviceId: 'replicatedstorage',
       tags: ['TagA'],

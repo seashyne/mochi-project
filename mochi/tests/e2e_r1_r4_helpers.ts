@@ -129,7 +129,7 @@ export function createFakeR2CloudSimulator(ownerId = 'creator_1') {
 
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-    const u = new URL(rawUrl, 'https://api-game.lenout.com');
+    const u = new URL(rawUrl, 'https://api.tonnam.online');
     const method = (init?.method || 'GET').toUpperCase();
     const hdrs: Record<string, string> = {};
     if (init?.headers) new Headers(init.headers).forEach((v, k) => { hdrs[k.toLowerCase()] = v; });
@@ -140,7 +140,7 @@ export function createFakeR2CloudSimulator(ownerId = 'creator_1') {
       const p = JSON.parse(bodyText || '{}') as { filename: string; contentType: string; sizeBytes: number; sha256?: string };
       const sha = (p.sha256 || `${++seq}`).toLowerCase();
       const key = `assets/sha256/${sha}`;
-      const pub = `https://access-game.lenout.com/api/v1/assets/file/${key}`;
+      const pub = `https://access-assets.tonnam.online/api/v1/assets/file/${key}`;
       if (filesByKey.has(key)) return json({ existing: true, assetKey: key, publicUrl: pub, sizeBytes: p.sizeBytes, registered: true });
       const uploadId = `upl_${++seq}`;
       sessions.set(uploadId, { assetKey: key, filename: p.filename, contentType: normMime(p.filename, p.contentType), sizeBytes: p.sizeBytes, sha256: sha, parts: new Map() });
@@ -167,7 +167,7 @@ export function createFakeR2CloudSimulator(ownerId = 'creator_1') {
         visibility: 'private', accessId, status: 'ready', bytes: sess.parts.get(1) ?? new Uint8Array(sess.sizeBytes), createdAt: now, updatedAt: now
       };
       filesById.set(id, rec); filesByKey.set(rec.objectKey, rec); filesByAccessId.set(accessId, rec);
-      return json({ assetKey: rec.objectKey, publicUrl: `https://access-game.lenout.com/api/v1/assets/file/${rec.objectKey}`, sizeBytes: rec.sizeBytes, contentType: rec.contentType, etag: 'etag_final', registered: true });
+      return json({ assetKey: rec.objectKey, publicUrl: `https://access-assets.tonnam.online/api/v1/assets/file/${rec.objectKey}`, sizeBytes: rec.sizeBytes, contentType: rec.contentType, etag: 'etag_final', registered: true });
     }
     if (u.pathname === '/api/v1/files' && method === 'GET') return json({ files: [...filesById.values()] });
     if (u.pathname.startsWith('/api/v1/files/') && method === 'PATCH') {
@@ -182,7 +182,7 @@ export function createFakeR2CloudSimulator(ownerId = 'creator_1') {
       const keys = [...filesByAccessId.values()].map((f) => ({
         accessId: f.accessId, fileId: f.id, ownerId: f.ownerId, status: f.status, createdAt: f.createdAt,
         name: f.name, kind: f.kind, objectKey: f.objectKey, visibility: f.visibility, contentType: f.contentType,
-        url: `https://access-game.lenout.com/api/v1/assets/file/${f.objectKey}`
+        url: `https://access-assets.tonnam.online/api/v1/assets/file/${f.objectKey}`
       }));
       return json({ keys, total: keys.length });
     }
@@ -190,7 +190,7 @@ export function createFakeR2CloudSimulator(ownerId = 'creator_1') {
       const rec = filesByAccessId.get(decodeURIComponent(u.pathname.slice('/api/v1/access/assets/'.length)));
       if (!rec) return json({ error: 'Not found' }, 404);
       if (rec.status !== 'ready') return json({ error: 'Blocked' }, 409);
-      return json({ accessId: rec.accessId, fileId: rec.id, name: rec.name, kind: rec.kind, contentType: rec.contentType, sizeBytes: rec.sizeBytes, visibility: rec.visibility, status: 'ready', url: `https://access-game.lenout.com/api/v1/assets/file/${rec.objectKey}` });
+      return json({ accessId: rec.accessId, fileId: rec.id, name: rec.name, kind: rec.kind, contentType: rec.contentType, sizeBytes: rec.sizeBytes, visibility: rec.visibility, status: 'ready', url: `https://access-assets.tonnam.online/api/v1/assets/file/${rec.objectKey}` });
     }
     if (u.pathname.startsWith('/api/v1/assets/file/') && method === 'GET') {
       const rec = filesByKey.get(decodeURIComponent(u.pathname.slice('/api/v1/assets/file/'.length)));

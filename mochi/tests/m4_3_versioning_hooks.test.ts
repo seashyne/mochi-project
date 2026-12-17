@@ -73,7 +73,7 @@ describe('M4-3 Versioning, Publish & Save Hooks', () => {
     const publishSpy = vi.spyOn(gamesApi, 'publish').mockResolvedValue({
       version: {
         id: 'ver_100', gameId: 'game_new_1', versionNumber: '1.0.0', changelog: 'Launch notes',
-        bundleUrl: 'https://game.lenout.com/games/cyber-obby', manifestJson: '{}',
+        bundleUrl: 'https://tonnam.online/games/cyber-obby', manifestJson: '{}',
         status: 'published', publishedAt: '2026-12-06T00:01:00Z', createdAt: '2026-12-06T00:01:00Z'
       }
     });
@@ -108,7 +108,7 @@ describe('M4-3 Versioning, Publish & Save Hooks', () => {
     publishSpy.mockResolvedValueOnce({
       version: {
         id: 'ver_101', gameId: 'game_new_1', versionNumber: '1.0.1', changelog: 'Patch fix',
-        bundleUrl: 'https://game.lenout.com/games/cyber-obby', manifestJson: '{}',
+        bundleUrl: 'https://tonnam.online/games/cyber-obby', manifestJson: '{}',
         status: 'published', publishedAt: '2026-12-06T00:02:00Z', createdAt: '2026-12-06T00:02:00Z'
       }
     });

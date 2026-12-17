@@ -217,7 +217,7 @@ describe('M2 Feature 6e: Upgraded StudioTexturePickerField', () => {
   afterEach(() => clearCdnMaterialCache());
 
   it('renders Uploaded Textures, Local Presets, and CDN Catalog optgroups and handles custom textureUrl', () => {
-    const cdnPreset = buildCdnMaterialPreset('weathered_planks', 'https://assets-game.lenout.com', {
+    const cdnPreset = buildCdnMaterialPreset('weathered_planks', 'https://assets.tonnam.online', {
       name: 'Weathered Planks',
       category: 'wood'
     })!;
@@ -239,7 +239,7 @@ describe('M2 Feature 6e: Upgraded StudioTexturePickerField', () => {
 
     const uploadHtml = renderToString(
       <StudioTexturePickerField
-        object={part({ textureUrl: 'https://access-game.lenout.com/tex.png' })}
+        object={part({ textureUrl: 'https://access-assets.tonnam.online/tex.png' })}
         onUpdate={vi.fn()}
         token={null}
       />
@@ -247,7 +247,7 @@ describe('M2 Feature 6e: Upgraded StudioTexturePickerField', () => {
     expect(uploadHtml).toContain('Custom uploaded texture');
 
     const groups = buildObjectPropertyGroups(
-      part({ textureUrl: 'https://access-game.lenout.com/tex.png' }),
+      part({ textureUrl: 'https://access-assets.tonnam.online/tex.png' }),
       vi.fn()
     );
     const texCtrl = groups.flatMap((g) => g.rows).find((r) => r.key === 'texture')?.control;

@@ -81,8 +81,8 @@ describe('Team Create REST gateway', () => {
       ASSETS: {} as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
       ALLOWED_ORIGINS: 'http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
     owner = await register(env, 'team_owner', 'owner@mochi.dev');

@@ -35,7 +35,7 @@ describe('tauriBridge (Windows, Linux, Android native Rust IPC)', () => {
     expect(isTauri()).toBe(false);
     expect(await getNativePlatformInfo()).toBeNull();
     expect(await consumePendingDeepLink()).toBeNull();
-    expect(await fetchCachedAssetNative('https://assets-game.lenout.com/a.glb')).toBeNull();
+    expect(await fetchCachedAssetNative('https://assets.tonnam.online/a.glb')).toBeNull();
     expect(await getNativeCacheStats()).toBeNull();
     expect(await clearNativeCache()).toBe(0);
     expect(await saveStudioFileNative('world.mochi', 'mochi', new Uint8Array([1, 2]))).toBeNull();
@@ -94,7 +94,7 @@ describe('tauriBridge (Windows, Linux, Android native Rust IPC)', () => {
             currentVersion: '26.1.0',
             latestVersion: '26.2.0',
             updateAvailable: true,
-            downloadUrl: 'https://assets-game.lenout.com/releases/v26.2.0/MochiPlayer.AppImage',
+            downloadUrl: 'https://assets.tonnam.online/releases/v26.2.0/MochiPlayer.AppImage',
             sha256: 'deadbeef'
           };
         default:
@@ -115,7 +115,7 @@ describe('tauriBridge (Windows, Linux, Android native Rust IPC)', () => {
     expect(link?.targetId).toBe('obby_42');
     expect(link?.roomCode).toBe('ROOM9');
 
-    const cached = await fetchCachedAssetNative('https://assets-game.lenout.com/m.glb');
+    const cached = await fetchCachedAssetNative('https://assets.tonnam.online/m.glb');
     expect(cached ? Array.from(new Uint8Array(cached)) : []).toEqual([10, 20, 30]);
     expect((await getNativeCacheStats())?.entryCount).toBe(3);
     expect(await clearNativeCache()).toBe(3);

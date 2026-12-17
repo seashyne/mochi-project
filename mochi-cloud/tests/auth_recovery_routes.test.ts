@@ -14,9 +14,9 @@ describe('Auth Recovery & Gameplay Routes', () => {
       DB: createMockDb(),
       ASSETS: {} as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
 
@@ -28,7 +28,7 @@ describe('Auth Recovery & Gameplay Routes', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: 'playerone',
-          email: 'player@game.lenout.com',
+          email: 'player@game.tonnam.online',
           password: 'Password123!',
           displayName: 'Player One'
         })
@@ -37,12 +37,12 @@ describe('Auth Recovery & Gameplay Routes', () => {
     );
 
     const otp = await env.DB.prepare('SELECT code FROM email_verification_otps WHERE email = ?')
-      .bind('player@game.lenout.com').first<{ code: string }>();
+      .bind('player@game.tonnam.online').first<{ code: string }>();
 
     const verifyRes = await app.request('/api/v1/auth/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'player@game.lenout.com', code: otp!.code })
+      body: JSON.stringify({ email: 'player@game.tonnam.online', code: otp!.code })
     }, env);
 
     const json = (await verifyRes.json()) as { token: string };
@@ -54,12 +54,12 @@ describe('Auth Recovery & Gameplay Routes', () => {
     const forgotRes = await app.request('/api/v1/auth/forgot-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'player@game.lenout.com' })
+      body: JSON.stringify({ email: 'player@game.tonnam.online' })
     }, env);
     expect(forgotRes.status).toBe(200);
 
     const resetOtp = await env.DB.prepare('SELECT code FROM email_verification_otps WHERE email = ? ORDER BY expires_at DESC')
-      .bind('player@game.lenout.com').first<{ code: string }>();
+      .bind('player@game.tonnam.online').first<{ code: string }>();
     expect(resetOtp).toBeTruthy();
 
     // 2. Reject reset with bad code
@@ -67,7 +67,7 @@ describe('Auth Recovery & Gameplay Routes', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: 'player@game.lenout.com',
+        email: 'player@game.tonnam.online',
         code: '000000',
         newPassword: 'BrandNewPassword2026!'
       })
@@ -79,7 +79,7 @@ describe('Auth Recovery & Gameplay Routes', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: 'player@game.lenout.com',
+        email: 'player@game.tonnam.online',
         code: resetOtp!.code,
         newPassword: 'BrandNewPassword2026!'
       })
@@ -87,7 +87,7 @@ describe('Auth Recovery & Gameplay Routes', () => {
     expect(goodReset.status).toBe(200);
     const resetJson = (await goodReset.json()) as { token: string; user: { email: string } };
     expect(resetJson.token).toBeTruthy();
-    expect(resetJson.user.email).toBe('player@game.lenout.com');
+    expect(resetJson.user.email).toBe('player@game.tonnam.online');
   });
 
   it('supports passwordless email-code login dispatch and verification', async () => {
@@ -95,12 +95,12 @@ describe('Auth Recovery & Gameplay Routes', () => {
     const dispatchRes = await app.request('/api/v1/auth/email-code-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'player@game.lenout.com' })
+      body: JSON.stringify({ email: 'player@game.tonnam.online' })
     }, env);
     expect(dispatchRes.status).toBe(200);
 
     const loginOtp = await env.DB.prepare('SELECT code FROM email_verification_otps WHERE email = ? ORDER BY expires_at DESC')
-      .bind('player@game.lenout.com').first<{ code: string }>();
+      .bind('player@game.tonnam.online').first<{ code: string }>();
     expect(loginOtp).toBeTruthy();
 
     // 2. Verify login code
@@ -108,7 +108,7 @@ describe('Auth Recovery & Gameplay Routes', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: 'player@game.lenout.com',
+        email: 'player@game.tonnam.online',
         code: loginOtp!.code
       })
     }, env);

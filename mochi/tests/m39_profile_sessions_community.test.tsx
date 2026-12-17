@@ -17,7 +17,7 @@ import { id } from '../src/i18n/locales/id';
 
 const fakeUser = {
   id: 'u1', numericId: 10001, username: 'alice', email: 'a@x.dev',
-  displayName: 'Alice', role: 'creator', avatarUrl: 'https://assets-game.lenout.com/avatars/u1/a.webp'
+  displayName: 'Alice', role: 'creator', avatarUrl: 'https://assets.tonnam.online/avatars/u1/a.webp'
 };
 
 afterEach(() => {

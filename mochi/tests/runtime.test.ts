@@ -20,10 +20,10 @@ describe('Mochi Web Client & Runtime Foundation', () => {
       'room_alpha',
       'tok_123',
       'plr_1',
-      'https://api-game.lenout.com'
+      'https://api.tonnam.online'
     );
     expect(wssUrl).toBe(
-      'wss://api-game.lenout.com/api/v1/rooms/room_alpha/ws?token=tok_123&playerId=plr_1'
+      'wss://api.tonnam.online/api/v1/rooms/room_alpha/ws?token=tok_123&playerId=plr_1'
     );
 
     const wsUrl = getRoomWebSocketUrl(

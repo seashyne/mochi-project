@@ -10,8 +10,8 @@ import { RoomEvent } from '../src/api/types';
 describe('Realtime Multiplayer Runtime Subsystem', () => {
   describe('Room WebSocket URL Resolution', () => {
     it('constructs valid wss:// URL from custom staging/production host', () => {
-      const url = getRoomWebSocketUrl('room_speed_run', 'jwt_test_token', 'usr_99', 'https://api-game.lenout.com');
-      expect(url).toContain('wss://api-game.lenout.com/api/v1/rooms/room_speed_run/ws');
+      const url = getRoomWebSocketUrl('room_speed_run', 'jwt_test_token', 'usr_99', 'https://api.tonnam.online');
+      expect(url).toContain('wss://api.tonnam.online/api/v1/rooms/room_speed_run/ws');
       expect(url).toContain('token=jwt_test_token');
       expect(url).toContain('playerId=usr_99');
     });

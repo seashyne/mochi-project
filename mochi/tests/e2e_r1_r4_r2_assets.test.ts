@@ -28,7 +28,7 @@ import {
   makeStudioPart, withMockFetchAsync, type ExtendedPbrFields
 } from './e2e_r1_r4_helpers';
 
-function makeClientApi(base = 'https://api-game.lenout.com') {
+function makeClientApi(base = 'https://api.tonnam.online') {
   const client = new ApiClient({ baseUrl: base, authToken: 'tok_creator' });
   return { uploader: new MultipartUploader(client), lib: new AssetLibraryApi(client), drafts: new StudioDraftsApi(client) };
 }
@@ -75,7 +75,7 @@ describe('E2E F4 & F5 (R3/R4): R2 Custom Skybox & Custom PBR Materials', () => {
       const manifest = JSON.stringify({
         objects: [],
         environment: {
-          ...STARTER_ENVIRONMENT, customSkyboxUrl: 'https://access-game.lenout.com/api/v1/assets/file/assets/sha256/abc',
+          ...STARTER_ENVIRONMENT, customSkyboxUrl: 'https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/abc',
           customSkyboxAccessId: 'acc_00000000000000000001', customSkyboxFormat: 'hdr'
         }
       });
@@ -87,10 +87,10 @@ describe('E2E F4 & F5 (R3/R4): R2 Custom Skybox & Custom PBR Materials', () => {
     it('T1-F4-4: SceneEnvironment.apply passes customSkyboxUrl and explicit format to skybox loader', async () => {
       const spy = vi.spyOn(skyLoader, 'loadSkyboxTexture').mockRejectedValue(new Error('headless'));
       const env = new SceneEnvironment(new THREE.Scene(), {
-        ...STARTER_ENVIRONMENT, customSkyboxUrl: 'https://access-game.lenout.com/api/v1/assets/file/assets/sha256/sky', customSkyboxFormat: 'image'
+        ...STARTER_ENVIRONMENT, customSkyboxUrl: 'https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/sky', customSkyboxFormat: 'image'
       });
       await env.apply(env.getState(), createFakeRenderer());
-      expect(spy).toHaveBeenCalledWith('https://access-game.lenout.com/api/v1/assets/file/assets/sha256/sky', 'image');
+      expect(spy).toHaveBeenCalledWith('https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/sky', 'image');
       env.dispose();
     });
 
@@ -164,7 +164,7 @@ describe('E2E F4 & F5 (R3/R4): R2 Custom Skybox & Custom PBR Materials', () => {
       const html = renderToString(
         React.createElement(StudioPropertiesPanel, {
           selectedObject: null, selectedService: 'sky', selectedCount: 0, objects: [],
-          environment: { ...STARTER_ENVIRONMENT, customSkyboxUrl: 'https://access-game.lenout.com/api/v1/assets/file/assets/sha256/sky' },
+          environment: { ...STARTER_ENVIRONMENT, customSkyboxUrl: 'https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/sky' },
           onEnvironmentChange: vi.fn(), onUpdateObject: vi.fn()
         })
       );
@@ -291,8 +291,8 @@ describe('E2E F4 & F5 (R3/R4): R2 Custom Skybox & Custom PBR Materials', () => {
     });
 
     it('T2-F5-5: resolveAccessAssetUrl normalizes host slashes and keeps external HTTPS URLs intact', () => {
-      expect(resolveAccessAssetUrl('/api/v1/assets/file/assets/sha256/a', 'https://access-game.lenout.com/')).toBe('https://access-game.lenout.com/api/v1/assets/file/assets/sha256/a');
-      expect(resolveAccessAssetUrl('https://cdn.example.net/x.png', 'https://access-game.lenout.com')).toBe('https://cdn.example.net/x.png');
+      expect(resolveAccessAssetUrl('/api/v1/assets/file/assets/sha256/a', 'https://access-assets.tonnam.online/')).toBe('https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/a');
+      expect(resolveAccessAssetUrl('https://cdn.example.net/x.png', 'https://access-assets.tonnam.online')).toBe('https://cdn.example.net/x.png');
     });
   });
 });

@@ -34,9 +34,9 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
           fetch: async () => new Response(null, { status: 101 })
         } as unknown as DurableObjectStub)
       } as unknown as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'super-secure-jwt-secret-key-32-chars-min'
     };
   });
@@ -126,16 +126,16 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
     expect(escapes).toEqual([]);
   });
 
-  it('Probe 2A: evaluates CORS with game.lenout.com and custom domain https://mochigame.com', async () => {
-    // 1. Default domain game.lenout.com
+  it('Probe 2A: evaluates CORS with tonnam.online and custom domain https://mochigame.com', async () => {
+    // 1. Default domain tonnam.online
     const defaultRes = await app.request(
       '/api/v1/health',
-      { method: 'GET', headers: { Origin: 'https://game.lenout.com' } },
+      { method: 'GET', headers: { Origin: 'https://tonnam.online' } },
       env
     );
     expect(defaultRes.status).toBe(200);
     expect(defaultRes.headers.get('Access-Control-Allow-Origin')).toBe(
-      'https://game.lenout.com'
+      'https://tonnam.online'
     );
 
     // 2. Custom domain rebinding via ALLOWED_ORIGINS
@@ -168,8 +168,8 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
     const maliciousOrigins = [
       'https://evil.com',
       'https://attacker.org',
-      'https://game.lenout.com.evil.com',
-      'https://not-game.lenout.com',
+      'https://tonnam.online.evil.com',
+      'https://not-tonnam.online',
       'null'
     ];
 
@@ -185,7 +185,7 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
   });
 
   it('permits multipart hash headers without widening the allowed origins', async () => {
-    for (const origin of ['https://game.lenout.com', 'https://untrusted.example']) {
+    for (const origin of ['https://tonnam.online', 'https://untrusted.example']) {
       const response = await app.request('/api/v1/assets/multipart/part', {
         method: 'OPTIONS',
         headers: {
@@ -198,7 +198,7 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
       const headers = response.headers.get('Access-Control-Allow-Headers')!.toLowerCase().split(/,\s*/);
       expect(headers).toEqual(expect.arrayContaining(['content-type', 'x-upload-token', 'x-part-sha256']));
       expect(response.headers.get('Access-Control-Allow-Methods')).toContain('PUT');
-      expect(response.headers.get('Access-Control-Allow-Origin') === origin).toBe(origin === 'https://game.lenout.com');
+      expect(response.headers.get('Access-Control-Allow-Origin') === origin).toBe(origin === 'https://tonnam.online');
     }
   });
 
@@ -208,7 +208,7 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
       {
         method: 'OPTIONS',
         headers: {
-          Origin: 'https://game.lenout.com',
+          Origin: 'https://tonnam.online',
           'Access-Control-Request-Method': 'POST'
         }
       },
@@ -216,7 +216,7 @@ describe('Adversarial Challenge Probe 1 & 2: Leak, Symlink & CORS', () => {
     );
     expect(validPreflight.status).toBe(204);
     expect(validPreflight.headers.get('Access-Control-Allow-Origin')).toBe(
-      'https://game.lenout.com'
+      'https://tonnam.online'
     );
 
     const evilPreflight = await app.request(

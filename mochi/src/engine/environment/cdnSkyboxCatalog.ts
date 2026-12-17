@@ -1,6 +1,6 @@
 // Remote R2 CDN Skybox Catalog loader & on-demand EXR resolver.
 // Keeps bundled starter builds fast and offline-ready while streaming extra
-// PureSky 1K HDRI skyboxes on demand from https://assets-game.lenout.com/catalog/v1/skyboxes/.
+// PureSky 1K HDRI skyboxes on demand from https://assets.tonnam.online/catalog/v1/skyboxes/.
 
 import { resolvePublicCdnHost } from '../../config/assets';
 import { clampNumber, normalizeHexColor, type CdnSkyboxPresetId, type SkyboxPreset } from './environmentTypes';

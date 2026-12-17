@@ -21,9 +21,9 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
           fetch: async () => new Response(null, { status: 101 })
         } as unknown as DurableObjectStub)
       } as unknown as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173,https://playmochi.com',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173,https://playmochi.com',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
   });
@@ -48,13 +48,13 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
         '/api/v1/health',
         {
           method: 'OPTIONS',
-          headers: { Origin: 'https://game.lenout.com' }
+          headers: { Origin: 'https://tonnam.online' }
         },
         env
       );
       expect(res.status).toBe(204);
       expect(res.headers.get('Access-Control-Allow-Origin')).toBe(
-        'https://game.lenout.com'
+        'https://tonnam.online'
       );
       expect(res.headers.get('Access-Control-Allow-Methods')).toContain('GET');
     });
@@ -123,7 +123,7 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
       };
       expect(json.uploadUrl).toContain('/api/v1/assets/upload?key=');
       expect(json.publicUrl).toContain(
-        'https://assets-game.lenout.com/bundles/'
+        'https://assets.tonnam.online/bundles/'
       );
       expect(json.assetKey).toContain('bundles/');
     });

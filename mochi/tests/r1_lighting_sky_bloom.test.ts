@@ -95,14 +95,14 @@ describe('R1: Lighting, Sky & Bloom Regression Suite', () => {
 
     const customSkyProfile = computeDayNightLightProfile({
       ...STARTER_ENVIRONMENT,
-      customSkyboxUrl: 'https://assets-game.lenout.com/sky.png',
+      customSkyboxUrl: 'https://assets.tonnam.online/sky.png',
       customSkyboxFormat: 'image'
     });
     expect(customSkyProfile.atmoOverlayOpacity).toBe(0);
 
     const customSkyAndColors = computeDayNightLightProfile({
       ...STARTER_ENVIRONMENT,
-      customSkyboxUrl: 'https://assets-game.lenout.com/sky.exr',
+      customSkyboxUrl: 'https://assets.tonnam.online/sky.exr',
       skyZenithColor: '#1e1045'
     });
     expect(customSkyAndColors.atmoOverlayOpacity).toBeGreaterThanOrEqual(0.95);

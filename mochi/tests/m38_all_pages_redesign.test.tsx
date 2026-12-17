@@ -27,7 +27,7 @@ const SAMPLE_USER: UserProfile = {
   username: 'seashyne',
   displayName: 'seashyne',
   numericId: 10002,
-  email: 'player@lenout.com',
+  email: 'player@tonnam.online',
   coins: 100,
   role: 'player',
   createdAt: '2026-11-01T00:00:00.000Z'

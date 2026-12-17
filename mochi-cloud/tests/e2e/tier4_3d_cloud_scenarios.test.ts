@@ -71,7 +71,7 @@ describe('Tier 4 Cloud E2E: Real-World Backend Application Scenarios', () => {
       title: 'Cyber Parkour 3D',
       description: 'Futuristic parkour obstacle course',
       creator_id: creator.id,
-      thumbnail_url: 'https://assets-game.lenout.com/thumbnails/cyber.png',
+      thumbnail_url: 'https://assets.tonnam.online/thumbnails/cyber.png',
       status: 'published',
       current_version_id: 'v1.0.0',
       play_count: 0,

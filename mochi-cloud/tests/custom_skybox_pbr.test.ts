@@ -70,9 +70,9 @@ describe('M39 Custom Skybox & PBR R2 Asset Pipeline', () => {
       DB: createAccessMockDb(),
       ASSETS: bucket as unknown as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://studio.lenout.com',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://studio.tonnam.online',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
     token1 = (await registerUser('creator1', 'c1@mochi.dev')).token;
@@ -208,7 +208,7 @@ describe('M39 Custom Skybox & PBR R2 Asset Pipeline', () => {
     const okPublish = await app.request(`/api/v1/games/${game.id}/publish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token1}` },
-      body: JSON.stringify({ versionNumber: '1.0.0', bundleUrl: 'https://assets-game.lenout.com/b.zip', manifestJson: validManifest })
+      body: JSON.stringify({ versionNumber: '1.0.0', bundleUrl: 'https://assets.tonnam.online/b.zip', manifestJson: validManifest })
     }, env);
     expect(okPublish.status).toBe(200);
 
@@ -240,7 +240,7 @@ describe('M39 Custom Skybox & PBR R2 Asset Pipeline', () => {
         const badPublish = await app.request(`/api/v1/games/${game.id}/publish`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token1}` },
-          body: JSON.stringify({ versionNumber: '1.0.1', bundleUrl: 'https://assets-game.lenout.com/b.zip', manifestJson: badManifest })
+          body: JSON.stringify({ versionNumber: '1.0.1', bundleUrl: 'https://assets.tonnam.online/b.zip', manifestJson: badManifest })
         }, env);
         expect(badPublish.status).toBe(400);
       }

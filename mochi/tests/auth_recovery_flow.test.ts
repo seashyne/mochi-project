@@ -13,28 +13,28 @@ describe('Auth Recovery and Verification Flow', () => {
     const postSpy = vi.spyOn(defaultApiClient, 'post').mockResolvedValue({
       success: true,
       message: 'Password reset code sent',
-      email: 'test@game.lenout.com'
+      email: 'test@game.tonnam.online'
     });
 
-    const res = await authApi.forgotPassword('test@game.lenout.com');
+    const res = await authApi.forgotPassword('test@game.tonnam.online');
     expect(res.success).toBe(true);
     expect(postSpy).toHaveBeenCalledWith('/api/v1/auth/forgot-password', {
-      email: 'test@game.lenout.com'
+      email: 'test@game.tonnam.online'
     });
 
     postSpy.mockResolvedValueOnce({
       token: 'jwt.token.mock',
-      user: { id: 'usr_01', email: 'test@game.lenout.com', username: 'testuser' }
+      user: { id: 'usr_01', email: 'test@game.tonnam.online', username: 'testuser' }
     });
 
     const resetRes = await authApi.resetPassword({
-      email: 'test@game.lenout.com',
+      email: 'test@game.tonnam.online',
       code: '123456',
       newPassword: 'MyNewSecurePassword!'
     });
     expect(resetRes.token).toBe('jwt.token.mock');
     expect(postSpy).toHaveBeenCalledWith('/api/v1/auth/reset-password', {
-      email: 'test@game.lenout.com',
+      email: 'test@game.tonnam.online',
       code: '123456',
       newPassword: 'MyNewSecurePassword!'
     });
@@ -46,21 +46,21 @@ describe('Auth Recovery and Verification Flow', () => {
       message: 'Login code sent'
     });
 
-    const sendRes = await authApi.sendLoginCode('player@game.lenout.com');
+    const sendRes = await authApi.sendLoginCode('player@game.tonnam.online');
     expect(sendRes.success).toBe(true);
     expect(postSpy).toHaveBeenCalledWith('/api/v1/auth/email-code-login', {
-      email: 'player@game.lenout.com'
+      email: 'player@game.tonnam.online'
     });
 
     postSpy.mockResolvedValueOnce({
       token: 'jwt.passwordless.mock',
-      user: { id: 'usr_02', email: 'player@game.lenout.com', username: 'player' }
+      user: { id: 'usr_02', email: 'player@game.tonnam.online', username: 'player' }
     });
 
-    const verifyRes = await authApi.verifyLoginCode('player@game.lenout.com', '654321');
+    const verifyRes = await authApi.verifyLoginCode('player@game.tonnam.online', '654321');
     expect(verifyRes.token).toBe('jwt.passwordless.mock');
     expect(postSpy).toHaveBeenCalledWith('/api/v1/auth/verify-login-code', {
-      email: 'player@game.lenout.com',
+      email: 'player@game.tonnam.online',
       code: '654321'
     });
   });

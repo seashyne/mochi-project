@@ -199,14 +199,14 @@ describe('Tier 5: Studio Panel Render Contracts', () => {
               accessId: 'acc_0123456789abcdef0123',
               fileId: 'file-1',
               name: 'crate.png',
-              url: 'https://access-game.lenout.com/assets/sha256/abc',
+              url: 'https://access-assets.tonnam.online/assets/sha256/abc',
               status: 'ready'
             }
           ]}
           onApply={() => {}}
         />
       );
-      expect(html).toContain('https://access-game.lenout.com/assets/sha256/abc');
+      expect(html).toContain('https://access-assets.tonnam.online/assets/sha256/abc');
       expect(html).toContain('ef0123');
     });
 

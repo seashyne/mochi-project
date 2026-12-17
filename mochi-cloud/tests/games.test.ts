@@ -13,9 +13,9 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
       DB: createMockDb(),
       ASSETS: {} as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
 
@@ -102,7 +102,7 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
         body: JSON.stringify({
           title: 'Cosmic Drift',
           description: '3D high-speed space racer',
-          thumbnailUrl: 'https://assets-game.lenout.com/thumbnails/cosmic.png'
+          thumbnailUrl: 'https://assets.tonnam.online/thumbnails/cosmic.png'
         })
       },
       env
@@ -140,7 +140,7 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
         body: JSON.stringify({
           versionNumber: '0.1.0',
           changelog: 'Initial public alpha release',
-          bundleUrl: 'https://assets-game.lenout.com/bundles/cosmic-0.1.0.zip',
+          bundleUrl: 'https://assets.tonnam.online/bundles/cosmic-0.1.0.zip',
           manifestJson: JSON.stringify({ entry: 'main.js', scene: 'orbit' })
         })
       },
@@ -196,7 +196,7 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
       headers,
       body: JSON.stringify({
         versionNumber: '1.0.0',
-        bundleUrl: 'https://assets-game.lenout.com/b1.json',
+        bundleUrl: 'https://assets.tonnam.online/b1.json',
         manifestJson: JSON.stringify({
           entry: 'main.js',
           experienceSettings: { playability: 'private', maxPlayers: 24, genre: 'Adventure', allowPrivateServers: false }
@@ -243,7 +243,7 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
       headers,
       body: JSON.stringify({
         versionNumber: '1.1.0',
-        bundleUrl: 'https://assets-game.lenout.com/b2.json',
+        bundleUrl: 'https://assets.tonnam.online/b2.json',
         manifestJson: JSON.stringify({ entry: 'main.js', experienceSettings: { playability: 'public', maxPlayers: 30 } })
       })
     }, env);

@@ -62,7 +62,7 @@ describe('E2E Tier 3 (Pairwise) & Tier 4 (Scenarios S1-S5)', () => {
     it('T3-1 (F1+F4): custom HDR skybox lowers daytime atmoOverlayOpacity while selective bloom stays intact', () => {
       const envState: EnvironmentState = {
         ...STARTER_ENVIRONMENT,
-        customSkyboxUrl: 'https://access-game.lenout.com/api/v1/assets/file/assets/sha256/custom_hdr',
+        customSkyboxUrl: 'https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/custom_hdr',
         customSkyboxFormat: 'hdr', bloomEnabled: true, bloomThreshold: 1.2, bloomIntensity: 0.3
       };
       const defaultProfile = computeDayNightLightProfile(STARTER_ENVIRONMENT);
@@ -108,7 +108,7 @@ describe('E2E Tier 3 (Pairwise) & Tier 4 (Scenarios S1-S5)', () => {
 
     it('T3-4 (F3+F4): Obby below-zero map + R2 custom skybox round-trip through draft save and manifest load', async () => {
       const sim = createFakeR2CloudSimulator();
-      const client = new ApiClient({ baseUrl: 'https://api-game.lenout.com', authToken: 'tok_c' });
+      const client = new ApiClient({ baseUrl: 'https://api.tonnam.online', authToken: 'tok_c' });
       const uploader = new MultipartUploader(client);
       const lib = new AssetLibraryApi(client);
       const drafts = new StudioDraftsApi(client);
@@ -252,7 +252,7 @@ describe('E2E Tier 3 (Pairwise) & Tier 4 (Scenarios S1-S5)', () => {
 
     it('T4-S5: Creator uploads .exr skybox + 5 PBR maps to R2, sets unlisted, saves draft, and renders in Studio & runtime', async () => {
       const sim = createFakeR2CloudSimulator();
-      const client = new ApiClient({ baseUrl: 'https://api-game.lenout.com', authToken: 'tok_c' });
+      const client = new ApiClient({ baseUrl: 'https://api.tonnam.online', authToken: 'tok_c' });
       const [uploader, lib, drafts] = [new MultipartUploader(client), new AssetLibraryApi(client), new StudioDraftsApi(client)];
 
       await withMockFetchAsync(sim.fetch, async () => {

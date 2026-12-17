@@ -96,9 +96,9 @@ describe('M4-2 R4 Cloud Regression Suite', () => {
           fetch: async () => new Response(JSON.stringify({ routedRoomId: name, activePlayers: 0 }), { status: 200 })
         })
       } as unknown as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
     const u1 = await registerUser('owner1', 'owner1@mochi.dev');
@@ -162,7 +162,7 @@ describe('M4-2 R4 Cloud Regression Suite', () => {
       method: 'POST', headers,
       body: JSON.stringify({
         versionNumber: '1.0.0',
-        bundleUrl: 'https://assets-game.lenout.com/b1.json',
+        bundleUrl: 'https://assets.tonnam.online/b1.json',
         manifestJson: '{"objects":[]}',
         playability: 'friends'
       })
@@ -175,7 +175,7 @@ describe('M4-2 R4 Cloud Regression Suite', () => {
       method: 'POST', headers,
       body: JSON.stringify({
         versionNumber: '1.1.0',
-        bundleUrl: 'https://assets-game.lenout.com/b2.json',
+        bundleUrl: 'https://assets.tonnam.online/b2.json',
         manifestJson: JSON.stringify({ objects: [], experienceSettings: { gravity: 9.8 } })
       })
     }, env);

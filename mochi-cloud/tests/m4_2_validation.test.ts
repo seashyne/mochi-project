@@ -19,9 +19,9 @@ describe('M4-2 R5 Optional String Field Validation Suite', () => {
       DB: createDraftMockDb(),
       ASSETS: {} as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
     await app.request('/api/v1/auth/register', {
@@ -98,7 +98,7 @@ describe('M4-2 R5 Optional String Field Validation Suite', () => {
 
     const created = await app.request('/api/v1/games', {
       method: 'POST', headers,
-      body: JSON.stringify({ title: 'Meta Game', description: 'Init', thumbnailUrl: 'https://assets-game.lenout.com/t.png' })
+      body: JSON.stringify({ title: 'Meta Game', description: 'Init', thumbnailUrl: 'https://assets.tonnam.online/t.png' })
     }, env);
     expect(created.status).toBe(201);
     const { game } = (await created.json()) as { game: Game };
@@ -117,7 +117,7 @@ describe('M4-2 R5 Optional String Field Validation Suite', () => {
         const rPub = await app.request(`/api/v1/games/${game.id}/publish`, {
           method: 'POST', headers,
           body: JSON.stringify({
-            versionNumber: '1.0.0', bundleUrl: 'https://assets-game.lenout.com/b.json', manifestJson: '{}', [field]: badVal
+            versionNumber: '1.0.0', bundleUrl: 'https://assets.tonnam.online/b.json', manifestJson: '{}', [field]: badVal
           })
         }, env);
         expect(rPub.status).toBe(400);
@@ -130,14 +130,14 @@ describe('M4-2 R5 Optional String Field Validation Suite', () => {
     }, env);
     expect(clearPatch.status).toBe(200);
     expect(((await clearPatch.json()) as { game: Game }).game).toMatchObject({
-      description: null, thumbnailUrl: 'https://assets-game.lenout.com/t.png'
+      description: null, thumbnailUrl: 'https://assets.tonnam.online/t.png'
     });
 
     // Null thumbnailUrl/changelog/draftId on publish clears thumbnailUrl without error
     const pubClear = await app.request(`/api/v1/games/${game.id}/publish`, {
       method: 'POST', headers,
       body: JSON.stringify({
-        versionNumber: '1.0.1', bundleUrl: 'https://assets-game.lenout.com/b.json', manifestJson: '{}',
+        versionNumber: '1.0.1', bundleUrl: 'https://assets.tonnam.online/b.json', manifestJson: '{}',
         thumbnailUrl: null, changelog: null, draftId: null
       })
     }, env);

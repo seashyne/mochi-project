@@ -47,9 +47,9 @@ describe('Mochi Cloud API - Admin Backoffice, RBAC & Production Email', () => {
       ASSETS: {} as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
       ENVIRONMENT: 'test',
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
       API_HOSTNAME: 'api.tonnam.online',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: secret
     };
 
@@ -242,20 +242,20 @@ describe('Mochi Cloud API - Admin Backoffice, RBAC & Production Email', () => {
 
   it('constructs RFC 5322 MIME emails and cascades production email providers cleanly', async () => {
     const mime = buildMimeEmailMessage(
-      'noreply@lenout.com',
+      'noreply@tonnam.online',
       'Mochi Platform',
       {
-        toEmail: 'player@lenout.com',
+        toEmail: 'player@tonnam.online',
         toName: 'Player One',
         subject: 'Verification Code: 884422',
         textContent: 'Code: 884422',
         htmlContent: '<p>Code: 884422</p>'
       },
-      'msg-123@lenout.com'
+      'msg-123@tonnam.online'
     );
     expect(mime).toContain('MIME-Version: 1.0\r\n');
-    expect(mime).toContain('From: "Mochi Platform" <noreply@lenout.com>\r\n');
-    expect(mime).toContain('Message-ID: <msg-123@lenout.com>\r\n');
+    expect(mime).toContain('From: "Mochi Platform" <noreply@tonnam.online>\r\n');
+    expect(mime).toContain('Message-ID: <msg-123@tonnam.online>\r\n');
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(null, { status: 202, headers: { 'x-message-id': 'mc-live-99' } })
@@ -268,7 +268,7 @@ describe('Mochi Cloud API - Admin Backoffice, RBAC & Production Email', () => {
       MAILCHANNELS_API_KEY: 'mc-test-api-key'
     };
     const sendRes = await sendTransactionalEmail(prodEnv, {
-      toEmail: 'player@lenout.com',
+      toEmail: 'player@tonnam.online',
       subject: 'Test',
       htmlContent: '<p>Hi</p>',
       textContent: 'Hi'

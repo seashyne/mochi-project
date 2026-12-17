@@ -113,7 +113,7 @@ describe('M4-3 Publish Page, Experience Settings & Compliance UI', () => {
           gameId: 'g_1',
           versionNumber: '1.1.0',
           changelog: 'Cloud release 2',
-          bundleUrl: 'https://game.lenout.com/games/x',
+          bundleUrl: 'https://tonnam.online/games/x',
           manifestJson: JSON.stringify({ objects: [makeProdPart('p1'), makeProdPart('p2')] }),
           status: 'published',
           publishedAt: '2026-12-06T10:00:00Z',

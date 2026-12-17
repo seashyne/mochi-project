@@ -176,7 +176,7 @@ describe('M1 Feature #5: Rotated Group Resize & Mid-Drag Guards', () => {
     assetGeo.translate(0, 1, 0);
     const assetMesh = new THREE.Mesh(assetGeo);
     const assetModel = makeStudioPart('glb_m', 'model', {
-      assetUrl: 'https://assets-game.lenout.com/test.glb',
+      assetUrl: 'https://assets.tonnam.online/test.glb',
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0.4, y: 1.1, z: -0.7 },
       scale: { x: 1, y: 1, z: 1 }

@@ -23,9 +23,9 @@ describe('Challenger Replacement Empirical Stress Harness - M2', () => {
           fetch: async () => new Response(null, { status: 101 })
         } as unknown as DurableObjectStub)
       } as unknown as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: testSecret
     };
   });
@@ -96,7 +96,7 @@ describe('Challenger Replacement Empirical Stress Harness - M2', () => {
         },
         body: JSON.stringify({
           versionNumber: '1.0.0',
-          bundleUrl: 'https://assets-game.lenout.com/bundles/hack.zip',
+          bundleUrl: 'https://assets.tonnam.online/bundles/hack.zip',
           manifestJson: JSON.stringify({ title: 'Hacked Version' })
         })
       }, env);

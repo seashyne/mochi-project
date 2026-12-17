@@ -252,10 +252,10 @@ describe('Tier 1 Cloud E2E: Feature Coverage (Happy Path)', () => {
     it('T1_R5_02: Dynamic CORS preflight returns 204 with allowed origin', async () => {
       const res = await e2eRequest('/api/v1/health', {
         method: 'OPTIONS',
-        headers: { Origin: 'https://game.lenout.com' }
+        headers: { Origin: 'https://tonnam.online' }
       }, envReturn.env, store);
       expect(res.status).toBe(204);
-      expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://game.lenout.com');
+      expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://tonnam.online');
     });
 
     it('T1_R5_03: Dynamic CORS allows custom staging domains from ALLOWED_ORIGINS', async () => {
@@ -274,8 +274,8 @@ describe('Tier 1 Cloud E2E: Feature Coverage (Happy Path)', () => {
     });
 
     it('T1_R5_05: Environment bindings contain required production variables', () => {
-      expect(envReturn.env.API_HOSTNAME).toBe('api-game.lenout.com');
-      expect(envReturn.env.PUBLIC_ASSETS_URL).toBe('https://assets-game.lenout.com');
+      expect(envReturn.env.API_HOSTNAME).toBe('api.tonnam.online');
+      expect(envReturn.env.PUBLIC_ASSETS_URL).toBe('https://assets.tonnam.online');
       expect(envReturn.env.JWT_SECRET).toBeDefined();
     });
   });

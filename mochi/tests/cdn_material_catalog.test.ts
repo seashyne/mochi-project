@@ -34,15 +34,15 @@ describe('Hybrid R2 CDN Material Catalog', () => {
   });
 
   it('resolves bundled presets locally and cdn:<slug> presets deterministically before index loads', () => {
-    const local = resolveAnyMaterialPreset('brick_red', 'https://assets-game.lenout.com');
+    const local = resolveAnyMaterialPreset('brick_red', 'https://assets.tonnam.online');
     expect(local?.maps.color).toBe('/materials/brick_red/color.jpg');
 
-    const remote = resolveAnyMaterialPreset('cdn:bricks_104', 'https://assets-game.lenout.com');
+    const remote = resolveAnyMaterialPreset('cdn:bricks_104', 'https://assets.tonnam.online');
     expect(remote).not.toBeNull();
     expect(remote?.id).toBe('cdn:bricks_104');
-    expect(remote?.maps.color).toBe('https://assets-game.lenout.com/catalog/v1/materials/bricks_104/color.jpg');
-    expect(remote?.maps.normal).toBe('https://assets-game.lenout.com/catalog/v1/materials/bricks_104/normal.jpg');
-    expect(remote?.maps.roughness).toBe('https://assets-game.lenout.com/catalog/v1/materials/bricks_104/roughness.jpg');
+    expect(remote?.maps.color).toBe('https://assets.tonnam.online/catalog/v1/materials/bricks_104/color.jpg');
+    expect(remote?.maps.normal).toBe('https://assets.tonnam.online/catalog/v1/materials/bricks_104/normal.jpg');
+    expect(remote?.maps.roughness).toBe('https://assets.tonnam.online/catalog/v1/materials/bricks_104/roughness.jpg');
   });
 
   it('loads remote catalog index over CORS and resolves absolute CDN URLs', async () => {
@@ -73,7 +73,7 @@ describe('Hybrid R2 CDN Material Catalog', () => {
     })) as unknown as typeof fetch;
 
     const loaded = await loadCdnMaterialCatalog({
-      host: 'https://assets-game.lenout.com',
+      host: 'https://assets.tonnam.online',
       forceRefresh: true,
       fetcher
     });
@@ -81,10 +81,10 @@ describe('Hybrid R2 CDN Material Catalog', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(loaded).toHaveLength(1);
     expect(loaded[0].id).toBe('cdn:clay_roof_tiles');
-    expect(loaded[0].thumb).toBe('https://assets-game.lenout.com/catalog/v1/materials/clay_roof_tiles/thumb.jpg');
-    expect(loaded[0].maps.color).toBe('https://assets-game.lenout.com/catalog/v1/materials/clay_roof_tiles/color.jpg');
+    expect(loaded[0].thumb).toBe('https://assets.tonnam.online/catalog/v1/materials/clay_roof_tiles/thumb.jpg');
+    expect(loaded[0].maps.color).toBe('https://assets.tonnam.online/catalog/v1/materials/clay_roof_tiles/color.jpg');
     expect(loaded[0].maps.normal).toBeUndefined();
-    expect(loaded[0].maps.roughness).toBe('https://assets-game.lenout.com/catalog/v1/materials/clay_roof_tiles/roughness.jpg');
+    expect(loaded[0].maps.roughness).toBe('https://assets.tonnam.online/catalog/v1/materials/clay_roof_tiles/roughness.jpg');
 
     const resolved = resolveAnyMaterialPreset('cdn:clay_roof_tiles');
     expect(resolved?.maps.normal).toBeUndefined();
@@ -96,7 +96,7 @@ describe('Hybrid R2 CDN Material Catalog', () => {
     }) as unknown as typeof fetch;
 
     const items = await loadCdnMaterialCatalog({
-      host: 'https://assets-game.lenout.com',
+      host: 'https://assets.tonnam.online',
       forceRefresh: true,
       fetcher: failingFetcher
     });
@@ -104,7 +104,7 @@ describe('Hybrid R2 CDN Material Catalog', () => {
   });
 
   it('renders merged local and CDN presets with CDN badge and source switcher in Studio panel', () => {
-    const preset = buildCdnMaterialPreset('rusty_metal', 'https://assets-game.lenout.com', {
+    const preset = buildCdnMaterialPreset('rusty_metal', 'https://assets.tonnam.online', {
       name: 'Rusty Metal',
       category: 'metal'
     })!;
@@ -119,6 +119,6 @@ describe('Hybrid R2 CDN Material Catalog', () => {
     expect(html).toContain('CDN +1');
     expect(html).toContain('All Sources');
     expect(html).toContain('Rusty Metal');
-    expect(html).toContain('https://assets-game.lenout.com/catalog/v1/materials/rusty_metal/thumb.jpg');
+    expect(html).toContain('https://assets.tonnam.online/catalog/v1/materials/rusty_metal/thumb.jpg');
   });
 });

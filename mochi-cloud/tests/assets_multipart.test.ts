@@ -146,8 +146,8 @@ describe('Multipart Asset Upload Pipeline', () => {
       ASSETS: bucket as unknown as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
       ALLOWED_ORIGINS: 'http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
     token = await registerUser();
@@ -205,7 +205,7 @@ describe('Multipart Asset Upload Pipeline', () => {
     };
     expect(completed.sizeBytes).toBe(5);
     expect(completed.publicUrl).toBe(
-      `https://assets-game.lenout.com/assets/sha256/${SHA}`
+      `https://assets.tonnam.online/assets/sha256/${SHA}`
     );
 
     const dedupRes = await createUpload(5);

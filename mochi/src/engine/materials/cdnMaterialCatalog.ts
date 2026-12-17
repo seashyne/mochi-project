@@ -1,6 +1,6 @@
 // Remote R2 CDN Material Catalog loader & on-demand resolver.
 // Pairs with bundled starter presets so Studio/Player stay small and offline-ready
-// while streaming 1K PBR materials from https://assets-game.lenout.com/catalog/v1/materials/.
+// while streaming 1K PBR materials from https://assets.tonnam.online/catalog/v1/materials/.
 
 import { resolvePublicCdnHost } from '../../config/assets';
 import {

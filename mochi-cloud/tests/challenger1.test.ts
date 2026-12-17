@@ -24,9 +24,9 @@ describe('Challenger 1 Empirical Stress Test Suite - Milestone 2', () => {
           fetch: async () => new Response(null, { status: 101 })
         } as unknown as DurableObjectStub)
       } as unknown as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: testSecret
     };
   });
@@ -36,7 +36,7 @@ describe('Challenger 1 Empirical Stress Test Suite - Milestone 2', () => {
       const res = await app.request('/api/v1/health', {
         headers: { Origin: 'https://attacker.evil.com' }
       }, env);
-      expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://game.lenout.com');
+      expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://tonnam.online');
       expect(res.headers.get('Access-Control-Allow-Origin')).not.toBe('https://attacker.evil.com');
     });
 
@@ -55,13 +55,13 @@ describe('Challenger 1 Empirical Stress Test Suite - Milestone 2', () => {
       const res = await app.request('/api/v1/health', {
         headers: { Origin: 'HTTPS://GAME.LENOUT.COM' }
       }, env);
-      expect(res.headers.get('Access-Control-Allow-Origin')?.toLowerCase()).toBe('https://game.lenout.com');
+      expect(res.headers.get('Access-Control-Allow-Origin')?.toLowerCase()).toBe('https://tonnam.online');
     });
 
     it('handles OPTIONS preflight across custom routes', async () => {
       const res = await app.request('/api/v1/games', {
         method: 'OPTIONS',
-        headers: { Origin: 'https://game.lenout.com' }
+        headers: { Origin: 'https://tonnam.online' }
       }, env);
       expect(res.status).toBe(204);
       expect(res.headers.get('Access-Control-Allow-Methods')).toContain('POST');
@@ -165,7 +165,7 @@ describe('Challenger 1 Empirical Stress Test Suite - Milestone 2', () => {
       } as unknown as DurableObjectState;
 
       const room = new GameRoomDO(mockState, env);
-      const req = new Request('https://api-game.lenout.com/state');
+      const req = new Request('https://api.tonnam.online/state');
       const res = await room.fetch(req);
       expect(res.status).toBe(200);
       const json = await res.json() as { activePlayers: number; tick: number };
@@ -179,7 +179,7 @@ describe('Challenger 1 Empirical Stress Test Suite - Milestone 2', () => {
       } as unknown as DurableObjectState;
 
       const room = new GameRoomDO(mockState, env);
-      const req = new Request('https://api-game.lenout.com/connect');
+      const req = new Request('https://api.tonnam.online/connect');
       const res = await room.fetch(req);
       expect(res.status).toBe(426);
     });

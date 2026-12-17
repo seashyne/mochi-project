@@ -11,7 +11,7 @@ import { registerServiceWorker } from '../src/pwa/registerServiceWorker';
 
 const ROOT = path.resolve(__dirname, '..');
 const SW_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
-const ORIGIN = 'https://game.lenout.com';
+const ORIGIN = 'https://tonnam.online';
 
 interface FakeResponse {
   ok: boolean;

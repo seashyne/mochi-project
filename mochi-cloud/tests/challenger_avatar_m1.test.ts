@@ -18,16 +18,16 @@ describe('Milestone 1 Adversarial Challenge: 3D Avatar & Persistence', () => {
       DB: createMockDb(),
       ASSETS: { put: async () => ({}) as R2Object, get: async () => null, delete: async () => {}, head: async () => null } as unknown as R2Bucket,
       GAME_ROOM: { idFromName: () => ({} as DurableObjectId), get: () => ({ fetch: async () => new Response(null, { status: 101 }) } as unknown as DurableObjectStub) } as unknown as DurableObjectNamespace,
-      ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
-      PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
+      ALLOWED_ORIGINS: 'https://tonnam.online,http://localhost:5173',
+      API_HOSTNAME: 'api.tonnam.online',
+      PUBLIC_ASSETS_URL: 'https://assets.tonnam.online',
       JWT_SECRET: testSecret
     };
 
     const regRes = await app.request('/api/v1/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'avatar_challenger', email: 'challenger@lenout.com', password: 'Password123!', displayName: 'Challenger' })
+      body: JSON.stringify({ username: 'avatar_challenger', email: 'challenger@tonnam.online', password: 'Password123!', displayName: 'Challenger' })
     }, env);
     expect(regRes.status).toBe(201);
     const regData = (await regRes.json()) as { userId: string; email: string };
