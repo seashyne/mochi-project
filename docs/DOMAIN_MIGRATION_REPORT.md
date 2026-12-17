@@ -6,23 +6,24 @@ Commit ที่เกี่ยวข้อง: `2b5f542` chore(domain): migrate
 
 ## 1. สรุปผู้บริหาร
 
-Production ย้ายจาก domain กลุ่ม `lenout.com` (Cloudflare account `lenout`) มาที่
-`tonnam.online` (Cloudflare account `alphaBot`) โดยการตัดระบบเมื่อ 16 ธันวาคม 2026
-ตามที่บันทึกใน `docs/MIGRATION.md` งานในโค้ดครอบคลุม 5 ชั้น (Worker backend,
-Web frontend, Native desktop/mobile, scripts, tests) รวม 46 ไฟล์
+Production ย้ายจาก domain กลุ่ม `lenout.com` มาที่ `tonnam.online` (Cloudflare account
+`alphaBot`) โดยการตัดระบบเมื่อ 16 ธันวาคม 2026 ตามที่บันทึกใน `docs/MIGRATION.md`
+งานในโค้ดครอบคลุม 5 ชั้น (Worker backend, Web frontend, Native desktop/mobile,
+scripts, tests) รวม 46 ไฟล์
 
 ผลตรวจสอบบน production (17 ธันวาคม 2026):
 
-- host ใหม่ทั้ง 7 ตัว และ route `access.tonnam.online` ตอบ HTTP 200
-- host เดิม 8 URL บน 7 host ยังตอบ HTTP 200 เช่นกัน และไม่มีการ redirect ไป host ใหม่
-- API ใหม่ตอบ CORS preflight 204 ให้ทุก origin แต่ส่ง header
-  `Access-Control-Allow-Origin` ตายตัวเป็น `https://tonnam.online` เสมอ ดังนั้น
-  หน้าเว็บบน host เดิมจะเรียก API ใหม่จากเบราว์เซอร์ไม่ได้
+- host ใหม่ทั้ง 8 URL ตอบ HTTP 200 ครบ
+- ตั้ง redirect 301 จาก host เดิมทุกตัวที่ยังมี DNS ไปยัง host ใหม่ที่ตรงกันแล้ว
+  โดยรักษา path และ query string (รายละเอียดในข้อ 5.4 และ 7.3)
+- API ใหม่ตอบ CORS preflight 204 และส่ง `Access-Control-Allow-Origin` เป็น
+  `https://tonnam.online`
 
-ข้อสรุป: การเปลี่ยน host ในโค้ดและ config เสร็จสมบูรณ์และใช้งานได้จริงบน host ใหม่
-แต่ยังไม่ควรปิดงาน เพราะ (1) service worker ยังฝัง CDN host เดิมไว้ 1 จุด
-(2) host เดิมยังให้บริการแต่ใช้งานร่วมกับ API ใหม่ไม่ได้ (3) ยังมีการอ้างถึง host เดิม
-ในโค้ดและเทสต์อีกจำนวนหนึ่ง (รายละเอียดในข้อ 6 และข้อ 7)
+ข้อสรุป: งานย้าย domain เสร็จสมบูรณ์และปิดงานได้แล้ว ทั้งโค้ด config, service worker,
+ข้อความ/comment, `PUBLIC_MODELS_URL`, native deb bundles และ redirect 301 (ข้อ 7.1-7.6)
+สิ่งที่เหลือคือ build mobile/Android ใหม่ก่อน release ถัดไป และบันทึกเรื่อง email ของ
+บัญชี seed (ข้อ 7.6-7.7) ส่วนการอ้างถึง host เดิมในโค้ดที่เหลืออยู่ในข้อ 6.1 ตั้งใจคงไว้
+เพื่อให้ client เวอร์ชันเก่ายังทำงานต่อได้
 
 ## 2. การจับคู่ domain เดิมกับ domain ใหม่
 
@@ -34,9 +35,13 @@ Web frontend, Native desktop/mobile, scripts, tests) รวม 46 ไฟล์
 | Assets (R2) | `assets-game.lenout.com` | `assets.tonnam.online` | `mochi-cloud-api` (route + `PUBLIC_ASSETS_URL`) |
 | Models (R2) | `models-game.lenout.com` | `models.tonnam.online` (route + `PUBLIC_MODELS_URL` ชี้ไปที่นี่แล้ว) | `mochi-cloud-api` (ดูข้อ 7.5) |
 | Access assets | `access-game.lenout.com` | `access-assets.tonnam.online` | `ACCESS_ASSETS_URL` |
+| Access host (เดิม) | `access.lenout.com` | `access.tonnam.online` | `mochi-cloud-api` (route) |
 | CDN แบบเดิม | `cdn.lenout.com` | ไม่มี (คงไว้ใน whitelist สำหรับการอ่านเท่านั้น) | `mochi-cloud/src/services/cdnServe.ts` |
 | อีเมล placeholder | `@game.lenout.com` | `@game.tonnam.online` | `mochi/src/api/auth.ts`, `AuthModal.tsx`, `mochi-cloud/src/routes/auth.ts` |
 | ผู้ส่งอีเมล | บน domain เดิม | `noreply@tonnam.online`, `official@tonnam.online` | `mochi-cloud/wrangler.jsonc` |
+
+ทุก host เดิมในตาราง (ยกเว้น `cdn.lenout.com` ซึ่งไม่มี DNS แล้ว) ตอบ `301` ไปยัง
+host ใหม่ที่ตรงกันแล้ว ตามข้อ 7.3
 
 ## 3. ขอบเขตการแก้ไขใน commit `2b5f542`
 
@@ -82,7 +87,7 @@ host เดิมจนกว่าจะ build ใหม่ (ข้อ 7.6)
 | 200 | `https://access-assets.tonnam.online` |
 | 200 | `https://access.tonnam.online` |
 
-### 5.2 host เดิม: ยังตอบ 200 ทั้งหมด ไม่มี redirect
+### 5.2 host เดิม: ผลตรวจก่อนตั้ง redirect (17 ธันวาคม 2026)
 
 | HTTP | URL |
 | --- | --- |
@@ -111,9 +116,26 @@ preflight ไปยัง `https://api.tonnam.online/api/v1/games`:
 
 origin เดิมได้รับ 204 แต่ header ที่ส่งกลับไม่ตรงกับ origin ผู้เรียก เบราว์เซอร์จะปฏิเสธ
 คำตอบ สอดคล้องกับ `cors.ts` ที่มีรายการ origin ยาวตายตัวโดยไม่รวม `lenout.com`
-ผลคือ: หน้าเว็บบน host เดิม (ซึ่งยังเปิดได้ตามข้อ 5.2) เรียก API ใหม่ไม่ได้ แต่เนื่องจาก
-หน้านั้นโหลด bundle เวอร์ชันเดิมที่ชี้ไป API เดิมอยู่แล้ว จึงยังไม่พบอาการใช้งานไม่ได้
-ในขณะนี้ ความเสี่ยงอยู่ที่ผู้ใช้จะค้างอยู่บนระบบเดิมโดยไม่รู้ตัว
+ผลคือก่อนตั้ง redirect หน้าเว็บบน host เดิมเรียก API ใหม่ไม่ได้ แต่เนื่องจากหน้านั้น
+โหลด bundle เวอร์ชันเดิมที่ชี้ไป API เดิมอยู่แล้ว จึงยังไม่พบอาการใช้งานไม่ได้ในขณะนั้น
+หลังตั้ง redirect 301 ตามข้อ 5.4 แล้ว host เดิมไม่ให้บริการหน้าเว็บเก่าอีก จึงหมดความเสี่ยง
+ที่ผู้ใช้จะค้างอยู่บนระบบเดิม
+
+### 5.4 host เดิม: redirect 301 หลังตั้งค่า (17 ธันวาคม 2026)
+
+| HTTP | URL เดิม | Location |
+| --- | --- | --- |
+| 301 | `https://game.lenout.com/some/path?x=1` | `https://tonnam.online/some/path?x=1` |
+| 301 | `https://studio.lenout.com/maps/123?tab=code` | `https://studio.tonnam.online/maps/123?tab=code` |
+| 301 | `https://studio-game.lenout.com/` | `https://studio.tonnam.online/` |
+| 301 | `https://api-game.lenout.com/api/v1/health?probe=1` | `https://api.tonnam.online/api/v1/health?probe=1` |
+| 301 | `https://assets-game.lenout.com/catalog/v1/materials/index.json` | `https://assets.tonnam.online/catalog/v1/materials/index.json` |
+| 301 | `https://models-game.lenout.com/models/trees/oak.glb` | `https://models.tonnam.online/models/trees/oak.glb` |
+| 301 | `https://access-game.lenout.com/api/v1/health` | `https://access-assets.tonnam.online/api/v1/health` |
+| 301 | `https://access.lenout.com/api/v1/health` | `https://access.tonnam.online/api/v1/health` |
+
+ตรวจแล้วว่าทุก host ตอบ `301` พร้อมรักษา path และ query string และ host ใหม่ทั้ง 8 URL
+ในข้อ 5.1 ยังตอบ `200` ครบ วิธีดำเนินการและ version สำรองสำหรับ rollback อยู่ในข้อ 7.3
 
 ## 6. การอ้างถึง host เดิมที่ยังเหลือในโค้ด
 
@@ -203,15 +225,12 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 
 ## 8. ข้อเสนอแนะ
 
-- ทำข้อ 7.1 และ 7.2 ก่อน เพราะเป็นการแก้ค่าคงที่และข้อความไม่กี่บรรทัด และตรวจสอบได้
-  ด้วยการเปิด Studio แล้วดู Network ว่าคำขอ `/catalog/` ผ่าน service worker
-- ข้อ 7.3 ดำเนินการแล้วเมื่อ 17 ธันวาคม 2026 โดยเจ้าของระบบยืนยันการตั้ง redirect
-  301 (ดูรายละเอียดการจับคู่และ version สำรองในข้อ 7.3)
-- ทำข้อ 7.4 ควบคู่กับงานอื่นในไฟล์เดียวกัน ไม่จำเป็นต้องแยกเป็นงานเฉพาะ
-- เพิ่มบทตรวจใน `scripts/verify-asset-hosts.mjs` ให้จับกรณี host เดิมหลงเหลือใน
-  `mochi/public` ด้วย เพื่อป้องกันไม่ให้กรณีเดียวกับ `sw.js` เกิดซ้ำ (เสร็จแล้ว
-  17 ธันวาคม 2026: สแกนไฟล์ static ทุกไฟล์ใต้ `mochi/public` และตรวจ route ของ
-  `PUBLIC_MODELS_URL`)
+- ข้อ 7.1, 7.2, 7.3, 7.5 และ 7.6 ดำเนินการเสร็จแล้วเมื่อ 17 ธันวาคม 2026
+- ข้อ 7.4 ปรับเทสต์เป็น domain ใหม่แล้วเช่นกัน ไม่ต้องแยกเป็นงานเฉพาะ
+- บทตรวจ host เดิมใน `mochi/public` และ route ของ `PUBLIC_MODELS_URL` เพิ่มใน
+  `scripts/verify-asset-hosts.mjs` แล้ว
+- ก่อน release ถัดไปให้ build mobile/Android ใหม่ (ข้อ 7.6) และคงบันทึกเรื่อง email
+  ของบัญชี seed ไว้จนกว่าจะมีการทำ seed ใหม่ (ข้อ 7.7)
 
 ## 9. คำสั่งตรวจสอบซ้ำ
 
@@ -224,6 +243,21 @@ for u in https://tonnam.online https://www.tonnam.online https://studio.tonnam.o
   https://api.tonnam.online/api/v1/health https://assets.tonnam.online/catalog/v1/materials/index.json \
   https://models.tonnam.online https://access-assets.tonnam.online https://access.tonnam.online; do
   curl -sS -o /dev/null -w '%{http_code}  %{url_effective}\n' --max-time 12 -I "$u"
+done
+
+# host เดิมต้องตอบ 301 ไป host ใหม่ (รักษา path และ query string)
+for pair in \
+  "https://game.lenout.com/some/path?x=1" \
+  "https://studio.lenout.com/maps/123?tab=code" \
+  "https://studio-game.lenout.com/" \
+  "https://api-game.lenout.com/api/v1/health?probe=1" \
+  "https://assets-game.lenout.com/catalog/v1/materials/index.json" \
+  "https://models-game.lenout.com/models/trees/oak.glb" \
+  "https://access-game.lenout.com/api/v1/health" \
+  "https://access.lenout.com/api/v1/health"; do
+  printf '%s\n  ' "$pair"
+  curl -sS -o /dev/null -D - --max-time 10 "$pair" | grep -iE "^HTTP|^location" | tr '\r\n' ' '
+  echo
 done
 
 # CORS: header ต้องตรงกับ origin ผู้เรียก
