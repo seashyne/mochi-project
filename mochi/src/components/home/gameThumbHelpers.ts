@@ -1,17 +1,13 @@
-// Shared game card helpers: cover art fallback, category matching, and compact player telemetry
+// Shared game card helpers: cover art resolution, category matching, and compact player telemetry
 
 import { GameSummary } from '../../api/types';
 import type { PagesTranslations } from '../../i18n/pagesTypes';
 
+// Re-exported so cover consumers keep a single import from the home helpers module.
+export { GameCoverEmpty } from './GameCoverEmpty';
+
 export type WorldCategory = 'All' | 'Featured' | 'Parkour' | 'Tycoon' | 'Arena';
 export type CoreWorldCategory = Exclude<WorldCategory, 'All' | 'Featured'>;
-
-const CATEGORY_THUMBS = [
-  '/landing/thumb-obby.jpg',
-  '/landing/thumb-tycoon.jpg',
-  '/landing/thumb-arena.jpg',
-  '/landing/thumb-rpg.jpg'
-] as const;
 
 export function inferWorldCategory(game: GameSummary): CoreWorldCategory {
   const haystack = `${game.genre || ''} ${game.slug} ${game.title} ${game.description || ''}`.toLowerCase();
@@ -20,17 +16,9 @@ export function inferWorldCategory(game: GameSummary): CoreWorldCategory {
   return 'Arena';
 }
 
-export function resolveGameThumbnail(game: GameSummary, index = 0): string {
-  if (game.thumbnailUrl) return game.thumbnailUrl;
-  const haystack = `${game.genre || ''} ${game.slug} ${game.title} ${game.description || ''}`.toLowerCase();
-  if (haystack.includes('village') || haystack.includes('castle') || haystack.includes('fortress') || haystack.includes('island') || haystack.includes('rpg')) {
-    return '/landing/thumb-rpg.jpg';
-  }
-  const cat = inferWorldCategory(game);
-  if (cat === 'Parkour') return '/landing/thumb-obby.jpg';
-  if (cat === 'Tycoon') return '/landing/thumb-tycoon.jpg';
-  if (cat === 'Arena') return '/landing/thumb-arena.jpg';
-  return CATEGORY_THUMBS[index % CATEGORY_THUMBS.length];
+/** Only creator-supplied cover art is shown; no stock artwork is substituted. */
+export function resolveGameThumbnail(game: GameSummary): string | null {
+  return game.thumbnailUrl || null;
 }
 
 export function formatCompactCount(count: number): string {

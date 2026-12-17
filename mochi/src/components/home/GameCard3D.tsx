@@ -5,7 +5,7 @@ import React from 'react';
 import { Play, ThumbsUp, Users, Sparkles } from 'lucide-react';
 import { GameSummary } from '../../api/types';
 import { useI18n } from '../../i18n/context';
-import { formatCompactCount, resolveGameThumbnail } from './gameThumbHelpers';
+import { formatCompactCount, resolveGameThumbnail, GameCoverEmpty } from './gameThumbHelpers';
 
 export interface GameCard3DProps {
   game: GameSummary;
@@ -37,7 +37,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
 }) => {
   const { t } = useI18n();
   const displayPlayers = players || formatCompactCount(game.playCount);
-  const coverSrc = resolveGameThumbnail(game, index);
+  const coverSrc = resolveGameThumbnail(game);
 
   return (
     <article
@@ -45,13 +45,17 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
       className={`mochi-game-card group select-none ${isSelected ? 'ring-2 ring-[var(--mochi-blue)]' : ''}`}
     >
       <div className="mochi-game-card-media">
-        <img
-          src={coverSrc}
-          alt={game.title}
-          loading={index > 3 ? 'lazy' : undefined}
-          decoding="async"
-          className="mochi-game-card-img"
-        />
+        {coverSrc ? (
+          <img
+            src={coverSrc}
+            alt={game.title}
+            loading={index > 3 ? 'lazy' : undefined}
+            decoding="async"
+            className="mochi-game-card-img"
+          />
+        ) : (
+          <GameCoverEmpty className="aspect-[16/10]" />
+        )}
         <div className="mochi-game-card-scrim" />
 
         {game.isFeatured && (

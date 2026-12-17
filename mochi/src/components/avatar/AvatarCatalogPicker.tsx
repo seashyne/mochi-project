@@ -23,6 +23,9 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
   const safeItems = Array.isArray(items) ? items : [];
   const options = safeItems.filter((item) => item.kind === kind);
   const heading = kind === 'hat' ? t.avatarEditor.hats : t.avatarEditor.shirts;
+  // A delisted or unreadable asset disappears from the registry-backed catalog.
+  // Show the stored id as a removable chip instead of silently losing the slot.
+  const unavailableSelection = selectedId !== '' && !options.some((item) => item.id === selectedId);
 
   return (
     <div className="space-y-2" data-testid={`avatar-catalog-${kind}`}>
@@ -34,7 +37,7 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
           aria-pressed={selectedId === ''}
           className={`flex items-center gap-2 p-2 rounded-xl border text-start text-xs font-semibold transition-all ${
             selectedId === ''
-              ? 'border-[#00a2ff]/60 bg-[#00a2ff]/12 text-[#0284c7] dark:text-[#38bdf8] shadow-sm'
+              ? 'border-tone-accent/60 bg-tone-accent/12 text-tone-accent shadow-sm'
               : 'border-slate-200 dark:border-white/[0.08] bg-slate-100/50 dark:bg-white/[0.02] text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.05]'
           }`}
         >
@@ -44,6 +47,21 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
           <span className="truncate flex-1">{t.avatarEditor.none}</span>
           {selectedId === '' && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
         </button>
+
+        {unavailableSelection && (
+          <button
+            type="button"
+            onClick={() => onSelect('')}
+            title={selectedId}
+            aria-label={`${t.avatarEditor.none}: ${selectedId}`}
+            data-testid={`avatar-unavailable-${kind}`}
+            className="col-span-full flex items-center gap-2 p-2 rounded-xl border border-dashed border-slate-400/60 dark:border-slate-500/60 text-start text-xs text-slate-500 dark:text-slate-400"
+          >
+            <Ban className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate flex-1 font-mono text-[11px]">{selectedId}</span>
+            <span className="shrink-0">{t.avatarEditor.none}</span>
+          </button>
+        )}
 
         {options.map((item) => {
           const isSelected = selectedId === item.id;
@@ -56,11 +74,11 @@ export const AvatarCatalogPicker: React.FC<AvatarCatalogPickerProps> = ({
               title={item.name}
               className={`flex items-center gap-2 p-2 rounded-xl border text-start text-xs font-semibold transition-all ${
                 isSelected
-                  ? 'border-[#00a2ff]/60 bg-[#00a2ff]/12 text-[#0284c7] dark:text-[#38bdf8] shadow-sm'
+                  ? 'border-tone-accent/60 bg-tone-accent/12 text-tone-accent shadow-sm'
                   : 'border-slate-200 dark:border-white/[0.08] bg-slate-100/50 dark:bg-white/[0.02] text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.05]'
               }`}
             >
-              <span className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-[#0c111d]/70 overflow-hidden shrink-0">
+              <span className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-tone-bg/70 overflow-hidden shrink-0">
                 <ShopItemThumbnail
                   itemId={item.id}
                   slot={item.kind}

@@ -11,6 +11,7 @@ import {
   getCategoryLabel,
   inferWorldCategory,
   resolveGameThumbnail,
+  GameCoverEmpty,
   type WorldCategory
 } from './home/gameThumbHelpers';
 import { useI18n } from '../i18n/context';
@@ -58,6 +59,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     return visibleGames[0] ?? uniqueGames[0] ?? null;
   }, [hoveredId, uniqueGames, visibleGames]);
 
+  const heroCover = activeHero ? resolveGameThumbnail(activeHero) : null;
   const genreLabelFor = (game: GameSummary) => getCategoryLabel(inferWorldCategory(game), t.pages);
 
   return (
@@ -70,14 +72,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
       {/* Focused Spotlight Hero Stage (Single Primary Play CTA) */}
       {activeHero && (
-        <section className="relative overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-[#0a0d14] min-h-[185px] sm:min-h-[210px] flex items-end shadow-xl">
-          <img
-            src={resolveGameThumbnail(activeHero, 0)}
-            alt={activeHero.title}
-            fetchPriority="high"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 scale-[1.02]"
-          />
+        <section className="relative overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-tone-panel min-h-[185px] sm:min-h-[210px] flex items-end shadow-xl">
+          {heroCover ? (
+            <img
+              src={heroCover}
+              alt={activeHero.title}
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 scale-[1.02]"
+            />
+          ) : (
+            <GameCoverEmpty className="absolute inset-0" />
+          )}
           <div
             aria-hidden="true"
             className="absolute inset-0"

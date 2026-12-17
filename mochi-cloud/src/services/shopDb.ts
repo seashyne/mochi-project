@@ -10,6 +10,7 @@ import {
   CosmeticSlot
 } from '../models/shop';
 import { debitCoins, creditCoins, getOrCreateWallet } from './walletDb';
+import { grantWearableReadAfterPurchase } from './avatarAssetDb';
 
 export interface ListShopOptions {
   slot?: CosmeticSlot | string;
@@ -159,6 +160,8 @@ export async function purchaseShopItem(
     .prepare('UPDATE shop_items SET sales = sales + 1 WHERE id = ?')
     .bind(itemId)
     .run();
+
+  await grantWearableReadAfterPurchase(db, userId, itemId, now);
 
   const inventoryItem: InventoryItem = {
     userId,

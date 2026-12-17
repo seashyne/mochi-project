@@ -4,20 +4,26 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { ResolvedAccessories } from '../../api/types';
 import { HumanoidAvatarInstance, UserAvatarColors, buildHumanoidAvatar } from '../../engine/avatar/avatarBuilder';
+import { applyAppearance, type AppliedLayers } from '../../engine/avatar/assetRenderer';
+import { resolveAppearance } from '../../engine/avatar/appearanceResolver';
 
 export interface AvatarPreviewCanvasProps {
   colors: Partial<UserAvatarColors>;
   accessories: ResolvedAccessories;
   className?: string;
+  /** When signed in, registry-backed layers (including creator GLBs) are applied. */
+  userId?: string;
 }
 
 export const AvatarPreviewCanvas: React.FC<AvatarPreviewCanvasProps> = ({
   colors,
   accessories,
-  className
+  className,
+  userId
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const avatarRef = useRef<HumanoidAvatarInstance | null>(null);
+  const layersRef = useRef<AppliedLayers | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -104,6 +110,8 @@ export const AvatarPreviewCanvas: React.FC<AvatarPreviewCanvasProps> = ({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
+      layersRef.current?.dispose();
+      layersRef.current = null;
       avatar.dispose();
       avatarRef.current = null;
       podiumGeom.dispose();
@@ -121,6 +129,29 @@ export const AvatarPreviewCanvas: React.FC<AvatarPreviewCanvasProps> = ({
   useEffect(() => {
     avatarRef.current?.setAccessories(accessories);
   }, [accessories]);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let cancelled = false;
+    void resolveAppearance(userId)
+      .then((resolved) => {
+        const avatar = avatarRef.current;
+        if (!resolved || !avatar || cancelled) return;
+        // Primitives already come from the registry-backed catalog through the
+        // local `accessories` prop; only add layers that path cannot render.
+        const glbLayers = resolved.descriptors.filter((d) => d.render?.type === 'glb');
+        layersRef.current?.dispose();
+        layersRef.current = glbLayers.length > 0 ? applyAppearance(avatar, glbLayers) : null;
+      })
+      .catch(() => {
+        // Keep the locally resolved accessories when the manifest is unavailable.
+      });
+    return () => {
+      cancelled = true;
+      layersRef.current?.dispose();
+      layersRef.current = null;
+    };
+  }, [userId]);
 
   return <div ref={containerRef} className={className} data-testid="avatar-preview-canvas" />;
 };

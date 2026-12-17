@@ -2,13 +2,18 @@
 
 import * as THREE from 'three';
 import { buildHumanoidAvatar, type HumanoidPart } from '../avatar/avatarBuilder';
+import { applyAppearance } from '../avatar/assetRenderer';
+import type { AvatarAssetDescriptor } from '../../api/avatarAssetsTypes';
 import { CHARACTER_RIG_POSE_PRESETS, normalizeCharacterRig } from './rigTypes';
 import type { StudioObject } from './types';
 
 const PARTS: HumanoidPart[] = ['head', 'torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
 
 /** Builds an articulated 6-part humanoid rig for Studio `agent` NPCs / Dummy Rigs. */
-export function buildCharacterRigMesh(obj: StudioObject): THREE.Group {
+export function buildCharacterRigMesh(
+  obj: StudioObject,
+  descriptors: AvatarAssetDescriptor[] = []
+): THREE.Group {
   const rig = normalizeCharacterRig(obj.rig);
   const avatar = buildHumanoidAvatar(rig.colors);
   const root = avatar.root;
@@ -33,6 +38,8 @@ export function buildCharacterRigMesh(obj: StudioObject): THREE.Group {
       override ? override.z : base.z
     );
   }
+
+  if (descriptors.length > 0) applyAppearance(avatar, descriptors);
 
   // Offset so feet rest cleanly at local y = 0 (avatar legs extend down to y = -0.45 from hip at y = 0.5)
   root.userData = { id: obj.id, isCharacterRig: true, rigPose: rig.pose };

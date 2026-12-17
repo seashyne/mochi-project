@@ -17,7 +17,7 @@ import { CommerceTabsBar } from '../src/components/shop/CommerceTabsBar';
 import { AvatarPage } from '../src/pages/AvatarPage';
 import { resolveGameThumbnail } from '../src/components/home/gameThumbHelpers';
 import { getNavTabFromPathname, resolveNavPath } from '../src/routes/studioRouting';
-import { INITIAL_GAMES } from '../src/api/catalogDefaults';
+import { INITIAL_GAMES } from './catalogFixtures';
 import type { UserProfile } from '../src/api/types';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -126,12 +126,12 @@ describe('All-Pages UX/UI Redesign Architecture', () => {
     expect(homeHtml).toContain('เล่นเลย');
     expect(homeHtml).toContain('แนะนำสำหรับคุณ');
 
-    expect(resolveGameThumbnail(INITIAL_GAMES[0], 0)).toBe('/landing/thumb-obby.jpg');
-    expect(resolveGameThumbnail(INITIAL_GAMES[1], 1)).toBe('/landing/thumb-tycoon.jpg');
-    expect(resolveGameThumbnail(INITIAL_GAMES[2], 2)).toBe('/landing/thumb-arena.jpg');
+    expect(resolveGameThumbnail(INITIAL_GAMES[0])).toBeNull();
+    expect(resolveGameThumbnail(INITIAL_GAMES[1])).toBeNull();
+    expect(resolveGameThumbnail(INITIAL_GAMES[2])).toBeNull();
     expect(
-      resolveGameThumbnail({ ...INITIAL_GAMES[0], id: 'v1', slug: 'riverside-village', title: 'Riverside Village' }, 0)
-    ).toBe('/landing/thumb-rpg.jpg');
+      resolveGameThumbnail({ ...INITIAL_GAMES[0], thumbnailUrl: 'https://assets.tonnam.online/covers/real.jpg' })
+    ).toBe('https://assets.tonnam.online/covers/real.jpg');
   });
 
   it('wires full-page /avatar route, unified CommerceTabsBar, and 5-locale copy under 300 lines', () => {

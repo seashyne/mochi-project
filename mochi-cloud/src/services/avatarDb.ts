@@ -112,7 +112,8 @@ export async function updateAvatar(
        SET model_type = ?, head_color = ?, torso_color = ?,
            left_arm_color = ?, right_arm_color = ?,
            left_leg_color = ?, right_leg_color = ?,
-           hat_id = ?, shirt_id = ?, pants_id = ?, face_id = ?, hair_id = ?, back_id = ?, emote_ids = ?, updated_at = ?
+           hat_id = ?, shirt_id = ?, pants_id = ?, face_id = ?, hair_id = ?, back_id = ?, emote_ids = ?,
+           appearance_version = appearance_version + 1, updated_at = ?
        WHERE user_id = ?`
     )
     .bind(

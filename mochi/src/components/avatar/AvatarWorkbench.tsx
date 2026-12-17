@@ -11,6 +11,7 @@ import {
   UserAvatarColors
 } from '../../engine/avatar/avatarBuilder';
 import { useAvatarStore } from '../../store/useAvatarStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { AvatarPreviewCanvas } from './AvatarPreviewCanvas';
 import { AvatarColorControls } from './AvatarColorControls';
 import { AvatarCatalogPicker } from './AvatarCatalogPicker';
@@ -36,6 +37,7 @@ function toDraft(avatar: UserAvatar | null): UserAvatarColors {
 export const AvatarWorkbench: React.FC<AvatarWorkbenchProps> = ({ active = true, className = '' }) => {
   const { t } = useI18n();
   const avatar = useAvatarStore((state) => state.avatar);
+  const signedInUserId = useAuthStore((state) => state.user?.id);
   const catalog = useAvatarStore((state) => state.catalog);
   const isLoading = useAvatarStore((state) => state.isLoading);
   const isSaving = useAvatarStore((state) => state.isSaving);
@@ -92,10 +94,15 @@ export const AvatarWorkbench: React.FC<AvatarWorkbenchProps> = ({ active = true,
     <div className={`flex-1 min-h-0 flex flex-col ${className}`}>
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
         <div className="lg:w-[360px] shrink-0 p-5 border-b lg:border-b-0 lg:border-e border-[color:var(--mochi-border)] flex flex-col gap-3 bg-[var(--mochi-surface)]">
-          <div className="relative flex-1 min-h-[260px] rounded-2xl border border-[color:var(--mochi-border)] bg-gradient-to-b from-slate-100 to-slate-200 dark:from-[#1b2232] dark:to-[#090d16] overflow-hidden">
-            <AvatarPreviewCanvas colors={draft} accessories={accessories} className="w-full h-full min-h-[260px]" />
+          <div className="relative flex-1 min-h-[260px] rounded-2xl border border-[color:var(--mochi-border)] bg-gradient-to-b from-tone-surface to-tone-bg overflow-hidden">
+            <AvatarPreviewCanvas
+              colors={draft}
+              accessories={accessories}
+              userId={signedInUserId}
+              className="w-full h-full min-h-[260px]"
+            />
             {isLoading && !avatar && (
-              <div className="absolute inset-0 flex items-center justify-center bg-[#090b10]/65 text-xs text-slate-300 gap-2">
+              <div className="absolute inset-0 flex items-center justify-center bg-tone-bg/65 text-xs text-tone-text-sub gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>{t.avatarEditor.loading}</span>
               </div>

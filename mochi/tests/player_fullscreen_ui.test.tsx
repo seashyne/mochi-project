@@ -10,7 +10,7 @@ import { Language } from '../src/i18n/types';
 import { GameLaunchOverlay } from '../src/components/player/GameLaunchOverlay';
 import { PlayerControlsBar } from '../src/components/player/PlayerControlsBar';
 import { Sidebar } from '../src/components/Sidebar';
-import { INITIAL_GAMES } from '../src/api/catalogDefaults';
+import { INITIAL_GAMES } from './catalogFixtures';
 import { UserProfile } from '../src/api/types';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -42,7 +42,7 @@ describe('Full-Screen Player Experience UI', () => {
       />
     );
     expect(thHtml).toContain('Cyber Drift 3D');
-    expect(thHtml).toContain('/landing/thumb-arena.jpg');
+    expect(thHtml).toContain('game-cover-empty');
     expect(thHtml).toContain('กำลังโหลดโลก 3 มิติ...');
     expect(thHtml).toContain('เมนู');
     expect(thHtml).toContain('ออกจากเกม');

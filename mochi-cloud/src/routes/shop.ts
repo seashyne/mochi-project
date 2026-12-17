@@ -12,6 +12,8 @@ import {
 } from '../services/shopDb';
 import { getOrCreateWallet, getLedgerEntries } from '../services/walletDb';
 import { CosmeticSlot, isValidSlot } from '../models/shop';
+import { isValidAccessId } from '../services/assetAccessKeys';
+import { registerAvatarAsset } from '../services/avatarAssetDb';
 
 export const shopRouter = new Hono<{
   Bindings: MochiEnv;
@@ -141,6 +143,15 @@ shopRouter.post('/items', authMiddleware, async (c) => {
     status,
     assetKey: body.assetKey || null,
     thumbKey: body.thumbKey || null
+  });
+  const accessId = isValidAccessId(body.assetKey) ? body.assetKey!.trim() : null;
+  await registerAvatarAsset(c.env.DB, {
+    assetId: itemId,
+    accessId,
+    slot: body.slot,
+    name: created.name,
+    renderType: accessId ? 'glb' : 'primitive',
+    primitiveStyle: accessId ? `${body.slot}_ugc` : body.slot
   });
 
   return c.json({ success: true, item: created }, 201);

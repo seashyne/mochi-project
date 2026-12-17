@@ -8,7 +8,7 @@ import { Language } from '../src/i18n/types';
 import { DashboardHome } from '../src/components/DashboardHome';
 import { GameCatalog } from '../src/components/GameCatalog';
 import { GameCard3D } from '../src/components/home/GameCard3D';
-import { INITIAL_GAMES } from '../src/api/catalogDefaults';
+import { INITIAL_GAMES } from './catalogFixtures';
 
 function renderLocale(locale: Language, node: React.ReactNode): string {
   return renderToString(<I18nProvider initialLocale={locale}>{node}</I18nProvider>);
@@ -21,7 +21,8 @@ describe('Game Discovery & Selection UI', () => {
       <GameCard3D game={INITIAL_GAMES[0]} index={0} tag="PARKOUR // 3D" onPlay={() => {}} />
     );
     expect(html).toContain('<article class="mochi-game-card');
-    expect(html).toContain('/landing/thumb-obby.jpg');
+    expect(html).toContain('game-cover-empty');
+    expect(html).not.toContain('/landing/thumb-');
     expect(html).toContain('mochi-game-card-trigger');
     expect(html).toContain('Neon Sky Obby');
     expect(html).toContain('Play Now');
@@ -34,9 +35,8 @@ describe('Game Discovery & Selection UI', () => {
     );
     expect(html).toContain('เกมแนะนำวันนี้');
     expect(html).toContain('Cyber Drift 3D');
-    expect(html).toContain('/landing/thumb-arena.jpg');
-    expect(html).toContain('/landing/thumb-tycoon.jpg');
-    expect(html).toContain('/landing/thumb-obby.jpg');
+    expect(html).toContain('game-cover-empty');
+    expect(html).not.toContain('/landing/thumb-');
     expect(html).toContain('ทั้งหมด');
     expect(html).toContain('ปาร์กูร์');
     expect(html).toContain('ไทคูน');
@@ -52,6 +52,6 @@ describe('Game Discovery & Selection UI', () => {
     expect(html).toContain('3 เวิลด์');
     expect(html).toContain('แนะนำ');
     expect(html).toContain('<article class="mochi-game-card');
-    expect(html).toContain('/landing/thumb-arena.jpg');
+    expect(html).toContain('game-cover-empty');
   });
 });

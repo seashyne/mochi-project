@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Menu, Sparkles } from 'lucide-react';
 import { GameSummary } from '../../api/types';
 import { useI18n } from '../../i18n/context';
-import { inferWorldCategory, resolveGameThumbnail } from '../home/gameThumbHelpers';
+import { inferWorldCategory, resolveGameThumbnail, GameCoverEmpty } from '../home/gameThumbHelpers';
 
 export type GameLaunchPhase = 'loading' | 'connecting' | 'spawning' | 'ready';
 
@@ -49,7 +49,7 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
 
   const title = game?.title || t.player.defaultTitle;
   const description = game?.description || t.player.defaultDesc;
-  const thumbnail = game ? resolveGameThumbnail(game) : '/thumbnails/parkour-sky-course.png';
+  const thumbnail = game ? resolveGameThumbnail(game) : null;
   const category = game ? game.genre || inferWorldCategory(game) : '3D';
   const progress = PROGRESS_BY_PHASE[phase];
   const isFadingOut = phase === 'ready';
@@ -70,13 +70,15 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
         isFadingOut ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
-      {/* Full-bleed blurred 3D cover art backdrop */}
-      <img
-        src={thumbnail}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 select-none pointer-events-none"
-      />
+      {/* Full-bleed blurred cover art backdrop, only when the creator supplied one */}
+      {thumbnail && (
+        <img
+          src={thumbnail}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 select-none pointer-events-none"
+        />
+      )}
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_28%,color-mix(in_oklab,var(--mochi-blue)_16%,transparent),color-mix(in_oklab,var(--mochi-bg)_88%,transparent)_62%,var(--mochi-bg)_100%)]"
@@ -119,11 +121,11 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
         <div className="mochi-dialog-surface w-full max-w-xl rounded-3xl p-5 sm:p-7 space-y-5">
           {/* 16:9 World Cover Preview */}
           <div className="mochi-launch-cover relative rounded-2xl border border-[color:var(--player-dialog-border)] bg-[color:var(--mochi-bg)] shadow-inner">
-            <img
-              src={thumbnail}
-              alt={title}
-              className="w-full h-full object-cover"
-            />
+            {thumbnail ? (
+              <img src={thumbnail} alt={title} className="w-full h-full object-cover" />
+            ) : (
+              <GameCoverEmpty />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--mochi-bg)]/85 via-transparent to-transparent" />
             <div className="mochi-hud-pill absolute top-3 start-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider mochi-hud-accent-text">
               <Sparkles className="w-3 h-3" aria-hidden="true" />

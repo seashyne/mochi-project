@@ -9,6 +9,7 @@ import {
   clearStoredToken
 } from '../api/auth';
 import { defaultApiClient } from '../api/client';
+import { clearAppearanceResolverCache } from '../engine/avatar/appearanceResolver';
 
 export interface AuthState {
   user: UserProfile | null;
@@ -142,6 +143,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     logout: () => {
       clearStoredToken();
       defaultApiClient.setToken(null);
+      clearAppearanceResolverCache();
       set({
         user: null,
         token: null,

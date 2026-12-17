@@ -263,7 +263,7 @@ export class MultiplayerManager {
     let peer = this.peers.get(presence.id);
 
     if (!peer) {
-      const group = createPeerAvatar(presence.username);
+      const group = createPeerAvatar(presence.username, presence.id);
       this.scene.add(group);
       peer = {
         id: presence.id,

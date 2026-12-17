@@ -10,6 +10,7 @@ import {
   UserAvatar
 } from '../api/types';
 import { UserAvatarColors } from '../engine/avatar/avatarBuilder';
+import { invalidateAppearance } from '../engine/avatar/appearanceResolver';
 import { useAuthStore } from './useAuthStore';
 
 export type AvatarErrorCode = 'loadFailed' | 'saveFailed' | 'signInRequired';
@@ -62,6 +63,7 @@ export const useAvatarStore = create<AvatarState>((set, get) => ({
     set({ isSaving: true, error: null });
     try {
       const avatar = await avatarsApi.updateMyAvatar(updates, token);
+      invalidateAppearance(avatar.userId);
       set({ avatar, isSaving: false });
       return true;
     } catch {

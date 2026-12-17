@@ -4,7 +4,7 @@ import React from 'react';
 import { LogIn, Play, Users } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
-import { resolveGameThumbnail } from './home/gameThumbHelpers';
+import { GameCoverEmpty } from './home/gameThumbHelpers';
 
 export interface LandingHeroProps {
   games: GameSummary[];
@@ -57,10 +57,10 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           </div>
 
           {featuredGames.length === 0 ? (
-            <div className="landing-empty">{t.landing.defaultDesc}</div>
+            <div className="landing-empty">{t.pages.noWorldsFound}</div>
           ) : (
             <div className="landing-grid">
-              {featuredGames.map((game, index) => (
+              {featuredGames.map((game) => (
                 <button
                   key={game.id}
                   type="button"
@@ -68,12 +68,16 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   className="landing-game-card"
                 >
                   <span className="landing-game-thumb">
-                    <img
-                      src={resolveGameThumbnail(game, index)}
-                      alt={game.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    {game.thumbnailUrl ? (
+                      <img
+                        src={game.thumbnailUrl}
+                        alt={game.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <GameCoverEmpty />
+                    )}
                     <span className="landing-game-badge">
                       {game.genre || game.currentVersion || '3D'}
                     </span>
@@ -88,7 +92,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                       <span>
                         {game.playCount.toLocaleString()} {t.catalog.plays}
                       </span>
-                      <span className="ms-auto inline-flex items-center gap-1 text-[#00a2ff] font-semibold">
+                      <span className="ms-auto inline-flex items-center gap-1 text-tone-accent font-semibold">
                         <Play className="h-3 w-3" />
                         {t.landing.playNow}
                       </span>

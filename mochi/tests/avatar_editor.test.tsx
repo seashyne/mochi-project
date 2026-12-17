@@ -128,6 +128,15 @@ describe('Avatar editor UI', () => {
     expect(bare).toContain(copy.shirts);
   });
 
+  it('offers a removable chip for an equipped asset missing from the catalog', () => {
+    const html = render(
+      <AvatarCatalogPicker kind="hat" items={CATALOG} selectedId="ugc_hat_delisted" onSelect={() => {}} />
+    );
+    expect(html).toContain('data-testid="avatar-unavailable-hat"');
+    expect(html).toContain('ugc_hat_delisted');
+    expect(html).not.toContain('aria-pressed="true"');
+  });
+
   it('renders nothing while the editor is closed', () => {
     expect(render(<AvatarEditorModal isOpen={false} onClose={() => {}} />)).toBe('');
   });

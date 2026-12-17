@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { buildHumanoidAvatar, type HumanoidAvatarInstance } from '../avatar/avatarBuilder';
+import { applyAppearance, type AppliedLayers } from '../avatar/assetRenderer';
+import type { AvatarAssetDescriptor } from '../../api/avatarAssetsTypes';
 import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics';
 import type { BackpackRuntime } from './backpackRuntime';
 import type { SeatRuntime } from './seatRuntime';
@@ -24,8 +26,15 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   private jumpQueued = false;
   private spawn: RuntimeVec3;
   private backpackRef: BackpackRuntime | null = null;
+  private readonly layers: AppliedLayers | null;
 
-  constructor(physics: PhysicsWorld, scene: THREE.Scene, spawn: RuntimeVec3, name = 'Creator') {
+  constructor(
+    physics: PhysicsWorld,
+    scene: THREE.Scene,
+    spawn: RuntimeVec3,
+    name = 'Creator',
+    descriptors: AvatarAssetDescriptor[] = []
+  ) {
     this.name = name;
     this.spawn = { ...spawn };
     this.body = new RigidBody({
@@ -41,6 +50,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.controller.setSpawnPoint({ x: spawn.x, y: spawn.y + 1, z: spawn.z });
 
     this.avatar = buildHumanoidAvatar();
+    this.layers = descriptors.length > 0 ? applyAppearance(this.avatar, descriptors) : null;
     this.mesh = new THREE.Group();
     this.avatar.root.scale.setScalar(0.75);
     this.avatar.root.position.set(0, -0.5, 0);
@@ -181,6 +191,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     }
     this.keys.clear();
     this.backpackRef = null;
+    this.layers?.dispose();
     this.avatar.dispose();
     this.mesh.removeFromParent();
   }
