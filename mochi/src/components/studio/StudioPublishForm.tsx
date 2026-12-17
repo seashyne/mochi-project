@@ -57,7 +57,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
   const [copiedUrl, setCopiedUrl] = useState(false);
   const budget = useMemo(() => (objects ? computeDownloadBudget(objects) : null), [objects]);
   const semverValid = /^\d+\.\d+\.\d+$/.test(versionNumber.trim());
-  const playUrl = publishedGameId ? `https://game.lenout.com/play/${publishedGameId}` : null;
+  const playUrl = publishedGameId ? `https://tonnam.online/play/${publishedGameId}` : null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

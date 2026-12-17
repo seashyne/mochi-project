@@ -38,7 +38,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
   const [manifest, setManifest] = useState<ReleaseManifest | null>(null);
 
   useEffect(() => {
-    fetch('https://assets-game.lenout.com/releases/latest.json')
+    fetch('https://assets.tonnam.online/releases/latest.json')
       .then((r) => (r.ok ? r.json() : null))
       .then((json: ReleaseManifest | null) => { if (json) setManifest(json); })
       .catch(() => {});
@@ -120,7 +120,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
                   <Download className="w-3.5 h-3.5" /> {p.downloadStudioBtn}
                 </a>
               ) : (
-                <a href="https://studio-game.lenout.com" target="_blank" rel="noopener noreferrer" className="mochi-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold">
+                <a href="https://studio.tonnam.online" target="_blank" rel="noopener noreferrer" className="mochi-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold">
                   <Globe className="w-3.5 h-3.5" /> {p.downloadStudioBtn}
                 </a>
               )}

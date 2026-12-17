@@ -89,7 +89,7 @@ describe('Profile identity and share cards', () => {
 
   it('builds a short numeric-id shareable profile link', () => {
     const html = renderLocale('en', <ProfileShareCard user={testUser} />);
-    expect(html).toContain('https://game.lenout.com/profile/42');
+    expect(html).toContain('https://tonnam.online/profile/42');
     expect(html).toContain('user-uuid-1');
   });
 });

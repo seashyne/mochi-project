@@ -72,7 +72,7 @@ accountProfilesRouter.post('/avatar-photo', authMiddleware, async (c) => {
       await bucket.put(key, bytes, {
         httpMetadata: { contentType: mimeType, cacheControl: 'public, max-age=31536000, immutable' }
       });
-      const publicBase = (c.env.PUBLIC_ASSETS_URL || 'https://assets-game.lenout.com').replace(/\/+$/, '');
+      const publicBase = (c.env.PUBLIC_ASSETS_URL || 'https://assets.tonnam.online').replace(/\/+$/, '');
       nextAvatarUrl = `${publicBase}/${key}`;
     } else {
       let binary = '';
@@ -101,7 +101,7 @@ accountProfilesRouter.post('/avatar-photo', authMiddleware, async (c) => {
       await bucket.put(key, bytes, {
         httpMetadata: { contentType: mime, cacheControl: 'public, max-age=31536000, immutable' }
       });
-      const publicBase = (c.env.PUBLIC_ASSETS_URL || 'https://assets-game.lenout.com').replace(/\/+$/, '');
+      const publicBase = (c.env.PUBLIC_ASSETS_URL || 'https://assets.tonnam.online').replace(/\/+$/, '');
       nextAvatarUrl = `${publicBase}/${key}`;
     } else {
       nextAvatarUrl = raw;

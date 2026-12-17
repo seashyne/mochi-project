@@ -55,7 +55,7 @@ authRouter.post('/register', async (c) => {
     }
 
     if (!email || email.trim() === '') {
-      email = `${cleanUsername}@game.lenout.com`;
+      email = `${cleanUsername}@game.tonnam.online`;
     }
     const cleanEmail = email.trim().toLowerCase();
 

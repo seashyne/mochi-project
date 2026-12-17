@@ -13,7 +13,7 @@ describe('Mochi Cloud API - Authentication Routes', () => {
       GAME_ROOM: {} as DurableObjectNamespace,
       ENVIRONMENT: 'test',
       ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
+      API_HOSTNAME: 'api.tonnam.online',
       PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
       JWT_SECRET: 'test-secret-key-32-bytes-minimum-length'
     };
@@ -201,7 +201,7 @@ describe('Mochi Cloud API - Authentication Routes', () => {
     expect(json.success).toBe(true);
     expect(json.token).toBeDefined();
     expect(json.user.username).toBe('speedyplayer');
-    expect(json.user.email).toBe('speedyplayer@game.lenout.com');
+    expect(json.user.email).toBe('speedyplayer@game.tonnam.online');
     expect(json.user.isVerified).toBe(true);
 
     // Can log in with username instead of email

@@ -10,43 +10,44 @@
   },
   "vars": {
     "ENVIRONMENT": "production",
-    "ALLOWED_ORIGINS": "https://game.lenout.com,https://studio.lenout.com,https://studio-game.lenout.com,https://game-staging.lenout.com,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,local-lan,capacitor://localhost,https://localhost,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
-    "API_HOSTNAME": "api-game.lenout.com",
-    "PUBLIC_ASSETS_URL": "https://assets-game.lenout.com",
-    "PUBLIC_MODELS_URL": "https://assets-game.lenout.com/models",
-    "ACCESS_ASSETS_URL": "https://access-game.lenout.com",
+    "ALLOWED_ORIGINS": "https://tonnam.online,https://www.tonnam.online,https://studio.tonnam.online,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,local-lan,capacitor://localhost,https://localhost,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
+    "API_HOSTNAME": "api.tonnam.online",
+    "PUBLIC_ASSETS_URL": "https://assets.tonnam.online",
+    "PUBLIC_MODELS_URL": "https://assets.tonnam.online/models",
+    "ACCESS_ASSETS_URL": "https://access-assets.tonnam.online",
+    "JWT_ISSUER": "mochi-api-production",
     "JWT_SECRET": "mochi-prod-hmac-key-2026-lenout-decoupled",
-    "EMAIL_FROM": "noreply@lenout.com",
+    "EMAIL_FROM": "noreply@tonnam.online",
     "EMAIL_FROM_NAME": "Mochi Platform"
   },
   "send_email": [
     {
       "name": "EMAIL",
       "allowed_sender_addresses": [
-        "noreply@lenout.com",
-        "official@lenout.com"
+        "noreply@tonnam.online",
+        "official@tonnam.online"
       ]
     }
   ],
   "routes": [
     {
-      "pattern": "access.lenout.com",
+      "pattern": "access.tonnam.online",
       "custom_domain": true
     },
     {
-      "pattern": "api-game.lenout.com",
+      "pattern": "api.tonnam.online",
       "custom_domain": true
     },
     {
-      "pattern": "assets-game.lenout.com",
+      "pattern": "assets.tonnam.online",
       "custom_domain": true
     },
     {
-      "pattern": "models-game.lenout.com",
+      "pattern": "models.tonnam.online",
       "custom_domain": true
     },
     {
-      "pattern": "access-game.lenout.com",
+      "pattern": "access-assets.tonnam.online",
       "custom_domain": true
     }
   ],
@@ -54,7 +55,7 @@
     {
       "binding": "DB",
       "database_name": "mochi-db",
-      "database_id": "f4605cae-da6d-40b0-a8ef-2a501d8d5382",
+      "database_id": "7b3b6177-a466-42a8-92ea-57bdd1b2c0ea",
       "migrations_dir": "./migrations"
     }
   ],

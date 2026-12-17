@@ -48,7 +48,7 @@ describe('Mochi Cloud API - Admin Backoffice, RBAC & Production Email', () => {
       GAME_ROOM: {} as DurableObjectNamespace,
       ENVIRONMENT: 'test',
       ALLOWED_ORIGINS: 'https://game.lenout.com,http://localhost:5173',
-      API_HOSTNAME: 'api-game.lenout.com',
+      API_HOSTNAME: 'api.tonnam.online',
       PUBLIC_ASSETS_URL: 'https://assets-game.lenout.com',
       JWT_SECRET: secret
     };
@@ -264,7 +264,7 @@ describe('Mochi Cloud API - Admin Backoffice, RBAC & Production Email', () => {
     const prodEnv: MochiEnv = {
       ...env,
       ENVIRONMENT: 'production',
-      API_HOSTNAME: 'api-game.lenout.com',
+      API_HOSTNAME: 'api.tonnam.online',
       MAILCHANNELS_API_KEY: 'mc-test-api-key'
     };
     const sendRes = await sendTransactionalEmail(prodEnv, {

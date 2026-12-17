@@ -14,8 +14,8 @@ describe('Mobile Container Configuration and Scaffolding', () => {
     expect(config.server?.iosScheme).toBe('capacitor');
     expect(config.server?.androidScheme).toBe('https');
     expect(config.server?.cleartext).toBe(false);
-    expect(config.server?.allowNavigation).toContain('game.lenout.com');
-    expect(config.server?.allowNavigation).toContain('api-game.lenout.com');
+    expect(config.server?.allowNavigation).toContain('tonnam.online');
+    expect(config.server?.allowNavigation).toContain('api.tonnam.online');
   });
 
   it('validates mobile viewport configuration in index.html', () => {

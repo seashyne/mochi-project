@@ -164,20 +164,20 @@ export async function sendTransactionalEmail(
     (env.ENVIRONMENT !== 'production' &&
       typeof process !== 'undefined' &&
       (process.env.NODE_ENV === 'test' || !!process.env.VITEST));
-  if (isTest || !env.API_HOSTNAME?.includes('lenout.com')) {
+  if (isTest || !env.API_HOSTNAME?.includes('tonnam.online')) {
     return {
       success: true,
       messageId: `test-mock-id-${Date.now()}`
     };
   }
 
-  const fromEmail = env.EMAIL_FROM || 'noreply@lenout.com';
+  const fromEmail = env.EMAIL_FROM || 'noreply@tonnam.online';
   const fromName = env.EMAIL_FROM_NAME || 'Mochi Platform';
 
   // Primary provider: Cloudflare Workers native Email Routing binding
   if (env.EMAIL) {
     try {
-      const domain = fromEmail.split('@')[1] || 'lenout.com';
+      const domain = fromEmail.split('@')[1] || 'tonnam.online';
       const messageId = `${crypto.randomUUID()}@${domain}`;
       const mime = buildMimeEmailMessage(fromEmail, fromName, options, messageId);
       const { EmailMessage } = await import('cloudflare:email');

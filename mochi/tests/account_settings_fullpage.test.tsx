@@ -41,7 +41,7 @@ describe('Pro Full-page Account & Settings Hub', () => {
     expect(html).toContain('Security &amp; Login');
     expect(html).toContain('Appearance &amp; Language');
     expect(html).toContain('Data &amp; System');
-    expect(html).toContain('https://game.lenout.com/profile/10002');
+    expect(html).toContain('https://tonnam.online/profile/10002');
     expect(html).toContain('user-uuid-1');
     expect(html).not.toContain('fixed inset-0 z-50');
   });

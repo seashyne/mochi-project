@@ -15,7 +15,7 @@ export const PLATFORM_VERSION = '26.1.0';
 export const PLATFORM_SEMVER = '0.1.0';
 
 export const MOCHI_VERSIONS = {
-  // Web Portal Application (game.lenout.com)
+  // Web Portal Application (tonnam.online)
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
@@ -26,7 +26,7 @@ export const MOCHI_VERSIONS = {
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
 
-  // Dedicated Creator Studio Application (studio-game.lenout.com)
+  // Dedicated Creator Studio Application (studio.tonnam.online)
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
@@ -48,7 +48,7 @@ export const MOCHI_VERSIONS = {
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },
 
-  // Cloudflare Workers Backend Services (api-game.lenout.com)
+  // Cloudflare Workers Backend Services (api.tonnam.online)
   cloud: {
     name: 'Mochi Cloud API',
     appId: 'mochi-cloud',

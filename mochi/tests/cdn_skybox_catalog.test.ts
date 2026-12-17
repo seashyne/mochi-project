@@ -37,8 +37,8 @@ describe('CDN Skybox Catalog (PureSky 1K HDRI on R2)', () => {
   it('resolves cdn:<slug> deterministically even before index.json finishes loading', () => {
     const sunset = getSkyboxPreset('cdn:belfast_sunset');
     expect(sunset.id).toBe('cdn:belfast_sunset');
-    expect(sunset.environment).toBe('https://assets-game.lenout.com/catalog/v1/skyboxes/belfast_sunset/env.exr');
-    expect(sunset.preview).toBe('https://assets-game.lenout.com/catalog/v1/skyboxes/belfast_sunset/preview.jpg');
+    expect(sunset.environment).toBe('https://assets.tonnam.online/catalog/v1/skyboxes/belfast_sunset/env.exr');
+    expect(sunset.preview).toBe('https://assets.tonnam.online/catalog/v1/skyboxes/belfast_sunset/preview.jpg');
 
     const normalized = normalizeEnvironmentState({ skyboxId: 'cdn:qwantani_night' }, isValidSkyboxId);
     expect(normalized.skyboxId).toBe('cdn:qwantani_night');
@@ -83,7 +83,7 @@ describe('CDN Skybox Catalog (PureSky 1K HDRI on R2)', () => {
       })
     })) as unknown as typeof fetch;
 
-    const loaded = await loadCdnSkyboxCatalog({ host: 'https://assets-game.lenout.com', fetcher });
+    const loaded = await loadCdnSkyboxCatalog({ host: 'https://assets.tonnam.online', fetcher });
     expect(loaded).toHaveLength(1);
     expect(loaded[0].label).toBe('Table Mountain');
     expect(getSkyboxPreset('cdn:table_mountain_2').label).toBe('Table Mountain');
@@ -92,12 +92,12 @@ describe('CDN Skybox Catalog (PureSky 1K HDRI on R2)', () => {
     const failingFetch = vi.fn(async () => {
       throw new Error('offline');
     }) as unknown as typeof fetch;
-    const offline = await loadCdnSkyboxCatalog({ host: 'https://assets-game.lenout.com', fetcher: failingFetch });
+    const offline = await loadCdnSkyboxCatalog({ host: 'https://assets.tonnam.online', fetcher: failingFetch });
     expect(offline).toEqual([]);
   });
 
   it('renders both local bundled skyboxes and PureSky CDN thumbnails in SkyboxPickerField', () => {
-    const preset = buildCdnSkyboxPreset('belfast_sunset', 'https://assets-game.lenout.com', {
+    const preset = buildCdnSkyboxPreset('belfast_sunset', 'https://assets.tonnam.online', {
       label: 'Belfast Sunset',
       category: 'sunset'
     });

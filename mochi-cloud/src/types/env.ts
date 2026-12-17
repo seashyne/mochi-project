@@ -17,20 +17,20 @@ export interface MochiEnv {
   // Execution environment tag (development, staging, production)
   ENVIRONMENT?: string;
 
-  // Parameterized CORS allowed origins (e.g. "https://game.lenout.com,http://localhost:5173")
+  // Parameterized CORS allowed origins (e.g. "https://tonnam.online,http://localhost:5173")
   ALLOWED_ORIGINS?: string;
 
-  // Parameterized API hostname (e.g. "api-game.lenout.com")
+  // Parameterized API hostname (e.g. "api.tonnam.online")
   API_HOSTNAME?: string;
 
-  // Parameterized public asset CDN distribution URL (e.g. "https://assets-game.lenout.com")
+  // Parameterized public asset CDN distribution URL (e.g. "https://assets.tonnam.online")
   PUBLIC_ASSETS_URL?: string;
 
-  // Parameterized 3D models CDN distribution URL (e.g. "https://models-game.lenout.com")
+  // Parameterized 3D models CDN distribution URL (e.g. "https://assets.tonnam.online/models")
   PUBLIC_MODELS_URL?: string;
 
   // Dedicated origin for creator-uploaded access assets. Rebinding this single
-  // value migrates every stored asset to a new domain (e.g. access-game.lenout.com)
+  // value migrates every stored asset to a new domain (e.g. assets.tonnam.online)
   ACCESS_ASSETS_URL?: string;
 
   // Secret key used for signing and verifying HMAC-SHA256 authentication tokens

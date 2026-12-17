@@ -15,9 +15,9 @@ use url::Url;
 const DEFAULT_MAX_BYTES: u64 = 512 * 1024 * 1024; // 512 MiB
 const MAX_SINGLE_ASSET_BYTES: usize = 64 * 1024 * 1024; // 64 MiB
 const ALLOWED_ASSET_HOSTS: &[&str] = &[
-    "assets-game.lenout.com",
-    "models-game.lenout.com",
-    "access-game.lenout.com",
+    "assets.tonnam.online",
+    "models.tonnam.online",
+    "access-assets.tonnam.online",
 ];
 
 #[derive(Debug, Clone, Serialize)]
@@ -222,9 +222,9 @@ mod tests {
 
     #[test]
     fn validates_allowed_mochi_hosts_only() {
-        assert!(AssetCache::validate_asset_url("https://assets-game.lenout.com/models/tree.glb").is_ok());
-        assert!(AssetCache::validate_asset_url("https://models-game.lenout.com/hero.glb").is_ok());
-        assert!(AssetCache::validate_asset_url("http://assets-game.lenout.com/tree.glb").is_err());
+        assert!(AssetCache::validate_asset_url("https://assets.tonnam.online/models/tree.glb").is_ok());
+        assert!(AssetCache::validate_asset_url("https://assets.tonnam.online/hero.glb").is_ok());
+        assert!(AssetCache::validate_asset_url("http://assets.tonnam.online/tree.glb").is_err());
         assert!(AssetCache::validate_asset_url("https://example.com/evil.glb").is_err());
     }
 
@@ -236,7 +236,7 @@ mod tests {
         ));
         let _ = fs::remove_dir_all(&dir);
         let cache = AssetCache::new(dir.clone(), Some(32 * 1024 * 1024));
-        let key = AssetCache::cache_key("https://assets-game.lenout.com/test.glb");
+        let key = AssetCache::cache_key("https://assets.tonnam.online/test.glb");
         cache.put_bytes(&key, b"glTF-binary-payload").unwrap();
 
         assert_eq!(cache.get_bytes(&key).as_deref(), Some(&b"glTF-binary-payload"[..]));

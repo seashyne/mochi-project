@@ -8,8 +8,8 @@ The web client builds as two independent apps that share one engine and one API 
 
 | App | Document | Entry | Root | Output | Domain |
 | --- | --- | --- | --- | --- | --- |
-| Player | `mochi/index.html` | `src/apps/player/main.tsx` | `mochi` | `dist/` | game.lenout.com |
-| Studio | `mochi/apps/studio/index.html` | `apps/studio/main.tsx` | `mochi/apps/studio` | `dist-studio/` | studio-game.lenout.com |
+| Player | `mochi/index.html` | `src/apps/player/main.tsx` | `mochi` | `dist/` | tonnam.online |
+| Studio | `mochi/apps/studio/index.html` | `apps/studio/main.tsx` | `mochi/apps/studio` | `dist-studio/` | studio.tonnam.online |
 
 - Shared, app-agnostic: `src/engine`, `src/api`, `src/store`, `src/i18n`, `src/routes`, `src/apps/shared/useAppBootstrap.ts`.
 - Player root is `src/App.tsx` (portal, catalog, social, shop, admin, game viewport). It must never import `components/studio/` or `pages/StudioPage`.
@@ -60,7 +60,7 @@ The web client builds as two independent apps that share one engine and one API 
 | 16 | CC0 PBR Material Library                   | 10 Poly Haven material presets extracted from `access/Texture` and downscaled to 512px (2.3 MB total) with a Studio picker                                  | M6        | access/ assets |
 | 17 | Material Texture Rendering                 | `materialTexture` on `StudioObject`, cached texture sets, and textured `MeshStandardMaterial` with colour/normal/roughness maps                             | M6        | M6             |
 | 18 | Asset Access Keys (upload-before-use)      | `asset_access_keys` table with opaque `acc_` ids issued at upload time; resolution gate rejects unknown, pending, blocked, or unauthorised ids              | M8        | Request        |
-| 19 | Access Asset Domain                        | `ACCESS_ASSETS_URL` binding (default `https://access-game.lenout.com`) plus `VITE_ACCESS_ASSETS_URL` so migrating domains is a config change               | M8        | Request        |
+| 19 | Access Asset Domain                        | `ACCESS_ASSETS_URL` binding (default `https://assets.tonnam.online`) plus `VITE_ACCESS_ASSETS_URL` so migrating domains is a config change               | M8        | Request        |
 | 20 | Uploaded Texture Materials                 | Studio material picker lists uploaded images by access id; objects store `textureAccessId` plus resolved `textureUrl`, and draft save rejects missing uploads | M8        | Request        |
 | 21 | Real Server Lua Interpreter                | Lexer, Pratt parser, tree-walking interpreter, and sandboxed globals (`network`, `state`, `math`, `string`, `table`) with step/depth limits; replaces the regex shim | M9        | Audit          |
 | 22 | Room Script Loader & Event Registry        | `POST /api/v1/rooms/:id/script` (auth, 128KB cap) forwards `{code, events}` to the Durable Object, which enforces the declared event allowlist on every `script_rpc` | M9        | Audit          |

@@ -1,23 +1,54 @@
-# Mochi Domain Migration Runbook: Zero-Code Custom Domain Rebinding
+# Mochi Domain Migration Runbook
 
-This document provides a step-by-step technical runbook to transition Mochi from temporary staging subdomains (`game.lenout.com`, `api-game.lenout.com`) to an independent custom domain (e.g., `mochigames.com`, `api.mochigames.com`) with zero code refactoring.
+Last migration: **2026-12-16** - from `lenout.com` (Cloudflare account `lenout`)
+to `tonnam.online` (Cloudflare account `alphaBot`). This document records what a
+domain move actually touches, then gives the runbook for the next one.
 
----
+## Current production domains
 
-## 1. Architectural Foundation: Zero-Code Rebinding
+| App | Domain | Worker | Config |
+| --- | --- | --- | --- |
+| Player (apex + www) | `tonnam.online`, `www.tonnam.online` | `mochi-web` | `mochi/wrangler.jsonc` |
+| Studio | `studio.tonnam.online` | `mochi-studio` | `mochi/wrangler.studio.jsonc` |
+| API | `api.tonnam.online` | `mochi-cloud-api` | `mochi-cloud/wrangler.jsonc` |
+| Assets / models / access (R2) | `assets.tonnam.online`, `models.tonnam.online`, `access-assets.tonnam.online` | `mochi-cloud-api` | same |
+| Native updater + deep links | `assets.tonnam.online`, `tonnam.online`, `studio.tonnam.online` | - | `mochi-native/src-tauri/tauri.conf.json`, `updater.rs`, `deep_link.rs`, `cache.rs` |
 
-Mochi is architected from inception to avoid any compile-time coupling to domain names. All origins, base endpoints, storage domains, cookie boundaries, and CORS whitelists are dynamically injected through environment variables.
+Frontend build-time values live in `mochi/.env.production` (`VITE_API_URL`,
+`VITE_ACCESS_ASSETS_URL`); Worker runtime values live in `vars` of
+`mochi-cloud/wrangler.jsonc` (`API_HOSTNAME`, `PUBLIC_ASSETS_URL`,
+`PUBLIC_MODELS_URL`, `ACCESS_ASSETS_URL`, `ALLOWED_ORIGINS`,
+`EMAIL_FROM`, `send_email.allowed_sender_addresses`).
 
-### Rebinding Paradigm
+The server session cookie (`mochi_session`) is intentionally host-only (no `Domain=`
+attribute) because every API call goes to the API origin directly; nothing reads a
+`COOKIE_DOMAIN` variable. The client-side `mochi_auth_token` cookie in
+`mochi/src/api/auth.ts` is the one that needs the registrable domain.
+
+## 1. What is actually zero-code, and what is not
+
+Origins, CORS lists, cookie domain, sender addresses and R2 hosts are injected
+through config, so **most** of a move is editing config. The 2026-12-16 move
+showed that a handful of places still carry the domain in code and must be
+edited in the same change:
+
+| Place | Why it is in code |
+| --- | --- |
+| `mochi/src/routes/studioRouting.ts` | Host suffix check that resolves the Player/Studio base URL for cross-app links |
+| `mochi/src/api/auth.ts` | Cookie `Domain=` attribute must match the registrable domain or the session cookie is dropped across subdomains |
+| `mochi/src/components/AuthModal.tsx`, `mochi-cloud/src/routes/auth.ts`, `EmailVerificationCard.tsx` | Placeholder e-mail generated for username-only accounts; old accounts keep the old placeholder domain so detection must accept both |
+| `mochi/src/config/assets.ts`, `mochi/src/api/client.ts` | Fallback defaults used when env vars are empty (dev builds) |
+| `mochi/src/pages/DownloadPage.tsx`, `StudioPublishForm.tsx`, `useStudioPublish.ts`, `ProfileShareCard.tsx` | User-visible URLs (download manifest, play URL, share URL) |
+| `mochi-cloud/src/services/cdnServe.ts` | Hostname whitelist that routes CDN requests inside the API worker |
+| `mochi-cloud/src/services/emailService.ts` | Production gate keyed on the API hostname |
+| Native: `tauri.conf.json` CSP, `updater.rs` endpoints, `deep_link.rs` host list, `cache.rs` allowed asset hosts | Compiled into the desktop/mobile binary; a released binary keeps pointing at the old domain until it is rebuilt |
+| Tests under `mochi/tests` and `mochi-cloud/tests` | Assert on hostnames; update with the code |
+
+Pre-migration audit command (expect only the intentional legacy entries):
+
+```bash
+rg -n 'lenout\.com' mochi/src mochi-cloud/src mochi-native scripts
 ```
-Temporary Staging State                      Target Production State
------------------------                      -----------------------
-Web:   https://game.lenout.com        --->   Web:   https://mochigames.com
-API:   https://api-game.lenout.com    --->   API:   https://api.mochigames.com
-CDN:   https://cdn-game.lenout.com    --->   CDN:   https://cdn.mochigames.com
-```
-
-No source file, component, hook, or SQL migration contains hardcoded domain strings. A domain migration requires only Cloudflare DNS provisioning and environment variable updates.
 
 ---
 
@@ -28,19 +59,18 @@ Every domain touchpoint is governed by the following parameter matrix:
 ### 2.1 Frontend Client (`mochi`)
 | Variable | Description | Staging Value | Target Custom Domain Value |
 |----------|-------------|---------------|----------------------------|
-| `VITE_APP_URL` | Canonical client origin | `https://game.lenout.com` | `https://mochigames.com` |
-| `VITE_API_URL` | Cloudflare Worker API URL | `https://api-game.lenout.com` | `https://api.mochigames.com` |
-| `VITE_CDN_URL` | Public R2 asset CDN URL | `https://cdn-game.lenout.com` | `https://cdn.mochigames.com` |
+| `VITE_APP_URL` | Canonical client origin | `https://tonnam.online` | `https://mochigames.com` |
+| `VITE_API_URL` | Cloudflare Worker API URL | `https://api.tonnam.online` | `https://api.mochigames.com` |
+| `VITE_CDN_URL` | Public R2 asset CDN URL | `https://assets.tonnam.online` | `https://cdn.mochigames.com` |
 
 ### 2.2 Backend Cloud Worker (`mochi-cloud`)
 | Variable | Description | Staging Value | Target Custom Domain Value |
 |----------|-------------|---------------|----------------------------|
-| `APP_ORIGIN` | Web application origin | `https://game.lenout.com` | `https://mochigames.com` |
-| `API_ORIGIN` | REST API Worker origin | `https://api-game.lenout.com` | `https://api.mochigames.com` |
-| `CDN_ORIGIN` | R2 assets public origin | `https://cdn-game.lenout.com` | `https://cdn.mochigames.com` |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated CORS origins | `https://game.lenout.com` | `https://mochigames.com,https://www.mochigames.com` |
-| `COOKIE_DOMAIN` | Auth session cookie domain | `.lenout.com` | `.mochigames.com` |
-| `JWT_ISSUER` | Token issuance identifier | `mochi-api-staging` | `mochi-api-production` |
+| `APP_ORIGIN` | Web application origin | `https://tonnam.online` | `https://mochigames.com` |
+| `API_ORIGIN` | REST API Worker origin | `https://api.tonnam.online` | `https://api.mochigames.com` |
+| `CDN_ORIGIN` | R2 assets public origin | `https://assets.tonnam.online` | `https://cdn.mochigames.com` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated CORS origins | `https://tonnam.online` | `https://mochigames.com,https://www.mochigames.com` |
+| `JWT_ISSUER` | Token issuance identifier | `mochi-api-production` | `mochi-api-production` |
 
 ---
 
@@ -48,10 +78,9 @@ Every domain touchpoint is governed by the following parameter matrix:
 
 Execute these preflight checks prior to initiating cutover:
 
-- [ ] Codebase Audit: Execute repository search to verify zero instances of hardcoded `lenout.com` in source code files (`src/`):
+- [ ] Codebase Audit: Execute repository search to verify zero instances of hardcoded `tonnam.online` in source code files (`src/`):
   ```bash
-  grep -rnw 'mochi/src' -e 'lenout.com'
-  grep -rnw 'mochi-cloud/src' -e 'lenout.com'
+  rg -n 'tonnam\.online' mochi/src mochi-cloud/src mochi-native scripts
   ```
 - [ ] Domain Acquisition & DNS: Register target domain (e.g., `mochigames.com`) and add nameservers to Cloudflare.
 - [ ] SSL/TLS Mode: Set Cloudflare SSL/TLS encryption to Full (Strict).
@@ -89,8 +118,6 @@ npx wrangler secret put CDN_ORIGIN
 npx wrangler secret put CORS_ALLOWED_ORIGINS
 # Input: https://mochigames.com,https://www.mochigames.com
 
-npx wrangler secret put COOKIE_DOMAIN
-# Input: .mochigames.com
 ```
 Deploy the updated worker:
 ```bash
@@ -131,13 +158,13 @@ curl -I https://cdn.mochigames.com/covers/welcome.webp
 
 ## 5. Post-Migration Cutover and 301 Redirect Rules
 
-To preserve incoming traffic and existing bookmarks from `game.lenout.com`, configure edge 301 redirects.
+To preserve incoming traffic and existing bookmarks from the previous domain, configure edge 301 redirects.
 
 ### Cloudflare Page Rules / Bulk Redirects
-Create a Cloudflare Redirect Rule for the legacy zone (`lenout.com`):
+Create a Cloudflare Redirect Rule for the legacy zone (`tonnam.online`):
 ```
 Rule Configuration:
-- Incoming URL match: https://game.lenout.com/*
+- Incoming URL match: https://<previous-domain>/*
 - Target URL: https://mochigames.com/$1
 - Status Code: 301 (Permanent Redirect)
 - Preserve Query String: Yes

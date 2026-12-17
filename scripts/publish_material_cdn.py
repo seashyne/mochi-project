@@ -3,7 +3,7 @@
 
 Generates 1K Color / Normal / Roughness + 128px Thumbnails into
 mochi-cloud/.cdn-stage/catalog/v1/materials/ and optionally uploads to R2 bucket
-`mochi-assets` (served live at https://assets-game.lenout.com/catalog/v1/materials/).
+`mochi-assets` (served live at https://assets.tonnam.online/catalog/v1/materials/).
 
 Usage:
     python3 scripts/publish_material_cdn.py            # Build staged catalog locally

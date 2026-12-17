@@ -1,5 +1,5 @@
 // Deep-link URL parser and state buffer for desktop (`mochi://`, `mochi-studio://`)
-// and Android App Links (`https://game.lenout.com/play/:mapId`).
+// and Android App Links (`https://tonnam.online/play/:mapId`).
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -82,8 +82,8 @@ pub fn parse_deep_link(raw: &str) -> Option<DeepLinkRoute> {
         }
         "https" => {
             let host = parsed.host_str().unwrap_or("");
-            if host != "game.lenout.com"
-                && host != "studio.lenout.com"
+            if host != "tonnam.online" && host != "www.tonnam.online"
+                && host != "studio.tonnam.online"
                 && host != "studio-game.lenout.com"
             {
                 return None;
@@ -96,8 +96,8 @@ pub fn parse_deep_link(raw: &str) -> Option<DeepLinkRoute> {
                 return None;
             }
             match (host, segs[0]) {
-                ("game.lenout.com", "play" | "game") => ("play", segs[1]),
-                ("studio.lenout.com" | "studio-game.lenout.com", "project" | "edit") => {
+                ("tonnam.online" | "www.tonnam.online", "play" | "game") => ("play", segs[1]),
+                ("studio.tonnam.online" | "studio-game.lenout.com", "project" | "edit") => {
                     ("studio", segs[1])
                 }
                 _ => return None,
@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(studio.kind, "studio");
         assert_eq!(studio.target_id, "world-alpha");
 
-        let app_link = parse_deep_link("https://game.lenout.com/play/island_1?room=abc_1").unwrap();
+        let app_link = parse_deep_link("https://tonnam.online/play/island_1?room=abc_1").unwrap();
         assert_eq!(app_link.kind, "play");
         assert_eq!(app_link.target_id, "island_1");
         assert_eq!(app_link.room_code.as_deref(), Some("abc_1"));

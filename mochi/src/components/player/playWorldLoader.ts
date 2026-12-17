@@ -9,7 +9,7 @@ import { FollowCamera } from '../../engine/camera/followCamera';
 import { PhysicsWorld } from '../../engine/physics';
 import { GameRuntime, type ExperienceSettings } from '../../engine/runtime';
 import { resolveWorldScript } from '../../engine/runtime/playerSession';
-import { attachWorld, WorldAttachment } from '../../engine/scene/attachWorld';
+import { attachWorldAsync, WorldAttachment } from '../../engine/scene/attachWorld';
 import { RuntimeEngine } from '../../engine/runtimeEngine';
 
 export interface PlayableGameResolution {
@@ -74,10 +74,11 @@ export function mountPlayableWorldSession(params: {
   let ready = false;
   let disposed = false;
 
-  void resolvePlayableGameDetails(activeGame).then(({ manifestJson, gameMeta }) => {
+  void resolvePlayableGameDetails(activeGame)
+    .then(async ({ manifestJson, gameMeta }) => {
     if (disposed) return;
     if (gameMeta) onGameResolved(gameMeta);
-    const current = attachWorld(scene, manifestJson, physics, { renderer: engine.getRenderer() ?? undefined });
+    const current = await attachWorldAsync(scene, manifestJson, physics, { renderer: engine.getRenderer() ?? undefined });
     attachment = current;
     runtime.setAnimationBridge(current.animationBridge);
     const runtimeWithDeps = runtime as unknown as {

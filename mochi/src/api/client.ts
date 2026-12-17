@@ -28,8 +28,8 @@ export function resolveDefaultApiUrl(): string {
     return envUrl.trim().replace(/\/+$/, '');
   }
 
-  // Staging / Production default on Lenout Cloudflare Workers infrastructure
-  return 'https://api-game.lenout.com';
+  // Production default on the tonnam.online Cloudflare Workers deployment
+  return 'https://api.tonnam.online';
 }
 
 export class ApiClient {

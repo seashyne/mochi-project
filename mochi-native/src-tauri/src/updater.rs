@@ -10,10 +10,10 @@ use url::Url;
 
 use crate::platform::detect_app_mode;
 
-const RELEASE_MANIFEST_URL: &str = "https://assets-game.lenout.com/releases/latest.json";
+const RELEASE_MANIFEST_URL: &str = "https://assets.tonnam.online/releases/latest.json";
 const ALLOWED_DOWNLOAD_HOSTS: &[&str] = &[
-    "assets-game.lenout.com",
-    "models-game.lenout.com",
+    "assets.tonnam.online",
+    "models.tonnam.online",
     "github.com",
     "objects.githubusercontent.com",
 ];
@@ -177,8 +177,8 @@ mod tests {
     #[test]
     fn detects_calver_updates_for_player_and_studio() {
         let m = sample_manifest(
-            "https://assets-game.lenout.com/releases/v26.2.0/MochiPlayer.AppImage",
-            "https://assets-game.lenout.com/releases/v26.2.0/MochiStudio.AppImage",
+            "https://assets.tonnam.online/releases/v26.2.0/MochiPlayer.AppImage",
+            "https://assets.tonnam.online/releases/v26.2.0/MochiStudio.AppImage",
         );
 
         let player_res = evaluate_manifest_update("26.1.0", "player", "linux", &m);
@@ -197,7 +197,7 @@ mod tests {
     #[test]
     fn rejects_untrusted_or_insecure_download_urls() {
         let m = sample_manifest(
-            "http://assets-game.lenout.com/releases/insecure.exe",
+            "http://assets.tonnam.online/releases/insecure.exe",
             "https://evil.example.com/studio.exe",
         );
         let p = evaluate_manifest_update("26.1.0", "player", "linux", &m);

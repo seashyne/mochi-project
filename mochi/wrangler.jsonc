@@ -12,7 +12,11 @@
   },
   "routes": [
     {
-      "pattern": "game.lenout.com",
+      "pattern": "tonnam.online",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.tonnam.online",
       "custom_domain": true
     }
   ]

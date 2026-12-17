@@ -15,7 +15,7 @@ export const ProfileShareCard: React.FC<ProfileShareCardProps> = ({ user }) => {
   const uuidLabelId = useId();
   const urlLabelId = useId();
 
-  const shareUrl = `https://game.lenout.com/profile/${user.numericId}`;
+  const shareUrl = `https://tonnam.online/profile/${user.numericId}`;
 
   const copy = (kind: 'uuid' | 'url', value: string) => {
     void navigator.clipboard.writeText(value).then(() => {

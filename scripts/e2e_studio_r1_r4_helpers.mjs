@@ -124,7 +124,7 @@ export async function installR2Interceptor(page) {
       const uploadId = `up_${n}`;
       state.uploads.set(uploadId, { assetKey, filename: body.filename || 'asset.bin', contentType, parts: new Map() });
       return json(200, {
-        existing: false, assetKey, publicUrl: `https://assets-game.lenout.com/${assetKey}`,
+        existing: false, assetKey, publicUrl: `https://assets.tonnam.online/${assetKey}`,
         uploadId, uploadToken: `tok_${n}`, partSize: 67108864, totalParts: 1, sizeBytes: body.sizeBytes || 0
       });
     }
@@ -156,10 +156,10 @@ export async function installR2Interceptor(page) {
       state.keys.set(accessId, {
         accessId, fileId, ownerId: user.id, status: 'ready', createdAt: now, name: file.name, kind,
         contentType: file.contentType, objectKey: file.objectKey, visibility: file.visibility,
-        url: `https://access-game.lenout.com/api/v1/assets/file/${file.objectKey}`
+        url: `https://assets.tonnam.online/api/v1/assets/file/${file.objectKey}`
       });
       return json(200, {
-        assetKey: session.assetKey, publicUrl: `https://assets-game.lenout.com/${session.assetKey}`,
+        assetKey: session.assetKey, publicUrl: `https://assets.tonnam.online/${session.assetKey}`,
         sizeBytes: full.length, contentType: session.contentType, etag: `"etag-${uploadId}"`, registered: true, hashVerified: true
       });
     }

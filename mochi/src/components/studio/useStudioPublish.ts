@@ -119,7 +119,7 @@ export function useStudioPublish(
           {
             versionNumber: version,
             changelog: input.changelog?.trim() || `Release v${version}`,
-            bundleUrl: `https://game.lenout.com/games/${gameSlug}`,
+            bundleUrl: `https://tonnam.online/games/${gameSlug}`,
             manifestJson,
             title: input.title.trim(),
             description: input.description.trim() || undefined,

@@ -56,7 +56,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
     try {
       const raw = emailOrUsername.trim().toLowerCase();
-      const email = raw.includes('@') ? raw : `${raw}@game.lenout.com`;
+      const email = raw.includes("@") ? raw : `${raw}@game.tonnam.online`;
       const res = await authApi.login({ email, password });
       if (res.token) useAuthStore.getState().login(res.token, res.user);
       onSuccess(res.user);

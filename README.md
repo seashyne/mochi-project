@@ -135,16 +135,16 @@ and verifies the exported kernel surface.
 | `VITE_API_URL` | Base URL for mochi-cloud API | `http://localhost:8787` |
 | `VITE_CDN_URL` | Base URL for R2 game assets | `http://localhost:8787/assets` |
 | `VITE_APP_URL` | Canonical web app origin | `http://localhost:5173` |
-| `VITE_ACCESS_ASSETS_URL` | Origin for creator-uploaded access assets (empty = same origin) | `https://access-game.lenout.com` |
+| `VITE_ACCESS_ASSETS_URL` | Origin for creator-uploaded access assets (empty = same origin) | `https://assets.tonnam.online` |
 
 ### Backend Variables (`mochi-cloud/wrangler.jsonc`)
 | Variable | Description | Production Staging Value |
 |----------|-------------|--------------------------|
-| `APP_ORIGIN` | Web client domain | `https://game.lenout.com` |
-| `API_ORIGIN` | API worker domain | `https://api-game.lenout.com` |
-| `CDN_ORIGIN` | Asset delivery domain | `https://cdn-game.lenout.com` |
-| `ACCESS_ASSETS_URL` | Dedicated origin for creator-uploaded assets (rebind to migrate domains) | `https://access-game.lenout.com` |
-| `CORS_ALLOWED_ORIGINS` | Comma-delimited CORS whitelist | `https://game.lenout.com,http://localhost:5173` |
+| `APP_ORIGIN` | Web client domain | `https://tonnam.online` |
+| `API_ORIGIN` | API worker domain | `https://api.tonnam.online` |
+| `CDN_ORIGIN` | Asset delivery domain | `https://assets.tonnam.online` |
+| `ACCESS_ASSETS_URL` | Dedicated origin for creator-uploaded assets (rebind to migrate domains) | `https://assets.tonnam.online` |
+| `CORS_ALLOWED_ORIGINS` | Comma-delimited CORS whitelist | `https://tonnam.online,http://localhost:5173` |
 
 ---
 

@@ -1,5 +1,5 @@
 // Generates `releases/latest.json` and SHA256SUMS metadata from built native installers
-// so `/download` and `mochi_check_update` point to verified artifacts on assets-game.lenout.com.
+// so `/download` and `mochi_check_update` point to verified artifacts on assets.tonnam.online.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -44,7 +44,7 @@ export function classifyArtifact(fileName) {
 
 export function buildReleaseManifest({
   dir,
-  baseUrl = 'https://assets-game.lenout.com/releases',
+  baseUrl = 'https://assets.tonnam.online/releases',
   playerVersion = '26.1.0',
   studioVersion = '26.0.0-creator',
   publishedAt = new Date().toISOString()
@@ -106,7 +106,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dir = path.resolve(parseArg('--dir', 'release-staging'));
   const outPath = path.resolve(parseArg('--out', path.join(dir, 'latest.json')));
   const sumsPath = path.resolve(parseArg('--sums', path.join(dir, 'SHA256SUMS.txt')));
-  const baseUrl = parseArg('--base-url', 'https://assets-game.lenout.com/releases');
+  const baseUrl = parseArg('--base-url', 'https://assets.tonnam.online/releases');
   const playerVersion = parseArg('--player-version', '26.1.0');
   const studioVersion = parseArg('--studio-version', '26.0.0-creator');
 

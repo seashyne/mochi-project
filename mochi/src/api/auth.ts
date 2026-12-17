@@ -137,7 +137,7 @@ export function saveStoredToken(token: string, user?: UserProfile): void {
   if (typeof document !== 'undefined') {
     try {
       const isLenout = typeof window !== 'undefined' && window.location.hostname.endsWith('lenout.com');
-      const domainPart = isLenout ? '; Domain=.lenout.com' : '';
+      const isTonnam = typeof window !== 'undefined' && window.location.hostname.endsWith('tonnam.online'); const domainPart = isTonnam ? '; Domain=.tonnam.online' : isLenout ? '; Domain=.lenout.com' : '';
       const securePart = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
       document.cookie = `mochi_auth_token=${encodeURIComponent(token)}${domainPart}; Path=/; Max-Age=2592000; SameSite=Lax${securePart}`;
     } catch { /* Cookie restricted */ }
@@ -158,7 +158,7 @@ export function clearStoredToken(): void {
   if (typeof document !== 'undefined') {
     try {
       const isLenout = typeof window !== 'undefined' && window.location.hostname.endsWith('lenout.com');
-      const domainPart = isLenout ? '; Domain=.lenout.com' : '';
+      const isTonnam = typeof window !== 'undefined' && window.location.hostname.endsWith('tonnam.online'); const domainPart = isTonnam ? '; Domain=.tonnam.online' : isLenout ? '; Domain=.lenout.com' : '';
       document.cookie = `mochi_auth_token=; Max-Age=0; Path=/${domainPart}`;
     } catch { /* Cookie restricted */ }
   }

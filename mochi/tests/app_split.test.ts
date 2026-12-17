@@ -73,10 +73,10 @@ describe('Split app: build and deploy targets', () => {
     const player = read('wrangler.jsonc');
     const studio = read('wrangler.studio.jsonc');
     expect(player).toContain('"./dist"');
-    expect(player).toContain('game.lenout.com');
-    expect(player).not.toContain('studio-game.lenout.com');
+    expect(player).toContain('tonnam.online');
+    expect(player).not.toContain('studio.tonnam.online');
     expect(studio).toContain('"./dist-studio"');
-    expect(studio).toContain('studio-game.lenout.com');
+    expect(studio).toContain('studio.tonnam.online');
   });
 
   it('exposes a dev script per app', () => {

@@ -26,7 +26,7 @@ export const EmailVerificationCard: React.FC<EmailVerificationCardProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const isPlaceholderEmail = user.email.endsWith('@game.lenout.com');
+  const isPlaceholderEmail = /@game\.tonnam\.online$|@game\.lenout\.com$/i.test(user.email);
   const isVerified = Boolean(user.isVerified) && !isPlaceholderEmail;
 
   if (isVerified && !isExpanded) {

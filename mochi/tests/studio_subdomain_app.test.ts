@@ -82,17 +82,23 @@ describe('Studio Subdomain: Cross-Site Link Resolution', () => {
     delete (globalThis as unknown as { window?: unknown }).window;
   });
 
-  it('resolves external studio subdomain URLs when on lenout.com', () => {
-    expect(resolveStudioExternalUrl()).toBe('https://studio.lenout.com');
-    expect(resolveStudioExternalUrl(null)).toBe('https://studio.lenout.com');
+  it('resolves external studio subdomain URLs when on tonnam.online', () => {
+    mockWindow.location.hostname = 'tonnam.online';
+    expect(resolveStudioExternalUrl()).toBe('https://studio.tonnam.online');
+    expect(resolveStudioExternalUrl(null)).toBe('https://studio.tonnam.online');
     expect(resolveStudioExternalUrl('c686b8f3-31a5-44cd-b06c-5fc89e53f9d0')).toBe(
-      'https://studio.lenout.com/c686b8f3-31a5-44cd-b06c-5fc89e53f9d0'
+      'https://studio.tonnam.online/c686b8f3-31a5-44cd-b06c-5fc89e53f9d0'
     );
   });
 
   it('resolves main web portal URL from studio subdomain', () => {
-    mockWindow.location.hostname = 'studio-game.lenout.com';
-    expect(resolveWebPortalUrl()).toBe('https://game.lenout.com');
+    mockWindow.location.hostname = 'studio.tonnam.online';
+    expect(resolveWebPortalUrl()).toBe('https://tonnam.online');
+  });
+
+  it('still recognises the legacy lenout.com studio hosts', () => {
+    expect(isStudioSubdomain('studio-game.lenout.com')).toBe(true);
+    expect(isStudioSubdomain('studio.lenout.com')).toBe(true);
   });
 });
 

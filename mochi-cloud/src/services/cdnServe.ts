@@ -1,5 +1,5 @@
 // Edge CDN Asset & 3D Model Serving Engine for R2 Storage (mochi-assets)
-// Serves models-game.lenout.com and assets-game.lenout.com with Range streaming,
+// Serves assets.tonnam.online (and legacy lenout asset hosts) with Range streaming,
 // high-performance immutable caching, and cross-origin CORS support.
 
 import { Context } from 'hono';
@@ -9,7 +9,7 @@ import { verifyToken } from '../middleware/auth';
 export function isCdnHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   return (
-    lower === 'assets.lenout.com' ||
+    lower === 'assets.tonnam.online' || lower === 'models.tonnam.online' || lower === 'access-assets.tonnam.online' || lower === 'assets.lenout.com' ||
     lower === 'cdn.lenout.com' ||
     lower === 'assets-game.lenout.com' ||
     lower === 'models-game.lenout.com' ||

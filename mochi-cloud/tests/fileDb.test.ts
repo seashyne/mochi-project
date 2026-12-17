@@ -19,7 +19,8 @@ const file = (id: string, ownerId: string, overrides: Partial<AssetFileRecord> =
   id, ownerId, folderId: null, name: `${id}.glb`, kind: 'model',
   objectKey: `assets/sha256/${id.padEnd(64, 'a')}`, hash: id.padEnd(64, 'a'),
   sizeBytes: 1024, contentType: 'model/gltf-binary', visibility: 'private',
-  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...overrides
+  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  currentVersionId: null, scanStatus: 'pending', ...overrides
 });
 
 describe('kindFromContentType', () => {

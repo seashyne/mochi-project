@@ -52,7 +52,7 @@ export function isStudioSubdomain(hostname?: string): boolean {
   if (!host) return false;
   const lower = host.toLowerCase();
   return (
-    lower === 'studio.lenout.com' ||
+    lower === 'studio.tonnam.online' || lower === 'studio.lenout.com' ||
     lower === 'studio-game.lenout.com' ||
     lower.startsWith('studio.') ||
     lower.startsWith('studio-')
@@ -73,8 +73,8 @@ function resolveAppBase(kind: 'player' | 'studio'): string {
   if (override) return override.replace(/\/+$/, '');
   if (typeof window !== 'undefined') {
     const host = window.location.hostname.toLowerCase();
-    if (host.endsWith('lenout.com')) {
-      return kind === 'player' ? 'https://game.lenout.com' : 'https://studio.lenout.com';
+    if (host.endsWith('tonnam.online')) {
+      return kind === 'player' ? 'https://tonnam.online' : 'https://studio.tonnam.online';
     }
   }
   return '';

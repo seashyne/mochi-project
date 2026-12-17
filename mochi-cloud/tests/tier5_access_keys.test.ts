@@ -243,7 +243,7 @@ describe('Tier 5: Asset Access Key Hardening', () => {
   describe('Access asset domain resolution', () => {
     it('defaults to the dedicated access asset host', () => {
       expect(resolveAccessAssetUrl({}, 'assets/sha256/abc')).toBe(
-        'https://access-game.lenout.com/api/v1/assets/file/assets/sha256/abc'
+        'https://access-assets.tonnam.online/api/v1/assets/file/assets/sha256/abc'
       );
     });
 

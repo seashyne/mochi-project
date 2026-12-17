@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://assets-game.lenout.com https://access-game.lenout.com https://models-game.lenout.com; media-src 'self' data: blob: https://assets-game.lenout.com https://access-game.lenout.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api-game.lenout.com wss://api-game.lenout.com https://assets-game.lenout.com https://access-game.lenout.com https://models-game.lenout.com https://game.lenout.com https://studio.lenout.com https://studio-game.lenout.com",
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://assets.tonnam.online https://assets.tonnam.online https://assets.tonnam.online; media-src 'self' data: blob: https://assets.tonnam.online https://assets.tonnam.online; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api.tonnam.online wss://api.tonnam.online https://assets.tonnam.online https://assets.tonnam.online https://assets.tonnam.online https://tonnam.online https://studio.tonnam.online https://studio.tonnam.online",
       "devCsp": null
     }
   },
@@ -61,7 +61,7 @@
       },
       "mobile": [
         {
-          "host": "game.lenout.com",
+          "host": "tonnam.online",
           "pathPrefix": ["/play", "/game"]
         }
       ]

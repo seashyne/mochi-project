@@ -9,12 +9,13 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
     cleartext: false,
     allowNavigation: [
-      'game.lenout.com',
-      'api-game.lenout.com',
-      'assets-game.lenout.com',
-      'game-staging.lenout.com',
-      'api-staging.lenout.com',
-      'assets-staging.lenout.com',
+      'tonnam.online',
+      'www.tonnam.online',
+      'studio.tonnam.online',
+      'api.tonnam.online',
+      'assets.tonnam.online',
+      'models.tonnam.online',
+      'access-assets.tonnam.online',
       'localhost:5173'
     ]
   },
