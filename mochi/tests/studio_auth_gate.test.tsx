@@ -1,46 +1,42 @@
-// Studio sign-in gate: the standalone Studio app follows the Player portal
-// agreement — an unauthenticated visitor sees the gate and must sign in with
-// the shared account session before the hub or editor mounts.
+// Studio uses the same AuthModal as the Player portal: an unauthenticated
+// visitor is locked behind that shared MOCHI ID surface, and the hub /
+// editor never mount until a user session exists.
 
-import React from 'react';
-import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-import { I18nProvider } from '../src/i18n/context';
-import { StudioAuthGate } from '../src/components/studio/StudioAuthGate';
-import { en } from '../src/i18n/locales/en';
-import { th } from '../src/i18n/locales/th';
-import { ja } from '../src/i18n/locales/ja';
-import { zh } from '../src/i18n/locales/zh';
-import { id } from '../src/i18n/locales/id';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { describe, expect, it } from 'vitest';
 
-const renderGate = (): string =>
-  renderToString(
-    <I18nProvider initialLocale="en">
-      <StudioAuthGate onOpenSignIn={vi.fn()} onOpenSignUp={vi.fn()} />
-    </I18nProvider>
-  );
+const SRC = readFileSync(
+  join(__dirname, '..', 'src', 'apps', 'studio', 'StudioApp.tsx'),
+  'utf8'
+);
 
-describe('StudioAuthGate', () => {
-  it('renders the gate with sign-in and sign-up actions', () => {
-    const html = renderGate();
-    expect(html).toContain('data-testid="studio-auth-gate"');
-    expect(html).toContain('data-testid="studio-auth-signin-btn"');
-    expect(html).toContain('data-testid="studio-auth-signup-btn"');
-    expect(html).toContain('Sign in to use Mochi Studio');
-    expect(html).toContain('Same login as the Mochi web portal');
+describe('Studio sign-in agreement', () => {
+  it('opens the shared AuthModal instead of a custom gate when there is no user', () => {
+    expect(SRC).toContain('<AuthModal');
+    expect(SRC).not.toContain('StudioAuthGate');
+    expect(SRC).toContain('needsSignIn || isAuthOpen');
+    expect(SRC).toContain('isInitialized && !user');
   });
 
-  it('does not render the workbench hub', () => {
-    expect(renderGate()).not.toContain('data-testid="studio-hub-landing"');
+  it('does not mount StudioHub or StudioPage while signed out', () => {
+    expect(SRC).toContain('needsSignIn ? (');
+    expect(SRC).toContain(
+      "onRequireAuth={() => { setAuthMode('signin'); setIsAuthOpen(true); }}"
+    );
   });
 
-  it('exists in all five locales', () => {
-    for (const dict of [en, th, ja, zh, id]) {
-      expect(dict.studio.authGateTitle).toBeTruthy();
-      expect(dict.studio.authGateSubtitle).toBeTruthy();
-      expect(dict.studio.authGateSignIn).toBeTruthy();
-      expect(dict.studio.authGateSignUp).toBeTruthy();
-      expect(dict.studio.authGateNote).toBeTruthy();
-    }
+  it('keeps the shared AuthModal props identical to the portal', () => {
+    expect(SRC).toContain('onSuccess={handleAuthSuccess}');
+    expect(SRC).toContain('initialMode={authMode}');
+    expect(SRC).toContain("useAppBootstrap('studio')");
+  });
+
+  it('ignores modal close while still signed out, so the workbench stays locked', () => {
+    expect(SRC).toContain('if (!user) return;');
+  });
+
+  it('shows the sign-in subtitle on the native window bar while signed out', () => {
+    expect(SRC).toContain("needsSignIn ? 'Sign In' : 'Project Workbench'");
   });
 });

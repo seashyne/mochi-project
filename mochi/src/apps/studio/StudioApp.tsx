@@ -4,7 +4,6 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { StudioHub } from '../../components/studio/StudioHub';
-import { StudioAuthGate } from '../../components/studio/StudioAuthGate';
 import { AuthModal, AuthMode } from '../../components/AuthModal';
 import type { GameSummary, UserProfile } from '../../api/types';
 import {
@@ -82,7 +81,18 @@ export const StudioApp: React.FC = () => {
     });
   }, [navigateToMap]);
 
+  // Same sign-in agreement as the Player portal: open the shared AuthModal
+  // as soon as the session check finishes without a user.
+  useEffect(() => {
+    if (isInitialized && !user) setIsAuthOpen(true);
+  }, [isInitialized, user]);
+
   const handleCloseAuth = () => {
+    // The workbench stays locked until the shared account session exists,
+    // so dismissing the modal on the unauthenticated screen is a no-op —
+    // the same AuthModal the Player portal opens cannot be closed into
+    // an unlocked Studio.
+    if (!user) return;
     setIsAuthOpen(false);
     if (typeof window !== 'undefined' && window.location.hash && getAuthModeFromHash(window.location.hash)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -109,40 +119,21 @@ export const StudioApp: React.FC = () => {
 
   if (!isInitialized) return <AppLoadingScreen background="#16171d" mode="studio" />;
 
-  // Same sign-in agreement as the Player portal: the workbench and the hub
-  // require an account. `user` is the session the shared AuthModal issues.
-  if (!user) {
-    return (
-      <div
-        onContextMenu={(event) => event.preventDefault()}
-        className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none"
-      >
-        {!mapId && <NativeWindowBar appMode="studio" subtitle="Sign In" />}
-        <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <StudioAuthGate
-            onOpenSignIn={() => { setAuthMode('signin'); setIsAuthOpen(true); }}
-            onOpenSignUp={() => { setAuthMode('signup'); setIsAuthOpen(true); }}
-          />
-        </main>
-        <AuthModal
-          isOpen={isAuthOpen}
-          onClose={handleCloseAuth}
-          onSuccess={handleAuthSuccess}
-          initialMode={authMode}
-        />
-      </div>
-    );
-  }
+  const needsSignIn = !user;
 
   return (
     <div
       onContextMenu={(event) => event.preventDefault()}
       className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none"
     >
-      {!mapId && <NativeWindowBar appMode="studio" subtitle="Project Workbench" />}
-      <NativeUpdateBanner />
+      {!mapId && (
+        <NativeWindowBar appMode="studio" subtitle={needsSignIn ? 'Sign In' : 'Project Workbench'} />
+      )}
+      {!needsSignIn && <NativeUpdateBanner />}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        {!mapId ? (
+        {needsSignIn ? (
+          <div className="flex-1" />
+        ) : !mapId ? (
           <div className="flex-1 min-h-0 overflow-hidden">
             <StudioHub
               onOpenMap={handleOpenMap}
@@ -163,7 +154,7 @@ export const StudioApp: React.FC = () => {
         )}
       </main>
       <AuthModal
-        isOpen={isAuthOpen}
+        isOpen={needsSignIn || isAuthOpen}
         onClose={handleCloseAuth}
         onSuccess={handleAuthSuccess}
         initialMode={authMode}
