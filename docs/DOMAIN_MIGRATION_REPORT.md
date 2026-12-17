@@ -14,16 +14,17 @@ scripts, tests) รวม 46 ไฟล์
 ผลตรวจสอบบน production (17 ธันวาคม 2026):
 
 - host ใหม่ทั้ง 8 URL ตอบ HTTP 200 ครบ
-- ตั้ง redirect 301 จาก host เดิมทุกตัวที่ยังมี DNS ไปยัง host ใหม่ที่ตรงกันแล้ว
-  โดยรักษา path และ query string (รายละเอียดในข้อ 5.4 และ 7.3)
+- host เดิม 8 URL บน 7 host ยังตอบ HTTP 200 และไม่มีการ redirect ไป host ใหม่
+  (worker redirect ที่ทดลอง deploy ถูก rollback กลับ version เดิมแล้ว ดูข้อ 5.4)
 - API ใหม่ตอบ CORS preflight 204 และส่ง `Access-Control-Allow-Origin` เป็น
-  `https://tonnam.online`
+  `https://tonnam.online` (origin เดิมจึงยังเรียก API ใหม่จากเบราว์เซอร์ไม่ได้)
 
-ข้อสรุป: งานย้าย domain เสร็จสมบูรณ์และปิดงานได้แล้ว ทั้งโค้ด config, service worker,
-ข้อความ/comment, `PUBLIC_MODELS_URL`, native deb bundles และ redirect 301 (ข้อ 7.1-7.6)
-สิ่งที่เหลือคือ build mobile/Android ใหม่ก่อน release ถัดไป (ข้อ 7.6) ส่วนรายการ email
-ของบัญชี seed บันทึกไว้แล้วในข้อ 7.7 และการอ้างถึง host เดิมในโค้ดที่เหลืออยู่ในข้อ 6.1
-ตั้งใจคงไว้เพื่อให้ client เวอร์ชันเก่ายังทำงานต่อได้
+ข้อสรุป: งานย้าย domain ในโค้ดและ config เสร็จสมบูรณ์ ทั้ง service worker, ข้อความ/comment,
+`PUBLIC_MODELS_URL`, native deb bundles (ข้อ 7.1, 7.2, 7.5, 7.6) และบันทึก seed email
+(ข้อ 7.7) ส่วน redirect 301 (ข้อ 7.3) ยังไม่ดำเนินการ — ต้องตั้งผ่าน Cloudflare
+Redirect Rules โดยเจ้าของระบบ สิ่งที่เหลืออื่น ๆ คือ build mobile/Android ใหม่ก่อน release
+ถัดไป และการอ้างถึง host เดิมในโค้ดที่เหลืออยู่ในข้อ 6.1 ตั้งใจคงไว้เพื่อให้ client
+เวอร์ชันเก่ายังทำงานต่อได้
 
 ## 2. การจับคู่ domain เดิมกับ domain ใหม่
 
@@ -40,8 +41,8 @@ scripts, tests) รวม 46 ไฟล์
 | อีเมล placeholder | `@game.lenout.com` | `@game.tonnam.online` | `mochi/src/api/auth.ts`, `AuthModal.tsx`, `mochi-cloud/src/routes/auth.ts` |
 | ผู้ส่งอีเมล | บน domain เดิม | `noreply@tonnam.online`, `official@tonnam.online` | `mochi-cloud/wrangler.jsonc` |
 
-ทุก host เดิมในตาราง (ยกเว้น `cdn.lenout.com` ซึ่งไม่มี DNS แล้ว) ตอบ `301` ไปยัง
-host ใหม่ที่ตรงกันแล้ว ตามข้อ 7.3
+ทุก host เดิมในตาราง (ยกเว้น `cdn.lenout.com` ซึ่งไม่มี DNS แล้ว) ยังตอบ `200`
+ตามเดิม ยังไม่ได้ตั้ง redirect 301 (ดูข้อ 5.4 และ 7.3)
 
 ## 3. ขอบเขตการแก้ไขใน commit `2b5f542`
 
@@ -87,7 +88,7 @@ host เดิมจนกว่าจะ build ใหม่ (ข้อ 7.6)
 | 200 | `https://access-assets.tonnam.online` |
 | 200 | `https://access.tonnam.online` |
 
-### 5.2 host เดิม: ผลตรวจก่อนตั้ง redirect (17 ธันวาคม 2026)
+### 5.2 host เดิม: ยังตอบ 200 ทั้งหมด ไม่มี redirect
 
 | HTTP | URL |
 | --- | --- |
@@ -102,8 +103,7 @@ host เดิมจนกว่าจะ build ใหม่ (ข้อ 7.6)
 
 การตอบ 200 ของ host เก่า (ทั้งเว็บและ API) แสดงว่า API เดิมยังทำงานอยู่บน
 `api-game.lenout.com` ดังนั้นผู้ใช้ที่เปิด host เดิมจะได้รับแอปเวอร์ชันเดิมพร้อม API เดิม
-ไม่ได้ถูกส่งต่อไป host ใหม่ และไม่มี `Set-Cookie` บน host เดิม (ต่อมาดำเนินการ
-redirect 301 แล้วเมื่อ 17 ธันวาคม 2026 ตามข้อ 7.3)
+ไม่ได้ถูกส่งต่อไป host ใหม่ และไม่มี `Set-Cookie` บน host เดิม
 
 ### 5.3 CORS ของ API ใหม่
 
@@ -116,26 +116,15 @@ preflight ไปยัง `https://api.tonnam.online/api/v1/games`:
 
 origin เดิมได้รับ 204 แต่ header ที่ส่งกลับไม่ตรงกับ origin ผู้เรียก เบราว์เซอร์จะปฏิเสธ
 คำตอบ สอดคล้องกับ `cors.ts` ที่มีรายการ origin ยาวตายตัวโดยไม่รวม `lenout.com`
-ผลคือก่อนตั้ง redirect หน้าเว็บบน host เดิมเรียก API ใหม่ไม่ได้ แต่เนื่องจากหน้านั้น
-โหลด bundle เวอร์ชันเดิมที่ชี้ไป API เดิมอยู่แล้ว จึงยังไม่พบอาการใช้งานไม่ได้ในขณะนั้น
-หลังตั้ง redirect 301 ตามข้อ 5.4 แล้ว host เดิมไม่ให้บริการหน้าเว็บเก่าอีก จึงหมดความเสี่ยง
-ที่ผู้ใช้จะค้างอยู่บนระบบเดิม
+ผลคือหน้าเว็บบน host เดิมเรียก API ใหม่ไม่ได้ แต่เนื่องจากหน้านั้นโหลด bundle เวอร์ชันเดิม
+ที่ชี้ไป API เดิมอยู่แล้ว จึงยังไม่พบอาการใช้งานไม่ได้ ความเสี่ยงอยู่ที่ผู้ใช้จะค้างอยู่บน
+ระบบเดิมโดยไม่รู้ตัว
 
-### 5.4 host เดิม: redirect 301 หลังตั้งค่า (17 ธันวาคม 2026)
+### 5.4 rollback redirect worker (17 ธันวาคม 2026)
 
-| HTTP | URL เดิม | Location |
-| --- | --- | --- |
-| 301 | `https://game.lenout.com/some/path?x=1` | `https://tonnam.online/some/path?x=1` |
-| 301 | `https://studio.lenout.com/maps/123?tab=code` | `https://studio.tonnam.online/maps/123?tab=code` |
-| 301 | `https://studio-game.lenout.com/` | `https://studio.tonnam.online/` |
-| 301 | `https://api-game.lenout.com/api/v1/health?probe=1` | `https://api.tonnam.online/api/v1/health?probe=1` |
-| 301 | `https://assets-game.lenout.com/catalog/v1/materials/index.json` | `https://assets.tonnam.online/catalog/v1/materials/index.json` |
-| 301 | `https://models-game.lenout.com/models/trees/oak.glb` | `https://models.tonnam.online/models/trees/oak.glb` |
-| 301 | `https://access-game.lenout.com/api/v1/health` | `https://access-assets.tonnam.online/api/v1/health` |
-| 301 | `https://access.lenout.com/api/v1/health` | `https://access.tonnam.online/api/v1/health` |
-
-ตรวจแล้วว่าทุก host ตอบ `301` พร้อมรักษา path และ query string และ host ใหม่ทั้ง 8 URL
-ในข้อ 5.1 ยังตอบ `200` ครบ วิธีดำเนินการและ version สำรองสำหรับ rollback อยู่ในข้อ 7.3
+หลังทดลอง deploy redirect 301 worker แล้ว เจ้าของระบบยืนยันให้ rollback กลับ version เดิม
+ทั้งสามตัว (`mochi-web`, `mochi-studio`, `mochi-cloud-api`) ตรวจแล้วว่า host เดิมทั้ง 8 ตัว
+ตอบ `200` ตามเดิม ไม่มี redirect และ host ใหม่ทั้ง 8 URL ในข้อ 5.1 ยังตอบ `200` ครบ
 
 ## 6. การอ้างถึง host เดิมที่ยังเหลือในโค้ด
 
@@ -189,13 +178,13 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 2. **ข้อความใน Studio** comment ใน `cdnMaterialCatalog.ts` และ `cdnSkyboxCatalog.ts`
    และข้อความที่ผู้ใช้เห็นใน `StudioMaterialLibraryPanel.tsx` บรรทัด 268 แก้ครบแล้ว
    (17 ธันวาคม 2026)
-3. **เสร็จแล้ว (17 ธันวาคม 2026)** ตั้ง redirect 301 จาก host เดิมทุกตัวแล้ว โดย
-   deploy worker ขนาดเล็กที่คืน `301` พร้อมรักษา path และ query string ไปยัง
-   worker เดิมทั้งสาม (`mochi-web`, `mochi-studio`, `mochi-cloud-api`) ใน Cloudflare
-   account ที่เป็นเจ้าของ custom domain ของ host เดิม (ไม่ใช่ account `lenout` ที่ระบุไว้
-   ในหัวข้อ 1 ซึ่งมีเพียง route `lenout-web`/`lenout-admin`)
-   (Cloudflare Redirect Rules ใช้ไม่ได้เพราะ OAuth token ของ wrangler มีสิทธิ์
-   zone read เท่านั้น) การจับคู่:
+3. **ยังไม่ดำเนินการ (rollback แล้ว 17 ธันวาคม 2026)** เดิมทดลอง deploy worker ขนาดเล็ก
+   ที่คืน `301` ทับบน worker เดิมทั้งสาม (`mochi-web`, `mochi-studio`, `mochi-cloud-api`)
+   ใน Cloudflare account ที่เป็นเจ้าของ custom domain ของ host เดิม แล้วจึง rollback
+   กลับ version เดิมทั้งสามตัวตามที่เจ้าของระบบยืนยัน ตอนนี้ host เดิมกลับมาตอบ `200`
+   ตามข้อ 5.4 การตั้ง redirect ต้องทำผ่าน Cloudflare Redirect Rules (dashboard หรือ
+   API token ที่มีสิทธิ์ Zone Rulesets:Edit เพราะ OAuth token ของ wrangler มีเพียง
+   zone read) การจับคู่ที่ต้องตั้ง:
    - `game.lenout.com` -> `https://tonnam.online`
    - `studio.lenout.com`, `studio-game.lenout.com` -> `https://studio.tonnam.online`
    - `api-game.lenout.com` -> `https://api.tonnam.online`
@@ -204,8 +193,7 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    - `access-game.lenout.com` -> `https://access-assets.tonnam.online`
    - `access.lenout.com` -> `https://access.tonnam.online`
 
-   ตรวจแล้วว่าทุก host ตอบ `301` และ host ใหม่ทั้ง 8 ตัวยังตอบ `200`
-   version ก่อนหน้าไว้ rollback: `mochi-web` `a0a6cff8-e329-4dac-89e1-b12d99052c9f`,
+   version ปัจจุบันที่ rollback กลับไป: `mochi-web` `a0a6cff8-e329-4dac-89e1-b12d99052c9f`,
    `mochi-studio` `27943872-a485-45db-b42b-61307d2e62a3`,
    `mochi-cloud-api` `91aafb46-3163-4798-bf35-e7fe2202c658`
 4. **เทสต์** ปรับค่า host ในเทสต์ให้เป็น domain ใหม่แล้ว (17 ธันวาคม 2026) เหลือเฉพาะ
@@ -244,7 +232,9 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 
 ## 8. ข้อเสนอแนะ
 
-- ข้อ 7.1, 7.2, 7.3, 7.5 และ 7.6 ดำเนินการเสร็จแล้วเมื่อ 17 ธันวาคม 2026
+- ข้อ 7.1, 7.2, 7.5 และ 7.6 ดำเนินการเสร็จแล้วเมื่อ 17 ธันวาคม 2026
+- ข้อ 7.3 ยังต้องตัดสินใจ/ตั้งค่า redirect ผ่าน Cloudflare Redirect Rules
+  โดยเจ้าของระบบ (worker redirect ที่ทดลอง deploy ถูก rollback แล้ว)
 - ข้อ 7.4 ปรับเทสต์เป็น domain ใหม่แล้วเช่นกัน ไม่ต้องแยกเป็นงานเฉพาะ
 - บทตรวจ host เดิมใน `mochi/public` และ route ของ `PUBLIC_MODELS_URL` เพิ่มใน
   `scripts/verify-asset-hosts.mjs` แล้ว
@@ -264,7 +254,8 @@ for u in https://tonnam.online https://www.tonnam.online https://studio.tonnam.o
   curl -sS -o /dev/null -w '%{http_code}  %{url_effective}\n' --max-time 12 -I "$u"
 done
 
-# host เดิมต้องตอบ 301 ไป host ใหม่ (รักษา path และ query string)
+# หลังตั้ง redirect ผ่าน Cloudflare Redirect Rules แล้ว host เดิมต้องตอบ 301
+# ไป host ใหม่ (รักษา path และ query string); ตอนนี้ยังตอบ 200
 for pair in \
   "https://game.lenout.com/some/path?x=1" \
   "https://studio.lenout.com/maps/123?tab=code" \

@@ -160,15 +160,17 @@ curl -I https://cdn.mochigames.com/covers/welcome.webp
 
 To preserve incoming traffic and existing bookmarks from the previous domain, configure edge 301 redirects.
 
-### Implemented on 2026-12-17 (lenout.com -> tonnam.online)
+### Attempted worker redirect on 2026-12-17, then rolled back
 
 The wrangler OAuth token only carries `zone (read)`, so Cloudflare Redirect Rules
-could not be created. Instead a tiny redirect worker was deployed over the three
-legacy scripts that own the old custom domains (`mochi-web`, `mochi-studio`,
-`mochi-cloud-api` in the legacy account). It answers every old host with `301`
-to the matching new origin, preserving path and query string. The old deployments
-remain available as versions for rollback; see `docs/DOMAIN_MIGRATION_REPORT.md`
-section 7.3 for the host map and previous version ids.
+could not be created from the CLI. A redirect worker was temporarily deployed over
+the three legacy scripts that own the old custom domains (`mochi-web`,
+`mochi-studio`, `mochi-cloud-api` in the legacy account), then rolled back to the
+previous versions at the owner's request. Old hosts answer `200` again; the 301
+redirect still needs to be configured with Cloudflare Redirect Rules (dashboard or
+an API token with Zone Rulesets edit permission). See
+`docs/DOMAIN_MIGRATION_REPORT.md` sections 5.4 and 7.3 for the host map and
+current version ids.
 
 ### Cloudflare Page Rules / Bulk Redirects
 Create a Cloudflare Redirect Rule for the legacy zone (`tonnam.online`):
