@@ -70,4 +70,20 @@ export interface StudioTranslations extends StudioPublishTranslations {
   authGateSignUp: string;
   /** Footnote on the Studio sign-in gate naming the shared account session. */
   authGateNote: string;
+  /** Studio marketplace panel copy. */
+  marketLicenseCc0: string;
+  marketLicenseFree: string;
+  marketLicensePaid: string;
+  marketSearchPlaceholder: string;
+  marketSearchTitle: string;
+  marketQuotaStorage: string;
+  marketQuotaUploadsToday: string;
+  marketLoading: string;
+  marketEmpty: string;
+  marketInsertTitle: string;
+  marketUsed: string;
+  marketCoins: string;
+  marketErrorPurchase: string;
+  marketErrorAccessId: string;
+  marketErrorUrl: string;
 }
