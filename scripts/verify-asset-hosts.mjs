@@ -30,18 +30,27 @@ const hostOf = (value) => {
 
 const publicHost = hostOf(vars.PUBLIC_ASSETS_URL);
 const accessHost = hostOf(vars.ACCESS_ASSETS_URL);
+const modelsHost = hostOf(vars.PUBLIC_MODELS_URL);
 const apiHost = hostOf(`https://${vars.API_HOSTNAME}`);
 
 check(Boolean(vars.PUBLIC_ASSETS_URL), 'PUBLIC_ASSETS_URL is missing from cloud vars');
 check(Boolean(vars.ACCESS_ASSETS_URL), 'ACCESS_ASSETS_URL is missing from cloud vars');
+check(Boolean(vars.PUBLIC_MODELS_URL), 'PUBLIC_MODELS_URL is missing from cloud vars');
 check(String(vars.PUBLIC_ASSETS_URL ?? '').startsWith('https://'), 'PUBLIC_ASSETS_URL must be https');
 check(String(vars.ACCESS_ASSETS_URL ?? '').startsWith('https://'), 'ACCESS_ASSETS_URL must be https');
+check(String(vars.PUBLIC_MODELS_URL ?? '').startsWith('https://'), 'PUBLIC_MODELS_URL must be https');
 
 for (const [name, host] of [['PUBLIC_ASSETS_URL', publicHost], ['ACCESS_ASSETS_URL', accessHost]]) {
   check(host !== null, `${name} is not a valid URL`);
   if (!host) continue;
   check(routes.includes(host), `${name} host ${host} has no custom_domain route`);
   check(host !== apiHost, `${name} must not share the API origin`);
+}
+if (!modelsHost) {
+  check(false, 'PUBLIC_MODELS_URL is not a valid URL');
+} else {
+  check(routes.includes(modelsHost), `PUBLIC_MODELS_URL host ${modelsHost} has no custom_domain route`);
+  check(modelsHost !== apiHost, 'PUBLIC_MODELS_URL must not share the API origin');
 }
 check(publicHost !== accessHost, 'public and gated assets must not share an origin');
 
@@ -82,6 +91,27 @@ if (fallback) {
   );
 }
 
+// Legacy hosts must never sneak back into the shipped static assets (for example
+// a service worker cache origin). Old-host support belongs in source code only.
+const legacyHostPattern = /lenout\.com/i;
+const staticSkip = new Set(['.woff2', '.wasm', '.glb', '.jpg', '.jpeg', '.png', '.webp', '.ico']);
+const walkStatic = (dir) => {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const absolute = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkStatic(absolute);
+      continue;
+    }
+    if (!entry.isFile() || staticSkip.has(path.extname(entry.name).toLowerCase())) continue;
+    const contents = fs.readFileSync(absolute, 'utf8');
+    if (legacyHostPattern.test(contents)) {
+      check(false, `legacy host lenout.com found in static asset ${path.relative(root, absolute)}`);
+    }
+  }
+};
+walkStatic(path.join(root, 'mochi/public'));
+
 if (problems.length > 0) {
   console.error('Asset host configuration is inconsistent:');
   for (const problem of problems) console.error(`  - ${problem}`);
@@ -89,7 +119,7 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `Asset hosts configured: ${publicHost} (public), ${accessHost} (gated), API on ${apiHost}.`
+  `Asset hosts configured: ${publicHost} (public), ${modelsHost} (models), ${accessHost} (gated), API on ${apiHost}.`
 );
 
 // `--live` probes the real hosts. A 404 from an unused key is a pass: the worker

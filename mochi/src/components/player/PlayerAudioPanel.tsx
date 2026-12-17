@@ -74,9 +74,9 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
       <PlayerAudioDevicesCard settings={settings} voiceChatEnabled={voiceChatEnabled} onUpdate={onUpdate} />
 
       {/* Master Bus */}
-      <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+      <div className="p-4 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor={`${baseId}-master`} className="inline-flex items-center gap-2 text-xs font-extrabold text-white">
+          <label htmlFor={`${baseId}-master`} className="inline-flex items-center gap-2 text-xs font-extrabold mochi-hud-text">
             {masterMuted ? (
               <VolumeX className="w-4 h-4 text-rose-400" aria-hidden="true" />
             ) : (
@@ -95,7 +95,7 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                 settings.masterMuted
                   ? 'bg-rose-500/20 text-rose-200 border-rose-500/35'
-                  : 'bg-white/[0.06] text-slate-200 border-white/10 hover:bg-white/10'
+                  : 'bg-[color:var(--player-hover)] mochi-hud-text border-[color:var(--player-hud-border)] mochi-hud-hover-strong'
               }`}
             >
               {t.pages.audioMute}
@@ -125,14 +125,14 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
           return (
             <div
               key={ch.key}
-              className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5"
+              className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor={sliderId} className="inline-flex items-center gap-2 text-xs font-bold text-slate-100 min-w-0">
+                <label htmlFor={sliderId} className="inline-flex items-center gap-2 text-xs font-bold mochi-hud-text min-w-0">
                   {ch.icon}
                   <span className="truncate">{ch.label}</span>
                 </label>
-                <span className="font-mono text-[11px] font-bold text-slate-300 tabular-nums shrink-0">
+                <span className="font-mono text-[11px] font-bold mochi-hud-text-sub tabular-nums shrink-0">
                   {isMuted ? t.pages.audioMute : `${vol}%`}
                 </span>
               </div>
@@ -157,7 +157,7 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                     settings[ch.muteField]
                       ? 'bg-rose-500/20 text-rose-200 border-rose-500/35'
-                      : 'bg-white/[0.05] text-slate-300 border-white/10 hover:bg-white/10'
+                      : 'bg-[color:var(--player-hover)] mochi-hud-text-sub border-[color:var(--player-hud-border)] mochi-hud-hover-strong'
                   }`}
                 >
                   {settings[ch.muteField] ? (
@@ -172,7 +172,7 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => audioBus.playTestTone(ch.bus)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/[0.06] hover:bg-white/15 text-slate-200 border border-white/10 transition-colors"
+                    className="mochi-hud-hover-strong px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[color:var(--player-hover)] mochi-hud-text border border-[color:var(--player-hud-border)] transition-colors"
                   >
                     {t.pages.audioTestChannel}
                   </button>
@@ -184,7 +184,7 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
       </div>
 
       {/* 3D Spatial Audio */}
-      <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2">
+      <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-2">
         <div className="flex items-start gap-2.5">
           <Compass className="w-4 h-4 mochi-hud-accent-text mt-0.5 shrink-0" aria-hidden="true" />
           <div className="flex-1 min-w-0">
@@ -194,7 +194,7 @@ export const PlayerAudioPanel: React.FC<PlayerAudioPanelProps> = ({
               checked={settings.spatialAudioEnabled}
               onChange={(checked) => onUpdate({ spatialAudioEnabled: checked })}
             />
-            <p className="text-[11px] text-slate-400 ps-1">{t.pages.audioSpatialHint}</p>
+            <p className="text-[11px] mochi-hud-text-sub ps-1">{t.pages.audioSpatialHint}</p>
           </div>
         </div>
       </div>

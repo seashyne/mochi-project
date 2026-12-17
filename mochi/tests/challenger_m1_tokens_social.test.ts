@@ -114,7 +114,7 @@ describe('Empirical Adversarial Challenge: Milestone 1', () => {
     it('renders add friend trigger button for guest users', () => {
       const html = renderFriendsBar();
       expect(html).toContain('button');
-      expect(html).toContain('dark:border-studio-border');
+      expect(html).toContain('var(--mochi-border)');
     });
   });
 

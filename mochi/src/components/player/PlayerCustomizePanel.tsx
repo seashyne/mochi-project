@@ -45,12 +45,12 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Owned Theme Pack Live Switcher */}
-      <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+      <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-2.5">
         <div className="flex items-start gap-2">
           <Palette className="w-4 h-4 mochi-hud-accent-text mt-0.5 shrink-0" aria-hidden="true" />
           <div>
-            <div className="text-xs font-extrabold text-white">{t.pages.customizeThemeTitle}</div>
-            <p className="text-[11px] text-slate-400">{t.pages.customizeThemeHint}</p>
+            <div className="text-xs font-extrabold mochi-hud-text">{t.pages.customizeThemeTitle}</div>
+            <p className="text-[11px] mochi-hud-text-sub">{t.pages.customizeThemeHint}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
@@ -64,8 +64,8 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
                 aria-pressed={active}
                 className={`p-2 rounded-xl border text-start transition-all ${
                   active
-                    ? 'border-[var(--mochi-hud-accent,#38bdf8)] bg-white/10 shadow-sm'
-                    : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]'
+                    ? 'border-[color:var(--player-accent)] bg-[color:var(--player-hover)] shadow-sm'
+                    : 'border-[color:var(--player-hud-border)] bg-[color:var(--player-hover)] mochi-hud-hover-strong'
                 }`}
               >
                 <div
@@ -74,9 +74,9 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
                     background: `linear-gradient(135deg, ${preset.palette.bg} 0%, ${preset.palette.accent} 100%)`
                   }}
                 >
-                  {active && <Check className="w-3 h-3 text-white drop-shadow" aria-hidden="true" />}
+                  {active && <Check className="w-3 h-3 text-[color:var(--player-on-accent)] drop-shadow" aria-hidden="true" />}
                 </div>
-                <div className="text-[11px] font-bold text-slate-100 truncate">{preset.name}</div>
+                <div className="text-[11px] font-bold mochi-hud-text truncate">{preset.name}</div>
               </button>
             );
           })}
@@ -85,8 +85,8 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
 
       {/* HUD Scale & Display Mode */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2">
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-white">
+        <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-2">
+          <span className="inline-flex items-center gap-2 text-xs font-bold mochi-hud-text">
             <Monitor className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
             <span>{t.pages.customizeHudScale}</span>
           </span>
@@ -100,7 +100,7 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
                 className={`px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
                   settings.hudScale === scale.id
                     ? 'mochi-hud-accent-btn'
-                    : 'bg-white/[0.06] text-slate-300 hover:bg-white/10'
+                    : 'bg-[color:var(--player-hover)] mochi-hud-text-sub mochi-hud-hover-strong'
                 }`}
               >
                 {scale.label}
@@ -112,9 +112,9 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
         <button
           type="button"
           onClick={onToggleFullscreen}
-          className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/20 text-start transition-colors"
+          className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] hover:border-[color:var(--player-accent)] text-start transition-colors"
         >
-          <span className="flex items-center gap-2.5 text-xs font-semibold text-slate-100">
+          <span className="flex items-center gap-2.5 text-xs font-semibold mochi-hud-text">
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4 mochi-hud-accent-text" aria-hidden="true" />
             ) : (
@@ -157,8 +157,8 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
       </div>
 
       {/* Language Selector */}
-      <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-100">
+      <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold mochi-hud-text">
           <Globe className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
           <span>{t.pages.languageLabel}</span>
         </span>
@@ -170,7 +170,7 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
               onClick={() => setLang(item.code)}
               aria-pressed={lang === item.code}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                lang === item.code ? 'mochi-hud-accent-btn' : 'bg-white/[0.06] text-slate-300 hover:bg-white/10'
+                lang === item.code ? 'mochi-hud-accent-btn' : 'bg-[color:var(--player-hover)] mochi-hud-text-sub mochi-hud-hover-strong'
               }`}
             >
               {item.label}

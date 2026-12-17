@@ -9,6 +9,7 @@ import '../../index.css';
 import '../../styles/fonts.css';
 import '../../theme-soft.css';
 import '../../styles/theme-presets.css';
+import '../../styles/player-tokens.css';
 import '../../styles/studio-theme.css';
 import '../../styles/studio-presets.css';
 import '../../styles/studio-tokens.css';

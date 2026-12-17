@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { StudioMarketplacePanel, insertListingModel } from '../src/components/studio/assets/StudioMarketplacePanel';
+import { I18nProvider } from '../src/i18n/context';
 import { marketplaceApi } from '../src/api/marketplace';
 import type { AccessKeyRecord } from '../src/api/assetLibrary';
 import type { MarketplaceListing } from '../src/api/marketplace';
@@ -66,10 +67,21 @@ describe('StudioMarketplacePanel (render)', () => {
 
   it('renders the shell and the loading/empty state server-side', () => {
     vi.mocked(marketplaceApi.list).mockResolvedValue([]);
-    const html = renderToString(<StudioMarketplacePanel token="session-token" onAddObject={() => {}} />);
+    const html = renderToString(
+      <I18nProvider initialLocale="en">
+        <StudioMarketplacePanel token="session-token" onAddObject={() => {}} />
+      </I18nProvider>
+    );
     expect(html).toContain('studio-marketplace-panel');
     expect(html).toContain('Search marketplace');
     expect(html).toContain('No listings yet.');
+    const thaiHtml = renderToString(
+      <I18nProvider initialLocale="th">
+        <StudioMarketplacePanel token="session-token" onAddObject={() => {}} />
+      </I18nProvider>
+    );
+    expect(thaiHtml).toContain('ค้นหามาร์เก็ตเพลส');
+    expect(thaiHtml).toContain('ยังไม่มีรายการ');
   });
 });
 

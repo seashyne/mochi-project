@@ -76,25 +76,25 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
   return (
     <aside
       aria-label={t.pages.playersInWorldCount}
-      className="absolute top-14 end-3 z-25 min-w-[16rem] max-w-[min(22rem,calc(100%-1.5rem))] rounded-2xl bg-[#070b14]/80 backdrop-blur-md border border-white/10 shadow-2xl overflow-hidden text-slate-100"
+      className="absolute top-14 end-3 z-25 min-w-[16rem] max-w-[min(22rem,calc(100%-1.5rem))] mochi-hud-pill rounded-2xl overflow-hidden mochi-hud-text"
     >
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.08]">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-[color:var(--player-hud-border)]">
         <div className="flex items-center gap-2 min-w-0">
           <Users className="w-3.5 h-3.5 mochi-hud-accent-text shrink-0" aria-hidden="true" />
-          <span className="text-xs font-extrabold text-white truncate">{t.pages.playerListTabHint}</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-white/10 mochi-hud-accent-text tabular-nums">
+          <span className="text-xs font-extrabold mochi-hud-text truncate">{t.pages.playerListTabHint}</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[color:var(--player-hover)] mochi-hud-accent-text tabular-nums">
             {peers.length}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[9px] font-bold text-slate-300">
+          <kbd className="px-1.5 py-0.5 rounded bg-[color:var(--player-hover)] font-mono text-[9px] font-bold mochi-hud-text-sub">
             TAB
           </kbd>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close player list"
-            className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10"
+            className="p-0.5 rounded mochi-hud-text-sub hover:text-[color:var(--player-hud-text)] mochi-hud-hover"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -102,7 +102,7 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
       </div>
 
       {statColumns.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1 bg-white/[0.03] border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-slate-400">
+        <div className="flex items-center justify-between gap-2 px-3 py-1 bg-[color:var(--player-hover)] border-b border-[color:var(--player-hud-border)] text-[10px] font-mono uppercase tracking-wider mochi-hud-text-sub">
           <span className="truncate">{t.pages.playerListTabHint}</span>
           <div className="flex items-center gap-3 shrink-0">
             {statColumns.map((col) => (
@@ -124,7 +124,7 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
           const expanded = selectedPeerId === peer.id && !isSelf;
 
           return (
-            <div key={peer.id} className="rounded-xl bg-white/[0.03] hover:bg-white/[0.06] transition-colors">
+            <div key={peer.id} className="rounded-xl bg-[color:var(--player-hover)] mochi-hud-hover-strong transition-colors">
               <button
                 type="button"
                 onClick={() => !isSelf && setSelectedPeerId((cur) => (cur === peer.id ? null : peer.id))}
@@ -136,7 +136,7 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
                   <img
                     src={buildAvatarSnapshotSvg(peer.username, isSelf ? myAvatar : undefined)}
                     alt=""
-                    className="w-5 h-5 rounded-md shrink-0 border border-white/15"
+                    className="w-5 h-5 rounded-md shrink-0 border border-[color:var(--player-hud-border)]"
                   />
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${isSpeaking ? 'bg-emerald-300 ring-2 ring-emerald-400/40' : 'bg-emerald-400'}`}
@@ -147,13 +147,13 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
                   )}
                   <span
                     className={`text-xs font-bold truncate ${
-                      isSelf ? 'mochi-hud-accent-text' : 'text-white'
+                      isSelf ? 'mochi-hud-accent-text' : 'mochi-hud-text'
                     }`}
                   >
                     {peer.username}
                   </span>
                   {peer.voiceActive && !peer.voiceMuted && !isMuted && (
-                    <Volume2 className={`w-3 h-3 shrink-0 ${isSpeaking ? 'text-emerald-300' : 'text-slate-400'}`} aria-hidden="true" />
+                    <Volume2 className={`w-3 h-3 shrink-0 ${isSpeaking ? 'text-emerald-300' : 'mochi-hud-text-sub'}`} aria-hidden="true" />
                   )}
                   {(isMuted || peer.voiceMuted) && (
                     <MicOff className="w-3 h-3 text-rose-400/80 shrink-0" aria-hidden="true" />
@@ -161,12 +161,12 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   {statColumns.map((col) => (
-                    <span key={col} className="w-11 text-end font-mono text-[11px] font-bold text-slate-200 tabular-nums truncate">
+                    <span key={col} className="w-11 text-end font-mono text-[11px] font-bold mochi-hud-text tabular-nums truncate">
                       {peer.stats[col] ?? '-'}
                     </span>
                   ))}
                   {isSelf && statColumns.length === 0 && (
-                    <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                    <span className="text-[10px] font-mono mochi-hud-text-sub shrink-0">
                       {t.pages.playersYouBadge}
                     </span>
                   )}
@@ -178,7 +178,7 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
                   <button
                     type="button"
                     onClick={() => onToggleMutePeer(peer.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg bg-white/[0.07] hover:bg-white/15 text-[10px] font-bold text-slate-200"
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg bg-[color:var(--player-hover)] mochi-hud-hover-strong text-[10px] font-bold mochi-hud-text"
                   >
                     {isMuted ? (
                       <VolumeX className="w-3 h-3 text-rose-300" aria-hidden="true" />

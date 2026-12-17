@@ -51,7 +51,7 @@ const BillboardItem: React.FC<{ item: ProjectedBillboardGui; guiStore: GuiTreeSt
         <GuiNodeView node={rootNode} store={guiStore} flow="none" />
       ) : (
         <div className="w-full h-full flex items-center justify-center">
-          <span className="px-2.5 py-1 rounded-lg bg-[#0b0e14]/85 border border-white/15 text-xs font-medium text-white shadow-lg backdrop-blur-sm truncate">
+          <span className="mochi-hud-pill px-2.5 py-1 rounded-lg text-xs font-medium mochi-hud-text truncate">
             {item.fallbackText}
           </span>
         </div>
@@ -82,20 +82,20 @@ const PromptItem: React.FC<{ prompt: ProjectedProximityPrompt; store: WorldUiSto
         top: `${prompt.screenY}px`,
         transform: 'translate(-50%, -50%)'
       }}
-      className="absolute pointer-events-auto z-30 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#0b0e14]/90 border border-white/15 text-start text-white shadow-xl backdrop-blur-md hover:border-sky-400/60 transition-colors select-none cursor-pointer"
+      className="mochi-hud-pill absolute pointer-events-auto z-30 flex items-center gap-2.5 px-3 py-2 rounded-xl text-start mochi-hud-text hover:border-[color:var(--player-accent)] transition-colors select-none cursor-pointer"
     >
-      <span className="min-w-[28px] h-7 px-1.5 rounded-md bg-white/10 border border-white/25 flex items-center justify-center text-xs font-mono font-bold text-sky-300">
+      <span className="min-w-[28px] h-7 px-1.5 rounded-md bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] flex items-center justify-center text-xs font-mono font-bold mochi-hud-accent-text">
         {prompt.keyLabel}
       </span>
       <span className="flex flex-col min-w-[72px]">
-        <span className="text-xs font-semibold leading-tight text-white">{prompt.actionText}</span>
+        <span className="text-xs font-semibold leading-tight mochi-hud-text">{prompt.actionText}</span>
         {prompt.objectText ? (
-          <span className="text-[10px] leading-tight text-slate-300/80">{prompt.objectText}</span>
+          <span className="text-[10px] leading-tight mochi-hud-text-sub">{prompt.objectText}</span>
         ) : null}
         {prompt.holdDuration > 0 ? (
-          <span className="mt-1 h-1 w-full rounded-full bg-white/15 overflow-hidden">
+          <span className="mt-1 h-1 w-full rounded-full bg-[color:var(--player-hover)] overflow-hidden">
             <span
-              className="block h-full bg-sky-400 transition-[width] duration-75"
+              className="block h-full bg-[color:var(--player-accent)] transition-[width] duration-75"
               style={{ width: `${pct}%` }}
             />
           </span>

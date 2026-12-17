@@ -105,9 +105,7 @@ export const ja: TranslationDictionary = {
     emailCodeCodeDesc: '受信トレイに届いた6桁のログインコードを入力してください。',
     sendLoginCode: 'ログインコードを送信',
     loginCodeSent: 'ログインコードをメールに送信しました。',
-    qrDesc: 'Mochi モバイルアプリでスキャンするか、下の承認済みショートカットを使用してください。',
-    authorizeTestPlayer: 'テストプレイヤーとして承認',
-    authorizeAdmin: '管理者として承認'
+    qrDesc: 'Mochi モバイルアプリでスキャンしてログインしてください。'
   },
   dashboard: {
     homeTitle: 'ホーム',

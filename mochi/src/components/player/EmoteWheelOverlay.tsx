@@ -24,11 +24,11 @@ export const EmoteWheelOverlay: React.FC<EmoteWheelOverlayProps> = ({
   const shown = list.length > 0 ? list : STARTER_EMOTES;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/45 backdrop-blur-xs pointer-events-auto" onClick={onClose}>
-      <div className="w-72 rounded-2xl bg-[#111622]/95 border border-white/15 p-4 shadow-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between text-xs font-bold text-white">
-          <span className="inline-flex items-center gap-1.5"><Smile className="w-4 h-4 text-[#00a2ff]" /> Emotes (B)</span>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+    <div className="mochi-dialog-backdrop fixed inset-0 z-40 flex items-center justify-center pointer-events-auto" onClick={onClose}>
+      <div className="mochi-dialog-surface w-72 rounded-2xl p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between text-xs font-bold mochi-hud-text">
+          <span className="inline-flex items-center gap-1.5"><Smile className="w-4 h-4 mochi-hud-accent-text" /> Emotes (B)</span>
+          <button type="button" onClick={onClose} className="mochi-hud-text-sub hover:mochi-hud-text"><X className="w-4 h-4" /></button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {shown.map((emote, idx) => (
@@ -38,11 +38,11 @@ export const EmoteWheelOverlay: React.FC<EmoteWheelOverlayProps> = ({
               onClick={() => { onTriggerEmote(emote.id); onClose(); }}
               className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition-colors text-start ${
                 activeEmoteId === emote.id
-                  ? 'bg-[#00a2ff]/25 border-[#00a2ff] text-white'
-                  : 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                  ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text'
+                  : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text-sub hover:mochi-hud-text'
               }`}
             >
-              <span className="text-[10px] font-mono text-slate-400 me-1.5">{idx + 1}</span>
+              <span className="text-[10px] font-mono mochi-hud-text-sub me-1.5">{idx + 1}</span>
               {emote.label}
             </button>
           ))}

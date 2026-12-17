@@ -66,7 +66,7 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
       role="status"
       aria-live="polite"
       aria-label={statusText}
-      className={`absolute inset-0 z-40 flex flex-col justify-between overflow-hidden bg-[#090b10] transition-all duration-300 ease-out ${
+      className={`absolute inset-0 z-40 flex flex-col justify-between overflow-hidden bg-[color:var(--mochi-bg)] transition-all duration-300 ease-out ${
         isFadingOut ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
@@ -79,7 +79,7 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(56,189,248,0.16),rgba(9,11,16,0.88)_62%,#090b10_100%)] pointer-events-none"
+        className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_28%,color-mix(in_oklab,var(--mochi-blue)_16%,transparent),color-mix(in_oklab,var(--mochi-bg)_88%,transparent)_62%,var(--mochi-bg)_100%)]"
       />
 
       {/* Top safe-area bar: left menu trigger + leave button */}
@@ -91,10 +91,10 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
               onClick={onToggleMenu}
               aria-label={t.nav.toggleSidebar}
               aria-expanded={isMenuOpen}
-              className="mochi-hud-pill mochi-hud-btn px-2.5 text-xs font-bold text-white hover:bg-white/10"
+              className="mochi-hud-pill mochi-hud-btn mochi-hud-hover px-2.5 text-xs font-bold mochi-hud-text"
             >
-              <span className="w-6 h-6 rounded-lg bg-[#d9536f] flex items-center justify-center shrink-0">
-                <Menu className="w-3.5 h-3.5 text-[#fff6e7]" aria-hidden="true" />
+              <span className="w-6 h-6 rounded-lg bg-[color:var(--mochi-blue)] flex items-center justify-center shrink-0">
+                <Menu className="w-3.5 h-3.5 text-[color:var(--player-on-accent)]" aria-hidden="true" />
               </span>
               <span className="mochi-hud-label-wide pe-0.5">{t.pages.playerMenu}</span>
             </button>
@@ -106,9 +106,9 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
             type="button"
             onClick={onLeaveGame}
             aria-label={t.pages.playerLeaveGame}
-            className="mochi-hud-pill mochi-hud-btn px-3 text-xs font-semibold text-slate-200 hover:text-white hover:border-white/25"
+            className="mochi-hud-pill mochi-hud-btn mochi-hud-hover px-3 text-xs font-semibold mochi-hud-text hover:border-[color:var(--player-hud-border)]"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+            <ArrowLeft className="w-3.5 h-3.5 mochi-hud-text-sub" aria-hidden="true" />
             <span>{t.pages.playerLeaveGame}</span>
           </button>
         )}
@@ -116,48 +116,48 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
 
       {/* Centered launch hero card */}
       <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-6">
-        <div className="w-full max-w-xl rounded-3xl bg-[#0e121c]/90 backdrop-blur-2xl border border-white/15 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] p-5 sm:p-7 space-y-5">
+        <div className="mochi-dialog-surface w-full max-w-xl rounded-3xl p-5 sm:p-7 space-y-5">
           {/* 16:9 World Cover Preview */}
-          <div className="mochi-launch-cover relative rounded-2xl border border-white/15 bg-[#090b10] shadow-inner">
+          <div className="mochi-launch-cover relative rounded-2xl border border-[color:var(--player-dialog-border)] bg-[color:var(--mochi-bg)] shadow-inner">
             <img
               src={thumbnail}
               alt={title}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#090b10]/85 via-transparent to-transparent" />
-            <div className="absolute top-3 start-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#090b10]/80 backdrop-blur-md border border-white/15 text-[10px] font-mono font-bold uppercase tracking-wider text-sky-300">
-              <Sparkles className="w-3 h-3 text-[#38bdf8]" aria-hidden="true" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--mochi-bg)]/85 via-transparent to-transparent" />
+            <div className="mochi-hud-pill absolute top-3 start-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider mochi-hud-accent-text">
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
               <span>{category}</span>
             </div>
-            <div className="absolute bottom-3 start-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#090b10]/75 backdrop-blur-md border border-white/10 text-[11px] font-semibold text-white">
-              <span className="w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse" aria-hidden="true" />
+            <div className="mochi-hud-pill absolute bottom-3 start-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-semibold mochi-hud-text">
+              <span className="w-2 h-2 rounded-full bg-[color:var(--mochi-blue)] animate-pulse" aria-hidden="true" />
               <span>MOCHI 3D</span>
             </div>
           </div>
 
           {/* World Title & Description */}
           <div className="text-center space-y-1.5 px-1">
-            <h1 className="mochi-launch-title font-extrabold tracking-tight text-white">
+            <h1 className="mochi-launch-title font-extrabold tracking-tight mochi-hud-text">
               {title}
             </h1>
-            <p className="mochi-launch-desc text-xs sm:text-sm text-slate-400 line-clamp-2">
+            <p className="mochi-launch-desc text-xs sm:text-sm mochi-hud-text-sub line-clamp-2">
               {description}
             </p>
           </div>
 
           {/* Animated Progress Bar & Phase Readout */}
           <div className="space-y-2.5">
-            <div className="relative h-2 rounded-full bg-white/[0.08] overflow-hidden">
+            <div className="relative h-2 rounded-full bg-[color:var(--player-hover)] overflow-hidden">
               <div
                 style={{ width: `${progress}%` }}
                 className="mochi-hud-accent-btn relative h-full rounded-full transition-[width] duration-500 ease-out overflow-hidden"
               >
-                <div className="mochi-launch-beam absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent" />
+                <div className="mochi-launch-beam absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[color:var(--player-on-accent)]/50 to-transparent" />
               </div>
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-2 text-slate-300 font-medium">
+              <span className="inline-flex items-center gap-2 mochi-hud-text font-medium">
                 <Loader2 className="w-3.5 h-3.5 mochi-hud-accent-text animate-spin" aria-hidden="true" />
                 <span>{statusText}</span>
               </span>
@@ -171,11 +171,11 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
 
       {/* Bottom safe-area quick controls hint */}
       <div className="mochi-player-bottombar relative z-10 flex items-center justify-center">
-        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0e121c]/70 border border-white/[0.08] text-[10px] font-mono text-slate-400">
+        <div className="mochi-hud-pill inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full text-[10px] font-mono mochi-hud-text-sub">
           {KEYBIND_PILLS.map((key) => (
             <span
               key={key}
-              className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 text-sky-300 font-bold"
+              className="px-1.5 py-0.5 rounded bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] mochi-hud-accent-text font-bold"
             >
               {key}
             </span>

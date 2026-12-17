@@ -26,7 +26,7 @@ export interface MochiEnv {
   // Parameterized public asset CDN distribution URL (e.g. "https://assets.tonnam.online")
   PUBLIC_ASSETS_URL?: string;
 
-  // Parameterized 3D models CDN distribution URL (e.g. "https://assets.tonnam.online/models")
+  // Parameterized 3D models CDN distribution URL (e.g. "https://models.tonnam.online")
   PUBLIC_MODELS_URL?: string;
 
   // Dedicated origin for creator-uploaded access assets. Rebinding this single

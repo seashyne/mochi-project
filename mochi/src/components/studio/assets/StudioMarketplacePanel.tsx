@@ -9,6 +9,7 @@ import { assetLibraryApi, type AccessKeyRecord } from '@/api/assetLibrary';
 import { resolveAssetUrl } from '@/engine/assets/assetResolver';
 import { createModelObjectFromLibrary } from '@/engine/studio/modelObject';
 import type { StudioObject } from '@/engine/studio/types';
+import { useI18n } from '@/i18n/context';
 
 export interface StudioMarketplacePanelProps {
   token: string | null;
@@ -26,12 +27,6 @@ function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
-
-const LICENSE_LABEL: Record<MarketplaceListing['license'], string> = {
-  cc0: 'CC0',
-  'mochi-free': 'Free',
-  paid: 'Paid'
-};
 
 export interface InsertListingDeps {
   sessionToken: string | null;
@@ -78,6 +73,12 @@ export async function insertListingModel(
 }
 
 export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ token, onAddObject }) => {
+  const { t } = useI18n();
+  const licenseLabel: Record<MarketplaceListing['license'], string> = {
+    cc0: t.studio.marketLicenseCc0,
+    'mochi-free': t.studio.marketLicenseFree,
+    paid: t.studio.marketLicensePaid
+  };
   const [items, setItems] = useState<MarketplaceListing[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -124,10 +125,10 @@ export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ 
       if (!result.ok) {
         setNotice(
           result.reason === 'purchase'
-            ? 'Purchase failed (not enough coins, or already owned).'
+            ? t.studio.marketErrorPurchase
             : result.reason === 'access-id'
-              ? 'Access id is not available for this listing yet.'
-              : 'Could not resolve the asset URL.'
+              ? t.studio.marketErrorAccessId
+              : t.studio.marketErrorUrl
         );
       }
     } finally {
@@ -145,13 +146,13 @@ export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ 
           onKeyDown={(e) => {
             if (e.key === 'Enter') refresh(query);
           }}
-          placeholder="Search marketplace"
+          placeholder={t.studio.marketSearchPlaceholder}
           className="flex-1 min-w-0 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-surface border border-studio-border text-[var(--studio-text-sm)] text-studio-text placeholder:text-studio-muted focus:outline-none focus:border-studio-accent/60"
         />
         <button
           type="button"
           onClick={() => refresh(query)}
-          title="Search"
+          title={t.studio.marketSearchTitle}
           className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card"
         >
           <Search className="w-3.5 h-3.5" />
@@ -162,7 +163,7 @@ export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ 
         <div className="flex items-center gap-2 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-surface border border-studio-border text-[var(--studio-text-xs)] text-studio-muted">
           <Coins className="w-3 h-3 text-studio-accent" />
           <span className="truncate">
-            Storage {formatBytes(quota.storageBytesUsed)} / {formatBytes(quota.storageBytesLimit)} · uploads today {quota.uploadsToday}/{quota.uploadsPerDay}
+            {t.studio.marketQuotaStorage} {formatBytes(quota.storageBytesUsed)} / {formatBytes(quota.storageBytesLimit)} · {t.studio.marketQuotaUploadsToday} {quota.uploadsToday}/{quota.uploadsPerDay}
           </span>
         </div>
       )}
@@ -173,7 +174,7 @@ export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ 
         </div>
       )}
 
-      {loading && <div className="text-[var(--studio-text-xs)] text-studio-muted">Loading...</div>}
+      {loading && <div className="text-[var(--studio-text-xs)] text-studio-muted">{t.studio.marketLoading}</div>}
 
       <ul className="flex flex-col gap-1">
         {items.map((listing) => (
@@ -185,15 +186,15 @@ export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ 
             <div className="flex-1 min-w-0">
               <div className="text-[var(--studio-text-sm)] text-studio-text truncate">{listing.title}</div>
               <div className="text-[10px] font-mono text-studio-muted truncate">
-                {LICENSE_LABEL[listing.license]} · {listing.kind} · used {listing.usesCount}x
-                {listing.priceCoins > 0 ? ` · ${listing.priceCoins} coins` : ''}
+                {licenseLabel[listing.license]} · {listing.kind} · {t.studio.marketUsed} {listing.usesCount}x
+                {listing.priceCoins > 0 ? ` · ${listing.priceCoins} ${t.studio.marketCoins}` : ''}
               </div>
             </div>
             <button
               type="button"
               disabled={busyId === listing.id}
               onClick={() => void insert(listing)}
-              title="Insert into scene"
+              title={t.studio.marketInsertTitle}
               className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card disabled:opacity-40"
             >
               <Download className="w-3.5 h-3.5" />
@@ -201,7 +202,7 @@ export const StudioMarketplacePanel: React.FC<StudioMarketplacePanelProps> = ({ 
           </li>
         ))}
         {!loading && items.length === 0 && (
-          <li className="text-[var(--studio-text-xs)] text-studio-muted px-1">No listings yet.</li>
+          <li className="text-[var(--studio-text-xs)] text-studio-muted px-1">{t.studio.marketEmpty}</li>
         )}
       </ul>
     </div>

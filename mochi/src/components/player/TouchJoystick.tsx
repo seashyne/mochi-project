@@ -151,26 +151,26 @@ export const TouchJoystick: React.FC<TouchJoystickProps> = ({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        className={`relative w-28 h-28 rounded-full border border-white/15 bg-[#090b10]/60 backdrop-blur-md flex items-center justify-center pointer-events-auto touch-none shadow-lg transition-colors ${
-          isThumbActive ? 'border-[#38bdf8]/60 bg-[#090b10]/80' : ''
+        className={`relative w-28 h-28 rounded-full border border-[color:var(--player-hud-border)] bg-[color:var(--player-hud-bg)] backdrop-blur-md flex items-center justify-center pointer-events-auto touch-none shadow-lg transition-colors ${
+          isThumbActive ? 'border-[color:var(--player-accent)]' : ''
         }`}
       >
         {/* Direction Crosshair Guides */}
-        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-white/10" />
-        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1px] bg-white/10" />
+        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-[color:var(--player-hud-border)]" />
+        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1px] bg-[color:var(--player-hud-border)]" />
 
         {/* Movable Thumb Knob */}
         <div
           style={{
             transform: `translate3d(${thumbPos.x}px, ${thumbPos.y}px, 0)`
           }}
-          className={`w-12 h-12 rounded-full border border-white/20 transition-transform duration-75 flex items-center justify-center ${
+          className={`w-12 h-12 rounded-full border border-[color:var(--player-hud-border)] transition-transform duration-75 flex items-center justify-center ${
             isThumbActive
-              ? 'bg-[#38bdf8] shadow-[0_0_16px_rgba(56,189,248,0.7)] scale-95'
-              : 'bg-[#38bdf8]/40 shadow-sm'
+              ? 'bg-[color:var(--player-accent)] shadow-[0_0_16px_color-mix(in_oklab,var(--player-accent)_70%,transparent)] scale-95'
+              : 'bg-[color:var(--player-accent-soft)] shadow-sm'
           }`}
         >
-          <div className="w-4 h-4 rounded-full bg-white/80" />
+          <div className="w-4 h-4 rounded-full bg-[color:var(--player-on-accent)]" />
         </div>
       </div>
 
@@ -183,11 +183,11 @@ export const TouchJoystick: React.FC<TouchJoystickProps> = ({
           className={`w-14 h-14 rounded-full border backdrop-blur-md flex flex-col items-center justify-center gap-0.5 text-xs font-mono transition-all shadow-md active:scale-95 ${
             isSprinting
               ? 'bg-amber-500/30 border-amber-400 text-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.4)]'
-              : 'bg-[#090b10]/60 border-white/15 text-slate-300 active:border-white/30'
+              : 'bg-[color:var(--player-hud-bg)] border-[color:var(--player-hud-border)] text-[color:var(--player-hud-text-sub)] active:border-[color:var(--player-accent)]'
           }`}
           aria-label={t.player.toggleSprint}
         >
-          <Zap className={`w-4 h-4 ${isSprinting ? 'text-amber-300 fill-amber-300' : 'text-slate-400'}`} />
+          <Zap className={`w-4 h-4 ${isSprinting ? 'text-amber-300 fill-amber-300' : 'mochi-hud-text-sub'}`} />
           <span className="text-[10px] tracking-tight">{t.player.sprintShort}</span>
         </button>
 
@@ -201,8 +201,8 @@ export const TouchJoystick: React.FC<TouchJoystickProps> = ({
           onMouseUp={handleJumpRelease}
           className={`w-16 h-16 rounded-full border backdrop-blur-md flex flex-col items-center justify-center gap-0.5 text-xs font-mono transition-all shadow-lg active:scale-95 ${
             isJumping
-              ? 'bg-[#00a2ff]/40 border-[#00a2ff] text-white shadow-[0_0_18px_rgba(0,162,255,0.6)]'
-              : 'bg-[#090b10]/60 border-white/20 text-white active:border-[#38bdf8]'
+              ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text shadow-[0_0_18px_color-mix(in_oklab,var(--player-accent)_60%,transparent)]'
+              : 'bg-[color:var(--player-hud-bg)] border-[color:var(--player-hud-border)] mochi-hud-text active:border-[color:var(--player-accent)]'
           }`}
           aria-label={t.player.jumpAction}
         >
