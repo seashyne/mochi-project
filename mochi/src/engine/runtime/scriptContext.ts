@@ -151,6 +151,21 @@ export class ScriptContext {
     return reqId;
   }
 
+  /**
+   * Lets a host-side API hand a Promise to the script's `await` mechanism:
+   * the prelude yields on the returned request id and resumes with the value.
+   */
+  scheduleAwait(work: Promise<unknown>): string {
+    this.requestSeq += 1;
+    const reqId = `awa_${this.requestSeq}`;
+    this.activeCoroutines = true;
+    work.then(
+      (value) => this.resumeAwait(reqId, true, value),
+      (err) => this.resumeAwait(reqId, false, err instanceof Error ? err.message : String(err))
+    );
+    return reqId;
+  }
+
   private resumeAwait(reqId: string, ok: boolean, value: unknown): void {
     if (this.disposed || !this.resolveAwaitFn) return;
     this.withCFrameFactory(() => {

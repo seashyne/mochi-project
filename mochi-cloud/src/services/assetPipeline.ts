@@ -132,7 +132,7 @@ export function computeTotalParts(sizeBytes: number, partSize: number): number {
 }
 
 export function resolvePublicUrl(env: Pick<MochiEnv, 'PUBLIC_ASSETS_URL'>, key: string): string {
-  const base = env.PUBLIC_ASSETS_URL || 'https://assets-game.lenout.com';
+  const base = env.PUBLIC_ASSETS_URL || 'https://assets.tonnam.online';
   return `${base.replace(/\/+$/, '')}/${key}`;
 }
 
@@ -143,7 +143,7 @@ export function resolveAccessAssetUrl(
   env: Pick<MochiEnv, 'ACCESS_ASSETS_URL'>,
   key: string
 ): string {
-  const base = env.ACCESS_ASSETS_URL || 'https://access-game.lenout.com';
+  const base = env.ACCESS_ASSETS_URL || 'https://access-assets.tonnam.online';
   const cleanKey = key.replace(/^\/+/, '');
   return `${base.replace(/\/+$/, '')}/api/v1/assets/file/${cleanKey}`;
 }

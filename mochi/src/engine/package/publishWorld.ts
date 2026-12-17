@@ -91,13 +91,14 @@ export function collectModelAssets(objects: StudioObject[]): ManifestAssetRef[] 
   const refs: ManifestAssetRef[] = [];
   for (const obj of objects) {
     if (obj.type !== 'model') continue;
-    const { assetUrl, assetKey, assetHash, assetSizeBytes, assetContentType } = obj;
+    const { assetAccessId, assetUrl, assetKey, assetHash, assetSizeBytes, assetContentType } = obj;
     if (!assetUrl || !assetKey || !assetHash || !assetSizeBytes) continue;
     if (seen.has(assetHash)) continue;
     seen.add(assetHash);
     refs.push({
       hash: assetHash,
       key: assetKey,
+      ...(assetAccessId ? { accessId: assetAccessId } : {}),
       url: assetUrl,
       sizeBytes: assetSizeBytes,
       contentType: assetContentType || 'model/gltf-binary'

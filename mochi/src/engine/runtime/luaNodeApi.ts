@@ -62,6 +62,8 @@ export interface RuntimeApiDeps {
   getTime: () => number;
   /** Shared player proxy so touch callbacks and `players.LocalPlayer` are identical. */
   playerApi?: Record<string, unknown>;
+  /** Lets host APIs hand a Promise to the script's await (set by ScriptContext). */
+  scheduleAwait?: (work: Promise<unknown>) => string;
   /** Present for networked sessions (published games); absent in offline playtest. */
   network?: RuntimeNetworkAdapter;
   /**

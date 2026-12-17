@@ -9,6 +9,7 @@ pub mod constraints;
 pub mod csg;
 pub mod culling;
 pub mod lightmap;
+pub mod glb_inspect;
 pub mod media;
 pub mod mesh_simplify;
 pub mod native_api;

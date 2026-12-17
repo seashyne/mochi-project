@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { checkUploadQuota, getCreatorQuota, recordUploadUsage } from '../services/creatorQuotaDb';
+import { appendAssetVersion } from '../services/assetVersionDb';
 import { MochiEnv, AppVariables } from '../types/env';
 import { AssetUploadRequest, AssetUploadResponse } from '../types/api';
 import { createUploadUrl, uploadToR2 } from '../services/storage';
@@ -14,6 +16,14 @@ export const assetsRouter = new Hono<{
   Variables: AppVariables;
 }>();
 
+// GET /api/v1/assets/quota - Storage + daily upload usage for the signed-in creator
+assetsRouter.get('/quota', authMiddleware, async (c) => {
+  const user = c.get('user');
+  if (!user || !c.env.DB) return c.json({ error: 'Unauthorized' }, 401);
+  const quota = await getCreatorQuota(c.env.DB, user.id);
+  return c.json(quota, 200);
+});
+
 // POST /api/v1/assets/upload-url - Generate asset upload URL (Creator auth required)
 assetsRouter.post('/upload-url', authMiddleware, async (c) => {
   try {
@@ -25,6 +35,17 @@ assetsRouter.post('/upload-url', authMiddleware, async (c) => {
         { error: 'filename and contentType are required' },
         400
       );
+    }
+
+    const user = c.get('user');
+    if (user && c.env.DB) {
+      const guard = await checkUploadQuota(c.env.DB, user.id, 0);
+      if (!guard.ok && guard.reason === 'uploads') {
+        return c.json(
+          { error: 'Daily upload limit reached', limit: guard.quota.uploadsPerDay, quota: guard.quota },
+          429
+        );
+      }
     }
 
     const result: AssetUploadResponse = createUploadUrl(
@@ -75,12 +96,21 @@ assetsRouter.put('/upload', optionalAuthMiddleware, async (c) => {
       try {
         const head = await c.env.ASSETS.head(key);
         const now = new Date().toISOString();
-        await registerUploadedFile(c.env.DB, {
+        const registeredFile = await registerUploadedFile(c.env.DB, {
           id: crypto.randomUUID(), ownerId: user.id, folderId: null,
           name: key.split('/').pop() || 'asset', kind: kindFromContentType(contentType, key),
           objectKey: key, hash: '', sizeBytes: head?.size ?? 0,
           contentType, visibility: 'private', createdAt: now, updatedAt: now
         });
+        await appendAssetVersion(c.env.DB, {
+          fileId: registeredFile.id,
+          objectKey: registeredFile.objectKey,
+          hash: registeredFile.hash,
+          sizeBytes: registeredFile.sizeBytes,
+          contentType: registeredFile.contentType,
+          note: 'upload'
+        }, now);
+        await recordUploadUsage(c.env.DB, user.id, registeredFile.sizeBytes);
         registered = true;
       } catch {
         // Registry write is best-effort; the bytes are already stored.
@@ -88,7 +118,7 @@ assetsRouter.put('/upload', optionalAuthMiddleware, async (c) => {
     }
 
     const publicBase =
-      c.env.PUBLIC_ASSETS_URL || 'https://assets-game.lenout.com';
+      c.env.PUBLIC_ASSETS_URL || 'https://assets.tonnam.online';
     const publicUrl = `${publicBase.replace(/\/+$/, '')}/${key}`;
 
     return c.json(

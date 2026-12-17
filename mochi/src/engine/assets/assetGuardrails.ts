@@ -7,6 +7,7 @@
 // the bottleneck - the accessor counts are already in the file.
 
 import { audioDurationSeconds, imageDimensions } from './assetInspectors';
+import { inspectGlb } from './assetInspectors';
 
 export { audioDurationSeconds, imageDimensions } from './assetInspectors';
 
@@ -153,7 +154,10 @@ export function validateModel(buffer: ArrayBuffer, limits: AssetLimits = DEFAULT
   const document = readGlb(buffer);
   if (!document) return { ok: false, stats: null, violations: [] };
 
-  const counts = countTriangles(document.json);
+  // Kernel-first inspection (parity-tested); the TS parse above stays as the
+  // authoritative fallback when the kernel is unavailable.
+  const inspected = inspectGlb(new Uint8Array(buffer));
+  const counts = inspected ?? countTriangles(document.json);
   const stats: GlbStats = {
     triangles: counts.triangles,
     meshes: counts.meshes,

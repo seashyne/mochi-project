@@ -33,6 +33,10 @@ export interface AssetFileRecord {
   visibility: AssetVisibility;
   createdAt: string;
   updatedAt: string;
+  /** Latest immutable version row (asset_versions), set by the upload pipeline. */
+  currentVersionId?: string | null;
+  /** Upload-time scan verdict: pending | clean | flagged. */
+  scanStatus?: 'pending' | 'clean' | 'flagged';
 }
 
 export interface ListFilesFilter {
@@ -59,6 +63,8 @@ interface FolderRow {
 }
 
 interface FileRow {
+  current_version_id?: string | null;
+  scan_status?: string;
   id: string;
   owner_id: string;
   folder_id: string | null;
@@ -108,7 +114,9 @@ function mapFile(row: FileRow): AssetFileRecord {
     contentType: row.content_type,
     visibility: row.visibility as AssetVisibility,
     createdAt: row.created_at,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at,
+    currentVersionId: row.current_version_id ?? null,
+    scanStatus: (row.scan_status as 'pending' | 'clean' | 'flagged') ?? 'pending'
   };
 }
 

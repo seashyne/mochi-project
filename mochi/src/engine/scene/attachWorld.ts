@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PhysicsWorld } from '../physics';
 import { StudioObject, StudioVec3 } from '../studio/types';
-import { loadWorldFromManifest } from './sceneLoader';
+import { loadWorldFromManifest, resolveManifestAssetIds } from './sceneLoader';
 import { loadChunkedWorld, parseChunkedManifest, type ChunkedWorldLoadResult } from './chunkedWorldLoader';
 import { SceneBinding } from './sceneBindings';
 import { setOccludersFromPhysics } from './occlusionCulling';
@@ -260,4 +260,19 @@ export function attachWorld(
       loaded?.dispose();
     }
   };
+}
+
+/**
+ * Async front door for the Player runtime: resolves every `assetAccessId`
+ * in the manifest to a URL before the sync loader builds the scene, so a
+ * model inserted from the creator's library loads from its stable id.
+ */
+export async function attachWorldAsync(
+  scene: THREE.Scene,
+  rawManifest: string | undefined,
+  physicsWorld: PhysicsWorld,
+  options: AttachWorldOptions = {}
+): Promise<WorldAttachment> {
+  await resolveManifestAssetIds(rawManifest);
+  return attachWorld(scene, rawManifest, physicsWorld, options);
 }

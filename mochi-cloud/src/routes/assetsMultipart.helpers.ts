@@ -1,11 +1,14 @@
 // Helper functions for resumable multipart asset upload routes.
 
 import { MochiEnv } from '../types/env';
+import { appendAssetVersion } from '../services/assetVersionDb';
 import {
   AssetUploadTokenPayload,
   verifyUploadToken
 } from '../services/assetPipeline';
 import { kindFromContentType, registerUploadedFile } from '../services/fileDb';
+import { markScanStatus } from '../services/fileDbScan';
+import { isInlineSafeContentType } from '../services/assetPipeline';
 import { issueAccessKey } from '../services/assetAccessKeysDb';
 
 export interface UploadRegistrationResult {
@@ -51,6 +54,17 @@ export async function registerUpload(
     // Every stored object gets its access id immediately so scenes can only
     // reference content that has actually finished uploading.
     const key = await issueAccessKey(env.DB, registered.id, registered.ownerId, now);
+    if (isInlineSafeContentType(info.contentType)) {
+      await markScanStatus(env.DB, registered.id, 'clean');
+    }
+    await appendAssetVersion(env.DB, {
+      fileId: registered.id,
+      objectKey: registered.objectKey,
+      hash: registered.hash,
+      sizeBytes: registered.sizeBytes,
+      contentType: registered.contentType,
+      note: 'upload'
+    }, now);
     return {
       registered: true,
       fileId: registered.id,

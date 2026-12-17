@@ -77,7 +77,8 @@ export interface StudioObject {
   parentId?: string | null;
   serviceId?: import('./services').StudioServiceId;
   luaScript?: string;
-  assetUrl?: string; // Content-addressed GLB/GLTF URL for model objects
+  assetAccessId?: string | null; // Stable access id (acc_...) for an uploaded model; preferred over assetUrl
+  assetUrl?: string; // Content-addressed GLB/GLTF URL for model objects (resolved or legacy)
   assetKey?: string;
   assetHash?: string; // SHA-256 digest, also used for deduplication
   assetSizeBytes?: number;

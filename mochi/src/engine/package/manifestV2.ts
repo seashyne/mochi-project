@@ -16,6 +16,8 @@ export interface ManifestBounds {
 export interface ManifestAssetRef {
   hash: string;
   key: string;
+  /** Stable `acc_…` id when the asset came from the creator's library. */
+  accessId?: string;
   url: string;
   sizeBytes: number;
   contentType: string;

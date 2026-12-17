@@ -75,6 +75,7 @@ const expected = [
   'orca_solve',
   'resolve_overlaps',
   'image_dimensions',
+  'glb_inspect',
   'audio_duration_ms',
   'simplify_mesh',
   'rasterize_occluders',

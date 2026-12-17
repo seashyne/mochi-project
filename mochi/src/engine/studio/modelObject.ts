@@ -27,6 +27,37 @@ export interface ModelImportInput {
   position?: StudioVec3;
 }
 
+export interface LibraryModelInput {
+  fileId: string;
+  name: string;
+  accessId: string;
+  resolvedUrl: string;
+  objectKey?: string;
+  hash?: string;
+  sizeBytes?: number;
+  contentType?: string;
+}
+
+/** Builds a model object from a file already in the creator's library. */
+export function createModelObjectFromLibrary(input: LibraryModelInput): StudioObject {
+  return {
+    ...createModelObject({
+      filename: input.name,
+      asset: {
+        assetKey: input.objectKey ?? '',
+        publicUrl: input.resolvedUrl,
+        sizeBytes: input.sizeBytes ?? 0,
+        contentType: input.contentType ?? 'model/gltf-binary',
+        etag: '',
+        sha256: input.hash ?? '',
+        fileId: input.fileId,
+        accessKey: input.accessId
+      }
+    }),
+    name: modelDisplayName(input.name)
+  };
+}
+
 export function createModelObject(input: ModelImportInput): StudioObject {
   const suffix = Math.random().toString(36).slice(2, 7);
   return {
@@ -39,6 +70,7 @@ export function createModelObject(input: ModelImportInput): StudioObject {
     color: '#94a3b8',
     anchored: true,
     canCollide: true,
+    assetAccessId: input.asset.accessKey ?? null,
     assetUrl: input.asset.publicUrl,
     assetKey: input.asset.assetKey,
     assetHash: input.asset.sha256,

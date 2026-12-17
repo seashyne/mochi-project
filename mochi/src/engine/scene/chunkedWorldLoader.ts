@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PhysicsWorld } from '../physics';
 import { isManifestV2, validateManifestV2, ManifestChunkRef, MochiManifestV2 } from '../package/manifestV2';
 import type { StudioVec3 } from '../studio/types';
-import { loadWorldFromManifest, WorldLoadResult } from './sceneLoader';
+import { loadWorldFromManifest, resolveManifestAssetIds, WorldLoadResult } from './sceneLoader';
 import { mergeBindings } from './sceneBindings';
 import { fetchAssetJson, readCachedAsset, writeCachedAsset } from '../assets/assetCache';
 import { ChunkStream, type ChunkStreamOptions } from './chunkStream';
@@ -86,6 +86,7 @@ async function loadChunkProgressively(
       if (mounted + batch.length > ref.objectCount) {
         throw new Error(`Chunk ${ref.id} streamed more objects than declared`);
       }
+      await resolveManifestAssetIds(batch);
       const result = loadWorldFromManifest(scene, batch, physicsWorld);
       partials.push(result);
       pending.push(result.ready);
@@ -164,6 +165,7 @@ export async function loadChunkedWorld(
     if (!payload || !Array.isArray(payload.objects) || payload.objects.length !== ref.objectCount || payload.chunkId !== ref.id) {
       throw new Error(`Chunk ${ref.id} has invalid objects or identity`);
     }
+    await resolveManifestAssetIds(payload.objects);
     const result = loadWorldFromManifest(scene, payload.objects, physicsWorld);
     let onAbort = () => {};
     try {

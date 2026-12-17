@@ -1,7 +1,8 @@
 // Studio asset library panel: folder tree navigation, search, visibility
 // control, and access sharing for creator files.
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { assetLibraryApi } from '@/api/assetLibrary';
 import {
   Box, Code, Eye, File as FileIcon, Folder, Globe, Image as ImageIcon,
   Link2, Lock, Music, Plus, RefreshCw, Search, Share2, Trash2, Video
@@ -13,6 +14,8 @@ import type { AssetFile, AssetKind } from '@/api/assetLibrary';
 
 export interface StudioAssetLibraryPanelProps {
   token?: string | null;
+  /** Inserts a library model into the scene by access id (no re-upload). */
+  onInsertModel?: (file: AssetFile, accessId: string) => void;
 }
 
 const KIND_ICONS: Record<AssetKind, React.ComponentType<{ className?: string }>> = {
@@ -33,11 +36,33 @@ function formatBytes(bytes: number): string {
 
 const VISIBILITY_ICON = { private: Lock, unlisted: Link2, public: Globe } as const;
 
-export const StudioAssetLibraryPanel: React.FC<StudioAssetLibraryPanelProps> = ({ token }) => {
+export const StudioAssetLibraryPanel: React.FC<StudioAssetLibraryPanelProps> = ({ token, onInsertModel }) => {
   const library = useAssetLibrary(token);
   const [newFolderName, setNewFolderName] = useState('');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [activeFile, setActiveFile] = useState<AssetFile | null>(null);
+  const [accessIdByFile, setAccessIdByFile] = useState<Record<string, string>>({});
+
+  // Access ids are needed only when inserting; load once per token.
+  useEffect(() => {
+    if (!onInsertModel || !token) return;
+    let cancelled = false;
+    assetLibraryApi.listAccessKeys(token)
+      .then((res) => {
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const key of res.keys) if (key.status === 'ready') map[key.fileId] = key.accessId;
+        setAccessIdByFile(map);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [onInsertModel, token]);
+
+  const insertModel = (file: AssetFile) => {
+    const accessId = accessIdByFile[file.id];
+    if (!accessId) return;
+    onInsertModel?.(file, accessId);
+  };
 
   const childFolders = library.folders.filter((folder) => folder.parentId === library.currentFolderId);
 
@@ -200,6 +225,17 @@ export const StudioAssetLibraryPanel: React.FC<StudioAssetLibraryPanelProps> = (
                 >
                   <VisibilityIcon className="w-3 h-3" />
                 </button>
+                {file.kind === 'model' && onInsertModel && (
+                  <button
+                    type="button"
+                    onClick={() => insertModel(file)}
+                    disabled={!accessIdByFile[file.id]}
+                    title={accessIdByFile[file.id] ? 'Insert into scene' : 'Access id not ready'}
+                    className="p-1 rounded text-studio-muted hover:text-studio-text disabled:opacity-40"
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActiveFile(file)}

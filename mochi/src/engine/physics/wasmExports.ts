@@ -94,6 +94,7 @@ export interface WasmPhysicsExports {
     count: number, maxStep: number, iterations: number
   ) => number;
   image_dimensions: (dataPtr: number, len: number, outPtr: number) => number;
+  glb_inspect: (dataPtr: number, len: number, outPtr: number) => number;
   audio_duration_ms: (dataPtr: number, len: number) => number;
   simplify_mesh: (
     positionsPtr: number, vertexCount: number,

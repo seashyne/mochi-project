@@ -29,6 +29,7 @@ import { billingRouter } from './routes/billing';
 import { globalStoresRouter } from './routes/globalStores';
 import { teleportRouter } from './routes/teleport';
 import { toolboxRouter } from './routes/toolbox';
+import { marketplaceRouter } from './routes/marketplace';
 import { paymentsRouter } from './routes/payments';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
@@ -39,7 +40,7 @@ export const app = new Hono<{
   Variables: AppVariables;
 }>();
 
-// Edge CDN direct asset serving for models-game.lenout.com and assets-game.lenout.com
+// Edge CDN direct asset serving for assets.tonnam.online (legacy lenout hosts are kept readable)
 app.use('*', async (c, next) => {
   const host = new URL(c.req.url).hostname.toLowerCase();
   if (isCdnHostname(host)) {
@@ -92,6 +93,7 @@ app.route('/api/v1/billing', billingRouter);
 app.route('/api/v1/stores', globalStoresRouter);
 app.route('/api/v1/teleport', teleportRouter);
 app.route('/api/v1/toolbox', toolboxRouter);
+app.route('/api/v1/marketplace', marketplaceRouter);
 app.route('/api/v1/payments', paymentsRouter);
 
 // Global 404 handler

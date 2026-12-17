@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { isAccessId } from '../assets/assetResolver';
+import { bindManifestResolver, getResolvedAssetUrls, DEFAULT_POS_ROT, DEFAULT_SCALE, sanitizeVec3 } from './manifestAssetIds';
 import { PhysicsWorld, RigidBody } from '../physics';
-import { StudioMaterial, StudioObject, StudioSceneSnapshot, StudioVec3 } from '../studio/types';
+import { StudioMaterial, StudioObject, StudioSceneSnapshot } from '../studio/types';
 import { isStudioServiceId } from '../studio/services';
 import { attachModelObject } from './modelCollider';
 import { registerCullTarget } from './distanceCulling';
@@ -38,26 +40,15 @@ export const DEFAULT_STARTER_OBJECTS: StudioObject[] = [
   { id: 'starter_hazard', name: 'Lava Hazard', type: 'hazard', position: { x: 0, y: -0.5, z: 10 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 16, y: 0.4, z: 20 }, color: '#ef4444' }
 ];
 
-const DEFAULT_POS_ROT: StudioVec3 = { x: 0, y: 0, z: 0 };
-const DEFAULT_SCALE: StudioVec3 = { x: 1, y: 1, z: 1 };
-
-function sanitizeVec3(val: unknown, fallback: StudioVec3): StudioVec3 {
-  if (!val || typeof val !== 'object') {
-    return { ...fallback };
-  }
-  const rec = val as Record<string, unknown>;
-  return {
-    x: typeof rec.x === 'number' && Number.isFinite(rec.x) ? rec.x : fallback.x,
-    y: typeof rec.y === 'number' && Number.isFinite(rec.y) ? rec.y : fallback.y,
-    z: typeof rec.z === 'number' && Number.isFinite(rec.z) ? rec.z : fallback.z
-  };
-}
 
 function sanitizeAssetFields(rec: Record<string, unknown>): Partial<StudioObject> {
-  const assetUrl = typeof rec.assetUrl === 'string' && rec.assetUrl ? rec.assetUrl : undefined;
-  if (!assetUrl) return {};
+  const explicitUrl = typeof rec.assetUrl === 'string' && rec.assetUrl ? rec.assetUrl : undefined;
+  const assetAccessId = isAccessId(rec.assetAccessId) ? rec.assetAccessId : undefined;
+  const assetUrl = explicitUrl ?? (assetAccessId ? getResolvedAssetUrls().get(assetAccessId) : undefined);
+  if (!assetUrl && !assetAccessId) return {};
   return {
-    assetUrl,
+    ...(assetAccessId ? { assetAccessId } : {}),
+    ...(assetUrl ? { assetUrl } : {}),
     ...(typeof rec.assetKey === 'string' ? { assetKey: rec.assetKey } : {}),
     ...(typeof rec.assetHash === 'string' ? { assetHash: rec.assetHash } : {}),
     ...(typeof rec.assetSizeBytes === 'number' ? { assetSizeBytes: rec.assetSizeBytes } : {}),
@@ -197,6 +188,8 @@ export function parseManifestObjects(manifest: string | StudioSceneSnapshot | un
 import { buildObjectMesh } from './objectMeshes';
 
 export { buildObjectMesh };
+
+export const resolveManifestAssetIds = bindManifestResolver(parseManifestObjects);
 
 export function loadWorldFromManifest(
   scene: THREE.Scene,

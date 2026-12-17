@@ -4,6 +4,8 @@
 // injected so the cache can be tested without an AudioContext, and so the bus stays
 // the only place that touches WebAudio.
 
+import { isAccessId as isAccessIdRef } from '../assets/assetResolver';
+
 export type SampleState = 'idle' | 'loading' | 'ready' | 'failed';
 
 export interface SampleEntry {
@@ -113,15 +115,13 @@ export function createSampleLibrary(options: SampleLibraryOptions): SampleLibrar
   };
 }
 
-// Access ids are the creator-facing handle for an uploaded file. The pattern
-// mirrors the cloud validator (services/assetAccessKeys.ts) so an id that the
-// server would reject is never treated as one here.
-const ACCESS_ID_PATTERN = /^acc_[0-9a-f]{20}$/;
 
 export type SampleSource = 'access-id' | 'url' | 'recipe';
 
+// Access ids are validated by the shared resolver (same pattern as the cloud
+// validator), so an id the server would reject is never treated as one here.
 export function isAccessId(value: string): boolean {
-  return ACCESS_ID_PATTERN.test(String(value ?? '').trim());
+  return isAccessIdRef(String(value ?? '').trim());
 }
 
 /**

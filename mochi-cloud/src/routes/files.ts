@@ -2,14 +2,23 @@
 // Bytes stay in content-addressed R2; these routes manage ownership/access.
 
 import { Hono } from 'hono';
+import { appendAssetVersion } from '../services/assetVersionDb';
+import { isAllowedContentType } from '../services/assetPipeline';
+import { uploadToR2 } from '../services/storage';
+import { sha256Hex } from '../services/sha256';
 import { MochiEnv, AppVariables } from '../types/env';
 import { authMiddleware } from '../middleware/auth';
+
 import {
   ASSET_KINDS, ASSET_VISIBILITIES, SYSTEM_OWNER_ID,
   createFolder, findFolderById, listFoldersByOwner, renameFolder, deleteFolder,
   findFileById, listFilesByOwner, updateFile, deleteFile,
   type AssetKind, type AssetVisibility
 } from '../services/fileDb';
+import { updateFileObjectKey } from '../services/fileDbScan';
+
+/** Largest replacement upload accepted on this route; larger files use multipart. */
+const MAX_DIRECT_UPLOAD_BYTES = 32 * 1024 * 1024;
 
 export const filesRouter = new Hono<{ Bindings: MochiEnv; Variables: AppVariables }>();
 
@@ -150,6 +159,43 @@ filesRouter.patch('/:id', async (c) => {
   if (!Object.keys(changes).length) return c.json({ error: 'No changes provided' }, 400);
   await updateFile(c.env.DB, file.id, file.ownerId, changes, new Date().toISOString());
   return c.json({ file: { ...file, ...changes } });
+});
+
+// POST /api/v1/files/:id/version - Upload replacement bytes under the same
+// file id. The access id stays valid; old scenes keep resolving to this file
+// and pick the new version on their next load.
+filesRouter.post('/:id/version', authMiddleware, async (c) => {
+  const user = c.get('user')!;
+  const file = await findFileById(c.env.DB, c.req.param('id') ?? '');
+  if (!file) return c.json({ error: 'File not found' }, 404);
+  if (file.ownerId === SYSTEM_OWNER_ID) return c.json({ error: 'Built-in assets are read-only' }, 403);
+  if (file.ownerId !== user.id && user.role !== 'admin') return c.json({ error: 'Forbidden' }, 403);
+
+  const contentType = (c.req.header('Content-Type') || file.contentType).split(';')[0].trim();
+  if (!isAllowedContentType(contentType)) {
+    return c.json({ error: 'Unsupported content type' }, 415);
+  }
+  const body = await c.req.arrayBuffer();
+  if (body.byteLength === 0) return c.json({ error: 'Empty body' }, 400);
+  if (body.byteLength > MAX_DIRECT_UPLOAD_BYTES) {
+    return c.json({ error: 'File exceeds direct upload limit; use multipart' }, 413);
+  }
+
+  const hash = sha256Hex(new Uint8Array(body));
+  const key = 'assets/sha256/' + hash;
+  await uploadToR2(c.env.ASSETS, key, body, contentType);
+  const now = new Date().toISOString();
+  const version = await appendAssetVersion(c.env.DB, {
+    fileId: file.id,
+    objectKey: key,
+    hash,
+    sizeBytes: body.byteLength,
+    contentType,
+    note: 'replacement'
+  }, now);
+  // The file row follows the newest version; access ids and grants are untouched.
+  await updateFileObjectKey(c.env.DB, file.id, key, hash, body.byteLength, contentType, now);
+  return c.json({ file: { ...file, objectKey: key, hash, sizeBytes: body.byteLength, contentType, currentVersionId: version.id, updatedAt: now }, version });
 });
 
 filesRouter.delete('/:id', async (c) => {

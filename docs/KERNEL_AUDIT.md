@@ -46,6 +46,7 @@ Reproduce with `npm run benchmark:kernel` (2026-11-13).
 | `bp_raycast_batch` (cylinders), 40 rays / 400 cyls | 0.060 ms | 0.227 ms | **3.78x faster** | Exact circular/elliptical/rotated `SHAPE_CYLINDER` DDA raycast in Rust WASM |
 | `auto_weld_bp`, 2000 parts x 200 drops | 4.57 ms | 16.18 ms | **3.54x faster** | Studio Join Surfaces auto-weld (>= 64 parts; reuses `bp_*`, +0 B WASM) |
 | `obb_separation` (single pair), 2000 calls | 3.14 ms | 2.40 ms | **1.31x slower** | Single-pair Float64 packing > 15 scalar dot products; kept zero-alloc inline TS |
+| `glb_inspect`, 300k tris / 200 meshes | 0.12 ms | 0.14 ms | 1.2x faster | once per model upload (replaces JSON.parse in `validateModel`; +0 B WASM via manual token scan) |
 | `terrain_stream_batch` + `model_lod_async` | native Rayon / WASM | sync main-thread | off-thread multi-core | Live-wired `TerrainChunkStreamer` & `buildModelLod` to Tauri Rust workers (+WASM web) |
 
 ## What earns its keep

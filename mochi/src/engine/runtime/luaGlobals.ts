@@ -3,6 +3,7 @@
 // ui.* writes go to the real HUD store; Instance.new really spawns nodes in the world.
 
 import { defaultReactLuaStore } from '../lua/reactLuaBridge';
+import { createAssetApi } from './luaAssetApi';
 import { pickHudFont, pickHudSize } from '../lua/hudStyle';
 import { LuaDialogueOptions } from '../lua/types';
 import { createLuaNode, createPlayerApi, createWorldApi, nodeFromLuaValue, RuntimeApiDeps } from './luaNodeApi';
@@ -208,6 +209,7 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
       Destroy: () => deps.world.destroy(node.id)
     },
     world: worldApi,
+    asset: createAssetApi(deps),
     Lighting: lightingApi,
     CollectionService: collectionApi,
     UserInputService: inputApi,

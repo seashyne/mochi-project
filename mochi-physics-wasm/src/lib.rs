@@ -333,3 +333,10 @@ pub extern "C" fn build_terrain_colliders(
 ) -> u32 {
     mochi_kernel::terrain::build_terrain_colliders(heights, width, depth, max_rects, out_rects)
 }
+
+/// GLB inspector: counts meshes, triangles and embedded images from the GLB
+/// JSON chunk without allocating. `out` receives [triangles, meshes, images].
+#[no_mangle]
+pub extern "C" fn glb_inspect(data: *const u8, len: usize, out: *mut u32) -> u32 {
+    mochi_kernel::glb_inspect::glb_inspect(data, len, out)
+}

@@ -3,6 +3,7 @@
 // platform body limit while total asset size is bounded by R2, not by a Worker.
 
 import { Hono } from 'hono';
+import { checkUploadQuota, recordUploadUsage } from '../services/creatorQuotaDb';
 import { MochiEnv, AppVariables } from '../types/env';
 import {
   MultipartCompleteRequest,
@@ -64,6 +65,16 @@ assetsMultipartRouter.post('/multipart/create', authMiddleware, async (c) => {
       contentType: validationContentType
     });
     if (validationError) return c.json({ error: validationError }, 400);
+
+    if (c.env.DB) {
+      const guard = await checkUploadQuota(c.env.DB, user.id, 0);
+      if (!guard.ok && guard.reason === 'uploads') {
+        return c.json(
+          { error: 'Daily upload limit reached', limit: guard.quota.uploadsPerDay },
+          429
+        );
+      }
+    }
 
     const sha256 = body.sha256?.toLowerCase();
     const assetKey = buildAssetKey(user.id, body.filename, sha256);
@@ -227,6 +238,9 @@ assetsMultipartRouter.post('/multipart/complete', async (c) => {
       sizeBytes: object.size,
       sha256: payload.sha256
     });
+    if (c.env.DB && reg.registered) {
+      await recordUploadUsage(c.env.DB, payload.userId, object.size);
+    }
 
     return c.json(
       {

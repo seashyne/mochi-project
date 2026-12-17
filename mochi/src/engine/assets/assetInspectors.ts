@@ -128,3 +128,69 @@ export function audioDurationTypeScript(bytes: Uint8Array): number | null {
   }
   return null;
 }
+
+/** GLB stats from the kernel: [triangles, meshes, images]. */
+export interface GlbInspectResult {
+  triangles: number;
+  meshes: number;
+  images: number;
+}
+
+/**
+ * Kernel-first GLB inspection. Falls back to the TypeScript reference when
+ * the kernel is not loaded; both count the same things.
+ */
+export function inspectGlb(bytes: Uint8Array): GlbInspectResult | null {
+  const kernel = getWasmKernel();
+  if (!kernel || bytes.length < 20) return inspectGlbTypeScript(bytes);
+
+  const dataPtr = kernel.alloc_f32_buffer(Math.ceil(bytes.length / 4));
+  const outPtr = kernel.alloc_f32_buffer(3);
+  try {
+    new Uint8Array(kernel.memory.buffer, dataPtr, bytes.length).set(bytes);
+    const ok = kernel.glb_inspect(dataPtr, bytes.length, outPtr);
+    if (ok !== 1) return inspectGlbTypeScript(bytes);
+    const out = new Uint32Array(kernel.memory.buffer, outPtr, 3);
+    return { triangles: out[0], meshes: out[1], images: out[2] };
+  } finally {
+    kernel.free_f32_buffer(dataPtr, Math.ceil(bytes.length / 4));
+    kernel.free_f32_buffer(outPtr, 3);
+  }
+}
+
+/** Reference implementation: parse the GLB JSON chunk and count. */
+export function inspectGlbTypeScript(bytes: Uint8Array): GlbInspectResult | null {
+  if (bytes.length < 20) return null;
+  const magic = (bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24)) >>> 0;
+  if (magic !== 0x46546c67) return null;
+  let at = 12;
+  let json: string | null = null;
+  while (at + 8 <= bytes.length) {
+    const len = (bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16) | (bytes[at + 3] << 24)) >>> 0;
+    const type = String.fromCharCode(bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]);
+    if (at + 8 + len > bytes.length) return null;
+    if (type === 'JSON') {
+      json = new TextDecoder().decode(bytes.subarray(at + 8, at + 8 + len));
+      break;
+    }
+    at += 8 + len;
+  }
+  if (json === null) return null;
+  let doc: Record<string, unknown>;
+  try {
+    doc = JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const accessors = Array.isArray(doc.accessors) ? (doc.accessors as Array<{ count?: number }>) : [];
+  const meshes = Array.isArray(doc.meshes) ? (doc.meshes as Array<{ primitives?: Array<{ indices?: number; attributes?: { POSITION?: number } }> }>) : [];
+  const images = Array.isArray(doc.images) ? (doc.images as unknown[]) : [];
+  let triangles = 0;
+  for (const mesh of meshes) {
+    for (const prim of mesh.primitives ?? []) {
+      const idx = typeof prim.indices === 'number' ? prim.indices : prim.attributes?.POSITION;
+      if (typeof idx === 'number') triangles += Math.floor((accessors[idx]?.count ?? 0) / 3);
+    }
+  }
+  return { triangles, meshes: meshes.length, images: images.length };
+}

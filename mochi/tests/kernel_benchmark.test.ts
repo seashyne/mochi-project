@@ -33,6 +33,7 @@ import { decomposeNavMeshWasm } from '../src/engine/navigation/wasmDecompose';
 import { solveOrca, type OrcaBody } from '../src/engine/navigation/orca';
 import { solveOrcaWasm } from '../src/engine/navigation/wasmOrca';
 import { runR2R4Benchmarks } from './kernel_benchmark_r2_r4';
+import { inspectGlb, inspectGlbTypeScript } from '../src/engine/assets/assetInspectors';
 
 interface Row {
   name: string;
@@ -240,6 +241,30 @@ describe('kernel versus TypeScript', () => {
 
   it('R2-R4 terrain, broadphase, batched raycast, and particles', () => {
     runR2R4Benchmarks(timeMs, record);
+  });
+
+  it('GLB inspection (M-F)', () => {
+    // A synthetic GLB with 200 meshes x 3 primitives, 100k triangles total.
+    const meshes = Array.from({ length: 200 }, () => ({
+      primitives: [0, 1, 2].map(() => ({ indices: 0, attributes: { POSITION: 1 } }))
+    }));
+    const json = JSON.stringify({ accessors: [{ count: 1500 }, { count: 1500 }], meshes, images: [] });
+    const jsonBytes = new TextEncoder().encode(json);
+    const pad = (4 - (jsonBytes.length % 4)) % 4;
+    const total = 12 + 8 + jsonBytes.length + pad;
+    const glb = new Uint8Array(total);
+    const dv = new DataView(glb.buffer);
+    dv.setUint32(0, 0x46546c67, true);
+    dv.setUint32(4, 2, true);
+    dv.setUint32(8, total, true);
+    dv.setUint32(12, jsonBytes.length + pad, true);
+    dv.setUint32(16, 0x4e4f534a, true);
+    glb.set(jsonBytes, 20);
+    glb.fill(0x20, 20 + jsonBytes.length);
+    const kernelMs = timeMs(() => { inspectGlb(glb); }, 200);
+    const tsMs = timeMs(() => { inspectGlbTypeScript(glb); }, 200);
+    record('glb_inspect (300k tris)', kernelMs, tsMs, 'per uploaded model');
+    expect(inspectGlbTypeScript(glb)?.triangles).toBe(300_000);
   });
 
   it('prints the table', () => {

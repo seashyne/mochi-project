@@ -2,6 +2,9 @@
 // presets, server scripts and model import behind one tab strip.
 
 import React from 'react';
+import { StudioMarketplacePanel } from '../assets/StudioMarketplacePanel';
+import { resolveAssetUrl } from '@/engine/assets/assetResolver';
+import { createModelObjectFromLibrary } from '@/engine/studio/modelObject';
 import {
   IconBlock,
   IconNavAssets,
@@ -33,7 +36,9 @@ import type {
 } from '@/engine/studio/advancedTypes';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 
-export type StudioToolboxTab = 'map' | 'models' | 'assets' | 'community' | 'insert' | 'terrain' | 'materials' | 'scripts' | 'import';
+export type StudioToolboxTab =
+  | 'map' | 'models' | 'assets' | 'market' | 'community' | 'insert'
+  | 'terrain' | 'materials' | 'scripts' | 'import';
 
 export interface StudioToolboxPanelProps {
   tab: StudioToolboxTab;
@@ -70,6 +75,7 @@ const TABS: { id: StudioToolboxTab; label: string; title: string; icon: React.Re
   { id: 'terrain', label: 'Terrain', title: 'Terrain Sculpt', icon: <IconTerrain className="w-4 h-4" /> },
   { id: 'materials', label: 'Material', title: 'Materials', icon: <IconSvcMaterial className="w-4 h-4" /> },
   { id: 'assets', label: 'Assets', title: 'My Assets', icon: <IconNavAssets className="w-4 h-4" /> },
+  { id: 'market', label: 'Market', title: 'Creator Marketplace', icon: <IconNavAssets className="w-4 h-4" /> },
   { id: 'community', label: 'Toolbox', title: 'Community Toolbox', icon: <IconSvcWorkspace className="w-4 h-4" /> },
   { id: 'scripts', label: 'Scripts', title: 'Server Scripts', icon: <IconNavScripts className="w-4 h-4" /> },
   { id: 'import', label: 'Import', title: 'Uploads & Import GLB', icon: <IconNavUpload className="w-4 h-4" /> }
@@ -159,7 +165,29 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             onOpenImport={() => onTab('import')}
           />
         )}
-        {tab === 'assets' && <StudioAssetLibraryPanel token={token} />}
+        {tab === 'assets' && (
+          <StudioAssetLibraryPanel
+            token={token}
+            onInsertModel={(file, accessId) => {
+              void resolveAssetUrl(accessId).then((url) => {
+                if (!url) return;
+                onAddObject('model', createModelObjectFromLibrary({
+                  fileId: file.id,
+                  name: file.name,
+                  accessId,
+                  resolvedUrl: url,
+                  objectKey: file.objectKey,
+                  hash: file.hash,
+                  sizeBytes: file.sizeBytes,
+                  contentType: file.contentType
+                }));
+              });
+            }}
+          />
+        )}
+        {tab === 'market' && (
+          <StudioMarketplacePanel token={token} onAddObject={onAddObject} />
+        )}
         {tab === 'community' && (
           <StudioPublicToolboxPanel
             token={token}
