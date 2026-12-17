@@ -21,9 +21,9 @@ scripts, tests) รวม 46 ไฟล์
 
 ข้อสรุป: งานย้าย domain เสร็จสมบูรณ์และปิดงานได้แล้ว ทั้งโค้ด config, service worker,
 ข้อความ/comment, `PUBLIC_MODELS_URL`, native deb bundles และ redirect 301 (ข้อ 7.1-7.6)
-สิ่งที่เหลือคือ build mobile/Android ใหม่ก่อน release ถัดไป และบันทึกเรื่อง email ของ
-บัญชี seed (ข้อ 7.6-7.7) ส่วนการอ้างถึง host เดิมในโค้ดที่เหลืออยู่ในข้อ 6.1 ตั้งใจคงไว้
-เพื่อให้ client เวอร์ชันเก่ายังทำงานต่อได้
+สิ่งที่เหลือคือ build mobile/Android ใหม่ก่อน release ถัดไป (ข้อ 7.6) ส่วนรายการ email
+ของบัญชี seed บันทึกไว้แล้วในข้อ 7.7 และการอ้างถึง host เดิมในโค้ดที่เหลืออยู่ในข้อ 6.1
+ตั้งใจคงไว้เพื่อให้ client เวอร์ชันเก่ายังทำงานต่อได้
 
 ## 2. การจับคู่ domain เดิมกับ domain ใหม่
 
@@ -166,7 +166,7 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 `admin@game.lenout.com` ซึ่งตรงกับ seed ใน
 `mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql` (บัญชีทดสอบและ admin
 ยังสร้างด้วย email บน domain เดิม) จึงยังใช้งานได้ ไม่นับเป็นช่องว่าง แต่ควรปรับให้
-สอดคล้องกันเมื่อมีการแก้ seed
+สอดคล้องกันเมื่อมีการแก้ seed (บันทึกรายละเอียดบัญชี seed ไว้ในข้อ 7.7 แล้ว)
 
 ### 6.3 เทสต์และ migration
 
@@ -220,8 +220,19 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    `node scripts/build-native.mjs studio --bundles deb` (bundles ที่ฝัง web assets
    ล่าสุดซึ่งชี้ไป host ใหม่) ส่วน mobile/Android ยังต้อง build ใหม่ก่อน release ถัดไป
    (ผลกระทบ: แอป desktop และ mobile)
-7. **บัญชี seed** email ของบัญชีทดสอบและ admin ใน D1 ยังอยู่บน domain เดิม ไม่กระทบ
-   การใช้งาน แต่ควรบันทึกไว้เมื่อมีการทำ seed ใหม่ (ผลกระทบ: การจัดการบัญชี)
+7. **บันทึกแล้ว (17 ธันวาคม 2026)** email ของบัญชี seed ใน D1 ยังอยู่บน domain เดิม
+   และไม่แก้ migration ที่ apply แล้ว (`0005`, `0006`) รายการที่พบ:
+   - `admin@game.lenout.com` (`usr_admin_master_001`, role `admin`) —
+     `mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql:22`
+   - `testplayer@game.lenout.com` (`usr_test_player_002`, role `creator`) —
+     `mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql:36`
+   - `creator@game.lenout.com` (UPDATE password/is_verified) —
+     `mochi-cloud/migrations/0005_seed_test_and_admin_accounts.sql:51`
+
+   ปุ่ม quick sign-in ใน `mochi/src/components/auth/QrLoginStep.tsx:98,108` ใช้
+   `testplayer@game.lenout.com` และ `admin@game.lenout.com` จึงต้องแก้พร้อมกันกับ
+   seed รอบถัดไป และ seed ใหม่ควรใช้ `@game.tonnam.online`
+   (ผลกระทบ: การจัดการบัญชี ไม่กระทบการใช้งานปัจจุบัน)
 
 ## 8. ข้อเสนอแนะ
 
@@ -229,8 +240,8 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 - ข้อ 7.4 ปรับเทสต์เป็น domain ใหม่แล้วเช่นกัน ไม่ต้องแยกเป็นงานเฉพาะ
 - บทตรวจ host เดิมใน `mochi/public` และ route ของ `PUBLIC_MODELS_URL` เพิ่มใน
   `scripts/verify-asset-hosts.mjs` แล้ว
-- ก่อน release ถัดไปให้ build mobile/Android ใหม่ (ข้อ 7.6) และคงบันทึกเรื่อง email
-  ของบัญชี seed ไว้จนกว่าจะมีการทำ seed ใหม่ (ข้อ 7.7)
+- ก่อน release ถัดไปให้ build mobile/Android ใหม่ (ข้อ 7.6) ส่วนรายการ email ของบัญชี
+  seed บันทึกไว้ครบแล้วในข้อ 7.7 และให้แก้พร้อม seed รอบถัดไป
 
 ## 9. คำสั่งตรวจสอบซ้ำ
 
