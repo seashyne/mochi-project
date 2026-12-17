@@ -97,8 +97,8 @@ host เดิมจนกว่าจะ build ใหม่ (ข้อ 7.6)
 
 การตอบ 200 ของ host เก่า (ทั้งเว็บและ API) แสดงว่า API เดิมยังทำงานอยู่บน
 `api-game.lenout.com` ดังนั้นผู้ใช้ที่เปิด host เดิมจะได้รับแอปเวอร์ชันเดิมพร้อม API เดิม
-ไม่ได้ถูกส่งต่อไป host ใหม่ และไม่มี `Set-Cookie` บน host เดิม การตั้งค่า redirect 301
-ตามข้อ 5 ของ `docs/MIGRATION.md` ยังไม่ได้ดำเนินการ
+ไม่ได้ถูกส่งต่อไป host ใหม่ และไม่มี `Set-Cookie` บน host เดิม (ต่อมาดำเนินการ
+redirect 301 แล้วเมื่อ 17 ธันวาคม 2026 ตามข้อ 7.3)
 
 ### 5.3 CORS ของ API ใหม่
 
@@ -166,9 +166,25 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 2. **ข้อความใน Studio** comment ใน `cdnMaterialCatalog.ts` และ `cdnSkyboxCatalog.ts`
    และข้อความที่ผู้ใช้เห็นใน `StudioMaterialLibraryPanel.tsx` บรรทัด 268 แก้ครบแล้ว
    (17 ธันวาคม 2026)
-3. **host เดิม** ตัดสินใจเรื่อง redirect 301 ตามข้อ 5 ของ `docs/MIGRATION.md`
-   ตอนนี้ host เดิมและ API เดิมยังให้บริการอยู่ ผู้ใช้จึงอาจค้างอยู่บนระบบเดิมได้
-   (ผลกระทบ: ผู้ใช้เข้าถึงเวอร์ชันเก่าและข้อมูลไม่ต่อเนื่องระหว่างสองระบบ)
+3. **เสร็จแล้ว (17 ธันวาคม 2026)** ตั้ง redirect 301 จาก host เดิมทุกตัวแล้ว โดย
+   deploy worker ขนาดเล็กที่คืน `301` พร้อมรักษา path และ query string ไปยัง
+   worker เดิมทั้งสาม (`mochi-web`, `mochi-studio`, `mochi-cloud-api`) ใน Cloudflare
+   account ที่เป็นเจ้าของ custom domain ของ host เดิม (ไม่ใช่ account `lenout` ที่ระบุไว้
+   ในหัวข้อ 1 ซึ่งมีเพียง route `lenout-web`/`lenout-admin`)
+   (Cloudflare Redirect Rules ใช้ไม่ได้เพราะ OAuth token ของ wrangler มีสิทธิ์
+   zone read เท่านั้น) การจับคู่:
+   - `game.lenout.com` -> `https://tonnam.online`
+   - `studio.lenout.com`, `studio-game.lenout.com` -> `https://studio.tonnam.online`
+   - `api-game.lenout.com` -> `https://api.tonnam.online`
+   - `assets-game.lenout.com` -> `https://assets.tonnam.online`
+   - `models-game.lenout.com` -> `https://models.tonnam.online`
+   - `access-game.lenout.com` -> `https://access-assets.tonnam.online`
+   - `access.lenout.com` -> `https://access.tonnam.online`
+
+   ตรวจแล้วว่าทุก host ตอบ `301` และ host ใหม่ทั้ง 8 ตัวยังตอบ `200`
+   version ก่อนหน้าไว้ rollback: `mochi-web` `a0a6cff8-e329-4dac-89e1-b12d99052c9f`,
+   `mochi-studio` `27943872-a485-45db-b42b-61307d2e62a3`,
+   `mochi-cloud-api` `91aafb46-3163-4798-bf35-e7fe2202c658`
 4. **เทสต์** ปรับค่า host ในเทสต์ให้เป็น domain ใหม่แล้ว (17 ธันวาคม 2026) เหลือเฉพาะ
    กรณี legacy ที่ตั้งใจทดสอบ (ผลกระทบ: ความสะอาด
    ของโค้ด ไม่กระทบการทำงาน)
@@ -189,8 +205,8 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 
 - ทำข้อ 7.1 และ 7.2 ก่อน เพราะเป็นการแก้ค่าคงที่และข้อความไม่กี่บรรทัด และตรวจสอบได้
   ด้วยการเปิด Studio แล้วดู Network ว่าคำขอ `/catalog/` ผ่าน service worker
-- ทำข้อ 7.3 ในรอบถัดไป เมื่อยืนยันแล้วว่าไม่มีผู้ใช้ต้องพึ่ง host เดิม โดยต้องตัดสินใจ
-  ร่วมกับเจ้าของระบบ เพราะเป็นการเปลี่ยนที่กระทบผู้ใช้โดยตรง
+- ข้อ 7.3 ดำเนินการแล้วเมื่อ 17 ธันวาคม 2026 โดยเจ้าของระบบยืนยันการตั้ง redirect
+  301 (ดูรายละเอียดการจับคู่และ version สำรองในข้อ 7.3)
 - ทำข้อ 7.4 ควบคู่กับงานอื่นในไฟล์เดียวกัน ไม่จำเป็นต้องแยกเป็นงานเฉพาะ
 - เพิ่มบทตรวจใน `scripts/verify-asset-hosts.mjs` ให้จับกรณี host เดิมหลงเหลือใน
   `mochi/public` ด้วย เพื่อป้องกันไม่ให้กรณีเดียวกับ `sw.js` เกิดซ้ำ (เสร็จแล้ว
