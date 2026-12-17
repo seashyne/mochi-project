@@ -177,9 +177,11 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    `https://models.tonnam.online` ตรงกับ route, `updater.rs` และ `cache.rs` แล้ว
    และ `scripts/verify-asset-hosts.mjs` ตรวจว่า host ของ `PUBLIC_MODELS_URL` มี
    custom domain route จริง
-6. **Native binaries** build ใหม่ `npm run native:build:player` และ
-   `npm run native:build:studio` ก่อน release ถัดไป เพราะ binary ที่ release แล้วยังชี้ไป
-   host เดิม (ผลกระทบ: แอป desktop และ mobile)
+6. **เสร็จแล้ว (17 ธันวาคม 2026)** Native deb bundles rebuild ใหม่แล้วด้วย
+   `node scripts/build-native.mjs player --bundles deb` และ
+   `node scripts/build-native.mjs studio --bundles deb` (bundles ที่ฝัง web assets
+   ล่าสุดซึ่งชี้ไป host ใหม่) ส่วน mobile/Android ยังต้อง build ใหม่ก่อน release ถัดไป
+   (ผลกระทบ: แอป desktop และ mobile)
 7. **บัญชี seed** email ของบัญชีทดสอบและ admin ใน D1 ยังอยู่บน domain เดิม ไม่กระทบ
    การใช้งาน แต่ควรบันทึกไว้เมื่อมีการทำ seed ใหม่ (ผลกระทบ: การจัดการบัญชี)
 
