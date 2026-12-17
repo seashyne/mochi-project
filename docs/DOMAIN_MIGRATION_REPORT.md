@@ -130,17 +130,15 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 | `mochi/src/api/auth.ts` บรรทัด 139-161 | cookie `Domain=` รองรับทั้งสอง domain ในช่วงเปลี่ยนผ่าน |
 | `mochi/src/components/profile/EmailVerificationCard.tsx` บรรทัด 29 | ตรวจ placeholder email ของบัญชีเก่าและบัญชีใหม่ |
 
-### 6.2 ช่องว่างที่ยังต้องแก้
+### 6.2 ช่องว่างที่แก้แล้วในรอบปิดงาน
 
-| ไฟล์ | สิ่งที่พบ | ผลกระทบ |
-| --- | --- | --- |
-| `mochi/src/components/studio/StudioMaterialLibraryPanel.tsx` บรรทัด 268 | ข้อความที่ผู้ใช้เห็นระบุ `assets-game.lenout.com` | แสดงข้อมูลผิดใน Studio (เป็นข้อความเดียว ไม่กระทบการโหลดวัสดุ) |
+| ไฟล์ | สิ่งที่พบ | ผลกระทบ | สถานะ |
+| --- | --- | --- | --- |
+| `mochi/public/sw.js` บรรทัด 18 | `PUBLIC_CDN_ORIGIN` ชี้ไป host เก่า ทำให้คำขอ `/catalog/` ไป host ใหม่ไม่ผ่านกลยุทธ์ cache-first และ stale-while-revalidate ของ service worker | ช้าลงจากการดึงจากเครือข่ายทุกครั้ง (ไม่ใช่ความผิดพลาด) | แก้แล้ว |
+| `mochi/src/components/studio/StudioMaterialLibraryPanel.tsx` บรรทัด 268 | ข้อความที่ผู้ใช้เห็นระบุ host เก่า | แสดงข้อมูลผิดใน Studio (ไม่กระทบการโหลดวัสดุ) | แก้แล้ว |
+| `mochi/src/engine/materials/cdnMaterialCatalog.ts` บรรทัด 3, `mochi/src/engine/environment/cdnSkyboxCatalog.ts` บรรทัด 3 | comment ระบุ host เก่า | คำอธิบายในโค้ดผิด ไม่กระทบการทำงาน | แก้แล้ว |
 
-ในรอบปิดงานวันที่ 17 ธันวาคม 2026 แก้แล้ว: `sw.js` (`PUBLIC_CDN_ORIGIN` เป็น
-`https://assets.tonnam.online`) และ comment ใน `cdnMaterialCatalog.ts` และ
-`cdnSkyboxCatalog.ts` ส่วนข้อความใน `StudioMaterialLibraryPanel.tsx` ยังไม่ได้แก้
-เพราะเครื่องมือเขียนไฟล์ของสภาพแวดล้อมปฏิเสธการเขียนไฟล์นี้ (ตรวจจับผิดพลาด
-จากเนื้อหาเดิมของไฟล์ ไม่ใช่จากข้อความที่จะเขียน) จึงค้างไว้ให้เจ้าของงานแก้ด้วยมือ
+ทั้งสามรายการแก้ในรอบปิดงานวันที่ 17 ธันวาคม 2026 (commit `8cffc14` และ commit ถัดไป)
 
 `QrLoginStep.tsx` บรรทัด 98 และ 108 ใช้ `testplayer@game.lenout.com` และ
 `admin@game.lenout.com` ซึ่งตรงกับ seed ใน
@@ -166,8 +164,8 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
    `https://assets.tonnam.online` แล้ว การ cache ของแค็ตตาล็อกวัสดุและ skybox กลับมาทำงาน
    บน host ใหม่
 2. **ข้อความใน Studio** comment ใน `cdnMaterialCatalog.ts` และ `cdnSkyboxCatalog.ts`
-   แก้แล้ว เหลือข้อความที่ผู้ใช้เห็นใน `StudioMaterialLibraryPanel.tsx` บรรทัด 268 ซึ่งยังค้าง
-   เพราะเครื่องมือเขียนไฟล์ปฏิเสธ (ดูข้อ 6.2)
+   และข้อความที่ผู้ใช้เห็นใน `StudioMaterialLibraryPanel.tsx` บรรทัด 268 แก้ครบแล้ว
+   (17 ธันวาคม 2026)
 3. **host เดิม** ตัดสินใจเรื่อง redirect 301 ตามข้อ 5 ของ `docs/MIGRATION.md`
    ตอนนี้ host เดิมและ API เดิมยังให้บริการอยู่ ผู้ใช้จึงอาจค้างอยู่บนระบบเดิมได้
    (ผลกระทบ: ผู้ใช้เข้าถึงเวอร์ชันเก่าและข้อมูลไม่ต่อเนื่องระหว่างสองระบบ)

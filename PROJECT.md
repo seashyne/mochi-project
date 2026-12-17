@@ -142,6 +142,7 @@ The web client builds as two independent apps that share one engine and one API 
 | M32 | Studio Pro UX & Creator Analytics       | Visual 2D UI Editor, Public Creator Toolbox Marketplace, multi-client playtest simulator, Creator Analytics dashboard | M30 | DONE |
 | M33 | Trust Queue, Profanity Filter & Release | `AdminPortal` Trust Queue (`player_reports`), Edge profanity filter, `/download` OS portal & CI SHA-256 native matrix | M29 | DONE (CODE) |
 | M39 | Profiles, Multi-Session Accounts & Group Co-Creation | Uploaded profile photos (`users.avatar_url`), per-surface account sessions with owner-only revoke, community group roster with roles, and role-gated shared group worlds (`group_id` on drafts & games) | M29, M38 | DONE |
+| M40 | Multi-Select Property Editing | Shared-field policy (`sharedPropertyFields.ts`), schema-driven property grid split out of `StudioObjectProperties`, mixed-value badges and `aria-checked` toggles, whole-selection writes through `applyBatchOrSingleObjectUpdate`, localized selection notice in 5 languages | M16, M21 | DONE |
 
 ## Interface Contracts
 

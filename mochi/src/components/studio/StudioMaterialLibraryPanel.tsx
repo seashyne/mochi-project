@@ -265,7 +265,7 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
       />
 
       <p className="text-[9px] font-mono text-studio-muted">
-        Bundled + CDN presets are CC0 (streamed on demand from assets-game.lenout.com).
+        Bundled + CDN presets are CC0 (streamed on demand from assets.tonnam.online).
       </p>
     </div>
   );
