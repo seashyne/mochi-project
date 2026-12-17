@@ -13,7 +13,7 @@
     "ALLOWED_ORIGINS": "https://tonnam.online,https://www.tonnam.online,https://studio.tonnam.online,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,local-lan,capacitor://localhost,https://localhost,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
     "API_HOSTNAME": "api.tonnam.online",
     "PUBLIC_ASSETS_URL": "https://assets.tonnam.online",
-    "PUBLIC_MODELS_URL": "https://assets.tonnam.online/models",
+    "PUBLIC_MODELS_URL": "https://models.tonnam.online",
     "ACCESS_ASSETS_URL": "https://access-assets.tonnam.online",
     "JWT_ISSUER": "mochi-api-production",
     "JWT_SECRET": "mochi-prod-hmac-key-2026-lenout-decoupled",

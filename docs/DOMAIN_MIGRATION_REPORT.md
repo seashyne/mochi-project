@@ -32,7 +32,7 @@ Web frontend, Native desktop/mobile, scripts, tests) รวม 46 ไฟล์
 | Studio (web) | `studio.lenout.com`, `studio-game.lenout.com` | `studio.tonnam.online` | `mochi-studio` / `mochi/wrangler.studio.jsonc` |
 | API | `api-game.lenout.com` | `api.tonnam.online` | `mochi-cloud-api` / `mochi-cloud/wrangler.jsonc` |
 | Assets (R2) | `assets-game.lenout.com` | `assets.tonnam.online` | `mochi-cloud-api` (route + `PUBLIC_ASSETS_URL`) |
-| Models (R2) | `models-game.lenout.com` | `models.tonnam.online` (มี route) แต่ค่า `PUBLIC_MODELS_URL` ชี้ไป `https://assets.tonnam.online/models` | `mochi-cloud-api` (ดูข้อ 7.5) |
+| Models (R2) | `models-game.lenout.com` | `models.tonnam.online` (route + `PUBLIC_MODELS_URL` ชี้ไปที่นี่แล้ว) | `mochi-cloud-api` (ดูข้อ 7.5) |
 | Access assets | `access-game.lenout.com` | `access-assets.tonnam.online` | `ACCESS_ASSETS_URL` |
 | CDN แบบเดิม | `cdn.lenout.com` | ไม่มี (คงไว้ใน whitelist สำหรับการอ่านเท่านั้น) | `mochi-cloud/src/services/cdnServe.ts` |
 | อีเมล placeholder | `@game.lenout.com` | `@game.tonnam.online` | `mochi/src/api/auth.ts`, `AuthModal.tsx`, `mochi-cloud/src/routes/auth.ts` |
@@ -172,9 +172,11 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
 4. **เทสต์** ปรับค่า host ในเทสต์ให้เป็น domain ใหม่แล้ว (17 ธันวาคม 2026) เหลือเฉพาะ
    กรณี legacy ที่ตั้งใจทดสอบ (ผลกระทบ: ความสะอาด
    ของโค้ด ไม่กระทบการทำงาน)
-5. **`models.tonnam.online`** มี route และถูกอ้างถึงใน `updater.rs` และ `cache.rs`
-   แต่ `PUBLIC_MODELS_URL` ชี้ไป `https://assets.tonnam.online/models` ควรเลือกให้เหลือ
-  ทางเดียว (ผลกระทบ: ความสอดคล้องของ config)
+5. **เสร็จแล้ว (17 ธันวาคม 2026)** `PUBLIC_MODELS_URL` ใน `mochi-cloud/wrangler.jsonc`
+   และค่า fallback ใน `mochi-cloud/src/services/storage.ts` ชี้ไป
+   `https://models.tonnam.online` ตรงกับ route, `updater.rs` และ `cache.rs` แล้ว
+   และ `scripts/verify-asset-hosts.mjs` ตรวจว่า host ของ `PUBLIC_MODELS_URL` มี
+   custom domain route จริง
 6. **Native binaries** build ใหม่ `npm run native:build:player` และ
    `npm run native:build:studio` ก่อน release ถัดไป เพราะ binary ที่ release แล้วยังชี้ไป
    host เดิม (ผลกระทบ: แอป desktop และ mobile)
@@ -189,7 +191,9 @@ origin เดิมได้รับ 204 แต่ header ที่ส่งก
   ร่วมกับเจ้าของระบบ เพราะเป็นการเปลี่ยนที่กระทบผู้ใช้โดยตรง
 - ทำข้อ 7.4 ควบคู่กับงานอื่นในไฟล์เดียวกัน ไม่จำเป็นต้องแยกเป็นงานเฉพาะ
 - เพิ่มบทตรวจใน `scripts/verify-asset-hosts.mjs` ให้จับกรณี host เดิมหลงเหลือใน
-  `mochi/public` ด้วย เพื่อป้องกันไม่ให้กรณีเดียวกับ `sw.js` เกิดซ้ำ
+  `mochi/public` ด้วย เพื่อป้องกันไม่ให้กรณีเดียวกับ `sw.js` เกิดซ้ำ (เสร็จแล้ว
+  17 ธันวาคม 2026: สแกนไฟล์ static ทุกไฟล์ใต้ `mochi/public` และตรวจ route ของ
+  `PUBLIC_MODELS_URL`)
 
 ## 9. คำสั่งตรวจสอบซ้ำ
 
