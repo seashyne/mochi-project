@@ -121,7 +121,7 @@ export function assertPlayerUiGating(): void {
     })
   );
   expect(overlaysGated).not.toContain('aria-label="Messages"');
-  expect(overlaysGated).not.toContain('border-sky-300/90');
+  expect(overlaysGated).not.toContain('w-2.5 h-2.5 rounded-full border-2');
   const overlaysShown = renderEn(
     React.createElement(PlayerStageOverlays, {
       ...overlaysBase,
@@ -130,7 +130,7 @@ export function assertPlayerUiGating(): void {
     })
   );
   expect(overlaysShown).toContain('aria-label="Messages"');
-  expect(overlaysShown).toContain('border-sky-300/90');
+  expect(overlaysShown).toContain('w-2.5 h-2.5 rounded-full border-2');
 
   expect(
     renderEn(
