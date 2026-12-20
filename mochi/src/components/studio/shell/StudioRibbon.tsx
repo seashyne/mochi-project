@@ -48,27 +48,24 @@ export const StudioRibbon: React.FC<{
 }> = ({ activeTab, onTab, actions, compact = false, onToggleCompact }) => {
   const Groups = GROUPS[activeTab];
   return (
-    <div className="bg-studio-ribbon/95 border-b border-studio-border/55 shrink-0 animate-studio-fade-in">
-      <div className="studio-ribbon-tabs flex items-center gap-0.5 px-2.5 border-b border-studio-border/35">
+    <div className="bg-studio-ribbon border-b border-studio-border/70 shrink-0 animate-studio-fade-in">
+      <div className="studio-ribbon-tabs flex items-center gap-1 px-3 border-b border-studio-border/50">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => onTab(tab.id)}
             data-testid={`studio-ribbon-tab-${tab.id}`}
-            className={`px-3 h-full rounded-t-md font-semibold border-b-2 transition-studio-transform duration-fast ease-studio-out ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-studio-transform duration-fast ease-studio-out ${
               activeTab === tab.id
-                ? 'text-studio-text border-studio-accent bg-studio-card/60'
-                : 'text-studio-muted border-transparent hover:text-studio-text hover:bg-studio-card/35'
+                ? 'text-studio-text bg-studio-card border border-studio-border/75 shadow-sm'
+                : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/50'
             }`}
           >
             {tab.label}
           </button>
         ))}
-        <div className="ms-auto flex items-center gap-2 pe-1">
-          <span className="text-[11px] font-medium text-studio-muted/65 hidden md:inline">
-            Mochi Studio
-          </span>
+        <div className="ms-auto flex items-center gap-1.5 pe-1">
           {onToggleCompact && (
             <button
               type="button"
@@ -76,16 +73,16 @@ export const StudioRibbon: React.FC<{
               onClick={onToggleCompact}
               title={compact ? 'Expand ribbon tools' : 'Collapse ribbon tools for larger 3D viewport'}
               aria-label={compact ? 'Expand ribbon' : 'Collapse ribbon'}
-              className="p-1 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/60 transition-studio-transform duration-fast ease-studio-out"
+              className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card border border-transparent hover:border-studio-border/60 transition-studio-transform duration-fast ease-studio-out"
             >
-              {compact ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+              {compact ? <ChevronDown className="w-4 h-4" strokeWidth={2.2} /> : <ChevronUp className="w-4 h-4" strokeWidth={2.2} />}
             </button>
           )}
         </div>
       </div>
 
       {!compact && (
-        <div key={activeTab} className="flex items-stretch gap-0.5 px-2 py-1.5 bg-studio-surface/45 overflow-x-auto studio-scroll animate-studio-fade-in">
+        <div key={activeTab} className="flex items-stretch gap-2 px-3 py-2 bg-studio-surface/80 overflow-x-auto studio-scroll animate-studio-fade-in">
           <Groups a={actions} />
         </div>
       )}

@@ -5,6 +5,7 @@ import { UploadCloud, CheckCircle2, Download, Package, ExternalLink, Copy } from
 import { useOptionalI18n } from '../../i18n/context';
 import { enStudio } from '../../i18n/locales/enStudio';
 import { StudioObject } from '../../engine/studio/types';
+import { resolvePlayerExternalUrl } from '../../routes/studioRouting';
 import { computeDownloadBudget, formatByteSize } from './packageHelpers';
 
 export interface StudioPublishFormProps {
@@ -57,7 +58,14 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
   const [copiedUrl, setCopiedUrl] = useState(false);
   const budget = useMemo(() => (objects ? computeDownloadBudget(objects) : null), [objects]);
   const semverValid = /^\d+\.\d+\.\d+$/.test(versionNumber.trim());
-  const playUrl = publishedGameId ? `https://tonnam.online/play/${publishedGameId}` : null;
+  const rawPlayUrl = publishedGameId ? resolvePlayerExternalUrl(publishedGameId) : null;
+  const playUrl = rawPlayUrl
+    ? rawPlayUrl.startsWith('http')
+      ? rawPlayUrl
+      : typeof window !== 'undefined'
+        ? `${window.location.origin}${rawPlayUrl}`
+        : `https://tonnam.online${rawPlayUrl}`
+    : null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

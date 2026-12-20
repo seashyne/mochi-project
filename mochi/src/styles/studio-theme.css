@@ -8,38 +8,38 @@
 
 :root,
 .dark {
-  /* Surfaces - Modern Gaming Clean neutral charcoal/obsidian hierarchy */
-  --studio-bg-rgb: 17 18 20;
-  --studio-surface-rgb: 25 27 31;
-  --studio-panel-rgb: 29 31 36;
-  --studio-ribbon-rgb: 22 23 26;
-  --studio-card-rgb: 38 41 48;
-  --studio-border-rgb: 48 51 60;
-  --studio-muted-rgb: 160 165 176;
-  --studio-text-rgb: 242 243 245;
+  /* Surfaces - Pro 3D IDE 4-level charcoal hierarchy with crisp panel separation */
+  --studio-bg-rgb: 14 16 20;
+  --studio-surface-rgb: 21 24 31;
+  --studio-panel-rgb: 27 31 40;
+  --studio-ribbon-rgb: 18 21 27;
+  --studio-card-rgb: 37 42 54;
+  --studio-border-rgb: 56 64 80;
+  --studio-muted-rgb: 168 176 192;
+  --studio-text-rgb: 245 247 250;
   --studio-accent-rgb: 59 130 246;
 
-  /* Crisp semantic states - balanced modern gaming contrast */
+  /* Crisp semantic states - high contrast for instant tool legibility */
   --studio-success-rgb: 34 197 94;
-  --studio-warning-rgb: 245 158 11;
+  --studio-warning-rgb: 251 191 36;
   --studio-danger-rgb: 244 63 94;
   --studio-info-rgb: 56 189 248;
   --studio-violet-rgb: 167 139 250;
   --studio-on-accent-rgb: 255 255 255;
   --studio-overlay-rgb: 8 9 11;
 
-  /* Object identity colours: muted harmonious tones for Explorer & toolbars */
-  --studio-type-block-rgb: 138 152 210;
-  --studio-type-sphere-rgb: 202 138 172;
-  --studio-type-cylinder-rgb: 162 146 208;
-  --studio-type-ramp-rgb: 208 158 118;
-  --studio-type-platform-rgb: 120 166 204;
-  --studio-type-coin-rgb: 210 178 112;
-  --studio-type-jump-rgb: 112 182 148;
-  --studio-type-hazard-rgb: 210 128 138;
-  --studio-type-spawn-rgb: 112 152 214;
-  --studio-type-agent-rgb: 116 178 190;
-  --studio-type-model-rgb: 202 170 118;
+  /* Object identity colours: crisp, vibrant 3D engine tones for instant scan */
+  --studio-type-block-rgb: 129 156 255;
+  --studio-type-sphere-rgb: 244 114 182;
+  --studio-type-cylinder-rgb: 167 139 250;
+  --studio-type-ramp-rgb: 251 146 60;
+  --studio-type-platform-rgb: 56 189 248;
+  --studio-type-coin-rgb: 250 204 21;
+  --studio-type-jump-rgb: 52 211 153;
+  --studio-type-hazard-rgb: 251 113 133;
+  --studio-type-spawn-rgb: 96 165 250;
+  --studio-type-agent-rgb: 45 212 191;
+  --studio-type-model-rgb: 245 158 11;
 
   /* Geometry and typography */
   --studio-radius-sm: 8px;
@@ -51,14 +51,14 @@
 
 html.light,
 .light {
-  --studio-bg-rgb: 243 244 246;
-  --studio-surface-rgb: 248 249 251;
+  --studio-bg-rgb: 237 240 246;
+  --studio-surface-rgb: 246 248 252;
   --studio-panel-rgb: 255 255 255;
-  --studio-ribbon-rgb: 235 237 240;
-  --studio-card-rgb: 243 245 248;
-  --studio-border-rgb: 216 220 228;
-  --studio-muted-rgb: 104 112 130;
-  --studio-text-rgb: 17 19 24;
+  --studio-ribbon-rgb: 242 245 250;
+  --studio-card-rgb: 233 238 247;
+  --studio-border-rgb: 203 211 224;
+  --studio-muted-rgb: 82 92 112;
+  --studio-text-rgb: 15 23 42;
   --studio-accent-rgb: 37 99 235;
   --studio-success-rgb: 22 163 74;
   --studio-warning-rgb: 217 119 6;

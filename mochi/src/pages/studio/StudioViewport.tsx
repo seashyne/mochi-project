@@ -68,7 +68,8 @@ export interface StudioPublishView {
   onVersionChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onChangelogChange?: (value: string) => void;
-  onSubmit: (event: React.FormEvent) => void;
+  onSubmit: (event: React.FormEvent, media?: { thumbnailUrl?: string | null; previewVideoUrl?: string | null }) => void;
+  onCaptureThumbnail?: () => string | null;
   onSaveDraftNow?: () => Promise<void>;
   onSaveSnapshot?: (label?: string) => Promise<void>;
   onRestoreArchive?: (archive: Omit<StudioArchivePayload, 'format'>) => void;
@@ -212,6 +213,7 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
           onDescriptionChange={publish.onDescriptionChange}
           onChangelogChange={publish.onChangelogChange}
           onSubmit={publish.onSubmit}
+          onCaptureThumbnail={publish.onCaptureThumbnail}
           onSaveDraftNow={publish.onSaveDraftNow}
           onSaveSnapshot={publish.onSaveSnapshot}
           onRestoreArchive={publish.onRestoreArchive}

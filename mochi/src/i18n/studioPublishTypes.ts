@@ -64,4 +64,18 @@ export interface StudioPublishTranslations {
   publishedReleasesSourceLocal: string;
   publishedReleasesLoadBtn: string;
   publishedReleasesPublishedPrefix: string;
+  publishMediaTitle: string;
+  publishCoverLabel: string;
+  publishCoverEmpty: string;
+  publishCoverUploadBtn: string;
+  publishCoverCaptureBtn: string;
+  publishVideoLabel: string;
+  publishVideoEmpty: string;
+  publishVideoUploadBtn: string;
+  publishMediaRemoveBtn: string;
+  publishMediaUploading: string;
+  publishMediaTooLarge: string;
+  publishMediaAuthHint: string;
+  publishMediaTabVideo: string;
+  publishMediaTabCover: string;
 }

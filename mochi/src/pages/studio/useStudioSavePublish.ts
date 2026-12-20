@@ -72,11 +72,16 @@ export interface UseStudioSavePublishInput {
   setPublishError: (message: string) => void;
 }
 
+export interface StudioPublishMediaOverride {
+  thumbnailUrl?: string | null;
+  previewVideoUrl?: string | null;
+}
+
 export interface StudioSavePublishApi {
   saveDraft: (opts?: { isAutosave?: boolean }) => Promise<void>;
   saveSnapshot: (label?: string) => Promise<void>;
   saveAsCopy: () => Promise<string | null>;
-  submitPublish: (event: FormEvent) => Promise<void>;
+  submitPublish: (event: FormEvent, media?: StudioPublishMediaOverride) => Promise<void>;
 }
 
 export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSavePublishApi {
@@ -207,17 +212,26 @@ export function useStudioSavePublish(input: UseStudioSavePublishInput): StudioSa
     return () => clearTimeout(timer);
   }, [isDirty, autosaveEnabled, autosaveIntervalSec, target.objects, target.scriptCode, target.title, target.environment, target.experienceSettings, target.gameVersion]);
 
-  const submitPublish = async (event: FormEvent) => {
+  const submitPublish = async (event: FormEvent, media?: StudioPublishMediaOverride) => {
     event.preventDefault();
     if (!target.title.trim() || !token || !userId) {
       if (!token || !userId) setPublishError('Authentication required to publish games.');
       return;
     }
     const gameVersion = (target.gameVersion ?? target.versionNumber).trim() || '1.0.0';
+    const customCover = media?.thumbnailUrl?.trim() || null;
+    const isDataCover = Boolean(customCover && customCover.startsWith('data:image/'));
+    const thumbnailUrl = customCover && !isDataCover ? customCover : undefined;
+    const thumbnailDataUrl = isDataCover
+      ? (customCover ?? undefined)
+      : customCover === null && media?.thumbnailUrl === undefined
+        ? (captureThumbnail?.() ?? undefined)
+        : undefined;
     const res = await publish({
       title: target.title, slug: target.slug, versionNumber: gameVersion, gameVersion,
       saveVersion: target.saveVersion, gameId: target.gameId, groupId: target.groupId, draftId: draftId || activeMapId || undefined,
-      changelog: target.changelog, description: target.description, objects: target.objects,
+      changelog: target.changelog, description: target.description, thumbnailUrl, thumbnailDataUrl,
+      previewVideoUrl: media?.previewVideoUrl, objects: target.objects,
       scriptCode: target.scriptCode, serverScripts: serverManifest.serverScripts, remoteEvents: serverManifest.remoteEvents,
       animations: target.animations, animationStateMachine: target.animationStateMachine,
       environment: target.environment, experienceSettings: target.experienceSettings,

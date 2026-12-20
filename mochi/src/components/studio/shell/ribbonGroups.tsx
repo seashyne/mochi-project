@@ -40,7 +40,7 @@ import { RibbonButton, RibbonDivider, RibbonGroup } from './ribbonPrimitives';
 import { BRUSHES, GIZMO_TOOLS, PART_MENU, PartMenuButton } from './ribbonCatalog';
 import type { StudioRibbonActions } from './ribbonTypes';
 
-const sz = 'w-5 h-5';
+const sz = 'w-[22px] h-[22px]';
 
 const RibbonGridToggle: React.FC = () => {
   const showGrid = useStudioPreferences((s) => s.showGrid);
@@ -107,7 +107,7 @@ export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
         <RibbonGroup label="Experience">
           <RibbonButton
             icon={<IconNavProperties className={sz} />}
-            label="Game Settings"
+            label="Settings"
             onClick={a.onOpenExperienceSettings}
             testId="studio-ribbon-game-settings"
             title="Configure Experience Settings (Basic Info, Permissions, World Physics, Avatar, Security)"

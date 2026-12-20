@@ -22,6 +22,7 @@ export interface GameRow {
   group_id?: string | null;
   group_name?: string | null;
   thumbnail_url: string | null;
+  preview_video_url?: string | null;
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
   play_count: number;
@@ -62,6 +63,7 @@ export function mapGameRow(row: GameRow): Game {
     groupId: row.group_id ?? null,
     groupName: row.group_name ?? null,
     thumbnailUrl: row.thumbnail_url,
+    previewVideoUrl: row.preview_video_url ?? null,
     status: row.status,
     currentVersionId: row.current_version_id,
     playCount: row.play_count,
@@ -235,7 +237,12 @@ export async function createGame(db: D1Database, game: Game): Promise<Game> {
       }
     } catch { /* Legacy mock DBs may omit group_id column */ }
   }
-  return { ...game, groupName: resolvedGroupName, playability, maxPlayers, genre, allowPrivateServers };
+  if (game.previewVideoUrl) {
+    try {
+      await db.prepare('UPDATE games SET preview_video_url = ? WHERE id = ?').bind(game.previewVideoUrl, game.id).run();
+    } catch { /* Legacy mock DBs may omit preview_video_url column */ }
+  }
+  return { ...game, groupName: resolvedGroupName, previewVideoUrl: game.previewVideoUrl ?? null, playability, maxPlayers, genre, allowPrivateServers };
 }
 
 export async function createGameVersion(

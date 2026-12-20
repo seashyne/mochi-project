@@ -44,6 +44,7 @@ export interface Game {
   groupId?: string | null;
   groupName?: string | null;
   thumbnailUrl: string | null;
+  previewVideoUrl?: string | null;
   status: 'draft' | 'published' | 'rejected' | 'archived';
   currentVersionId: string | null;
   playCount: number;
@@ -117,6 +118,7 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string;
   groupId?: string | null;
   playability?: ExperiencePlayability;
   maxPlayers?: number;
@@ -129,6 +131,7 @@ export interface UpdateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string | null;
   playability?: ExperiencePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -143,6 +146,7 @@ export interface PublishVersionRequest {
   title?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string | null;
   playability?: ExperiencePlayability;
   maxPlayers?: number;
   genre?: string;

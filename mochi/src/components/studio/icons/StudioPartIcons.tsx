@@ -14,29 +14,27 @@ const base = (className = 'w-4 h-4') => ({
 
 export const IconBlock: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <polygon points="12,2.5 20.5,7.2 12,12 3.5,7.2" fill={tint(T.block, 0.48)} />
-    <polygon points="3.5,7.2 12,12 12,21.5 3.5,16.8" fill={tint(T.block, 0.28)} />
-    <polygon points="20.5,7.2 12,12 12,21.5 20.5,16.8" fill={tint(T.block, 0.14)} />
-    <path d="M12 2.5 20.5 7.2v9.6L12 21.5l-8.5-4.7V7.2L12 2.5Z" stroke={solid(T.block)} strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M3.5 7.2 12 12l8.5-4.8M12 12v9.5" stroke={solid(T.block)} strokeWidth="1.35" strokeLinejoin="round" />
+    <polygon points="12,2.5 20.5,7.2 12,12 3.5,7.2" fill={tint(T.block, 0.52)} />
+    <polygon points="3.5,7.2 12,12 12,21.5 3.5,16.8" fill={tint(T.block, 0.34)} />
+    <polygon points="20.5,7.2 12,12 12,21.5 20.5,16.8" fill={tint(T.block, 0.2)} />
+    <path d="M12 2.5 20.5 7.2v9.6L12 21.5l-8.5-4.7V7.2L12 2.5Z" stroke={solid(T.block)} strokeWidth="1.95" strokeLinejoin="round" />
+    <path d="M3.5 7.2 12 12l8.5-4.8M12 12v9.5" stroke={solid(T.block)} strokeWidth="1.75" strokeLinejoin="round" />
   </svg>
 );
 
 export const IconSphere: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <circle cx="12" cy="12" r="8.75" fill={tint(T.sphere, 0.24)} stroke={solid(T.sphere)} strokeWidth="1.5" />
-    <ellipse cx="12" cy="12.5" rx="8.4" ry="3.1" fill={tint(T.sphere, 0.16)} stroke={tint(T.sphere, 0.6)} strokeWidth="1.1" />
-    <path d="M7.8 7.5a5.5 5.5 0 0 1 4.2-1.9" stroke={solid(T.text)} strokeOpacity="0.7" strokeWidth="1.6" strokeLinecap="round" />
-    <circle cx="9.2" cy="8.5" r="2.2" fill={tint(T.sphere, 0.45)} />
+    <circle cx="12" cy="12" r="8.75" fill={tint(T.sphere, 0.3)} stroke={solid(T.sphere)} strokeWidth="1.95" />
+    <ellipse cx="12" cy="12.5" rx="8.4" ry="3.1" fill={tint(T.sphere, 0.2)} stroke={solid(T.sphere)} strokeOpacity="0.7" strokeWidth="1.4" />
+    <path d="M7.8 7.5a5.5 5.5 0 0 1 4.2-1.9" stroke={solid(T.text)} strokeOpacity="0.8" strokeWidth="1.9" strokeLinecap="round" />
   </svg>
 );
 
 export const IconCylinder: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M5 6.5v11c0 1.9 3.1 3.5 7 3.5s7-1.6 7-3.5v-11" fill={tint(T.cylinder, 0.22)} />
-    <path d="M12 10v11c3.9 0 7-1.6 7-3.5v-11c0 1.9-3.1 3.5-7 3.5Z" fill={tint(T.cylinder, 0.14)} />
-    <ellipse cx="12" cy="6.5" rx="7" ry="3.2" fill={tint(T.cylinder, 0.48)} stroke={solid(T.cylinder)} strokeWidth="1.5" />
-    <path d="M5 6.5v11c0 1.9 3.1 3.5 7 3.5s7-1.6 7-3.5v-11" stroke={solid(T.cylinder)} strokeWidth="1.5" />
+    <path d="M5 6.5v11c0 1.9 3.1 3.5 7 3.5s7-1.6 7-3.5v-11" fill={tint(T.cylinder, 0.28)} />
+    <ellipse cx="12" cy="6.5" rx="7" ry="3.2" fill={tint(T.cylinder, 0.54)} stroke={solid(T.cylinder)} strokeWidth="1.95" />
+    <path d="M5 6.5v11c0 1.9 3.1 3.5 7 3.5s7-1.6 7-3.5v-11" stroke={solid(T.cylinder)} strokeWidth="1.95" />
   </svg>
 );
 
@@ -88,16 +86,16 @@ export const IconModel: React.FC<StudioIconProps> = ({ className }) => (
 
 export const IconFolder: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M3 7.5A2 2 0 0 1 5 5.5h4.3l2 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-10Z" fill={tint(T.warning, 0.25)} stroke={solid(T.warning)} strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M3 10.5h18" stroke={tint(T.warning, 0.65)} strokeWidth="1.2" />
+    <path d="M3 7.5A2 2 0 0 1 5 5.5h4.3l2 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-10Z" fill={tint(T.warning, 0.3)} stroke={solid(T.warning)} strokeWidth="1.95" strokeLinejoin="round" />
+    <path d="M3 10.5h18" stroke={solid(T.warning)} strokeOpacity="0.75" strokeWidth="1.6" />
   </svg>
 );
 
 export const IconCoin: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <circle cx="12" cy="12" r="8.5" fill={tint(T.coin, 0.28)} stroke={solid(T.coin)} strokeWidth="1.6" />
-    <circle cx="12" cy="12" r="5.6" fill={tint(T.coin, 0.22)} stroke={tint(T.coin, 0.75)} strokeWidth="1.1" />
-    <polygon points="12,8.4 14.8,12 12,15.6 9.2,12" fill={solid(T.coin)} />
+    <circle cx="12" cy="12" r="8.5" fill={tint(T.coin, 0.34)} stroke={solid(T.coin)} strokeWidth="2" />
+    <circle cx="12" cy="12" r="5.6" fill={tint(T.coin, 0.24)} stroke={solid(T.coin)} strokeOpacity="0.8" strokeWidth="1.4" />
+    <polygon points="12,8.2 15,12 12,15.8 9,12" fill={solid(T.coin)} />
   </svg>
 );
 

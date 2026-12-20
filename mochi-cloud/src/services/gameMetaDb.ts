@@ -8,6 +8,7 @@ export interface GameMetadataPatch {
   slug?: string;
   description?: string | null;
   thumbnailUrl?: string | null;
+  previewVideoUrl?: string | null;
   playability?: ExperiencePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -48,6 +49,15 @@ export async function updateGameMetadata(
       existing.id
     )
     .run();
+
+  if (patch.previewVideoUrl !== undefined) {
+    try {
+      await db
+        .prepare('UPDATE games SET preview_video_url = ? WHERE id = ?')
+        .bind(patch.previewVideoUrl, existing.id)
+        .run();
+    } catch { /* Legacy mock DBs may omit preview_video_url column */ }
+  }
 
   return findGameByIdOrSlug(db, existing.id);
 }

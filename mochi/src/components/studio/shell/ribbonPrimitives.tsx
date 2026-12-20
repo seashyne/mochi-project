@@ -14,11 +14,11 @@ export interface RibbonButtonProps {
 }
 
 const BASE =
-  'group flex flex-col items-center justify-start gap-1 min-w-[54px] px-1.5 py-1 rounded-[var(--studio-radius-control)] border text-[10px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out select-none';
+  'group flex flex-col items-center justify-start gap-1.5 min-w-[60px] px-2 py-1.5 rounded-xl border text-[11px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out select-none';
 const IDLE =
-  'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/75 hover:border-studio-border/50';
+  'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/85 hover:border-studio-border/65';
 const ACTIVE =
-  'border-studio-accent/55 bg-studio-accent/14 text-studio-text font-semibold shadow-sm';
+  'border-studio-accent/65 bg-studio-accent/18 text-studio-text font-semibold shadow-sm';
 const DISABLED = 'opacity-35 cursor-not-allowed';
 
 export const RibbonButton: React.FC<RibbonButtonProps> = ({
@@ -39,15 +39,15 @@ export const RibbonButton: React.FC<RibbonButtonProps> = ({
     className={`${BASE} ${active ? ACTIVE : IDLE} ${disabled ? DISABLED : ''}`}
   >
     <span
-      className={`flex items-center justify-center w-7 h-7 rounded-lg transition-studio-transform duration-fast ease-studio-out ${
+      className={`flex items-center justify-center w-9 h-9 rounded-lg border transition-studio-transform duration-fast ease-studio-out ${
         active
-          ? 'bg-studio-accent/18 ring-1 ring-studio-accent/40'
-          : 'bg-studio-bg/35 group-hover:bg-studio-bg/70 group-hover:scale-[1.06]'
+          ? 'bg-studio-accent/22 border-studio-accent/50 shadow-sm'
+          : 'bg-studio-bg/65 border-studio-border/55 group-hover:bg-studio-bg group-hover:border-studio-border group-hover:scale-[1.05]'
       }`}
     >
       {icon}
     </span>
-    <span className="truncate max-w-[56px]">{label}</span>
+    <span className="truncate max-w-[74px]">{label}</span>
   </button>
 );
 
@@ -55,16 +55,16 @@ export const RibbonGroup: React.FC<{ label: string; children: React.ReactNode }>
   label,
   children
 }) => (
-  <div className="flex flex-col items-center gap-1 px-1.5 shrink-0">
-    <div className="flex items-start gap-0.5">{children}</div>
-    <span className="text-[9px] uppercase tracking-wider text-studio-muted/65 font-semibold">
+  <div className="flex flex-col items-center gap-1 px-2 py-1 rounded-xl bg-studio-panel/65 border border-studio-border/55 shrink-0">
+    <div className="flex items-start gap-1">{children}</div>
+    <span className="text-[10px] uppercase tracking-wider text-studio-muted/80 font-semibold">
       {label}
     </span>
   </div>
 );
 
 export const RibbonDivider: React.FC = () => (
-  <div className="w-px self-stretch my-1.5 bg-studio-border/55 shrink-0" />
+  <div className="w-px self-stretch my-2 bg-studio-border/45 shrink-0 hidden" />
 );
 
 export const RibbonChip: React.FC<{

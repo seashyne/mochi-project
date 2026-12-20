@@ -13,31 +13,30 @@ const base = (className = 'w-5 h-5') => ({
 
 export const IconGizmoMove: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M12 13V4m0 0-2.6 2.8M12 4l2.6 2.8" stroke={solid(T.success)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M12 13h8.2m0 0-2.5-2.5M20.2 13l-2.5 2.5" stroke={solid(T.danger)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M12 13 5.2 19.2m0 0 3.3-.2M5.2 19.2l.4-3.3" stroke={solid(T.accent)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="12" cy="13" r="2.2" fill={solid(T.text)} />
+    <path d="M12 13V3.5m0 0-3 3M12 3.5l3 3" stroke={solid(T.success)} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 13h8.5m0 0-2.8-2.8M20.5 13l-2.8 2.8" stroke={solid(T.danger)} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 13 4.8 19.6m0 0 3.6-.3M4.8 19.6l.4-3.6" stroke={solid(T.accent)} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="12" cy="13" r="2.6" fill={solid(T.text)} />
   </svg>
 );
 
 export const IconGizmoRotate: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <ellipse cx="12" cy="12" rx="8.5" ry="4.2" transform="rotate(-28 12 12)" stroke={solid(T.accent)} strokeWidth="1.6" />
-    <ellipse cx="12" cy="12" rx="8.5" ry="4.2" transform="rotate(32 12 12)" stroke={solid(T.danger)} strokeWidth="1.5" strokeOpacity="0.85" />
-    <circle cx="12" cy="12" r="6.8" stroke={solid(T.success)} strokeWidth="1.35" strokeDasharray="3.2 2.4" />
-    <circle cx="12" cy="12" r="2.1" fill={solid(T.warning)} />
+    <ellipse cx="12" cy="12" rx="8.8" ry="4.4" transform="rotate(-28 12 12)" stroke={solid(T.accent)} strokeWidth="2.1" />
+    <ellipse cx="12" cy="12" rx="8.8" ry="4.4" transform="rotate(32 12 12)" stroke={solid(T.danger)} strokeWidth="2" />
+    <circle cx="12" cy="12" r="2.6" fill={solid(T.warning)} />
   </svg>
 );
 
 export const IconGizmoScale: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M12 13V5.5" stroke={solid(T.success)} strokeWidth="1.75" strokeLinecap="round" />
-    <path d="M12 13h7" stroke={solid(T.danger)} strokeWidth="1.75" strokeLinecap="round" />
-    <path d="m12 13-5.8 5.2" stroke={solid(T.accent)} strokeWidth="1.75" strokeLinecap="round" />
-    <rect x="9.8" y="3" width="4.4" height="4.4" rx="1" fill={solid(T.success)} />
-    <rect x="17" y="10.8" width="4.4" height="4.4" rx="1" fill={solid(T.danger)} />
-    <rect x="3.5" y="16.4" width="4.4" height="4.4" rx="1" fill={solid(T.accent)} />
-    <rect x="10.2" y="11.2" width="3.6" height="3.6" rx="0.8" fill={solid(T.text)} />
+    <path d="M12 13V5.5" stroke={solid(T.success)} strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M12 13h7" stroke={solid(T.danger)} strokeWidth="2.2" strokeLinecap="round" />
+    <path d="m12 13-5.8 5.2" stroke={solid(T.accent)} strokeWidth="2.2" strokeLinecap="round" />
+    <rect x="9.5" y="2.8" width="5" height="5" rx="1.2" fill={solid(T.success)} />
+    <rect x="16.8" y="10.5" width="5" height="5" rx="1.2" fill={solid(T.danger)} />
+    <rect x="3" y="16" width="5" height="5" rx="1.2" fill={solid(T.accent)} />
+    <rect x="9.9" y="10.9" width="4.2" height="4.2" rx="1" fill={solid(T.text)} />
   </svg>
 );
 
@@ -65,17 +64,17 @@ export const IconCsgSeparate: React.FC<StudioIconProps> = ({ className }) => (
 
 export const IconSnapGrid: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M4.5 9h15M4.5 15h15M9 4.5v15M15 4.5v15" stroke={tint(T.muted, 0.65)} strokeWidth="1.4" strokeLinecap="round" />
-    <rect x="6.8" y="6.8" width="4.4" height="4.4" rx="1" fill={tint(T.warning, 0.4)} stroke={solid(T.warning)} strokeWidth="1.4" />
-    <circle cx="15" cy="15" r="2.2" fill={solid(T.accent)} />
+    <path d="M4.5 9h15M4.5 15h15M9 4.5v15M15 4.5v15" stroke={solid(T.muted)} strokeOpacity="0.85" strokeWidth="1.8" strokeLinecap="round" />
+    <rect x="6.5" y="6.5" width="5" height="5" rx="1.2" fill={tint(T.warning, 0.48)} stroke={solid(T.warning)} strokeWidth="1.85" />
+    <circle cx="15" cy="15" r="2.6" fill={solid(T.accent)} />
   </svg>
 );
 
 export const IconAnchor: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <circle cx="12" cy="5.5" r="2.3" fill={tint(T.accent, 0.35)} stroke={solid(T.accent)} strokeWidth="1.6" />
-    <path d="M12 7.8v11.7M8.5 10.8h7M5 13.5a7 7 0 0 0 14 0" stroke={solid(T.accent)} strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="m4.2 14.6.8-1.6 1.8.6M19.8 14.6l-.8-1.6-1.8.6" stroke={solid(T.info)} strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="12" cy="5.5" r="2.5" fill={tint(T.accent, 0.42)} stroke={solid(T.accent)} strokeWidth="2" />
+    <path d="M12 8v11.5M8.2 11h7.6M4.8 13.5a7.2 7.2 0 0 0 14.4 0" stroke={solid(T.accent)} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="m4 14.8.9-1.8 1.9.7M20 14.8l-.9-1.8-1.9.7" stroke={solid(T.info)} strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

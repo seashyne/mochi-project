@@ -4,6 +4,8 @@
 import { useCallback, useState } from 'react';
 import { GameDetail, GameSummary } from '../../api/types';
 import { gamesApi } from '../../api/games';
+import { assetsApi } from '../../api/assets';
+import { resolvePlayerExternalUrl } from '../../routes/studioRouting';
 import { buildPublishManifest } from '../../engine/package/publishWorld';
 import { StudioObject } from '../../engine/studio/types';
 import { RemoteEventDef, ServerScript } from '../../engine/scripting/serverManifest';
@@ -24,6 +26,9 @@ export interface StudioPublishInput {
   draftId?: string | null;
   changelog?: string;
   description: string;
+  thumbnailUrl?: string | null;
+  thumbnailDataUrl?: string | null;
+  previewVideoUrl?: string | null;
   objects: StudioObject[];
   scriptCode: string;
   serverScripts?: ServerScript[];
@@ -42,6 +47,31 @@ export interface StudioPublishResult {
   publishVersion: string;
   publishedVersionId: string | null;
   game: GameSummary;
+}
+
+async function uploadThumbnailDataUrl(
+  dataUrl: string | null | undefined,
+  slug: string,
+  token: string
+): Promise<string | undefined> {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return undefined;
+  try {
+    const match = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(dataUrl);
+    if (!match) return undefined;
+    const contentType = match[1];
+    const binary = atob(match[2]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+    const uploaded = await assetsApi.uploadBlob(new Blob([bytes], { type: contentType }), {
+      filename: `${slug}-cover.${ext}`,
+      contentType,
+      token
+    });
+    return uploaded.publicUrl || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function useStudioPublish(
@@ -92,6 +122,12 @@ export function useStudioPublish(
         const genre = input.experienceSettings?.genre;
         const allowPrivateServers = input.experienceSettings?.allowPrivateServers;
         const existingGameId = input.gameId?.trim() || null;
+        const resolvedThumbnailUrl =
+          input.thumbnailUrl?.trim() ||
+          (await uploadThumbnailDataUrl(input.thumbnailDataUrl, cleanSlug, input.token));
+        const previewVideoUrl = input.previewVideoUrl !== undefined
+          ? (input.previewVideoUrl?.trim() || null)
+          : undefined;
 
         let targetGameId = existingGameId;
         let createdGame: GameDetail | null = null;
@@ -101,6 +137,8 @@ export function useStudioPublish(
               title: input.title.trim(),
               slug: cleanSlug,
               description: input.description.trim() || undefined,
+              ...(resolvedThumbnailUrl ? { thumbnailUrl: resolvedThumbnailUrl } : {}),
+              ...(previewVideoUrl ? { previewVideoUrl } : {}),
               ...(input.groupId ? { groupId: input.groupId } : {}),
               playability,
               maxPlayers,
@@ -114,15 +152,21 @@ export function useStudioPublish(
           input.onGameCreated?.(created.game.id);
         }
         const gameSlug = createdGame?.slug || cleanSlug;
+        const externalPlayUrl = resolvePlayerExternalUrl(targetGameId);
+        const bundleUrl = externalPlayUrl.startsWith('http')
+          ? externalPlayUrl
+          : `https://tonnam.online/play/${targetGameId}`;
         const pubVer = await gamesApi.publish(
           targetGameId,
           {
             versionNumber: version,
             changelog: input.changelog?.trim() || `Release v${version}`,
-            bundleUrl: `https://tonnam.online/games/${gameSlug}`,
+            bundleUrl,
             manifestJson,
             title: input.title.trim(),
             description: input.description.trim() || undefined,
+            ...(resolvedThumbnailUrl ? { thumbnailUrl: resolvedThumbnailUrl } : {}),
+            ...(previewVideoUrl !== undefined ? { previewVideoUrl } : {}),
             playability,
             maxPlayers,
             genre,
@@ -138,7 +182,8 @@ export function useStudioPublish(
           title: resolvedGame?.title ?? input.title.trim(),
           description: resolvedGame?.description ?? (input.description.trim() || null),
           creatorId: resolvedGame?.creatorId ?? input.userId,
-          thumbnailUrl: resolvedGame?.thumbnailUrl ?? null,
+          thumbnailUrl: resolvedGame?.thumbnailUrl ?? resolvedThumbnailUrl ?? null,
+          previewVideoUrl: resolvedGame?.previewVideoUrl ?? (previewVideoUrl ?? null),
           status: 'published',
           playCount: resolvedGame?.playCount ?? 0,
           playability: resolvedGame?.playability ?? playability,

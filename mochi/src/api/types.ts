@@ -45,6 +45,7 @@ export interface GameSummary {
   groupId?: string | null;
   groupName?: string | null;
   thumbnailUrl: string | null;
+  previewVideoUrl?: string | null;
   status: 'draft' | 'published' | 'archived' | 'rejected';
   playCount: number;
   createdAt: string;
@@ -143,6 +144,7 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string;
   groupId?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
@@ -155,6 +157,7 @@ export interface UpdateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -169,6 +172,7 @@ export interface PublishVersionRequest {
   title?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -259,19 +263,11 @@ export interface UserAvatar {
 export type UpdateAvatarRequest = Partial<Omit<UserAvatar, 'userId' | 'updatedAt'>>;
 
 export const DEFAULT_STARTER_AVATAR: Omit<UserAvatar, 'userId' | 'updatedAt'> = {
-  modelType: 'humanoid_v1',
-  headColor: '#fcd34d',
-  torsoColor: '#0284c7',
-  leftArmColor: '#fcd34d',
-  rightArmColor: '#fcd34d',
-  leftLegColor: '#1e293b',
-  rightLegColor: '#1e293b'
+  modelType: 'humanoid_v1', headColor: '#fcd34d', torsoColor: '#0284c7',
+  leftArmColor: '#fcd34d', rightArmColor: '#fcd34d', leftLegColor: '#1e293b', rightLegColor: '#1e293b'
 };
 
-export interface AvatarApiResponse {
-  success: boolean;
-  avatar: UserAvatar;
-}
+export interface AvatarApiResponse { success: boolean; avatar: UserAvatar; }
 
 export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants' | 'skin' | 'headDecal' | 'wrist' | 'waist';
 

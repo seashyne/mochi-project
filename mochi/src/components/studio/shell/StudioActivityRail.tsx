@@ -29,8 +29,8 @@ export interface StudioToolboxTabMeta {
   icon: React.ReactNode;
 }
 
-const navSz = 'w-[18px] h-[18px]';
-const utilSz = 'w-4 h-4';
+const navSz = 'w-5 h-5';
+const utilSz = 'w-[18px] h-[18px]';
 
 export const STUDIO_TOOLBOX_TABS: StudioToolboxTabMeta[] = [
   { id: 'map', label: 'Map', fullTitle: 'Templates & Map Blueprints', icon: <IconNavMap className={navSz} /> },
@@ -44,10 +44,10 @@ export const STUDIO_TOOLBOX_TABS: StudioToolboxTabMeta[] = [
   { id: 'scripts', label: 'Scripts', fullTitle: 'Server Scripts', icon: <IconNavScripts className={navSz} /> }
 ];
 
-const UTILITY_DOCKS: { id: Exclude<StudioPanelName, 'toolbox'>; label: string; icon: React.ReactNode }[] = [
-  { id: 'explorer', label: 'Layers (Explorer)', icon: <IconNavExplorer className={utilSz} /> },
-  { id: 'properties', label: 'Properties', icon: <IconNavProperties className={utilSz} /> },
-  { id: 'output', label: 'Output', icon: <IconNavOutput className={utilSz} /> }
+const UTILITY_DOCKS: { id: Exclude<StudioPanelName, 'toolbox'>; label: string; shortLabel: string; icon: React.ReactNode }[] = [
+  { id: 'explorer', label: 'Layers (Explorer)', shortLabel: 'Layers', icon: <IconNavExplorer className={utilSz} /> },
+  { id: 'properties', label: 'Properties', shortLabel: 'Props', icon: <IconNavProperties className={utilSz} /> },
+  { id: 'output', label: 'Output', shortLabel: 'Logs', icon: <IconNavOutput className={utilSz} /> }
 ];
 
 export interface StudioActivityRailProps {
@@ -81,7 +81,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
     <aside
       aria-label="Studio tools rail"
       data-testid="studio-activity-rail"
-      className="w-12 shrink-0 h-full bg-studio-ribbon flex flex-col items-center justify-between py-2 px-0.5 select-none"
+      className="w-16 shrink-0 h-full bg-studio-ribbon border-e border-studio-border/65 flex flex-col items-center justify-between py-2.5 px-1 select-none"
     >
       <nav
         aria-label="Toolbox sections"
@@ -97,10 +97,10 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
               aria-pressed={isActive}
               title={isActive ? `${item.fullTitle} (click to close)` : item.fullTitle}
               onClick={() => handleToolClick(item.id)}
-              className={`group relative w-11 py-1.5 px-0.5 rounded-[var(--studio-radius-control)] flex flex-col items-center justify-center gap-1 transition-studio-transform duration-fast ease-studio-out ${
+              className={`group relative w-full py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-studio-transform duration-fast ease-studio-out ${
                 isActive
-                  ? 'bg-studio-accent/16 text-studio-text'
-                  : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/65'
+                  ? 'bg-studio-accent/18 border-studio-accent/50 text-studio-text shadow-sm'
+                  : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/85 hover:border-studio-border/55'
               }`}
             >
               {isActive && (
@@ -111,14 +111,14 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
               )}
               <span
                 className={`transition-studio-transform duration-fast ease-studio-out ${
-                  isActive ? 'scale-105' : 'opacity-85 group-hover:opacity-100 group-hover:scale-105'
+                  isActive ? 'scale-105' : 'group-hover:scale-105'
                 }`}
               >
                 {item.icon}
               </span>
               <span
-                className={`text-[9px] leading-none tracking-tight whitespace-nowrap ${
-                  isActive ? 'font-semibold text-studio-text' : 'font-medium'
+                className={`text-[10px] leading-none tracking-tight whitespace-nowrap ${
+                  isActive ? 'font-bold text-studio-text' : 'font-semibold'
                 }`}
               >
                 {item.label}
@@ -128,7 +128,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
         })}
       </nav>
 
-      <div className="shrink-0 w-full pt-2 flex flex-col items-center gap-1">
+      <div className="shrink-0 w-full pt-2 mt-1.5 border-t border-studio-border/60 flex flex-col items-center gap-1">
         {onOpenProjectManager && (
           <button
             type="button"
@@ -136,9 +136,10 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
             aria-label="Projects"
             title="Projects & Snapshots"
             onClick={onOpenProjectManager}
-            className="w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-studio-card/65 transition-studio-transform duration-fast ease-studio-out"
+            className="w-full py-1.5 rounded-xl border border-transparent hover:border-studio-border/55 text-studio-muted hover:text-studio-text hover:bg-studio-card/85 flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconFolder className={utilSz} />
+            <span className="text-[9.5px] font-semibold leading-none">Files</span>
           </button>
         )}
 
@@ -153,19 +154,20 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
               aria-label={`Toggle ${dock.label}`}
               title={`${open ? 'Hide' : 'Show'} ${dock.label}`}
               onClick={() => onTogglePanel(dock.id)}
-              className={`relative w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center transition-studio-transform duration-fast ease-studio-out ${
+              className={`relative w-full py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out ${
                 open
-                  ? 'bg-studio-accent/16 opacity-100'
-                  : 'opacity-55 hover:opacity-100 hover:bg-studio-card/65'
+                  ? 'bg-studio-accent/18 border-studio-accent/45 text-studio-text'
+                  : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/85'
               }`}
             >
               {open && (
                 <span
                   aria-hidden="true"
-                  className="absolute start-0 top-2 bottom-2 w-[2.5px] rounded-full bg-studio-accent"
+                  className="absolute start-0 top-2 bottom-2 w-[3px] rounded-full bg-studio-accent"
                 />
               )}
               {dock.icon}
+              <span className="text-[9.5px] font-semibold leading-none">{dock.shortLabel}</span>
             </button>
           );
         })}
@@ -177,9 +179,10 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
             aria-label="Customize Workspace"
             title="Customize Workspace & Theme"
             onClick={onOpenCustomizer}
-            className="w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-studio-card/65 transition-studio-transform duration-fast ease-studio-out"
+            className="w-full py-1.5 rounded-xl border border-transparent hover:border-studio-border/55 text-studio-muted hover:text-studio-text hover:bg-studio-card/85 flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconNavTheme className={utilSz} />
+            <span className="text-[9.5px] font-semibold leading-none">Theme</span>
           </button>
         )}
       </div>

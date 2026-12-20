@@ -63,5 +63,19 @@ export const jaStudioPublish: StudioPublishTranslations = {
   publishedReleasesSourceCloud: 'クラウド履歴',
   publishedReleasesSourceLocal: 'ローカルキャッシュ',
   publishedReleasesLoadBtn: 'Studio に読み込む',
-  publishedReleasesPublishedPrefix: '公開日時'
+  publishedReleasesPublishedPrefix: '公開日時',
+  publishMediaTitle: 'ゲームカバーとプレビュー動画',
+  publishCoverLabel: 'カバー画像 (16:9)',
+  publishCoverEmpty: 'カバー画像がありません — PNG/JPG/WebP をアップロードするか 3D ビューから撮影してください',
+  publishCoverUploadBtn: '画像をアップロード',
+  publishCoverCaptureBtn: '3D ビューを撮影',
+  publishVideoLabel: 'プレビュー動画 / トレーラー (MP4 / WebM)',
+  publishVideoEmpty: 'プレビュー動画がありません — ゲームプレイ動画をアップロードしてください（最大 50 MB）',
+  publishVideoUploadBtn: '動画をアップロード',
+  publishMediaRemoveBtn: '削除',
+  publishMediaUploading: 'アップロード中...',
+  publishMediaTooLarge: 'ファイルサイズが上限を超えています',
+  publishMediaAuthHint: 'メディアをアップロードするにはログインしてください',
+  publishMediaTabVideo: 'プレビュー動画',
+  publishMediaTabCover: 'カバー画像'
 };

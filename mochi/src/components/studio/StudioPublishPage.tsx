@@ -14,6 +14,7 @@ import type { StudioArchivePayload } from '../../pages/studio/studioArchiveIo';
 import { useOptionalI18n } from '../../i18n/context';
 import { enStudio } from '../../i18n/locales/enStudio';
 import { StudioPublishForm } from './StudioPublishForm';
+import { StudioPublishMediaSection } from './StudioPublishMediaSection';
 import {
   type PublishManagerTab,
   StudioPublishHeader,
@@ -51,7 +52,8 @@ export interface StudioPublishPageProps {
   onVersionChange: (val: string) => void;
   onDescriptionChange: (val: string) => void;
   onChangelogChange?: (val: string) => void;
-  onSubmit: (event: React.FormEvent) => void;
+  onSubmit: (event: React.FormEvent, media?: { thumbnailUrl?: string | null; previewVideoUrl?: string | null }) => void;
+  onCaptureThumbnail?: () => string | null;
   onSaveDraftNow?: () => Promise<void>;
   onSaveSnapshot?: (label?: string) => Promise<void>;
   onRestoreArchive?: (archive: Omit<StudioArchivePayload, 'format'>) => void;
@@ -66,11 +68,14 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
   projectId, token, title, slug, versionNumber, saveVersion, gameVersion, publishVersion,
   publishedVersionId, gameId, changelog, isDirty = false, description, objects, notice, error,
   isPublishing, progress, onTitleChange, onSlugChange, onVersionChange, onDescriptionChange,
-  onChangelogChange, onSubmit, onSaveDraftNow, onSaveSnapshot, onRestoreArchive, onExportMochi,
+  onChangelogChange, onSubmit, onCaptureThumbnail, onSaveDraftNow, onSaveSnapshot, onRestoreArchive, onExportMochi,
   onImportMochi, onClose
 }) => {
   const studioT = useOptionalI18n()?.t.studio ?? enStudio;
   const [tab, setTab] = useState<PublishManagerTabType>('publish');
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
+  const mediaTouchedRef = React.useRef({ cover: false, video: false });
   const [snapshots, setSnapshots] = useState<StudioProjectSnapshot[]>([]);
   const [releases, setReleases] = useState<MergedPublishedRelease[]>([]);
   const [localMeta, setLocalMeta] = useState<{
@@ -111,6 +116,8 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
     try {
       const detail = await gamesApi.get(effectiveGameId, token).catch(() => null);
       if (seq !== reloadSeqRef.current) return;
+      if (!mediaTouchedRef.current.cover && detail?.game?.thumbnailUrl) setCoverUrl(detail.game.thumbnailUrl);
+      if (!mediaTouchedRef.current.video && detail?.game?.previewVideoUrl) setPreviewVideoUrl(detail.game.previewVideoUrl);
       setReleases(
         mergeCloudAndLocalReleases(
           detail?.versions ?? [],
@@ -224,6 +231,16 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
                 </div>
               </div>
 
+              <StudioPublishMediaSection
+                token={token}
+                slug={slug}
+                coverUrl={coverUrl}
+                previewVideoUrl={previewVideoUrl}
+                onCoverChange={(url) => { mediaTouchedRef.current.cover = true; setCoverUrl(url); }}
+                onPreviewVideoChange={(url) => { mediaTouchedRef.current.video = true; setPreviewVideoUrl(url); }}
+                onCaptureThumbnail={onCaptureThumbnail}
+              />
+
               <StudioPublishForm
                 title={title}
                 slug={slug}
@@ -241,7 +258,7 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
                 onVersionChange={onVersionChange}
                 onDescChange={onDescriptionChange}
                 onChangelogChange={onChangelogChange}
-                onSubmit={onSubmit}
+                onSubmit={(e) => onSubmit(e, { thumbnailUrl: mediaTouchedRef.current.cover ? coverUrl : (coverUrl ?? undefined), previewVideoUrl: mediaTouchedRef.current.video ? previewVideoUrl : (previewVideoUrl ?? undefined) })}
                 onExportMochi={onExportMochi}
                 onImportMochiClick={onImportMochi}
               />

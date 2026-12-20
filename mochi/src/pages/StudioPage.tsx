@@ -205,7 +205,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         ...versioning.metaSnapshot, projectId: activeMapId || draftId, token, isDirty,
         notice: publishNotice, error: publishError, isPublishing, progress: publishProgress,
         onTitleChange: versioning.setTitle, onSlugChange: versioning.setSlug, onVersionChange: versioning.setGameVersion,
-        onDescriptionChange: versioning.setDescription, onChangelogChange: versioning.setChangelog, onSubmit: persistence.submitPublish,
+        onDescriptionChange: versioning.setDescription, onChangelogChange: versioning.setChangelog, onSubmit: persistence.submitPublish, onCaptureThumbnail: () => sceneEngine.captureThumbnail(),
         onSaveDraftNow: () => persistence.saveDraft(), onSaveSnapshot: (label) => persistence.saveSnapshot(label),
         onRestoreArchive: (arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); },
         onExportMochi: handleExportProject, onImportMochi: handleImportProject, onClosePublish: () => setRibbonTab('home')

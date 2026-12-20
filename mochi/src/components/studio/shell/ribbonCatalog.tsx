@@ -40,7 +40,7 @@ import {
   IconWedge
 } from '../icons';
 
-const sz = 'w-5 h-5';
+const sz = 'w-[22px] h-[22px]';
 
 export const PART_MENU: { type: StudioObjectType; label: string; icon: React.ReactNode }[] = [
   { type: 'block', label: 'Block', icon: <IconBlock className={sz} /> },
@@ -109,19 +109,19 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`group flex flex-col items-center justify-start gap-1 min-w-[54px] px-1.5 py-1 rounded-[var(--studio-radius-control)] border text-[10px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out ${
+        className={`group flex flex-col items-center justify-start gap-1.5 min-w-[60px] px-2 py-1.5 rounded-xl border text-[11px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out ${
           open
-            ? 'border-studio-accent/55 bg-studio-accent/14 text-studio-text font-semibold'
-            : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/75 hover:border-studio-border/50'
+            ? 'border-studio-accent/65 bg-studio-accent/18 text-studio-text font-semibold shadow-sm'
+            : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/85 hover:border-studio-border/65'
         }`}
         title="Insert a part"
       >
-        <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-studio-bg/35 group-hover:bg-studio-bg/70 group-hover:scale-[1.06] transition-studio-transform duration-fast ease-studio-out">
-          <IconBlock className="w-5 h-5" />
+        <span className="flex items-center justify-center w-9 h-9 rounded-lg border bg-studio-bg/65 border-studio-border/55 group-hover:bg-studio-bg group-hover:border-studio-border group-hover:scale-[1.05] transition-studio-transform duration-fast ease-studio-out">
+          <IconBlock className="w-[22px] h-[22px]" />
         </span>
         <span className="flex items-center gap-0.5">
           Part
-          <ChevronDown className="w-2.5 h-2.5 opacity-75" />
+          <ChevronDown className="w-3 h-3 opacity-80" strokeWidth={2.2} />
         </span>
       </button>
       {open && (

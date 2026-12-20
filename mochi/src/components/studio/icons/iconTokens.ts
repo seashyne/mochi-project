@@ -31,5 +31,6 @@ export const T = {
 /** Solid CSS color from a Studio RGB token variable. */
 export const solid = (token: string): string => `rgb(${token})`;
 
-/** Translucent CSS color from a Studio RGB token variable for layered 3D facets. */
-export const tint = (token: string, alpha: number): string => `rgb(${token} / ${alpha})`;
+/** High-clarity translucent CSS color from a Studio RGB token variable for crisp duotone facets. */
+export const tint = (token: string, alpha: number): string =>
+  `rgb(${token} / ${Math.min(0.85, Number((alpha * 1.28).toFixed(2)))})`;

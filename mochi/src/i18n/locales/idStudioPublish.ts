@@ -63,5 +63,19 @@ export const idStudioPublish: StudioPublishTranslations = {
   publishedReleasesSourceCloud: 'Riwayat Cloud',
   publishedReleasesSourceLocal: 'Cache Lokal',
   publishedReleasesLoadBtn: 'Muat di Studio',
-  publishedReleasesPublishedPrefix: 'Diterbitkan'
+  publishedReleasesPublishedPrefix: 'Diterbitkan',
+  publishMediaTitle: 'Sampul Game & Video Pratinjau',
+  publishCoverLabel: 'Gambar Sampul (16:9)',
+  publishCoverEmpty: 'Belum ada sampul — unggah PNG/JPG/WebP atau ambil dari tampilan 3D',
+  publishCoverUploadBtn: 'Unggah Gambar',
+  publishCoverCaptureBtn: 'Ambil Tampilan 3D',
+  publishVideoLabel: 'Video Pratinjau / Trailer (MP4 / WebM)',
+  publishVideoEmpty: 'Belum ada video pratinjau — unggah klip gameplay (maks 50 MB)',
+  publishVideoUploadBtn: 'Unggah Video',
+  publishMediaRemoveBtn: 'Hapus',
+  publishMediaUploading: 'Mengunggah...',
+  publishMediaTooLarge: 'Ukuran file melebihi batas maksimum',
+  publishMediaAuthHint: 'Masuk terlebih dahulu untuk mengunggah media ke Mochi Cloud',
+  publishMediaTabVideo: 'Video Pratinjau',
+  publishMediaTabCover: 'Gambar Sampul'
 };

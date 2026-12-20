@@ -11,21 +11,21 @@
   /* Tier 1 & 2: Typography & scale tokens */
   --studio-font-ui: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --studio-font-scale: 1;
-  --studio-text-xs: calc(11px * var(--studio-font-scale));
-  --studio-text-sm: calc(12px * var(--studio-font-scale));
-  --studio-text-base: calc(13px * var(--studio-font-scale));
+  --studio-text-xs: calc(11.5px * var(--studio-font-scale));
+  --studio-text-sm: calc(12.5px * var(--studio-font-scale));
+  --studio-text-base: calc(13.5px * var(--studio-font-scale));
 
   /* Tier 2: Layout & density tokens */
-  --studio-pad-xs: 4px;
-  --studio-pad-sm: 8px;
+  --studio-pad-xs: 5px;
+  --studio-pad-sm: 9px;
   --studio-pad-md: 12px;
   --studio-gap-xs: 4px;
   --studio-gap-sm: 6px;
   --studio-gap-md: 10px;
-  --studio-row-h: 28px;
-  --studio-tab-h: 32px;
-  --studio-ribbon-h: 32px;
-  --studio-splitter-size: 4px;
+  --studio-row-h: 30px;
+  --studio-tab-h: 36px;
+  --studio-ribbon-h: 36px;
+  --studio-splitter-size: 5px;
 
   /* Tier 3: Shape & elevation tokens */
   --studio-radius-control: 8px;

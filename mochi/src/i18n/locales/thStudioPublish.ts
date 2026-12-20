@@ -63,5 +63,19 @@ export const thStudioPublish: StudioPublishTranslations = {
   publishedReleasesSourceCloud: 'ประวัติบนคลาวด์',
   publishedReleasesSourceLocal: 'แคชในเครื่อง',
   publishedReleasesLoadBtn: 'โหลดเข้า Studio',
-  publishedReleasesPublishedPrefix: 'เผยแพร่เมื่อ'
+  publishedReleasesPublishedPrefix: 'เผยแพร่เมื่อ',
+  publishMediaTitle: 'รูปปกเกมและวิดีโอตัวอย่าง',
+  publishCoverLabel: 'รูปปกเกม (16:9)',
+  publishCoverEmpty: 'ยังไม่มีรูปปกเกม — อัปโหลดไฟล์ PNG/JPG/WebP หรือแคปภาพจากฉาก 3D',
+  publishCoverUploadBtn: 'อัปโหลดรูปภาพ',
+  publishCoverCaptureBtn: 'แคปภาพ 3D',
+  publishVideoLabel: 'วิดีโอตัวอย่างเกม (MP4 / WebM)',
+  publishVideoEmpty: 'ยังไม่มีวิดีโอตัวอย่าง — อัปโหลดคลิปตัวอย่างการเล่น (สูงสุด 50 MB)',
+  publishVideoUploadBtn: 'อัปโหลดวิดีโอ',
+  publishMediaRemoveBtn: 'ลบออก',
+  publishMediaUploading: 'กำลังอัปโหลด...',
+  publishMediaTooLarge: 'ไฟล์มีขนาดใหญ่เกินกำหนด',
+  publishMediaAuthHint: 'กรุณาเข้าสู่ระบบก่อนอัปโหลดไฟล์สื่อขึ้น Mochi Cloud',
+  publishMediaTabVideo: 'วิดีโอตัวอย่าง',
+  publishMediaTabCover: 'รูปปกเกม'
 };
