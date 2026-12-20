@@ -9,8 +9,10 @@ import {
   mapInventoryRow,
   CosmeticSlot
 } from '../models/shop';
-import { debitCoins, creditCoins, getOrCreateWallet } from './walletDb';
+import { getOrCreateWallet } from './walletDb';
+import { settlePurchase } from './revenueSettlement';
 import { grantWearableReadAfterPurchase } from './avatarAssetDb';
+import { getPlusStatus } from './socialContentDb';
 
 export interface ListShopOptions {
   slot?: CosmeticSlot | string;
@@ -19,6 +21,7 @@ export interface ListShopOptions {
   query?: string;
   sort?: 'popular' | 'newest' | 'price_asc' | 'price_desc';
   limit?: number;
+  featuredOnly?: boolean;
 }
 
 export async function listShopItems(db: D1Database, options: ListShopOptions = {}): Promise<ShopItem[]> {
@@ -27,6 +30,8 @@ export async function listShopItems(db: D1Database, options: ListShopOptions = {
 
   let sql = 'SELECT * FROM shop_items WHERE status = ?';
   const bindings: unknown[] = [status];
+
+  if (options.featuredOnly) sql += ' AND featured = 1';
 
   if (options.slot) {
     sql += ' AND slot = ?';
@@ -102,13 +107,24 @@ export async function getUserInventory(db: D1Database, userId: string): Promise<
 export async function purchaseShopItem(
   db: D1Database,
   userId: string,
-  itemId: string
+  itemId: string,
+  opts: { escrowHoldDays?: number } = {}
 ): Promise<{ inventoryItem: InventoryItem; balance: number }> {
   const item = await getShopItemById(db, itemId);
   if (!item) {
     throw new Error('Item not found in shop');
   }
   if (item.status !== 'approved') {
+    throw new Error('Item is not available for purchase');
+  }
+
+  // A delisted or blocked wearable cannot be bought even though its shop row
+  // still says approved: the registry status is the moderation source of truth.
+  const registry = await db
+    .prepare('SELECT status FROM avatar_assets WHERE asset_id = ? LIMIT 1')
+    .bind(itemId)
+    .first<{ status: string }>();
+  if (registry && registry.status !== 'active') {
     throw new Error('Item is not available for purchase');
   }
 
@@ -119,31 +135,41 @@ export async function purchaseShopItem(
 
   const now = new Date().toISOString();
   let updatedBalance = 0;
+  let effectivePrice = item.price;
 
-  if (item.price > 0) {
-    const debitResult = await debitCoins(
-      db,
-      userId,
-      item.price,
-      `Shop Purchase: ${item.name}`,
-      item.id
-    );
-    updatedBalance = debitResult.wallet.balance;
-
-    // Creator revenue share: 70% to creator earned_balance (if not admin/self)
-    if (item.creatorId && item.creatorId !== userId && !item.creatorId.includes('admin')) {
-      const creatorShare = Math.floor(item.price * 0.7);
-      if (creatorShare > 0) {
-        await creditCoins(
-          db,
-          item.creatorId,
-          creatorShare,
-          `UGC Revenue Share: ${item.name}`,
-          item.id,
-          true
-        );
-      }
+  // Active Mochi Plus members unlock every platform theme for free (0 MC).
+  if (item.slot === 'theme' && effectivePrice > 0) {
+    try {
+      const plus = await getPlusStatus(db, userId);
+      if (plus.active) effectivePrice = 0;
+    } catch {
+      // Fall back to the standard price if social_plus is unavailable.
     }
+  }
+
+  if (effectivePrice > 0) {
+    // UGC sales settle at the 80% avatar-shop share (20% platform fee). Promo
+    // coins burn without minting cashable earnings for the seller.
+    const creatorRow = item.creatorId
+      ? await db
+          .prepare('SELECT role FROM users WHERE id = ? LIMIT 1')
+          .bind(item.creatorId)
+          .first<{ role?: string | null }>()
+      : null;
+    const isAdminCreator = creatorRow?.role === 'admin' || item.creatorId === 'system';
+
+    const settled = await settlePurchase(db, {
+      source: 'shop_ugc',
+      buyerId: userId,
+      creatorId: item.creatorId || null,
+      priceCoins: effectivePrice,
+      refId: item.id,
+      buyerReason: `Shop Purchase: ${item.name}`,
+      creatorReason: `UGC Revenue Share: ${item.name}`,
+      skipCreatorPayout: isAdminCreator,
+      escrowHoldDays: opts.escrowHoldDays
+    });
+    updatedBalance = settled.buyerBalance;
   } else {
     const wallet = await getOrCreateWallet(db, userId);
     updatedBalance = wallet.balance;
@@ -153,7 +179,7 @@ export async function purchaseShopItem(
     .prepare(
       'INSERT INTO inventory (user_id, item_id, acquired_at, price_paid) VALUES (?, ?, ?, ?)'
     )
-    .bind(userId, itemId, now, item.price)
+    .bind(userId, itemId, now, effectivePrice)
     .run();
 
   await db
@@ -167,7 +193,7 @@ export async function purchaseShopItem(
     userId,
     itemId,
     acquiredAt: now,
-    pricePaid: item.price,
+    pricePaid: effectivePrice,
     item
   };
 
@@ -176,7 +202,7 @@ export async function purchaseShopItem(
 
 export async function createShopItem(
   db: D1Database,
-  data: Omit<ShopItem, 'sales' | 'createdAt' | 'updatedAt'>
+  data: Omit<ShopItem, 'sales' | 'createdAt' | 'updatedAt' | 'featured'>
 ): Promise<ShopItem> {
   const now = new Date().toISOString();
   await db
@@ -200,5 +226,5 @@ export async function createShopItem(
     )
     .run();
 
-  return { ...data, sales: 0, createdAt: now, updatedAt: now };
+  return { ...data, sales: 0, createdAt: now, updatedAt: now, featured: false };
 }

@@ -44,7 +44,7 @@ export interface StudioExplorerRowProps {
 }
 
 const rowBase =
-  'group flex items-center gap-1.5 h-[27px] pe-2 rounded-[var(--studio-radius-control)] cursor-pointer text-[12px] transition-colors';
+  'group flex items-center gap-1.5 h-[27px] pe-2 rounded-[var(--studio-radius-control)] cursor-pointer text-[12px] transition-studio-transform duration-fast ease-studio-out';
 
 export const StudioExplorerRow: React.FC<StudioExplorerRowProps> = ({
   object,
@@ -154,7 +154,7 @@ export const StudioExplorerRow: React.FC<StudioExplorerRowProps> = ({
         </span>
       )}
 
-      <div className="ms-auto flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+      <div className="ms-auto flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-studio-transform duration-fast ease-studio-out shrink-0">
         {actions.onOpenInsert && (
           <button
             type="button"
@@ -165,7 +165,7 @@ export const StudioExplorerRow: React.FC<StudioExplorerRowProps> = ({
             }}
             title={`Insert child into ${object.name}`}
             aria-label={`Insert into ${object.name}`}
-            className="p-0.5 rounded hover:bg-studio-accent/20 text-studio-muted hover:text-studio-accent transition-colors"
+            className="p-0.5 rounded hover:bg-studio-accent/20 text-studio-muted hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -179,7 +179,7 @@ export const StudioExplorerRow: React.FC<StudioExplorerRowProps> = ({
             }}
             title={`Open ${object.name} in Luau Editor`}
             aria-label={`Open ${object.name} script`}
-            className="p-0.5 rounded hover:bg-studio-card/90 text-studio-success/90 hover:text-studio-success transition-colors"
+            className="p-0.5 rounded hover:bg-studio-card/90 text-studio-success/90 hover:text-studio-success transition-studio-transform duration-fast ease-studio-out"
           >
             <Code2 className="w-3.5 h-3.5" />
           </button>
@@ -193,7 +193,7 @@ export const StudioExplorerRow: React.FC<StudioExplorerRowProps> = ({
             }}
             title={`Duplicate ${object.name}`}
             aria-label={`Duplicate ${object.name}`}
-            className="p-0.5 rounded hover:bg-studio-card/90 transition-colors"
+            className="p-0.5 rounded hover:bg-studio-card/90 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconDuplicate className="w-3.5 h-3.5" />
           </button>
@@ -207,7 +207,7 @@ export const StudioExplorerRow: React.FC<StudioExplorerRowProps> = ({
             }}
             title={`Delete ${object.name}`}
             aria-label={`Delete ${object.name}`}
-            className="p-0.5 rounded hover:bg-studio-danger/15 transition-colors"
+            className="p-0.5 rounded hover:bg-studio-danger/15 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconDelete className="w-3.5 h-3.5" />
           </button>

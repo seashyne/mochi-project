@@ -96,7 +96,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
             {subtitle}
           </span>
         </div>
-        <div className="flex items-center gap-2 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/45 focus-within:border-studio-accent/60 transition-colors">
+        <div className="flex items-center gap-2 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/45 focus-within:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out">
           <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
           <input
             value={filter}
@@ -109,7 +109,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
               type="button"
               aria-label="Clear property filter"
               onClick={() => setFilter('')}
-              className="text-studio-muted hover:text-studio-text transition-colors shrink-0"
+              className="text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -130,7 +130,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                     key={mood.id}
                     type="button"
                     onClick={() => onEnvironmentChange(mood.patch)}
-                    className="px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card hover:text-studio-text border border-studio-border/50 hover:border-studio-accent/60 text-[11px] font-medium text-studio-muted truncate transition-colors"
+                    className="px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card hover:text-studio-text border border-studio-border/50 hover:border-studio-accent/60 text-[11px] font-medium text-studio-muted truncate transition-studio-transform duration-fast ease-studio-out"
                   >
                     {mood.label}
                   </button>
@@ -141,7 +141,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
               <button
                 type="button"
                 onClick={onEnvironmentReset}
-                className="w-full px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card text-xs font-medium text-studio-muted hover:text-studio-text transition-colors"
+                className="w-full px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card text-xs font-medium text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
               >
                 Reset to starter environment
               </button>
@@ -163,7 +163,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                       const created = onAddObject('script', { parentId: null, serviceId: service.id });
                       if (typeof created === 'string') onOpenInScriptEditor?.(created);
                     }}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-success/15 text-studio-success hover:bg-studio-success/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-success/15 text-studio-success hover:bg-studio-success/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     + New Script
                   </button>
@@ -172,7 +172,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddObject('remote_event', { parentId: null, serviceId: service.id })}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-info/15 text-studio-info hover:bg-studio-info/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-info/15 text-studio-info hover:bg-studio-info/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     + RemoteEvent
                   </button>
@@ -181,7 +181,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddObject('tool', { parentId: null, serviceId: 'starterpack' })}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     + Starter Tool
                   </button>
@@ -190,7 +190,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddObject('billboard_gui', { parentId: null, serviceId: 'startergui' })}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-violet/15 text-studio-violet hover:bg-studio-violet/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-violet/15 text-studio-violet hover:bg-studio-violet/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     + BillboardGui
                   </button>
@@ -199,7 +199,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddObject('sound', { parentId: null, serviceId: 'soundservice' })}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-info/15 text-studio-info hover:bg-studio-info/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-info/15 text-studio-info hover:bg-studio-info/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     + Sound 3D
                   </button>
@@ -208,7 +208,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenToolboxTab('materials')}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     Open Materials
                   </button>
@@ -217,7 +217,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={onOpenExperienceSettings}
-                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-colors"
+                    className="px-2.5 py-1 rounded-[var(--studio-radius-control)] bg-studio-accent/15 text-studio-accent hover:bg-studio-accent/25 text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
                   >
                     Experience Settings
                   </button>

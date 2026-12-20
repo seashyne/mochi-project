@@ -1,44 +1,40 @@
-/* Paper & clay authentication surface for sign-in and sign-up */
+/* Modern Gaming Clean authentication surface wired to semantic --mochi-* tokens.
+ * Supports dark mode, light mode, and every Theme Pack automatically. */
 .mochi-auth {
-  --a-card: #fffdf8;
-  --a-ink: #241f33;
-  --a-sub: #6b6280;
-  --a-line: #e4d7c1;
-  --a-field: #fff7ea;
-  --a-soft: #f3e7d2;
-  --a-accent: #d9536f;
-  --a-accent-dark: #b03e56;
-  --a-accent-ink: #fff8ec;
-  --a-shadow: rgba(36, 31, 51, 0.18);
-  font-family: 'IBM Plex Sans Thai', 'Segoe UI', sans-serif;
+  --a-card: var(--mochi-panel, #1d1f24);
+  --a-ink: var(--mochi-text, #f2f3f5);
+  --a-sub: var(--mochi-text-sub, #b5bac1);
+  --a-muted: var(--mochi-text-muted, #828791);
+  --a-line: var(--mochi-border-light, rgba(255, 255, 255, 0.14));
+  --a-line-soft: var(--mochi-border, rgba(255, 255, 255, 0.08));
+  --a-field: var(--mochi-bg, #111214);
+  --a-soft: var(--mochi-card, #23262c);
+  --a-accent: var(--mochi-blue, #3b82f6);
+  --a-accent-hover: var(--mochi-blue-hover, #60a5fa);
+  --a-accent-ink: var(--mochi-on-accent, #ffffff);
+  --a-focus: var(--mochi-glow-cyan, rgba(59, 130, 246, 0.24));
+  --a-shadow: rgba(0, 0, 0, 0.58);
+  font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: var(--a-ink);
 }
-.dark .mochi-auth {
-  --a-card: #211c31;
-  --a-ink: #f6efe3;
-  --a-sub: #b5abc7;
-  --a-line: #3d3553;
-  --a-field: #2a2440;
-  --a-soft: #332b4b;
-  --a-accent: #e06a83;
-  --a-accent-dark: #a84459;
-  --a-accent-ink: #1c1526;
-  --a-shadow: rgba(0, 0, 0, 0.5);
+.light .mochi-auth,
+html.light .mochi-auth {
+  --a-shadow: rgba(17, 19, 24, 0.16);
 }
 .mochi-auth-backdrop {
-  background-color: rgba(34, 28, 50, 0.55);
-  background-image: radial-gradient(rgba(255, 253, 248, 0.14) 1px, transparent 1px);
-  background-size: 22px 22px;
-  backdrop-filter: blur(10px);
+  background-color: rgba(8, 9, 12, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
-.dark .mochi-auth-backdrop {
-  background-color: rgba(8, 6, 14, 0.72);
+.light .mochi-auth-backdrop,
+html.light .mochi-auth-backdrop {
+  background-color: rgba(17, 19, 24, 0.44);
 }
 .mochi-auth-card {
   background: var(--a-card);
-  border: 2px solid var(--a-line);
-  border-radius: 26px;
-  box-shadow: 0 10px 0 -4px var(--a-shadow), 0 28px 60px var(--a-shadow);
+  border: 1px solid var(--a-line);
+  border-radius: 20px;
+  box-shadow: 0 28px 70px -16px var(--a-shadow), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
   color: var(--a-ink);
 }
 .mochi-auth-title {
@@ -54,11 +50,11 @@
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--a-soft);
-  border: 1.5px solid var(--a-line);
+  border: 1px solid var(--a-line-soft);
   color: var(--a-ink);
   font-family: 'Mitr', 'IBM Plex Sans Thai', sans-serif;
   font-size: 10px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 .mochi-auth-badge-dot {
@@ -70,58 +66,59 @@
 .mochi-auth-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--a-sub);
 }
 .mochi-auth-required {
-  color: var(--a-accent);
+  color: var(--a-accent-hover);
 }
 .mochi-auth .mochi-auth-input,
 .mochi-auth .mochi-input {
   width: 100%;
-  padding: 11px 14px;
+  min-height: 44px;
+  padding: 10px 14px;
   background: var(--a-field);
-  border: 1.5px solid var(--a-line);
-  border-radius: 14px;
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
   color: var(--a-ink);
-  font-size: 13px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-size: 14px;
+  transition: border-color var(--mochi-dur-fast, 120ms) ease, box-shadow var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 .mochi-auth .mochi-auth-input::placeholder,
 .mochi-auth .mochi-input::placeholder {
-  color: var(--a-sub);
-  opacity: 0.7;
+  color: var(--a-muted);
 }
 .mochi-auth .mochi-auth-input:focus,
 .mochi-auth .mochi-input:focus {
   outline: none;
+  background: var(--mochi-surface, var(--a-card));
   border-color: var(--a-accent);
-  box-shadow: 0 0 0 3px rgba(217, 83, 111, 0.16);
+  box-shadow: 0 0 0 3px var(--a-focus);
 }
 .mochi-auth .mochi-auth-input-icon {
-  padding-left: 40px;
+  padding-inline-start: 40px;
 }
 .mochi-auth .mochi-auth-input-end {
-  padding-right: 42px;
+  padding-inline-end: 42px;
 }
 .mochi-auth-field-icon {
   position: absolute;
-  left: 14px;
+  inset-inline-start: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--a-sub);
+  color: var(--a-muted);
   pointer-events: none;
 }
 .mochi-auth-field-toggle {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 10px;
   top: 50%;
   transform: translateY(-50%);
   padding: 5px;
-  border-radius: 9px;
+  border-radius: 8px;
   color: var(--a-sub);
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 .mochi-auth-field-toggle:hover {
   color: var(--a-ink);
@@ -130,25 +127,25 @@
 .mochi-auth .mochi-auth-primary,
 .mochi-auth .mochi-btn-primary {
   width: 100%;
-  padding: 12px 16px;
-  background: var(--a-accent);
-  border-radius: 14px;
-  box-shadow: 0 4px 0 var(--a-accent-dark);
+  min-height: 44px;
+  padding: 11px 16px;
+  background: var(--mochi-btn-gradient, linear-gradient(180deg, #3b82f6 0%, #2563eb 100%));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px -6px color-mix(in oklab, var(--a-accent) 55%, transparent);
   color: var(--a-accent-ink);
   font-size: 13px;
   font-weight: 700;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+  transition: transform var(--mochi-dur-fast, 120ms) ease, filter var(--mochi-dur-fast, 120ms) ease, box-shadow var(--mochi-dur-fast, 120ms) ease;
 }
 .mochi-auth .mochi-auth-primary:hover:not(:disabled),
 .mochi-auth .mochi-btn-primary:hover:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 3px 0 var(--a-accent-dark);
-  filter: brightness(1.05);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
 }
 .mochi-auth .mochi-auth-primary:active:not(:disabled),
 .mochi-auth .mochi-btn-primary:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--a-accent-dark);
+  transform: scale(0.99);
 }
 .mochi-auth .mochi-auth-primary:disabled,
 .mochi-auth .mochi-btn-primary:disabled {
@@ -156,34 +153,32 @@
   cursor: not-allowed;
 }
 .mochi-auth .mochi-auth-primary-orange {
-  background: #f2681f;
-  box-shadow: 0 4px 0 #c4500f;
-  color: #fff8f2;
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+  box-shadow: 0 6px 18px -6px rgba(249, 115, 22, 0.45);
+  color: #ffffff;
 }
 .mochi-auth .mochi-auth-primary-orange:hover:not(:disabled) {
-  background: #ff7b30;
-}
-.mochi-auth .mochi-auth-primary-orange:active:not(:disabled) {
-  box-shadow: 0 1px 0 #c4500f;
+  filter: brightness(1.06);
 }
 .mochi-auth .mochi-auth-ghost,
 .mochi-auth .mochi-btn-secondary {
-  padding: 10px 12px;
-  background: var(--a-field);
-  border: 1.5px solid var(--a-line);
-  border-radius: 14px;
+  min-height: 40px;
+  padding: 9px 12px;
+  background: var(--a-soft);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
   color: var(--a-ink);
   font-size: 12px;
   font-weight: 600;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 .mochi-auth .mochi-auth-ghost:hover,
 .mochi-auth .mochi-btn-secondary:hover {
   border-color: var(--a-accent);
-  background: var(--a-soft);
+  background: var(--mochi-card-hover, var(--a-soft));
 }
 .mochi-auth-link {
-  color: var(--a-accent);
+  color: var(--a-accent-hover);
   font-weight: 600;
 }
 .mochi-auth-link:hover {
@@ -193,48 +188,50 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--a-sub);
+  color: var(--a-muted);
   font-size: 10px;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .mochi-auth-divider::before,
 .mochi-auth-divider::after {
   content: '';
   flex: 1;
-  border-top: 1.5px solid var(--a-line);
+  border-top: 1px solid var(--a-line-soft);
 }
 .mochi-auth-error {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: rgba(217, 83, 111, 0.1);
-  border: 1.5px solid rgba(217, 83, 111, 0.35);
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.34);
   border-radius: 12px;
-  color: #a63a52;
+  color: #fda4af;
   font-size: 12px;
 }
-.dark .mochi-auth-error {
-  color: #ffb3c2;
+.light .mochi-auth-error,
+html.light .mochi-auth-error {
+  color: #be123c;
 }
 .mochi-auth-close {
   position: absolute;
-  right: 14px;
+  inset-inline-end: 14px;
   top: 14px;
-  padding: 6px;
-  border-radius: 999px;
+  padding: 7px;
+  border-radius: 10px;
   color: var(--a-sub);
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 .mochi-auth-close:hover {
   color: var(--a-ink);
   background: var(--a-soft);
 }
 .mochi-auth-legal {
-  color: var(--a-sub);
-  font-size: 10px;
-  line-height: 1.6;
+  color: var(--a-muted);
+  font-size: 11px;
+  line-height: 1.55;
   text-align: center;
 }
 .mochi-auth-muted {
@@ -243,7 +240,7 @@
 .mochi-auth .mochi-auth-otp {
   width: 44px;
   height: 52px;
-  border: 1.5px solid var(--a-line);
+  border: 1px solid var(--a-line);
   border-radius: 12px;
   background: var(--a-field);
   color: var(--a-ink);
@@ -255,23 +252,11 @@
 .mochi-auth .mochi-auth-otp:focus {
   outline: none;
   border-color: var(--a-accent);
-  box-shadow: 0 0 0 3px rgba(217, 83, 111, 0.16);
+  box-shadow: 0 0 0 3px var(--a-focus);
 }
 .mochi-auth .mochi-auth-otp-filled {
   border-color: var(--a-accent);
   background: var(--a-soft);
-}
-.mochi-auth .text-rose-200 {
-  color: #a63a52;
-}
-.dark .mochi-auth .text-rose-200 {
-  color: #ffb3c2;
-}
-.mochi-auth .text-emerald-200 {
-  color: #2f7a52;
-}
-.dark .mochi-auth .text-emerald-200 {
-  color: #a7e7c4;
 }
 .mochi-auth .mochi-auth-select-wrap {
   position: relative;
@@ -279,11 +264,11 @@
 .mochi-auth .mochi-auth-select {
   appearance: none;
   cursor: pointer;
-  padding-right: 24px;
+  padding-inline-end: 26px;
 }
 .mochi-auth .mochi-auth-select-chevron {
   position: absolute;
-  right: 7px;
+  inset-inline-end: 8px;
   top: 50%;
   width: 14px;
   height: 14px;

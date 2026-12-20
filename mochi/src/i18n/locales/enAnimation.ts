@@ -51,5 +51,20 @@ export const enAnimation: AnimationTranslations = {
   graphRemove: 'Remove',
   avatarBonesGroup: 'Avatar Bones',
   exportEmote: 'Export Emote JSON',
-  emoteCopied: 'Emote JSON copied'
+  emoteCopied: 'Emote JSON copied',
+  selectRig: 'Select a character rig',
+  importLibrary: 'Import R6 library',
+  importing: 'Importing...',
+  libraryImported: '6 clips ready',
+  libraryFailed: 'Import failed',
+  packTitle: 'Publish an emote pack',
+  packName: 'Pack name',
+  packDescription: 'Description',
+  packPrice: 'Price (Coins)',
+  packEmotes: 'Choose emotes',
+  packEmpty: 'Publish an emote first; this shelf stays empty until then.',
+  packSignIn: 'Sign in to publish a pack',
+  packPublish: 'Publish pack',
+  packPublished: 'Pack published',
+  packFailed: 'Could not publish the pack'
 };

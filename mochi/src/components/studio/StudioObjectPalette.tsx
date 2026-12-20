@@ -73,7 +73,7 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
         </span>
       </div>
 
-      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/45 focus-within:border-studio-accent/60 transition-colors">
+      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/45 focus-within:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out">
         <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
         <input
           data-testid="studio-palette-search"
@@ -87,7 +87,7 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
             type="button"
             aria-label="Clear palette search"
             onClick={() => setQuery('')}
-            className="text-studio-muted hover:text-studio-text transition-colors"
+            className="text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -101,7 +101,7 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
             type="button"
             data-testid={`studio-palette-cat-${cat.id}`}
             onClick={() => setCategory(cat.id)}
-            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
               category === cat.id
                 ? 'bg-studio-accent/18 text-studio-accent font-semibold'
                 : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -134,16 +134,16 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
                 }}
                 onDragEnd={() => clearStudioDropPayload()}
                 onClick={() => onAddObject(item.type)}
-                className="group p-2 rounded-xl bg-studio-card/70 hover:bg-studio-card border border-studio-border/40 hover:border-studio-accent/45 text-studio-text transition-all text-start flex flex-col justify-between gap-2 cursor-grab active:cursor-grabbing"
+                className="group p-2 rounded-xl bg-studio-card/70 hover:bg-studio-card border border-studio-border/40 hover:border-studio-accent/45 text-studio-text transition-studio-transform duration-fast ease-studio-out text-start flex flex-col justify-between gap-2 cursor-grab active:cursor-grabbing"
               >
                 <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-lg bg-studio-bg/80 border border-studio-border/45 group-hover:border-studio-accent/40 flex items-center justify-center group-hover:scale-105 transition-all">
+                  <div className="w-8 h-8 rounded-lg bg-studio-bg/80 border border-studio-border/45 group-hover:border-studio-accent/40 flex items-center justify-center group-hover:scale-105 transition-studio-transform duration-fast ease-studio-out">
                     {objectTypeIcon(item.type, 'w-5 h-5')}
                   </div>
-                  <Plus className="w-3.5 h-3.5 text-studio-muted group-hover:text-studio-accent transition-colors" />
+                  <Plus className="w-3.5 h-3.5 text-studio-muted group-hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-studio-text group-hover:text-studio-accent transition-colors truncate">
+                  <div className="text-xs font-semibold text-studio-text group-hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out truncate">
                     {config.label}
                   </div>
                   <div className="text-[11px] text-studio-muted truncate">{item.desc}</div>

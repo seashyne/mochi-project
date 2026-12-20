@@ -89,6 +89,14 @@ socialCommunityRouter.post('/plus', authMiddleware, async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
   const body = (await c.req.json().catch(() => ({}))) as { active?: unknown };
-  const membership = await setPlusStatus(c.env.DB, user.id, Boolean(body.active));
+  const wantActive = Boolean(body.active);
+  const previewAllowed =
+    c.env.PAYMENT_SANDBOX_ENABLED === 'true' ||
+    c.env.ENVIRONMENT !== 'production' ||
+    user.role === 'admin';
+  if (wantActive && !previewAllowed) {
+    return c.json({ error: 'Active Mochi Plus subscription required' }, 402);
+  }
+  const membership = await setPlusStatus(c.env.DB, user.id, wantActive);
   return c.json({ success: true, membership }, 200);
 });

@@ -161,7 +161,7 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
             <button
               type="button"
               onClick={onToggleChat}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-mochi-ui duration-fast ease-mochi-out ${
                 isChatOpen ? 'mochi-btn-primary' : 'mochi-btn-secondary'
               }`}
             >

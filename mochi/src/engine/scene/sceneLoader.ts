@@ -14,6 +14,7 @@ import { normalizeConstraint, normalizeParticle } from '../studio/advancedTypes'
 import { normalizeTerrainData } from '../studio/terrainCodec';
 import { buildTerrainBodies } from '../studio/terrainBodies';
 import { sanitizeExtendedObjectFields } from './sceneSanitize';
+import { buildDedicatedMeshIds } from './sceneDedicatedMesh';
 import { collectSpawnPoints, resolveSpawnPoint, type SpawnPointEntry } from './spawnResolver';
 
 export type { SpawnPointEntry } from './spawnResolver';
@@ -205,16 +206,14 @@ export function loadWorldFromManifest(
   const spawnPoints = collectSpawnPoints(objects);
   const spawnPoint = resolveSpawnPoint(spawnPoints, { rng: () => 0 });
 
-  // Scripted objects and CSG boolean solids get their own mesh: instanced batches
-  // share unit primitive geometry and cannot be moved or hidden per instance.
-  const needsDedicatedMesh = (obj: StudioObject) =>
-    Boolean(obj.luaScript?.trim() || obj.csgMesh || obj.visible === false);
+  // Keep scripts, CSG, hidden, dynamic, parented, constrained & non-workspace
+  // objects out of static InstancedMesh batches for 1:1 Studio-to-Player parity.
+  const dedicatedIds = buildDedicatedMeshIds(objects);
+  const needsDedicatedMesh = (obj: StudioObject) => dedicatedIds.has(obj.id);
   createInstancedBatches(objects.filter((obj) => !needsDedicatedMesh(obj)))
     .forEach((batch) => {
       scene.add(batch);
       meshes.push(batch);
-      // A batch covers a whole chunk, so occlusion almost never hides it, but the
-      // test is one box and it costs nothing next to drawing the chunk.
       cancels.push(registerOcclusionTarget(batch));
     });
 

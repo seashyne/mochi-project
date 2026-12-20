@@ -57,7 +57,7 @@ export const SwatchField: React.FC<{
             title={preset}
             aria-label={`Use colour ${preset}`}
             aria-pressed={value.toLowerCase() === preset.toLowerCase()}
-            className={`w-4 h-4 rounded-full border transition-transform ${
+            className={`w-4 h-4 rounded-full border transition-studio-transform duration-fast ease-studio-out ${
               value.toLowerCase() === preset.toLowerCase()
                 ? 'scale-125 border-studio-text ring-1 ring-studio-accent'
                 : 'border-studio-border hover:scale-110'
@@ -76,7 +76,7 @@ export const SwatchField: React.FC<{
           type="button"
           onClick={() => setOpenPalette((prev) => !prev)}
           title="Open 36-colour BrickColor palette & Hex input"
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border text-[10px] font-mono uppercase transition-colors ${
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border text-[10px] font-mono uppercase transition-studio-transform duration-fast ease-studio-out ${
             openPalette
               ? 'bg-studio-accent/20 border-studio-accent text-studio-accent'
               : 'bg-studio-bg border-studio-border text-studio-muted hover:text-studio-text'

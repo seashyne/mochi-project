@@ -284,6 +284,14 @@ attach; delisting revokes rendering but preserves ledgers; `inventory` and
    descriptors per slot, or keep exactly one layer per slot?
 
 Deployment note: migrations 0038/0039 are written and tested on the real SQLite
-harness but have **not** been applied to the hosted D1 database. `wrangler`
-cannot run on this Windows checkout because `node_modules` contains the
-linux-x64 `workerd` binary; apply them from a machine with a matching install.
+harness but have **not** been applied to the hosted D1 database. After
+migrations 0035–0039 were applied remotely to `mochi-db` on the alphaBot
+account and the Worker plus both front-end Workers were deployed. The
+`mochi/src/api/shopSeeds.ts` filter is retained as defense in depth against a
+stale cache or older deployment showing the legacy seeded shop rows (seed
+creator + seed timestamps, non-theme slots).
+
+## 15. Painted clothing (2026-12-18)
+
+Creator-painted shirts and pants, the `/avatar/outfits` upload page and the
+headless Blender body are documented in [docs/OUTFIT_STUDIO.md](OUTFIT_STUDIO.md).

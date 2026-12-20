@@ -62,7 +62,7 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
               key={item.id}
               type="button"
               onClick={() => onFilter(item.id)}
-              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-xs font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-xs font-medium transition-studio-transform duration-fast ease-studio-out ${
                 filter === item.id
                   ? 'bg-studio-card text-studio-text border border-studio-border font-semibold'
                   : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/50'
@@ -88,7 +88,7 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
             type="button"
             onClick={onClear}
             title="Clear output"
-            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -97,7 +97,7 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
               type="button"
               onClick={onToggleCollapse}
               title={collapsed ? 'Expand output' : 'Collapse output'}
-              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
             >
               {collapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>

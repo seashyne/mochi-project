@@ -185,7 +185,7 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
               key={src}
               type="button"
               onClick={() => setSourceFilter(src)}
-              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-[10px] font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                 sourceFilter === src
                   ? 'bg-studio-accent/20 text-studio-accent font-semibold'
                   : 'bg-studio-card/50 text-studio-muted hover:text-studio-text'
@@ -205,7 +205,7 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
               key={tab.id}
               type="button"
               onClick={() => setCategory(tab.id)}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                 active
                   ? 'bg-studio-accent/20 text-studio-accent font-semibold'
                   : 'bg-studio-card/60 text-studio-muted hover:text-studio-text'
@@ -228,7 +228,7 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
               disabled={disabled}
               onClick={() => onApply({ presetId: preset.id, accessId: null, url: null })}
               title={`${preset.name} (${preset.category}${preset.remote ? ' - CDN 1K' : ''})`}
-              className={`relative aspect-square rounded-md overflow-hidden border transition-all group ${
+              className={`relative aspect-square rounded-md overflow-hidden border transition-studio-transform duration-fast ease-studio-out group ${
                 selected
                   ? 'border-studio-accent ring-1 ring-studio-accent/60'
                   : 'border-studio-border hover:border-studio-muted'
@@ -238,7 +238,7 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
                 src={previewSrc}
                 alt={preset.name}
                 loading="lazy"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                className="w-full h-full object-cover group-hover:scale-105 transition-studio-transform duration-fast ease-studio-out"
               />
               {preset.remote && (
                 <span className="absolute top-0.5 end-0.5 px-1 rounded bg-studio-overlay/75 text-[7px] font-mono text-studio-accent">

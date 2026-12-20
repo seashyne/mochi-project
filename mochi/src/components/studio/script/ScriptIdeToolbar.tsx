@@ -80,7 +80,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
             type="button"
             onClick={onToggleSidebar}
             title={sidebarOpen ? 'Hide Script Explorer' : 'Show Script Explorer'}
-            className={`p-1.5 rounded-md transition-colors shrink-0 ${
+            className={`p-1.5 rounded-md transition-studio-transform duration-fast ease-studio-out shrink-0 ${
               sidebarOpen
                 ? 'bg-studio-card text-studio-text'
                 : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -94,7 +94,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
               type="button"
               onClick={onBackToViewport}
               title="Switch back to 3D World Viewport"
-              className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-studio-card/80 hover:bg-studio-accent/15 border border-studio-border/70 text-studio-text whitespace-nowrap transition-colors shrink-0"
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-studio-card/80 hover:bg-studio-accent/15 border border-studio-border/70 text-studio-text whitespace-nowrap transition-studio-transform duration-fast ease-studio-out shrink-0"
             >
               <Box className="w-3.5 h-3.5 text-studio-info" />
               <span>3D Viewport</span>
@@ -108,7 +108,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
                 role="tab"
                 aria-selected={!targetObject}
                 onClick={() => onSelectTarget(null)}
-                className={`relative h-7 flex items-center gap-1.5 px-2.5 rounded-md text-[11px] font-mono whitespace-nowrap transition-colors shrink-0 ${
+                className={`relative h-7 flex items-center gap-1.5 px-2.5 rounded-md text-[11px] font-mono whitespace-nowrap transition-studio-transform duration-fast ease-studio-out shrink-0 ${
                   !targetObject
                     ? 'bg-studio-bg text-studio-text font-semibold border border-studio-border/80'
                     : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -124,7 +124,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
                 return (
                   <div
                     key={obj.id}
-                    className={`relative h-7 flex items-center rounded-md transition-colors shrink-0 max-w-[200px] group ${
+                    className={`relative h-7 flex items-center rounded-md transition-studio-transform duration-fast ease-studio-out shrink-0 max-w-[200px] group ${
                       active
                         ? 'bg-studio-bg text-studio-text border border-studio-border/80'
                         : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -152,7 +152,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
                         e.stopPropagation();
                         onCloseTab(obj.id);
                       }}
-                      className="p-0.5 me-1 rounded text-studio-muted/70 hover:text-studio-text hover:bg-studio-card opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                      className="p-0.5 me-1 rounded text-studio-muted/70 hover:text-studio-text hover:bg-studio-card opacity-0 group-hover:opacity-100 focus:opacity-100 transition-studio-transform duration-fast ease-studio-out"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -169,7 +169,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
               type="button"
               onClick={onToggleSplit}
               title="Toggle side-by-side 3D Viewport + Script Editor"
-              className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${
+              className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                 splitMode
                   ? 'bg-studio-accent/18 border-studio-accent/60 text-studio-accent'
                   : 'bg-studio-card/70 border-studio-border/70 text-studio-muted hover:text-studio-text'
@@ -206,7 +206,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
             <button
               type="button"
               onClick={() => onToggleEnabled(targetObject.id, !isEnabled)}
-              className={`ms-1 px-1.5 py-0.2 rounded text-[10px] font-semibold transition-colors shrink-0 ${
+              className={`ms-1 px-1.5 py-0.2 rounded text-[10px] font-semibold transition-studio-transform duration-fast ease-studio-out shrink-0 ${
                 isEnabled
                   ? 'bg-studio-success/15 text-studio-success hover:bg-studio-success/25'
                   : 'bg-studio-warning/15 text-studio-warning hover:bg-studio-warning/25'
@@ -225,7 +225,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
             disabled={isTesting}
             onClick={onRunTest}
             title="Run & Test Script"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 disabled:opacity-50 text-studio-text text-[11px] font-semibold transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 disabled:opacity-50 text-studio-text text-[11px] font-semibold transition-studio-transform duration-fast ease-studio-out"
           >
             {isTesting ? (
               <Loader2 className="w-3 h-3 animate-spin text-studio-accent" />
@@ -239,7 +239,7 @@ export const ScriptIdeToolbar: React.FC<ScriptIdeToolbarProps> = ({
             type="button"
             onClick={onClearOutput}
             title="Clear Console Output"
-            className="p-1 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/70 transition-colors"
+            className="p-1 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/70 transition-studio-transform duration-fast ease-studio-out"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { AccessoryKind, ResolvedAccessories } from '../../api/types';
 import { AccessoryInstance, createAccessoryGroup } from './avatarAccessories';
+import { TEXTURE_RENDER_STYLE } from './clothingTemplate';
 
 export type HumanoidPart = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
 export type AvatarAnimationState = 'idle' | 'walk' | 'jump';
@@ -17,6 +18,10 @@ export interface UserAvatarColors {
   rightLegColor: string;
   hatId?: string;
   shirtId?: string;
+  skinId?: string;
+  headDecalId?: string;
+  wristId?: string;
+  waistId?: string;
 }
 
 export const DEFAULT_AVATAR_COLORS: UserAvatarColors = {
@@ -148,16 +153,22 @@ export function buildHumanoidAvatar(
     rightLeg: rightLegGroup
   };
 
-  const accessorySlots: Record<Exclude<AccessoryKind, 'pants'>, THREE.Group> = {
-    hat: headGroup, hair: headGroup, face: headGroup, shirt: torsoGroup, back: torsoGroup
+  const accessorySlots: Partial<Record<Exclude<AccessoryKind, 'pants' | 'wrist'>, THREE.Group>> = {
+    hat: headGroup, hair: headGroup, face: headGroup, shirt: torsoGroup, back: torsoGroup, waist: torsoGroup
   };
+  // Slots with one instance per limb: the primitive geometry is authored for
+  // one limb and mounted on both sides, like pants.
+  const pairedSlots: ReadonlySet<AccessoryKind> = new Set(['pants', 'wrist']);
   const equipped: Partial<Record<AccessoryKind, AccessoryInstance[]>> = {};
   const equippedKeys: Partial<Record<AccessoryKind, string>> = {};
 
   const setAccessories = (next: ResolvedAccessories) => {
-    const kinds: AccessoryKind[] = ['hat', 'shirt', 'hair', 'face', 'back', 'pants'];
+    const kinds: AccessoryKind[] = ['hat', 'shirt', 'hair', 'face', 'back', 'pants', 'wrist', 'waist'];
     for (const kind of kinds) {
-      const desired = next[kind];
+      const wanted = next[kind];
+      // Painted garments arrive as registry texture layers (clothingRenderer),
+      // never as primitives over the body.
+      const desired = wanted?.style === TEXTURE_RENDER_STYLE ? undefined : wanted;
       const key = desired ? `${desired.style}:${desired.color}` : '';
       if (equippedKeys[kind] === key) continue;
 
@@ -165,16 +176,18 @@ export function buildHumanoidAvatar(
       delete equipped[kind];
 
       if (desired) {
-        if (kind === 'pants') {
-          const left = createAccessoryGroup('pants', desired);
-          const right = createAccessoryGroup('pants', desired);
-          leftLegGroup.add(left.group);
-          rightLegGroup.add(right.group);
+        if (pairedSlots.has(kind)) {
+          const left = createAccessoryGroup(kind, desired);
+          const right = createAccessoryGroup(kind, desired);
+          const target = kind === 'wrist' ? [leftArmGroup, rightArmGroup] : [leftLegGroup, rightLegGroup];
+          target[0].add(left.group);
+          target[1].add(right.group);
           equipped[kind] = [left, right];
         } else {
           const created = createAccessoryGroup(kind, desired);
-          accessorySlots[kind].add(created.group);
-          equipped[kind] = [created];
+          const slot = accessorySlots[kind as Exclude<AccessoryKind, 'pants' | 'wrist'>];
+          if (slot) slot.add(created.group);
+          equipped[kind] = slot ? [created] : [];
         }
       }
       equippedKeys[kind] = key;

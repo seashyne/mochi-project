@@ -138,7 +138,7 @@ export const StudioExplorerServiceRow: React.FC<StudioExplorerServiceRowProps> =
             }}
             title={`Insert object into ${name}`}
             aria-label={`Insert object into ${name}`}
-            className="p-0.5 rounded bg-studio-card/75 text-studio-muted hover:text-studio-accent hover:bg-studio-accent/20 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+            className="p-0.5 rounded bg-studio-card/75 text-studio-muted hover:text-studio-accent hover:bg-studio-accent/20 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-studio-transform duration-fast ease-studio-out"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>

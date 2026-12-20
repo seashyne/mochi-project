@@ -1,7 +1,6 @@
 /* Modern full-screen 3D player shell, floating glass HUD, and in-app launch overlay. */
 
 .mochi-player-shell {
-  --player-target-size: 32px;
   position: relative;
   width: 100%;
   height: 100vh;
@@ -9,12 +8,6 @@
   overflow: hidden;
   background-color: var(--mochi-bg);
   container: player-stage / inline-size;
-}
-
-@media (pointer: coarse) {
-  .mochi-player-shell {
-    --player-target-size: 44px;
-  }
 }
 
 .mochi-player-topbar {
@@ -34,6 +27,25 @@
   background-color: var(--mochi-sidebar);
   color: var(--mochi-text);
   border-inline-end: 1px solid var(--mochi-border);
+}
+
+.mochi-sidebar-portal-collapsed {
+  width: 4.25rem;
+}
+
+/* Phones: the portal rail becomes a slide-over drawer with a scrim so the
+ * page content keeps the full viewport width instead of losing a quarter. */
+@media (max-width: 767px) {
+  .mochi-sidebar-portal {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    width: min(18rem, 86dvw);
+    height: 100dvh;
+    box-shadow: var(--player-shadow-dialog);
+    animation: mochi-drawer-enter var(--mochi-dur-base) var(--mochi-ease-out);
+  }
 }
 
 .mochi-player-sidebar-drawer {
@@ -109,7 +121,7 @@
 }
 
 .mochi-drawer-enter {
-  animation: mochi-drawer-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: mochi-drawer-enter var(--mochi-dur-base) var(--mochi-ease-out);
 }
 
 /* Auto-hide touch controls on fine-pointer desktop unless manually enabled. */
@@ -136,7 +148,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mochi-launch-beam,
-  .mochi-drawer-enter {
+  .mochi-drawer-enter,
+  .mochi-sidebar-portal {
     animation: none;
   }
 }

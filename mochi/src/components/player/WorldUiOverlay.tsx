@@ -95,8 +95,8 @@ const PromptItem: React.FC<{ prompt: ProjectedProximityPrompt; store: WorldUiSto
         {prompt.holdDuration > 0 ? (
           <span className="mt-1 h-1 w-full rounded-full bg-[color:var(--player-hover)] overflow-hidden">
             <span
-              className="block h-full bg-[color:var(--player-accent)] transition-[width] duration-75"
-              style={{ width: `${pct}%` }}
+              className="block h-full w-full origin-left bg-[color:var(--player-accent)] transition-studio-transform duration-fast"
+              style={{ transform: `scaleX(${pct / 100})` }}
             />
           </span>
         ) : null}

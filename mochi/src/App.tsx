@@ -11,7 +11,6 @@ import { useAvatarStore } from './store/useAvatarStore';
 import { useSocialStore } from './store/useSocialStore';
 import { gamesApi } from './api/games';
 import { GameSummary } from './api/types';
-import { INITIAL_GAMES, mergePublishedCatalog } from './api/catalogDefaults';
 import {
   parseStudioRoute, parsePlayRoute, resolveStudioExternalUrl, resolveNavPath,
   resolvePlayPath, isStudioPathname, getNavTabFromPathname,
@@ -27,6 +26,7 @@ import { useAppBootstrap } from './apps/shared/useAppBootstrap';
 import { AppLoadingScreen } from './apps/shared/AppLoadingScreen';
 import { useM29PortalSync, usePortalPopStateSync } from './hooks/useM29PortalSync';
 import { usePortalAuthModal } from './hooks/usePortalAuthModal';
+import { useResponsiveSidebar } from './hooks/useResponsiveSidebar';
 import { NativeUpdateBanner } from './components/common/NativeUpdateBanner';
 import { NativeWindowBar } from './components/common/NativeWindowBar';
 import { useDesktopShellGuard } from './native/useDesktopShellGuard';
@@ -55,14 +55,15 @@ export const App: React.FC = () => {
       | LegalPageKind
       | null
   );
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useResponsiveSidebar();
   const [isPlayerMenuOpen, setIsPlayerMenuOpen] = useState(false);
   const [isGameSettingsOpen, setIsGameSettingsOpen] = useState(false);
   const [profileLookup, setProfileLookup] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseProfilePathname(window.location.pathname).identifier : null
   );
-  const [games, setGames] = useState<GameSummary[]>(INITIAL_GAMES);
-  const [activeGame, setActiveGame] = useState<GameSummary | null>(INITIAL_GAMES[0]);
+  // The catalog starts empty and is filled only with games that real creators published.
+  const [games, setGames] = useState<GameSummary[]>([]);
+  const [activeGame, setActiveGame] = useState<GameSummary | null>(null);
   const [catalogSearch, setCatalogSearch] = useState('');
 
   const openStudioApp = useCallback((mapId?: string | null) => {
@@ -105,12 +106,13 @@ export const App: React.FC = () => {
   const refreshPublishedGames = useCallback(async () => {
     try {
       const res = await gamesApi.list({ limit: 24 });
-      if (res?.games && Array.isArray(res.games) && res.games.length > 0) {
-        const merged = mergePublishedCatalog(res.games);
-        setGames(merged);
-        setActiveGame((curr) => curr ?? merged[0] ?? null);
-      }
-    } catch { /* Fallback */ }
+      if (!res?.games || !Array.isArray(res.games)) return;
+      const published = res.games.filter((g) => !g.status || g.status === 'published');
+      setGames(published);
+      setActiveGame((curr) =>
+        curr && published.some((g) => g.id === curr.id) ? curr : published[0] ?? null
+      );
+    } catch { /* Keep the last known catalog when the request fails. */ }
   }, []);
 
   useEffect(() => { void refreshPublishedGames(); }, [refreshPublishedGames]);
@@ -121,7 +123,7 @@ export const App: React.FC = () => {
   }, [user?.id, token]);
 
   const { isAuthModalOpen, authMode, handleOpenAuth, handleCloseAuth, handleAuthSuccess } =
-    usePortalAuthModal({ activeTab, navigateToTab });
+    usePortalAuthModal({ activeTab, navigateToTab, isInitialized, user });
 
   const handleOpenProfile = useCallback(() => {
     setProfileLookup(null);
@@ -206,7 +208,7 @@ export const App: React.FC = () => {
   const isPlayerMode = activeTab === 'player' && Boolean(user);
   const isAppShell = Boolean(user) || isNativeDesktop;
   const shellClass = isPlayerMode
-    ? 'h-screen h-[100dvh] overflow-hidden bg-[#090b10] text-white flex flex-col font-sans relative'
+    ? 'h-screen h-[100dvh] overflow-hidden bg-tone-bg text-tone-text flex flex-col font-sans relative'
     : `${isAppShell ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen min-h-[100dvh]'} bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] flex flex-col font-sans transition-colors`;
 
   return (
@@ -239,8 +241,9 @@ export const App: React.FC = () => {
           <Sidebar
             user={user}
             overlay={isPlayerMode}
+            collapsible={!isPlayerMode}
             isOpen={isPlayerMode ? isPlayerMenuOpen : isSidebarOpen}
-            onClose={isPlayerMode ? () => setIsPlayerMenuOpen(false) : undefined}
+            onClose={isPlayerMode ? () => setIsPlayerMenuOpen(false) : () => setIsSidebarOpen(false)}
             onOpenGameSettings={isPlayerMode ? () => setIsGameSettingsOpen(true) : undefined}
             onLeaveGame={isPlayerMode ? () => navigateToTab('home') : undefined}
             activeSection={activeTab}

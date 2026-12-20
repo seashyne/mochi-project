@@ -123,7 +123,7 @@ export const StudioWorkspaceCustomizer: React.FC<StudioWorkspaceCustomizerProps>
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
           >
             <X className="w-4 h-4" />
           </button>
@@ -143,7 +143,7 @@ export const StudioWorkspaceCustomizer: React.FC<StudioWorkspaceCustomizerProps>
                   data-testid={`studio-customizer-tab-${item.id}`}
                   aria-pressed={active}
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-start transition-all shrink-0 ${
+                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-start transition-studio-transform duration-fast ease-studio-out shrink-0 ${
                     active
                       ? 'border-studio-accent/55 bg-studio-accent/16 text-studio-text font-semibold shadow-sm'
                       : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/60'

@@ -15,8 +15,17 @@ import {
   type RuntimeExperienceCapabilities
 } from '../../engine/runtime';
 import type { HumanoidAvatarInstance } from '../../engine/avatar/avatarBuilder';
+import { stepEmoteAnimation } from '../../engine/avatar/avatarEmotes';
+import type { MochiAnimationClip } from '../../engine/animation/clip';
 import type { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
 import type { CameraLockMode } from '../../store/useGameSettingsStore';
+
+export interface ActiveEmoteRuntime {
+  id: string;
+  elapsed: number;
+  durationSec: number;
+  clips?: MochiAnimationClip[];
+}
 
 export interface PlayerFrameContext {
   state: NormalizedInputState;
@@ -38,6 +47,7 @@ export interface PlayerFrameContext {
   fallRespawn?: FallRespawnTracker;
   onFallRespawn?: () => void;
   onFallCountdown?: (sec: number) => void;
+  emote?: { current: ActiveEmoteRuntime | null };
 }
 
 function lerpAngle(current: number, target: number, factor: number): number {
@@ -111,12 +121,20 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
     const walkSpeed = caps?.walkSpeed ?? 7.5;
     const sprintSpeed = walkSpeed * (caps?.sprintMultiplier ?? 1.55);
     const moveMag = Math.hypot(state.axes.x, state.axes.y);
-    if (!controller.getGrounded()) avatar.setJumpPose(true);
-    else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? sprintSpeed : walkSpeed), dt);
+    const emote = ctx.emote?.current ?? null;
+    if (emote && emote.elapsed < emote.durationSec) {
+      emote.elapsed += dt;
+      stepEmoteAnimation(avatar, emote.id, emote.elapsed, emote.clips);
+    } else {
+      if (emote && ctx.emote) ctx.emote.current = null;
+      if (!controller.getGrounded()) avatar.setJumpPose(true);
+      else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? sprintSpeed : walkSpeed), dt);
+    }
   }
 
   followCamera.setTarget(pos);
   multiplayer.updateLocalPlayer(localPos, smoothYaw);
+  runtime?.audio.setListener(pos, followCamera.getYaw());
   runtime?.update(dt);
   if (caps?.voiceChatEnabled !== false) {
     voiceClient?.updateSpatial(pos, followCamera.getYaw(), multiplayer.getPeerPositions());

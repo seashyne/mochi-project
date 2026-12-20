@@ -130,7 +130,7 @@ export const StudioInsertObjectPicker: React.FC<StudioInsertObjectPickerProps> =
       </div>
 
       <div className="px-2.5 pt-2 pb-1.5 space-y-1.5 border-b border-studio-border/45">
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-studio-bg/90 border border-studio-border/55 focus-within:border-studio-accent transition-colors">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-studio-bg/90 border border-studio-border/55 focus-within:border-studio-accent transition-studio-transform duration-fast ease-studio-out">
           <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
           <input
             ref={inputRef}
@@ -152,7 +152,7 @@ export const StudioInsertObjectPicker: React.FC<StudioInsertObjectPickerProps> =
               key={cat.id}
               type="button"
               onClick={() => setCategory(cat.id)}
-              className={`px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
+              className={`px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-studio-transform duration-fast ease-studio-out ${
                 category === cat.id
                   ? 'bg-studio-accent/20 text-studio-accent font-semibold'
                   : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -187,7 +187,7 @@ export const StudioInsertObjectPicker: React.FC<StudioInsertObjectPickerProps> =
                       data-testid={`insert-option-${item.type}`}
                       onMouseEnter={() => setActiveIndex(flatIdx)}
                       onClick={() => { onSelect(item.type); onClose(); }}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-start transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-start transition-studio-transform duration-fast ease-studio-out ${
                         active ? 'bg-studio-accent/20 text-studio-text' : 'hover:bg-studio-card/70 text-studio-text/90'
                       }`}
                     >

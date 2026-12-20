@@ -33,7 +33,7 @@ export const StudioDockIndicator: React.FC<StudioDockIndicatorProps> = ({
             pointerEvents: 'none',
             zIndex: 50
           }}
-          className="bg-studio-accent/20 border-2 border-dashed border-studio-accent rounded transition-all duration-75"
+          className="bg-studio-accent/20 border-2 border-dashed border-studio-accent rounded transition-studio-transform duration-fast ease-studio-out"
         />
       )}
 

@@ -59,7 +59,7 @@ export const SkyboxPickerField: React.FC<SkyboxPickerFieldProps> = ({
             type="button"
             onClick={() => onChange(preset.id)}
             title={preset.label}
-            className={`relative aspect-square rounded-[3px] overflow-hidden border transition-colors ${
+            className={`relative aspect-square rounded-[3px] overflow-hidden border transition-studio-transform duration-fast ease-studio-out ${
               preset.id === value
                 ? 'border-studio-accent ring-1 ring-studio-accent/50'
                 : 'border-studio-border hover:border-studio-muted'
@@ -104,7 +104,7 @@ export const SkyboxPickerField: React.FC<SkyboxPickerFieldProps> = ({
               type="button"
               onClick={() => onChange(preset.id)}
               title={`${preset.label} (CDN HDRI)`}
-              className={`relative aspect-square rounded-[3px] overflow-hidden border transition-colors ${
+              className={`relative aspect-square rounded-[3px] overflow-hidden border transition-studio-transform duration-fast ease-studio-out ${
                 preset.id === value
                   ? 'border-studio-accent ring-1 ring-studio-accent/50'
                   : 'border-studio-border hover:border-studio-muted'

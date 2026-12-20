@@ -21,18 +21,18 @@ function createM31MockDb(): D1Database {
         avatars.set(uid, {
           user_id: args[0], model_type: args[1], head_color: args[2], torso_color: args[3],
           left_arm_color: args[4], right_arm_color: args[5], left_leg_color: args[6], right_leg_color: args[7],
-          hat_id: args[8], shirt_id: args[9], pants_id: args[10], face_id: args[11], hair_id: args[12], back_id: args[13], emote_ids: args[14], updated_at: args[15]
+          hat_id: args[8], shirt_id: args[9], pants_id: args[10], face_id: args[11], hair_id: args[12], back_id: args[13], part_ids: args[14], emote_ids: args[15], updated_at: args[16]
         });
       }
       return { results: [] };
     }
     if (q.startsWith('UPDATE user_avatars SET')) {
-      const uid = String(args[15]);
+      const uid = String(args[16]);
       const prev = avatars.get(uid) ?? {};
       avatars.set(uid, {
         ...prev, model_type: args[0], head_color: args[1], torso_color: args[2],
         left_arm_color: args[3], right_arm_color: args[4], left_leg_color: args[5], right_leg_color: args[6],
-        hat_id: args[7], shirt_id: args[8], pants_id: args[9], face_id: args[10], hair_id: args[11], back_id: args[12], emote_ids: args[13], updated_at: args[14]
+        hat_id: args[7], shirt_id: args[8], pants_id: args[9], face_id: args[10], hair_id: args[11], back_id: args[12], part_ids: args[13], emote_ids: args[14], updated_at: args[15]
       });
       return { results: [] };
     }
@@ -65,30 +65,23 @@ function createM31MockDb(): D1Database {
 }
 
 describe('M31 7-Slot Avatar Catalog & Creator UGC Upload API', () => {
-  it('lists all 7 slots, equips full 7-slot avatar, and validates UGC mesh bounds/triangles', async () => {
+  it('ships no built-in accessories, rejects removed mock ids, and validates UGC mesh bounds/triangles', async () => {
     const db = createM31MockDb();
     const env = { DB: db, JWT_SECRET: 'test-secret-key-32-bytes-minimum-length' } as MochiEnv;
     const token = await signToken({ id: 'u1', username: 'alice', email: 'alice@mochi.local', role: 'creator' }, env.JWT_SECRET!);
 
+    // With an empty registry the catalog exposes no built-in items.
     const catRes = await app.request('/api/v1/avatars/catalog', {}, env);
     expect(catRes.status).toBe(200);
     const catJson = await catRes.json() as { items: Array<{ kind: string }> };
-    const kinds = new Set(catJson.items.map((i) => i.kind));
-    for (const expected of ['hat', 'shirt', 'hair', 'face', 'back', 'pants', 'emote']) {
-      expect(kinds.has(expected)).toBe(true);
-    }
+    expect(catJson.items).toEqual([]);
 
+    // Ids from the removed curated mock catalog cannot be equipped any more.
     const equipRes = await app.request('/api/v1/avatars/me', {
       method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        hatId: 'hat_crown_royal', hairId: 'hair_spikes', faceId: 'face_shades',
-        backId: 'back_wings', shirtId: 'shirt_hoodie_zip', pantsId: 'pants_cargo', emoteIds: ['emote_wave']
-      })
+      body: JSON.stringify({ hatId: 'hat_crown_royal', hairId: 'hair_spikes', emoteIds: ['emote_wave'] })
     }, env);
-    expect(equipRes.status).toBe(200);
-    expect((await equipRes.json() as { avatar: Record<string, unknown> }).avatar).toMatchObject({
-      hairId: 'hair_spikes', faceId: 'face_shades', backId: 'back_wings', pantsId: 'pants_cargo', emoteIds: ['emote_wave']
-    });
+    expect(equipRes.status).toBe(400);
 
     const badTris = await app.request('/api/v1/avatars/ugc', {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

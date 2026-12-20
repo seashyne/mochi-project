@@ -1,6 +1,6 @@
 // Shop, Wallet, Ledger, and Inventory Domain Models and Row Mappers
 
-export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'emote' | 'theme';
+export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'skin' | 'headDecal' | 'wrist' | 'waist' | 'emote' | 'emote_pack' | 'theme';
 
 export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
   'hat',
@@ -9,7 +9,12 @@ export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
   'face',
   'hair',
   'back',
+  'skin',
+  'headDecal',
+  'wrist',
+  'waist',
   'emote',
+  'emote_pack',
   'theme'
 ] as const;
 
@@ -28,6 +33,7 @@ export interface ShopItem {
   sales: number;
   createdAt: string;
   updatedAt: string;
+  featured: boolean;
 }
 
 export interface ShopItemRow {
@@ -43,6 +49,7 @@ export interface ShopItemRow {
   sales: number;
   created_at: string;
   updated_at: string;
+  featured?: number | null;
 }
 
 export function mapShopItemRow(row: ShopItemRow): ShopItem {
@@ -58,7 +65,8 @@ export function mapShopItemRow(row: ShopItemRow): ShopItem {
     thumbKey: row.thumb_key,
     sales: row.sales,
     createdAt: row.created_at,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at,
+    featured: Boolean(row.featured)
   };
 }
 
@@ -67,6 +75,10 @@ export interface Wallet {
   balance: number;
   earnedBalance: number;
   updatedAt: string;
+  promoBalance: number;
+  purchasedBalance: number;
+  earnedPending: number;
+  frozenBalance: number;
 }
 
 export interface WalletRow {
@@ -74,14 +86,31 @@ export interface WalletRow {
   balance: number;
   earned_balance: number;
   updated_at: string;
+  promo_balance?: number | null;
+  purchased_balance?: number | null;
+  earned_pending?: number | null;
+  frozen_balance?: number | null;
+}
+
+function optionalNumber(value: number | null | undefined): number | null {
+  return value === undefined || value === null ? null : Number(value);
 }
 
 export function mapWalletRow(row: WalletRow): Wallet {
+  const balance = Number(row.balance ?? 0);
+  const earnedBalance = Number(row.earned_balance ?? 0);
+  const promo = optionalNumber(row.promo_balance);
+  const purchased = optionalNumber(row.purchased_balance);
+  const leftover = Math.max(0, balance - earnedBalance);
   return {
     userId: row.user_id,
-    balance: row.balance,
-    earnedBalance: row.earned_balance,
-    updatedAt: row.updated_at
+    balance,
+    earnedBalance,
+    updatedAt: row.updated_at,
+    promoBalance: promo ?? leftover,
+    purchasedBalance: purchased ?? leftover,
+    earnedPending: optionalNumber(row.earned_pending) ?? 0,
+    frozenBalance: optionalNumber(row.frozen_balance) ?? 0
   };
 }
 

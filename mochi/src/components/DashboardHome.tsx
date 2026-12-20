@@ -79,7 +79,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               alt={activeHero.title}
               fetchPriority="high"
               decoding="async"
-              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 scale-[1.02]"
+              className="absolute inset-0 w-full h-full object-cover object-center transition-mochi-ui duration-slow scale-[1.02]"
             />
           ) : (
             <GameCoverEmpty className="absolute inset-0" />
@@ -89,7 +89,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(96deg, rgba(6,9,15,0.94) 0%, rgba(6,9,15,0.72) 48%, rgba(6,9,15,0.2) 100%), linear-gradient(0deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.12) 65%)'
+                'linear-gradient(96deg, rgba(12,13,16,0.92) 0%, rgba(12,13,16,0.68) 48%, rgba(12,13,16,0.18) 100%), linear-gradient(0deg, rgba(12,13,16,0.90) 0%, rgba(12,13,16,0.10) 65%)'
             }}
           />
 
@@ -147,7 +147,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       {/* Clean Genre Filter Strip & Discovery Grid Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-sm font-extrabold text-[color:var(--mochi-text)]">
+          <h2 className="text-base font-extrabold text-[color:var(--mochi-text)]">
             {t.pages.homeRecommendedTitle}
           </h2>
           <span className="px-2.5 py-0.5 rounded-full bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] text-[11px] font-semibold text-[color:var(--mochi-text-muted)] tabular-nums">
@@ -164,7 +164,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-mochi-ui border ${
                   isActive
                     ? 'mochi-btn-primary border-transparent'
                     : 'bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] border-[color:var(--mochi-border)]'

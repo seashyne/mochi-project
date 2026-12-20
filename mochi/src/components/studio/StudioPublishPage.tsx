@@ -216,7 +216,7 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
                       key={kind}
                       type="button"
                       onClick={() => onVersionChange(bumpSemanticVersion(effectiveGameVersion, kind))}
-                      className="px-2.5 py-1 rounded-lg bg-studio-bg hover:bg-studio-accent/20 border border-studio-border text-[11px] font-mono font-semibold text-studio-text hover:text-studio-accent transition-colors"
+                      className="px-2.5 py-1 rounded-lg bg-studio-bg hover:bg-studio-accent/20 border border-studio-border text-[11px] font-mono font-semibold text-studio-text hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
                     >
                       +{kind} ({bumpSemanticVersion(effectiveGameVersion, kind)})
                     </button>

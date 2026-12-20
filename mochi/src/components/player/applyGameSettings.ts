@@ -1,6 +1,5 @@
 // Applies persisted graphics, camera, and audio settings directly to a live 3D RuntimeEngine session.
 
-import * as THREE from 'three';
 import { RuntimeEngine } from '../../engine/runtimeEngine';
 import { FollowCamera } from '../../engine/camera/followCamera';
 import { GameRuntime } from '../../engine/runtime';
@@ -8,6 +7,7 @@ import {
   GameSettingsValues,
   resolveEffectiveQuality
 } from '../../store/useGameSettingsStore';
+import { computeCoreRenderProfile } from '../../engine/runtime/renderProfile';
 
 export interface ComputedRenderProfile {
   effectiveLevel: number;
@@ -18,28 +18,18 @@ export interface ComputedRenderProfile {
   farPlane: number;
 }
 
-const QUALITY_SCALE_TABLE = [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.35, 1.55, 1.8, 2.0];
-
 export function computeRenderProfile(
   settings: GameSettingsValues,
   devicePixelRatio = 1
 ): ComputedRenderProfile {
-  const effectiveLevel = resolveEffectiveQuality(settings);
-  const clampedDpr = Math.max(1, Math.min(2, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1));
-  const targetRatio = QUALITY_SCALE_TABLE[effectiveLevel - 1] ?? 1.0;
-  const pixelRatio = Number((effectiveLevel <= 5 ? targetRatio : Math.min(clampedDpr, targetRatio)).toFixed(2));
-  const shadows = settings.shadowsEnabled && effectiveLevel >= 4;
-  const bloom = settings.bloomEnabled && effectiveLevel >= 5;
-  const bloomIntensity = bloom ? Number((0.2 + (effectiveLevel - 4) * 0.06).toFixed(2)) : 0;
-  const farPlane = 250 + effectiveLevel * 95;
-
+  const core = computeCoreRenderProfile(resolveEffectiveQuality(settings), settings, devicePixelRatio);
   return {
-    effectiveLevel,
-    pixelRatio,
-    shadows,
-    bloom,
-    bloomIntensity,
-    farPlane
+    effectiveLevel: core.effectiveLevel,
+    pixelRatio: core.pixelRatio,
+    shadows: core.shadows,
+    bloom: core.bloom,
+    bloomIntensity: core.bloomIntensity,
+    farPlane: core.farPlane
   };
 }
 
@@ -68,14 +58,9 @@ export function applyGameSettingsToSession(
     }
   }
 
-  const scene = targets.engine?.getScene();
-  if (scene) {
-    scene.traverse((obj) => {
-      if (obj instanceof THREE.DirectionalLight) {
-        obj.castShadow = profile.shadows;
-      }
-    });
-  }
+  // Do not rewrite authored light.castShadow flags. Playtest uses the same
+  // global shadowMap switch, so a creator's per-light choices survive both
+  // surfaces and the user's shadow preference only gates the shadow pass.
 
   const camera = targets.engine?.getCamera();
   if (camera) {

@@ -49,20 +49,20 @@ export const NativeUpdateBanner: React.FC<NativeUpdateBannerProps> = ({ initialU
 
   return (
     <div
-      className="w-full px-4 py-1.5 bg-studio-panel border-b border-studio-border text-xs text-studio-text flex items-center justify-between gap-3 shrink-0"
+      className="w-full px-4 py-1.5 bg-tone-panel border-b border-tone-border text-xs text-tone-text flex items-center justify-between gap-3 shrink-0"
       data-testid="native-update-banner"
     >
       <div className="flex items-center gap-2 min-w-0 truncate">
-        <span className="font-semibold text-studio-accent">{t.pages.nativeUpdateReady}</span>
-        {update.latestVersion && <span className="font-mono text-studio-muted">v{update.latestVersion}</span>}
-        {update.sha256 && <span className="font-mono text-[10px] text-studio-muted hidden sm:inline">sha256:{update.sha256.slice(0, 12)}</span>}
+        <span className="font-semibold text-tone-accent">{t.pages.nativeUpdateReady}</span>
+        {update.latestVersion && <span className="font-mono text-tone-text-muted">v{update.latestVersion}</span>}
+        {update.sha256 && <span className="font-mono text-[10px] text-tone-text-muted hidden sm:inline">sha256:{update.sha256.slice(0, 12)}</span>}
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <a
           href={update.downloadUrl ?? '#'}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-studio-accent text-white font-semibold hover:opacity-90"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-tone-accent text-tone-on-accent font-semibold hover:opacity-90"
           data-testid="native-update-download"
         >
           <Download className="w-3.5 h-3.5" />
@@ -72,7 +72,7 @@ export const NativeUpdateBanner: React.FC<NativeUpdateBannerProps> = ({ initialU
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t.auth.close}
-          className="p-1 rounded hover:bg-studio-card text-studio-muted hover:text-studio-text"
+          className="p-1 rounded hover:bg-tone-card text-tone-text-muted hover:text-tone-text"
           data-testid="native-update-dismiss"
         >
           <X className="w-3.5 h-3.5" />

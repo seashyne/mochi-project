@@ -34,6 +34,11 @@
   --player-hover-strong: color-mix(in oklab, var(--mochi-text) 14%, transparent);
   --player-active: color-mix(in oklab, var(--mochi-blue) 24%, transparent);
 
+  /* Touch target floor for every mochi-hud-btn. Declared on :root so buttons
+   * rendered outside .mochi-player-shell (in-game drawer, portal dialogs) keep
+   * the 32/44px minimum too. */
+  --player-target-size: 32px;
+
   /* Shape & elevation: soft 12-16px radii, layered quiet shadows. */
   --player-radius-sm: 10px;
   --player-radius-md: 12px;
@@ -41,6 +46,12 @@
   --player-shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
   --player-shadow-dialog: 0 36px 104px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --player-blur: 18px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --player-target-size: 44px;
+  }
 }
 
 /* Light themes lift the glass surfaces so HUD stays readable on bright keys. */
@@ -71,7 +82,7 @@ html.light {
   justify-content: center;
   gap: 0.4rem;
   border-radius: var(--player-radius-sm);
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  transition: background-color var(--mochi-dur-fast) var(--mochi-ease-out), color var(--mochi-dur-fast) var(--mochi-ease-out), border-color var(--mochi-dur-fast) var(--mochi-ease-out), transform var(--mochi-dur-fast) var(--mochi-ease-out);
 }
 
 .mochi-hud-btn:active {
@@ -144,7 +155,7 @@ html.light {
 }
 
 .mochi-hud-hover {
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--mochi-dur-fast) var(--mochi-ease-out), color var(--mochi-dur-fast) var(--mochi-ease-out);
 }
 
 .mochi-hud-hover:hover {

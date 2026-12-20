@@ -55,12 +55,12 @@ const ToggleRow: React.FC<{
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`w-9 h-5 rounded-full border transition-colors relative shrink-0 ${
+      className={`w-9 h-5 rounded-full border transition-studio-transform duration-fast ease-studio-out relative shrink-0 ${
         checked ? 'bg-studio-accent/80 border-studio-accent' : 'bg-studio-bg border-studio-border'
       }`}
     >
       <span
-        className={`absolute top-[2px] w-3.5 h-3.5 rounded-full bg-studio-text shadow-sm transition-all ${
+        className={`absolute top-[2px] w-3.5 h-3.5 rounded-full bg-studio-text shadow-sm transition-studio-transform duration-fast ease-studio-out ${
           checked ? 'start-[18px]' : 'start-[2px]'
         }`}
       />
@@ -91,7 +91,7 @@ export const ExpWorldPhysicsTab: React.FC<{
               data-testid={`exp-physics-preset-${preset.id}`}
               aria-pressed={active}
               onClick={() => onChange(preset.patch)}
-              className={`p-2.5 rounded-xl border text-start space-y-0.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-start space-y-0.5 transition-studio-transform duration-fast ease-studio-out ${
                 active
                   ? 'border-studio-accent bg-studio-accent/16 text-studio-text shadow-sm'
                   : 'border-studio-border/70 bg-studio-bg/80 text-studio-muted hover:text-studio-text hover:border-studio-accent/50'
@@ -148,7 +148,7 @@ export const ExpAvatarCameraTab: React.FC<{
               type="button"
               aria-pressed={settings.avatarType === opt.id}
               onClick={() => onChange({ avatarType: opt.id })}
-              className={`p-2.5 rounded-xl border text-start space-y-0.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-start space-y-0.5 transition-studio-transform duration-fast ease-studio-out ${
                 settings.avatarType === opt.id
                   ? 'border-studio-accent bg-studio-accent/16 text-studio-text font-semibold'
                   : 'border-studio-border/70 bg-studio-bg/80 text-studio-muted hover:text-studio-text'
@@ -172,7 +172,7 @@ export const ExpAvatarCameraTab: React.FC<{
               type="button"
               aria-pressed={settings.cameraMode === opt.id}
               onClick={() => onChange({ cameraMode: opt.id })}
-              className={`p-2.5 rounded-xl border text-start space-y-0.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-start space-y-0.5 transition-studio-transform duration-fast ease-studio-out ${
                 settings.cameraMode === opt.id
                   ? 'border-studio-accent bg-studio-accent/16 text-studio-text font-semibold'
                   : 'border-studio-border/70 bg-studio-bg/80 text-studio-muted hover:text-studio-text'

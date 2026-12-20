@@ -109,14 +109,14 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`group flex flex-col items-center justify-start gap-1 min-w-[54px] px-1.5 py-1 rounded-[var(--studio-radius-control)] border text-[10px] font-medium leading-none transition-all duration-150 ${
+        className={`group flex flex-col items-center justify-start gap-1 min-w-[54px] px-1.5 py-1 rounded-[var(--studio-radius-control)] border text-[10px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out ${
           open
             ? 'border-studio-accent/55 bg-studio-accent/14 text-studio-text font-semibold'
             : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/75 hover:border-studio-border/50'
         }`}
         title="Insert a part"
       >
-        <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-studio-bg/35 group-hover:bg-studio-bg/70 group-hover:scale-[1.06] transition-transform duration-150">
+        <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-studio-bg/35 group-hover:bg-studio-bg/70 group-hover:scale-[1.06] transition-studio-transform duration-fast ease-studio-out">
           <IconBlock className="w-5 h-5" />
         </span>
         <span className="flex items-center gap-0.5">
@@ -134,7 +134,7 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
                 onAddObject(item.type);
                 setOpen(false);
               }}
-              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-medium text-studio-text hover:bg-studio-accent/16 transition-colors"
+              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-medium text-studio-text hover:bg-studio-accent/16 transition-studio-transform duration-fast ease-studio-out"
             >
               <span className="flex items-center justify-center w-5 h-5 shrink-0">{item.icon}</span>
               <span className="truncate">{item.label}</span>

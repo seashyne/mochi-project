@@ -62,7 +62,7 @@ export const PlayerCustomizePanel: React.FC<PlayerCustomizePanelProps> = ({
                 type="button"
                 onClick={() => selectPreset(preset.id)}
                 aria-pressed={active}
-                className={`p-2 rounded-xl border text-start transition-all ${
+                className={`p-2 rounded-xl border text-start transition-mochi-ui ${
                   active
                     ? 'border-[color:var(--player-accent)] bg-[color:var(--player-hover)] shadow-sm'
                     : 'border-[color:var(--player-hud-border)] bg-[color:var(--player-hover)] mochi-hud-hover-strong'

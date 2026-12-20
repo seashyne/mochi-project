@@ -230,6 +230,8 @@ export interface MultipartCompleteResponse {
 export * from './roomTypes';
 
 // User 3D humanoid avatar attributes and color customizations
+export type BodyPartId = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
+
 export interface UserAvatar {
   userId: string;
   modelType: 'humanoid_v1';
@@ -245,7 +247,12 @@ export interface UserAvatar {
   faceId?: string;
   hairId?: string;
   backId?: string;
-  emoteIds?: string[];
+  skinId?: string;
+  headDecalId?: string;
+  wristId?: string;
+  waistId?: string;
+  partIds?: Partial<Record<BodyPartId, string>>;
+  emoteIds?: string[]; emotePackId?: string;
   updatedAt: string;
 }
 
@@ -266,7 +273,7 @@ export interface AvatarApiResponse {
   avatar: UserAvatar;
 }
 
-export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants';
+export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants' | 'skin' | 'headDecal' | 'wrist' | 'waist';
 
 export interface AvatarCatalogItem {
   id: string;
@@ -287,10 +294,6 @@ export interface ResolvedAccessory {
 }
 
 export interface ResolvedAccessories {
-  hat?: ResolvedAccessory;
-  shirt?: ResolvedAccessory;
-  hair?: ResolvedAccessory;
-  face?: ResolvedAccessory;
-  back?: ResolvedAccessory;
-  pants?: ResolvedAccessory;
+  hat?: ResolvedAccessory; shirt?: ResolvedAccessory; hair?: ResolvedAccessory; face?: ResolvedAccessory; back?: ResolvedAccessory;
+  pants?: ResolvedAccessory; skin?: ResolvedAccessory; headDecal?: ResolvedAccessory; wrist?: ResolvedAccessory; waist?: ResolvedAccessory;
 }

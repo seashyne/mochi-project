@@ -164,7 +164,7 @@ export const TouchJoystick: React.FC<TouchJoystickProps> = ({
           style={{
             transform: `translate3d(${thumbPos.x}px, ${thumbPos.y}px, 0)`
           }}
-          className={`w-12 h-12 rounded-full border border-[color:var(--player-hud-border)] transition-transform duration-75 flex items-center justify-center ${
+          className={`w-12 h-12 rounded-full border border-[color:var(--player-hud-border)] transition-studio-transform duration-fast flex items-center justify-center ${
             isThumbActive
               ? 'bg-[color:var(--player-accent)] shadow-[0_0_16px_color-mix(in_oklab,var(--player-accent)_70%,transparent)] scale-95'
               : 'bg-[color:var(--player-accent-soft)] shadow-sm'
@@ -180,7 +180,7 @@ export const TouchJoystick: React.FC<TouchJoystickProps> = ({
         <button
           type="button"
           onClick={handleSprintToggle}
-          className={`w-14 h-14 rounded-full border backdrop-blur-md flex flex-col items-center justify-center gap-0.5 text-xs font-mono transition-all shadow-md active:scale-95 ${
+          className={`w-14 h-14 rounded-full border backdrop-blur-md flex flex-col items-center justify-center gap-0.5 text-xs font-mono transition-mochi-ui shadow-md active:scale-95 ${
             isSprinting
               ? 'bg-amber-500/30 border-amber-400 text-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.4)]'
               : 'bg-[color:var(--player-hud-bg)] border-[color:var(--player-hud-border)] text-[color:var(--player-hud-text-sub)] active:border-[color:var(--player-accent)]'
@@ -199,7 +199,7 @@ export const TouchJoystick: React.FC<TouchJoystickProps> = ({
           onTouchCancel={handleJumpRelease}
           onMouseDown={handleJumpPress}
           onMouseUp={handleJumpRelease}
-          className={`w-16 h-16 rounded-full border backdrop-blur-md flex flex-col items-center justify-center gap-0.5 text-xs font-mono transition-all shadow-lg active:scale-95 ${
+          className={`w-16 h-16 rounded-full border backdrop-blur-md flex flex-col items-center justify-center gap-0.5 text-xs font-mono transition-mochi-ui shadow-lg active:scale-95 ${
             isJumping
               ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text shadow-[0_0_18px_color-mix(in_oklab,var(--player-accent)_60%,transparent)]'
               : 'bg-[color:var(--player-hud-bg)] border-[color:var(--player-hud-border)] mochi-hud-text active:border-[color:var(--player-accent)]'

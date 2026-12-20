@@ -261,7 +261,7 @@ describe('Player Menu Overhaul, AudioBus Categories & Studio Respawn', () => {
       updatedAt: '2026-01-01'
     });
 
-    expect(spy).toHaveBeenCalledWith('game_arena_03');
+    expect(spy.mock.calls[0][0]).toBe('game_arena_03');
     expect(resolved.manifestJson).toContain('Starting Grid');
     spy.mockRestore();
   });

@@ -46,5 +46,18 @@ export const enStudioTeam: StudioTeamTranslations = {
   communityNewGameBtn: 'New Group Game',
   communityPublishGroupLabel: 'Publish as Community Game',
   communityPersonalProject: 'Personal Account',
-  activeDevicesHeader: 'Signed-In Devices'
+  activeDevicesHeader: 'Signed-In Devices',
+  accountSettingsNav: 'Account & Settings',
+  accountSectionTitle: 'Account, Profile & Studio Settings',
+  accountSectionHint: 'Manage your profile photo, display name, signed-in devices, theme, and workspace defaults.',
+  workspaceSwitcherLabel: 'Active Workspace',
+  switchToGroupBtn: 'Switch Workspace to Group',
+  usingGroupWorkspaceBadge: 'Active Workspace',
+  backToPersonalBtn: 'Back to Personal',
+  switchAccountBtn: 'Switch Account',
+  createAccountBtn: 'Create New Account',
+  studioSignOutBtn: 'Sign Out',
+  studioPreferencesTitle: 'Appearance & Studio Preferences',
+  communityGroupDescPlaceholder: 'Short community description (optional)...',
+  welcomeGreeting: 'Welcome back'
 };

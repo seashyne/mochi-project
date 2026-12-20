@@ -45,8 +45,8 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const effectiveSrc = !imgFailed && avatarUrl ? avatarUrl : fallbackSvg;
   const surfaceRing =
     tone === 'studio'
-      ? 'border-studio-border bg-studio-bg text-studio-text'
-      : 'border-white/15 bg-slate-900 text-white';
+      ? 'border-tone-border bg-tone-bg text-tone-text'
+      : 'border-[color:var(--mochi-border-light)] bg-[var(--mochi-surface)] text-[color:var(--mochi-text)]';
 
   return (
     <span className={`relative inline-flex shrink-0 items-center justify-center ${dims.box} ${className}`}>
@@ -69,7 +69,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
         <span
           aria-hidden="true"
           className={`absolute rounded-full border-2 ${dims.dot} ${
-            tone === 'studio' ? 'border-studio-panel' : 'border-slate-950'
+            tone === 'studio' ? 'border-tone-panel' : 'border-[color:var(--mochi-card)]'
           } ${online ? 'bg-emerald-500' : 'bg-zinc-500'}`}
         />
       )}

@@ -46,5 +46,18 @@ export const idStudioTeam: StudioTeamTranslations = {
   communityNewGameBtn: 'Game Grup Baru',
   communityPublishGroupLabel: 'Terbitkan sebagai Game Komunitas',
   communityPersonalProject: 'Akun Pribadi',
-  activeDevicesHeader: 'Perangkat yang Masuk'
+  activeDevicesHeader: 'Perangkat yang Masuk',
+  accountSettingsNav: 'Akun & Pengaturan',
+  accountSectionTitle: 'Akun, Profil & Pengaturan Studio',
+  accountSectionHint: 'Kelola foto profil, nama tampilan, perangkat aktif, tema, dan bahasa Studio.',
+  workspaceSwitcherLabel: 'Ruang Kerja Aktif',
+  switchToGroupBtn: 'Pindah ke Grup Ini',
+  usingGroupWorkspaceBadge: 'Sedang Aktif',
+  backToPersonalBtn: 'Kembali ke Pribadi',
+  switchAccountBtn: 'Ganti Akun',
+  createAccountBtn: 'Daftar Akun Baru',
+  studioSignOutBtn: 'Keluar',
+  studioPreferencesTitle: 'Tampilan & Preferensi Studio',
+  communityGroupDescPlaceholder: 'Deskripsi singkat komunitas (opsional)...',
+  welcomeGreeting: 'Selamat datang kembali'
 };

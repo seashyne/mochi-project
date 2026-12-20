@@ -49,7 +49,7 @@ export interface StudioViewportOverlayProps {
   onCancelPlacement?: () => void;
 }
 
-const pillBtn = 'px-2 py-1 rounded-[var(--studio-radius-control)] text-xs font-medium flex items-center gap-1.5 transition-all';
+const pillBtn = 'px-2 py-1 rounded-[var(--studio-radius-control)] text-xs font-medium flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out';
 const activeBtn = 'bg-studio-accent/20 text-studio-text ring-1 ring-studio-accent/45 font-semibold';
 const idleBtn = 'text-studio-muted hover:text-studio-text hover:bg-studio-card/75';
 const hudShell = 'flex items-center gap-0.5 p-1 rounded-xl bg-studio-panel/85 border border-studio-border/55 backdrop-blur-md text-studio-text shadow-xl';
@@ -111,7 +111,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
             onClick={() => setShowSnap((prev) => !prev)}
             title="Snap step settings"
             aria-label="Snap settings"
-            className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card/75 transition-colors"
+            className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card/75 transition-studio-transform duration-fast ease-studio-out"
           >
             <Settings2 className="w-3.5 h-3.5" />
           </button>
@@ -248,7 +248,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
                   onView(preset);
                   setShowViews(false);
                 }}
-                className="px-2.5 py-1 rounded-lg text-xs font-medium capitalize text-studio-text/90 hover:bg-studio-accent/18 hover:text-studio-accent text-start transition-colors"
+                className="px-2.5 py-1 rounded-lg text-xs font-medium capitalize text-studio-text/90 hover:bg-studio-accent/18 hover:text-studio-accent text-start transition-studio-transform duration-fast ease-studio-out"
               >
                 {preset}
               </button>
@@ -264,7 +264,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
             <button
               type="button"
               onClick={onRotatePlacement}
-              className="px-2 py-0.5 rounded-md bg-studio-card text-[11px] hover:text-studio-accent transition-colors"
+              className="px-2 py-0.5 rounded-md bg-studio-card text-[11px] hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
             >
               R +90
             </button>

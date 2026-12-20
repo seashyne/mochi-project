@@ -1,7 +1,7 @@
 // Shop Item Grid Card with real cosmetic vector artwork, slot badge, MC price, and 3D Try-On / Purchase Actions
 
 import React from 'react';
-import { Coins, Check, Eye } from 'lucide-react';
+import { Coins, Check, Eye, Flag } from 'lucide-react';
 import { ShopItem, CosmeticSlot } from '../../api/shopTypes';
 import { ShopItemThumbnail } from './ShopItemThumbnail';
 
@@ -13,6 +13,7 @@ export interface ShopItemCardLabels {
   getFree?: string;
   buy?: string;
   tryOn?: string;
+  report?: string;
 }
 
 export interface ShopItemCardProps {
@@ -25,6 +26,7 @@ export interface ShopItemCardProps {
   onBuy: (item: ShopItem) => void;
   onTryOn?: (item: ShopItem) => void;
   onEquip?: (item: ShopItem) => void;
+  onReport?: (item: ShopItem) => void;
 }
 
 const SLOT_COLORS: Record<CosmeticSlot, string> = {
@@ -34,6 +36,11 @@ const SLOT_COLORS: Record<CosmeticSlot, string> = {
   face: 'bg-emerald-500/12 text-emerald-700 border-emerald-500/30 dark:text-emerald-300',
   hair: 'bg-amber-500/12 text-amber-700 border-amber-500/30 dark:text-amber-300',
   back: 'bg-purple-500/12 text-purple-700 border-purple-500/30 dark:text-purple-300',
+  skin: 'bg-teal-500/12 text-teal-700 border-teal-500/30 dark:text-teal-300',
+  headDecal: 'bg-orange-500/12 text-orange-700 border-orange-500/30 dark:text-orange-300',
+  wrist: 'bg-lime-500/12 text-lime-700 border-lime-500/30 dark:text-lime-300',
+  waist: 'bg-pink-500/12 text-pink-700 border-pink-500/30 dark:text-pink-300',
+  emote_pack: 'bg-sky-500/12 text-sky-700 border-sky-500/30 dark:text-sky-300',
   emote: 'bg-rose-500/12 text-rose-700 border-rose-500/30 dark:text-rose-300',
   theme: 'bg-fuchsia-500/12 text-fuchsia-700 border-fuchsia-500/30 dark:text-fuchsia-300'
 };
@@ -47,14 +54,15 @@ export const ShopItemCard: React.FC<ShopItemCardProps> = ({
   labels,
   onBuy,
   onTryOn,
-  onEquip
+  onEquip,
+  onReport
 }) => {
   const badgeClass = SLOT_COLORS[item.slot] || 'bg-slate-500/10 text-slate-500 border-slate-500/25';
 
   return (
     <article
       data-testid={`shop-item-${item.id}`}
-      className="group relative flex flex-col bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] rounded-2xl p-3.5 hover:border-[color:var(--mochi-blue)] hover:-translate-y-0.5 transition-all duration-200 shadow-sm dark:shadow-lg"
+      className="group relative flex flex-col bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] rounded-2xl p-3.5 hover:border-[color:var(--mochi-blue)] hover:-translate-y-0.5 transition-mochi-ui duration-base shadow-sm dark:shadow-lg"
     >
       {/* Visual Cosmetic Spotlight Stage */}
       <div className="relative w-full h-36 rounded-xl bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] overflow-hidden mb-3">
@@ -86,9 +94,22 @@ export const ShopItemCard: React.FC<ShopItemCardProps> = ({
             onClick={() => onTryOn(item)}
             title={labels?.tryOn ?? '3D'}
             aria-label={`${labels?.tryOn ?? 'Try 3D'} ${item.name}`}
-            className="absolute bottom-2 end-2 p-1.5 rounded-lg bg-[#090d16]/75 backdrop-blur-sm border border-white/15 text-slate-200 hover:text-white hover:border-[color:var(--mochi-blue)] transition-colors"
+            className="absolute bottom-2 end-2 p-1.5 rounded-lg bg-tone-bg/75 backdrop-blur-sm border border-tone-border-light text-slate-200 hover:text-white hover:border-[color:var(--mochi-blue)] transition-colors"
           >
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
+
+        {onReport && (
+          <button
+            type="button"
+            onClick={() => onReport(item)}
+            title={labels?.report ?? 'Report'}
+            aria-label={`${labels?.report ?? 'Report'} ${item.name}`}
+            data-testid={`report-btn-${item.id}`}
+            className="absolute bottom-2 start-2 p-1.5 rounded-lg bg-tone-bg/75 backdrop-blur-sm border border-tone-border-light text-tone-text-muted hover:text-rose-500 hover:border-rose-500/60 transition-colors"
+          >
+            <Flag className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}
       </div>

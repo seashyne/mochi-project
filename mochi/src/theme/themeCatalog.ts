@@ -50,14 +50,14 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     rarity: 'starter',
     price: 0,
     palette: {
-      bg: '#090b10',
-      sidebar: '#0c0f15',
-      card: '#171e29',
-      text: '#e4e8f0',
-      textSub: '#9fb0ca',
-      accent: '#6f9ef5',
-      accentSecondary: '#6d5fd6',
-      border: 'rgba(255, 255, 255, 0.12)'
+      bg: '#111214',
+      sidebar: '#16171a',
+      card: '#23262c',
+      text: '#f2f3f5',
+      textSub: '#b5bac1',
+      accent: '#3b82f6',
+      accentSecondary: '#60a5fa',
+      border: 'rgba(255, 255, 255, 0.14)'
     }
   },
   {
@@ -69,14 +69,14 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     rarity: 'starter',
     price: 0,
     palette: {
-      bg: '#f4f6f9',
-      sidebar: '#e8edf5',
+      bg: '#f3f4f6',
+      sidebar: '#ebedf0',
       card: '#ffffff',
-      text: '#1b2434',
-      textSub: '#475569',
+      text: '#111318',
+      textSub: '#4b5262',
       accent: '#2563eb',
-      accentSecondary: '#4f46e5',
-      border: 'rgba(31, 39, 54, 0.14)'
+      accentSecondary: '#1d4ed8',
+      border: 'rgba(17, 19, 24, 0.14)'
     }
   },
   {

@@ -42,7 +42,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
   return (
     <article
       onMouseEnter={() => onHover?.(game)}
-      className={`mochi-game-card group select-none ${isSelected ? 'ring-2 ring-[var(--mochi-blue)]' : ''}`}
+      className={`mochi-game-card group select-none transition-mochi-ui ${isSelected ? 'ring-2 ring-[var(--mochi-blue)]' : ''}`}
     >
       <div className="mochi-game-card-media">
         {coverSrc ? (
@@ -64,7 +64,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
           </div>
         )}
 
-        <div className="absolute bottom-2.5 end-2.5 z-20 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+        <div className="absolute bottom-2.5 end-2.5 z-20 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-mochi-ui duration-base">
           <button
             type="button"
             onClick={(e) => {
@@ -121,7 +121,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
               </span>
             </span>
           )}
-          <span className="text-[11px] font-bold text-[color:var(--mochi-blue)] group-hover:translate-x-0.5 transition-transform">
+          <span className="text-[11px] font-bold text-[color:var(--mochi-blue)] group-hover:translate-x-0.5 transition-studio-transform duration-fast">
             {t.catalog.playNow}
           </span>
         </footer>

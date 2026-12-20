@@ -26,6 +26,7 @@ dialog.mochi-game-dialog {
 dialog.mochi-game-dialog[open] {
   display: flex;
   flex-direction: column;
+  animation: mochi-pop-in var(--mochi-dur-base) var(--mochi-ease-out) both;
 }
 
 /* Mandatory scroll containment: prevents scrolling inside or over backdrop from chaining to page. */
@@ -67,7 +68,7 @@ dialog.mochi-game-dialog::backdrop {
   font-weight: 700;
   color: var(--player-dialog-text-sub);
   scroll-snap-align: start;
-  transition: color 140ms ease;
+  transition: color var(--mochi-dur-fast) var(--mochi-ease-out);
 }
 
 .mochi-game-tab:hover {
@@ -140,7 +141,7 @@ dialog.mochi-game-dialog::backdrop {
     border-radius: 999px;
     background: var(--mochi-border-light);
     border: 1px solid var(--player-hud-border);
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition: background-color var(--mochi-dur-fast) var(--mochi-ease-out), border-color var(--mochi-dur-fast) var(--mochi-ease-out);
   }
 
   .mochi-switch-input::before {
@@ -153,7 +154,7 @@ dialog.mochi-game-dialog::backdrop {
     border-radius: 999px;
     background: #ffffff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-    transition: transform 150ms ease;
+    transition: transform var(--mochi-dur-fast) var(--mochi-ease-out);
   }
 
   .mochi-switch-input:checked {

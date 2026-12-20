@@ -36,7 +36,7 @@ export const AdminPayoutsQueue: React.FC<AdminPayoutsQueueProps> = ({ onMutated 
   };
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#121621]/90 border border-slate-200 dark:border-white/[0.08] p-6 space-y-4 shadow-sm" data-testid="admin-payouts-queue">
+    <div className="rounded-2xl bg-tone-panel/90 border border-slate-200 dark:border-white/[0.08] p-6 space-y-4 shadow-sm" data-testid="admin-payouts-queue">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Banknote className="w-4 h-4 text-emerald-500" />

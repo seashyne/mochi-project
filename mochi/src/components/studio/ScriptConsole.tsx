@@ -125,7 +125,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
               type="button"
               disabled={isTesting}
               onClick={onRunTest}
-              className="px-3 py-1 rounded-lg bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 disabled:opacity-50 text-studio-text text-xs font-bold font-sans flex items-center gap-x-1.5 whitespace-nowrap shrink-0 transition-all shadow-sm cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 disabled:opacity-50 text-studio-text text-xs font-bold font-sans flex items-center gap-x-1.5 whitespace-nowrap shrink-0 transition-studio-transform duration-fast ease-studio-out shadow-sm cursor-pointer"
             >
               {isTesting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-studio-accent" />
@@ -138,7 +138,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
           <button
             type="button"
             onClick={onClear}
-            className="text-studio-muted hover:text-studio-text p-1.5 rounded-lg hover:bg-studio-card/60 transition-colors cursor-pointer"
+            className="text-studio-muted hover:text-studio-text p-1.5 rounded-lg hover:bg-studio-card/60 transition-studio-transform duration-fast ease-studio-out cursor-pointer"
             title="Clear Console Output"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -164,7 +164,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
             <button
               type="button"
               onClick={() => errorLineNumber && jumpToLineRef.current?.(errorLineNumber)}
-              className="w-full text-start p-3 rounded-xl bg-studio-danger/10 hover:bg-studio-danger/15 border border-studio-danger/40 text-studio-danger text-xs flex items-start gap-x-2 transition-colors cursor-pointer"
+              className="w-full text-start p-3 rounded-xl bg-studio-danger/10 hover:bg-studio-danger/15 border border-studio-danger/40 text-studio-danger text-xs flex items-start gap-x-2 transition-studio-transform duration-fast ease-studio-out cursor-pointer"
               title="Click to jump to error line"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -182,7 +182,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
             <button
               type="button"
               onClick={() => jumpToLineRef.current?.(syntaxError.line, syntaxError.column)}
-              className="w-full text-start p-3 rounded-xl bg-studio-warning/10 hover:bg-studio-warning/15 border border-studio-warning/40 text-studio-warning text-xs flex items-start gap-x-2 transition-colors cursor-pointer"
+              className="w-full text-start p-3 rounded-xl bg-studio-warning/10 hover:bg-studio-warning/15 border border-studio-warning/40 text-studio-warning text-xs flex items-start gap-x-2 transition-studio-transform duration-fast ease-studio-out cursor-pointer"
               title="Click to jump to syntax error line"
             >
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />

@@ -4,9 +4,15 @@ import React from 'react';
 import { Smile, X } from 'lucide-react';
 import { STARTER_EMOTES } from '../../engine/avatar/avatarEmotes';
 
+export interface EmoteOption {
+  id: string;
+  label: string;
+}
+
 export interface EmoteWheelOverlayProps {
   isOpen: boolean;
   equippedEmotes?: string[];
+  customEmotes?: EmoteOption[];
   activeEmoteId: string | null;
   onTriggerEmote: (emoteId: string) => void;
   onClose: () => void;
@@ -15,13 +21,15 @@ export interface EmoteWheelOverlayProps {
 export const EmoteWheelOverlay: React.FC<EmoteWheelOverlayProps> = ({
   isOpen,
   equippedEmotes,
+  customEmotes,
   activeEmoteId,
   onTriggerEmote,
   onClose
 }) => {
   if (!isOpen) return null;
-  const list = STARTER_EMOTES.filter((e) => !equippedEmotes?.length || equippedEmotes.includes(e.id) || e.id === 'emote_wave');
-  const shown = list.length > 0 ? list : STARTER_EMOTES;
+  const starters = STARTER_EMOTES.filter((e) => !equippedEmotes?.length || equippedEmotes.includes(e.id) || e.id === 'emote_wave');
+  const owned = (customEmotes ?? []).filter((e) => !starters.some((starter) => starter.id === e.id));
+  const shown = starters.length + owned.length > 0 ? [...starters, ...owned] : STARTER_EMOTES;
 
   return (
     <div className="mochi-dialog-backdrop fixed inset-0 z-40 flex items-center justify-center pointer-events-auto" onClick={onClose}>
@@ -35,6 +43,7 @@ export const EmoteWheelOverlay: React.FC<EmoteWheelOverlayProps> = ({
             <button
               key={emote.id}
               type="button"
+              data-testid={`emote-option-${emote.id}`}
               onClick={() => { onTriggerEmote(emote.id); onClose(); }}
               className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition-colors text-start ${
                 activeEmoteId === emote.id

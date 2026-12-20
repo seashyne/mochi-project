@@ -77,7 +77,7 @@ export const WorkspaceModeMenu: React.FC<WorkspaceModeMenuProps> = ({
         aria-haspopup="menu"
         onClick={() => (onApplyPreset ? setOpen((v) => !v) : onOpenCustomizer('layout'))}
         title="Switch workspace mode or customize Studio UI & preferences"
-        className={`h-7 flex items-center gap-1.5 px-2.5 rounded-[var(--studio-radius-control)] border text-xs font-medium transition-colors ${
+        className={`h-7 flex items-center gap-1.5 px-2.5 rounded-[var(--studio-radius-control)] border text-xs font-medium transition-studio-transform duration-fast ease-studio-out ${
           open
             ? 'bg-studio-accent/18 border-studio-accent/55 text-studio-text'
             : 'bg-studio-card/75 border-studio-border/55 text-studio-text hover:bg-studio-card hover:border-studio-accent/45'
@@ -110,7 +110,7 @@ export const WorkspaceModeMenu: React.FC<WorkspaceModeMenuProps> = ({
                     onApplyPreset(preset);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-start transition-colors ${
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-start transition-studio-transform duration-fast ease-studio-out ${
                     active
                       ? 'border-studio-accent/55 bg-studio-accent/16 text-studio-text'
                       : 'border-transparent hover:bg-studio-card/75 text-studio-text'
@@ -137,7 +137,7 @@ export const WorkspaceModeMenu: React.FC<WorkspaceModeMenuProps> = ({
                     onApplyCustomLayout(saved);
                     setOpen(false);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs text-studio-text hover:bg-studio-card/75 transition-colors text-start"
+                  className="w-full flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs text-studio-text hover:bg-studio-card/75 transition-studio-transform duration-fast ease-studio-out text-start"
                 >
                   <LayoutDashboard className="w-3 h-3 text-studio-info shrink-0" />
                   <span className="truncate">{saved.name}</span>
@@ -155,7 +155,7 @@ export const WorkspaceModeMenu: React.FC<WorkspaceModeMenuProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => updateTokens({ ribbonMode: m.id })}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                       ribbonMode === m.id
                         ? 'bg-studio-accent/20 text-studio-accent font-semibold'
                         : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -174,7 +174,7 @@ export const WorkspaceModeMenu: React.FC<WorkspaceModeMenuProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => updateTokens({ density: m.id })}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                       density === m.id
                         ? 'bg-studio-accent/20 text-studio-accent font-semibold'
                         : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -191,14 +191,14 @@ export const WorkspaceModeMenu: React.FC<WorkspaceModeMenuProps> = ({
             <button
               type="button"
               onClick={() => { setOpen(false); onOpenCustomizer('layout'); }}
-              className="flex-1 py-1.5 px-2 rounded-lg bg-studio-card hover:bg-studio-card/90 border border-studio-border/70 text-[11px] font-semibold text-studio-text transition-colors"
+              className="flex-1 py-1.5 px-2 rounded-lg bg-studio-card hover:bg-studio-card/90 border border-studio-border/70 text-[11px] font-semibold text-studio-text transition-studio-transform duration-fast ease-studio-out"
             >
               Manage Layouts
             </button>
             <button
               type="button"
               onClick={() => { setOpen(false); onOpenCustomizer('preferences'); }}
-              className="flex-1 py-1.5 px-2 rounded-lg bg-studio-accent/18 hover:bg-studio-accent/25 border border-studio-accent/45 text-[11px] font-semibold text-studio-accent inline-flex items-center justify-center gap-1 transition-colors"
+              className="flex-1 py-1.5 px-2 rounded-lg bg-studio-accent/18 hover:bg-studio-accent/25 border border-studio-accent/45 text-[11px] font-semibold text-studio-accent inline-flex items-center justify-center gap-1 transition-studio-transform duration-fast ease-studio-out"
             >
               <SlidersHorizontal className="w-3 h-3" />
               <span>Preferences</span>

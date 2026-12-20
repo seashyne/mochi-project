@@ -40,7 +40,7 @@ export const NativeWindowControls: React.FC<NativeWindowControlsProps> = ({
         type="button"
         aria-label="Minimize window"
         onClick={() => void minimizeNativeWindow()}
-        className={`${btnSize} flex items-center justify-center text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-colors`}
+        className={`${btnSize} flex items-center justify-center text-tone-text-muted hover:text-tone-text hover:bg-tone-card/80 transition-colors`}
       >
         <Minus className="w-3.5 h-3.5" />
       </button>
@@ -48,7 +48,7 @@ export const NativeWindowControls: React.FC<NativeWindowControlsProps> = ({
         type="button"
         aria-label={maximized ? 'Restore window' : 'Maximize window'}
         onClick={() => void toggleMaximizeNativeWindow().then(setMaximized)}
-        className={`${btnSize} flex items-center justify-center text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-colors`}
+        className={`${btnSize} flex items-center justify-center text-tone-text-muted hover:text-tone-text hover:bg-tone-card/80 transition-colors`}
       >
         {maximized ? <Copy className="w-3 h-3" /> : <Square className="w-3 h-3" />}
       </button>
@@ -56,7 +56,7 @@ export const NativeWindowControls: React.FC<NativeWindowControlsProps> = ({
         type="button"
         aria-label="Close window"
         onClick={() => void closeNativeWindow()}
-        className={`${btnSize} flex items-center justify-center text-studio-muted hover:text-studio-on-accent hover:bg-studio-danger transition-colors`}
+        className={`${btnSize} flex items-center justify-center text-tone-text-muted hover:text-white hover:bg-rose-600 transition-colors`}
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -97,18 +97,18 @@ export const NativeWindowBar: React.FC<NativeWindowBarProps> = ({
       data-tauri-drag-region
       onMouseDown={handleDragMouseDown}
       onDoubleClick={() => void toggleMaximizeNativeWindow()}
-      className="h-9 w-full shrink-0 flex items-center justify-between bg-studio-ribbon border-b border-studio-border select-none z-50"
+      className="h-9 w-full shrink-0 flex items-center justify-between bg-tone-topbar border-b border-tone-border select-none z-50"
     >
       <div className="flex items-center gap-2 ps-3 min-w-0" data-tauri-drag-region>
         <MochiBrandMark size={20} variant={appMode} />
-        <span className="text-[11px] font-bold tracking-[0.14em] text-studio-text whitespace-nowrap">
+        <span className="text-[11px] font-bold tracking-[0.14em] text-tone-text whitespace-nowrap">
           {title}
         </span>
-        <span className="px-1.5 py-0.5 rounded bg-studio-bg border border-studio-border text-[9px] font-mono text-studio-accent">
+        <span className="px-1.5 py-0.5 rounded bg-tone-bg border border-tone-border text-[9px] font-mono text-tone-accent">
           v{version}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-studio-muted truncate hidden sm:inline">
+          <span className="text-[11px] text-tone-text-muted truncate hidden sm:inline">
             / {subtitle}
           </span>
         )}

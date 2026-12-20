@@ -31,6 +31,7 @@ import { SeatRuntime } from './seatRuntime';
 import { WorldUiRuntime } from './worldUiRuntime';
 import { PlaytestSoundLoop } from './playtestSoundLoop';
 import { PlaytestProfiler, type PlaytestPerfStats } from './playtestProfiler';
+import { animateSceneLights } from '../studio/lightTypes';
 
 export interface PlaytestRuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -248,6 +249,7 @@ export class PlaytestRuntime {
     this.navigation?.update(dt);
     this.agents?.update(dt);
     this.features?.update(dt);
+    animateSceneLights(bundle.scene, this.simTime);
     for (const node of world.getAll()) {
       node.dispatchUpdate(dt);
       if (node.def.type === 'coin' && node.visible) node.def.rotation.y += dt * 2.2;

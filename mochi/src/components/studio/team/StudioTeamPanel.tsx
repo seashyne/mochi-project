@@ -58,7 +58,7 @@ export const StudioTeamPanel: React.FC<StudioTeamPanelProps> = ({ team, onClose 
             onClick={onClose}
             aria-label={labels.closePanel}
             data-testid="team-panel-close"
-            className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
           >
             <X className="w-4 h-4" />
           </button>
@@ -86,7 +86,7 @@ export const StudioTeamPanel: React.FC<StudioTeamPanelProps> = ({ team, onClose 
                 data-testid="team-toggle"
                 disabled={team.busy}
                 onClick={() => void team.setEnabled(!team.isEnabled)}
-                className={`w-full px-3 py-2 rounded-xl text-xs font-bold border transition-colors disabled:opacity-50 ${team.isEnabled ? 'bg-studio-success/10 border-studio-success/40 text-studio-success' : 'bg-studio-card border-studio-border text-studio-text hover:border-studio-accent'}`}
+                className={`w-full px-3 py-2 rounded-xl text-xs font-bold border transition-studio-transform duration-fast ease-studio-out disabled:opacity-50 ${team.isEnabled ? 'bg-studio-success/10 border-studio-success/40 text-studio-success' : 'bg-studio-card border-studio-border text-studio-text hover:border-studio-accent'}`}
               >
                 {team.isEnabled ? labels.pauseTeam : labels.enableTeam}
               </button>

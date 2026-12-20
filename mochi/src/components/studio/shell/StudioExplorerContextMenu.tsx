@@ -52,7 +52,7 @@ export interface StudioExplorerContextMenuProps {
 }
 
 const ITEM =
-  'w-full flex items-center gap-2 px-2.5 py-1 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-colors text-start';
+  'w-full flex items-center gap-2 px-2.5 py-1 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-studio-transform duration-fast ease-studio-out text-start';
 
 export const StudioExplorerContextMenu: React.FC<StudioExplorerContextMenuProps> = ({
   object, selectedCount = 1, x, y, onClose, onRename, onCut, onCopy, onPaste, onPasteInto,

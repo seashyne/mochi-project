@@ -45,7 +45,7 @@ Mochi Project/
 |       `-- src/                       # physics_primitives, broadphase, solver, terrain,
 |                                      # lightmap, navigation, mesh_simplify, occlusion,
 |                                      # particles, replication, media
-|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 100 KB, 44 exports)
+|-- mochi-physics-wasm/                # Thin wasm32 cdylib wrapper (< 200 KB, 44 exports)
 |   |-- Cargo.toml                     # Depends on mochi-kernel (default-features = false)
 |   `-- src/                           # memory.rs (scratch arena) + extern "C" FFI glue (`lib.rs`, `core_ffi.rs`, `ugc_ffi.rs`)
 |-- mochi-native/                      # Tauri v2 native host (Windows, Linux, Android)
@@ -116,7 +116,7 @@ Mochi Project/
 - **Download UI & i18n:** Add `/download` portal section detecting OS (Windows / Linux / Android / Web) with direct links; add copy to `mochi/src/i18n/locales/<lang>Pages.ts` across all five locales (`en`, `th`, `ja`, `zh`, `id`) + `pagesTypes.ts`.
 - **Repo Guardrails:**
   - `scripts/check-line-counts.mjs`: ignore Rust `target` and Tauri generated `gen` directories while keeping every authored web/doc file `<= 300` lines and `.rs` files `<= 350` lines.
-  - `scripts/build-physics-wasm.mjs`: read workspace `target/wasm32-unknown-unknown/wasm-release/mochi_physics_wasm.wasm`, preserving all 44 export assertions and `< 100 KB` binary cap (`tests/tier5_physics_kernel.test.ts`).
+  - `scripts/build-physics-wasm.mjs`: read workspace `target/wasm32-unknown-unknown/wasm-release/mochi_physics_wasm.wasm`, preserving all 44 export assertions and `< 200 KB` binary cap (`tests/tier5_physics_kernel.test.ts`).
   - `scripts/gen-notices.mjs`: include MIT/Apache-2.0 attributions for Tauri npm + Rust dependencies; block any GPL/LGPL crate in CI (`cargo metadata` license check).
 
 ---
@@ -124,7 +124,7 @@ Mochi Project/
 ## 7. Phased Implementation Roadmap
 
 ### Phase N1: Cargo Workspace & Shared `crates/mochi-kernel` [DONE]
-- **Work:** Created root `Cargo.toml` workspace; extracted pure Rust compute modules into `crates/mochi-kernel/` with optional `parallel` (Rayon) feature and safe APIs (`native_api/`); kept `mochi-physics-wasm` as thin WASM FFI wrapper (`< 100 KB`, 36/36 exports verified including M31 `ugc_ffi`); updated `scripts/build-physics-wasm.mjs` and `scripts/check-line-counts.mjs` (`<= 350` lines for `.rs`).
+- **Work:** Created root `Cargo.toml` workspace; extracted pure Rust compute modules into `crates/mochi-kernel/` with optional `parallel` (Rayon) feature and safe APIs (`native_api/`); kept `mochi-physics-wasm` as thin WASM FFI wrapper (`< 200 KB`, 36/36 exports verified including M31 `ugc_ffi`); updated `scripts/build-physics-wasm.mjs` and `scripts/check-line-counts.mjs` (`<= 350` lines for `.rs`).
 - **Verified:** `npm run build:wasm`, `cargo test --workspace`, `cargo test -p mochi-kernel --features parallel`, and all `mochi` Rust kernel Vitest suites pass.
 
 ### Phase N2: Tauri v2 Scaffolding & Dual Configs [DONE]

@@ -64,7 +64,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
           onClick={onAddFriend}
           className="flex flex-col items-center space-y-1.5 shrink-0 group focus:outline-none"
         >
-          <div className="w-14 h-14 rounded-full bg-[color:var(--mochi-card)] border border-dashed border-[color:var(--mochi-border)] group-hover:border-[color:var(--mochi-blue)] flex items-center justify-center text-[color:var(--mochi-text-muted)] group-hover:text-[color:var(--mochi-text)] transition-all">
+          <div className="w-14 h-14 rounded-full bg-[color:var(--mochi-card)] border border-dashed border-[color:var(--mochi-border)] group-hover:border-[color:var(--mochi-blue)] flex items-center justify-center text-[color:var(--mochi-text-muted)] group-hover:text-[color:var(--mochi-text)] transition-mochi-ui">
             <Plus className="w-5 h-5" />
           </div>
           <span className="text-[11px] font-semibold text-[color:var(--mochi-text-muted)] group-hover:text-[color:var(--mochi-text)] truncate max-w-[68px] transition-colors">
@@ -77,7 +77,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
           <div
             className="flex flex-col items-center space-y-1 shrink-0 cursor-pointer group w-[74px]"
           >
-            <div className="group-hover:-translate-y-0.5 transition-transform duration-200">
+            <div className="group-hover:-translate-y-0.5 transition-studio-transform duration-base">
               <AvatarFrame
                 initials={(user.displayName || user.username).slice(0, 2).toUpperCase()}
                 tier={user.role === 'admin' ? 'gold' : 'cyber'}
@@ -104,7 +104,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
             key={friend.id}
             className="flex flex-col items-center space-y-1 shrink-0 cursor-pointer group w-[74px]"
           >
-            <div className="group-hover:-translate-y-0.5 transition-transform duration-200">
+            <div className="group-hover:-translate-y-0.5 transition-studio-transform duration-base">
               <AvatarFrame
                 initials={friend.name.slice(0, 2)}
                 tier={friend.tier}

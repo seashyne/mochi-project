@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, RotateCcw, Save } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
-import { UserAvatar } from '../../api/types';
+import { UserAvatar, type BodyPartId } from '../../api/types';
+import { BODY_PART_NAMES } from '../../engine/avatar/rigContract';
 import { resolveAvatarAccessories } from '../../api/avatars';
 import {
   DEFAULT_AVATAR_COLORS,
@@ -15,6 +16,12 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { AvatarPreviewCanvas } from './AvatarPreviewCanvas';
 import { AvatarColorControls } from './AvatarColorControls';
 import { AvatarCatalogPicker } from './AvatarCatalogPicker';
+import type { ClothingTranslations } from '../../i18n/clothingTypes';
+
+const PART_LABEL: Record<BodyPartId, keyof ClothingTranslations> = {
+  head: 'partHead', torso: 'partTorso', leftArm: 'partLeftArm',
+  rightArm: 'partRightArm', leftLeg: 'partLeftLeg', rightLeg: 'partRightLeg'
+};
 
 export interface AvatarWorkbenchProps {
   active?: boolean;
@@ -30,7 +37,11 @@ function toDraft(avatar: UserAvatar | null): UserAvatarColors {
     leftLegColor: avatar?.leftLegColor || DEFAULT_AVATAR_COLORS.leftLegColor,
     rightLegColor: avatar?.rightLegColor || DEFAULT_AVATAR_COLORS.rightLegColor,
     hatId: avatar?.hatId || '',
-    shirtId: avatar?.shirtId || ''
+    shirtId: avatar?.shirtId || '',
+    skinId: avatar?.skinId || '',
+    headDecalId: avatar?.headDecalId || '',
+    wristId: avatar?.wristId || '',
+    waistId: avatar?.waistId || ''
   };
 }
 
@@ -47,6 +58,7 @@ export const AvatarWorkbench: React.FC<AvatarWorkbenchProps> = ({ active = true,
   const resetToStarter = useAvatarStore((state) => state.resetToStarter);
 
   const [draft, setDraft] = useState<UserAvatarColors>(() => toDraft(null));
+  const [partIds, setPartIds] = useState<Partial<Record<BodyPartId, string>>>(() => ({}));
   const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
@@ -56,22 +68,28 @@ export const AvatarWorkbench: React.FC<AvatarWorkbenchProps> = ({ active = true,
   }, [active, load]);
 
   useEffect(() => {
-    if (active) setDraft(toDraft(avatar));
+    if (active) { setDraft(toDraft(avatar)); setPartIds({ ...(avatar?.partIds ?? {}) }); }
   }, [active, avatar]);
 
   const accessories = useMemo(
-    () => resolveAvatarAccessories({ hatId: draft.hatId, shirtId: draft.shirtId }, catalog),
-    [draft.hatId, draft.shirtId, catalog]
+    () => resolveAvatarAccessories({ hatId: draft.hatId, shirtId: draft.shirtId, skinId: draft.skinId, headDecalId: draft.headDecalId, wristId: draft.wristId, waistId: draft.waistId }, catalog),
+    [draft.hatId, draft.shirtId, draft.skinId, draft.headDecalId, draft.wristId, draft.waistId, catalog]
   );
 
-  const isDirty = JSON.stringify(draft) !== JSON.stringify(toDraft(avatar));
+  const handlePartSelect = (part: BodyPartId, id: string) => {
+    setJustSaved(false);
+    setPartIds((prev) => ({ ...prev, [part]: id || undefined }));
+  };
+
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(toDraft(avatar))
+    || JSON.stringify(partIds) !== JSON.stringify(avatar?.partIds ?? {});
 
   const handleColorChange = (part: HumanoidPart, hexColor: string) => {
     setJustSaved(false);
     setDraft((prev) => ({ ...prev, [`${part}Color`]: hexColor }));
   };
 
-  const handleAccessorySelect = (field: 'hatId' | 'shirtId', id: string) => {
+  const handleAccessorySelect = (field: 'hatId' | 'shirtId' | 'skinId' | 'headDecalId' | 'wristId' | 'waistId', id: string) => {
     setJustSaved(false);
     setDraft((prev) => ({ ...prev, [field]: id }));
   };
@@ -85,7 +103,12 @@ export const AvatarWorkbench: React.FC<AvatarWorkbenchProps> = ({ active = true,
       leftLegColor: draft.leftLegColor,
       rightLegColor: draft.rightLegColor,
       hatId: draft.hatId || '',
-      shirtId: draft.shirtId || ''
+      shirtId: draft.shirtId || '',
+      skinId: draft.skinId || '',
+      headDecalId: draft.headDecalId || '',
+      wristId: draft.wristId || '',
+      waistId: draft.waistId || '',
+      partIds
     });
     if (succeeded) setJustSaved(true);
   };
@@ -137,6 +160,53 @@ export const AvatarWorkbench: React.FC<AvatarWorkbenchProps> = ({ active = true,
               selectedId={draft.shirtId || ''}
               onSelect={(id) => handleAccessorySelect('shirtId', id)}
             />
+            <AvatarCatalogPicker
+              kind="skin"
+              items={catalog}
+              selectedId={draft.skinId || ''}
+              onSelect={(id) => handleAccessorySelect('skinId', id)}
+            />
+            <AvatarCatalogPicker
+              kind="headDecal"
+              items={catalog}
+              selectedId={draft.headDecalId || ''}
+              onSelect={(id) => handleAccessorySelect('headDecalId', id)}
+            />
+            <AvatarCatalogPicker
+              kind="wrist"
+              items={catalog}
+              selectedId={draft.wristId || ''}
+              onSelect={(id) => handleAccessorySelect('wristId', id)}
+            />
+            <AvatarCatalogPicker
+              kind="waist"
+              items={catalog}
+              selectedId={draft.waistId || ''}
+              onSelect={(id) => handleAccessorySelect('waistId', id)}
+            />
+          </section>
+
+          <section className="space-y-2.5 pt-4 border-t border-[color:var(--mochi-border)]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--mochi-text)]">
+              {t.clothing.bodyParts}
+            </h3>
+            <div className="grid grid-cols-2 gap-2" data-testid="avatar-body-parts">
+              {BODY_PART_NAMES.map((part) => (
+                <label key={part} className="flex flex-col gap-1 text-[10px] text-tone-text-sub">
+                  {t.clothing[PART_LABEL[part]]}
+                  <select
+                    value={partIds[part] ?? ''}
+                    onChange={(event) => handlePartSelect(part, event.target.value)}
+                    className="mochi-input text-xs"
+                  >
+                    <option value="">{t.clothing.defaultPart}</option>
+                    {catalog.filter((item) => (item.kind as string) === part).map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
           </section>
         </div>
       </div>

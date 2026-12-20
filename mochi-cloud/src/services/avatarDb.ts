@@ -43,8 +43,8 @@ export async function provisionDefaultAvatar(
       `INSERT OR IGNORE INTO user_avatars (
         user_id, model_type, head_color, torso_color,
         left_arm_color, right_arm_color, left_leg_color, right_leg_color,
-        hat_id, shirt_id, pants_id, face_id, hair_id, back_id, emote_ids, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        hat_id, shirt_id, pants_id, face_id, hair_id, back_id, part_ids, emote_ids, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       avatar.userId,
@@ -61,6 +61,7 @@ export async function provisionDefaultAvatar(
       avatar.faceId || null,
       avatar.hairId || null,
       avatar.backId || null,
+      JSON.stringify(avatar.partIds || {}),
       JSON.stringify(avatar.emoteIds || []),
       avatar.updatedAt
     )
@@ -102,7 +103,13 @@ export async function updateAvatar(
   const faceId = updates.faceId !== undefined ? updates.faceId : (current.faceId || null);
   const hairId = updates.hairId !== undefined ? updates.hairId : (current.hairId || null);
   const backId = updates.backId !== undefined ? updates.backId : (current.backId || null);
+  const skinId = updates.skinId !== undefined ? updates.skinId : (current.skinId || null);
+  const headDecalId = updates.headDecalId !== undefined ? updates.headDecalId : (current.headDecalId || null);
+  const wristId = updates.wristId !== undefined ? updates.wristId : (current.wristId || null);
+  const waistId = updates.waistId !== undefined ? updates.waistId : (current.waistId || null);
+  const partIds = updates.partIds !== undefined ? updates.partIds : (current.partIds || {});
   const emoteIds = updates.emoteIds !== undefined ? updates.emoteIds : (current.emoteIds || []);
+  const emotePackId = updates.emotePackId !== undefined ? updates.emotePackId : (current.emotePackId || null);
   const modelType = updates.modelType || current.modelType;
   const now = new Date().toISOString();
 
@@ -112,7 +119,7 @@ export async function updateAvatar(
        SET model_type = ?, head_color = ?, torso_color = ?,
            left_arm_color = ?, right_arm_color = ?,
            left_leg_color = ?, right_leg_color = ?,
-           hat_id = ?, shirt_id = ?, pants_id = ?, face_id = ?, hair_id = ?, back_id = ?, emote_ids = ?,
+           hat_id = ?, shirt_id = ?, pants_id = ?, face_id = ?, hair_id = ?, back_id = ?, skin_id = ?, head_decal_id = ?, wrist_id = ?, waist_id = ?, part_ids = ?, emote_ids = ?, emote_pack_id = ?,
            appearance_version = appearance_version + 1, updated_at = ?
        WHERE user_id = ?`
     )
@@ -130,7 +137,13 @@ export async function updateAvatar(
       faceId,
       hairId,
       backId,
+      skinId,
+      headDecalId,
+      wristId,
+      waistId,
+      JSON.stringify(partIds),
       JSON.stringify(emoteIds),
+      emotePackId,
       now,
       userId
     )
@@ -153,7 +166,9 @@ export async function updateAvatar(
       faceId: faceId || undefined,
       hairId: hairId || undefined,
       backId: backId || undefined,
+      partIds,
       emoteIds,
+      emotePackId: emotePackId || undefined,
       updatedAt: now
     }
   );

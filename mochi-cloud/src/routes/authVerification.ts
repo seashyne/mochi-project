@@ -35,7 +35,7 @@ authVerificationRouter.post('/verify-otp', async (c) => {
       // Non-blocking in decoupled test env
     }
 
-    const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+    const secret = (await import('../middleware/jwtSecret')).resolveJwtSecret(c.env);
     const token = await signToken(
       { id: user.id, numericId: user.numericId, username: user.username, email: user.email, role: user.role },
       secret,
@@ -147,4 +147,4 @@ authVerificationRouter.post('/confirm-email-verification', authMiddleware, async
   } catch (err) {
     return c.json({ error: `Failed to confirm email: ${(err as Error).message}` }, 500);
   }
-});
+})

@@ -73,7 +73,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onPlayWeb }) => {
           <div className="mochi-card-soft space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-2 font-bold text-sm text-[color:var(--mochi-text)]">
-                {os === 'android' ? <Smartphone className="w-4 h-4 text-[#00a2ff]" /> : <Monitor className="w-4 h-4 text-[#00a2ff]" />}
+                {os === 'android' ? <Smartphone className="w-4 h-4 text-tone-accent" /> : <Monitor className="w-4 h-4 text-tone-accent" />}
                 Mochi Player
               </span>
               <span

@@ -1,4 +1,6 @@
-// Accessory catalog model and HTTP contract tests for avatar customization
+// Avatar accessory catalog contract: the platform ships no built-in accessories.
+// The registry (avatar_assets) is the source of truth; the curated list is empty
+// and every removed mock id is refused on equip.
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { app } from '../src/index';
@@ -11,39 +13,24 @@ import {
   listCatalogByKind
 } from '../src/models/avatarCatalog';
 
+const KINDS = ['hat', 'shirt', 'hair', 'face', 'back', 'pants', 'emote'] as const;
+
 describe('Mochi Cloud API - Avatar Accessory Catalog', () => {
   describe('Catalog Model', () => {
-    it('exposes unique identifiers across both accessory kinds', () => {
-      const ids = AVATAR_CATALOG.map((item) => item.id);
-      expect(new Set(ids).size).toBe(ids.length);
-      expect(listCatalogByKind('hat').length).toBeGreaterThan(0);
-      expect(listCatalogByKind('shirt').length).toBeGreaterThan(0);
-      const total = (['hat', 'shirt', 'hair', 'face', 'back', 'pants', 'emote'] as const)
-        .reduce((acc, k) => acc + listCatalogByKind(k).length, 0);
-      expect(total).toBe(ids.length);
-    });
-
-    it('resolves a known identifier and returns undefined for unknown ones', () => {
-      expect(getCatalogItem('hat_cyber_beanie')?.kind).toBe('hat');
-      expect(getCatalogItem('shirt_space_cadet')?.kind).toBe('shirt');
-      expect(getCatalogItem('hat_not_in_catalog')).toBeUndefined();
-      expect(getCatalogItem('')).toBeUndefined();
-    });
-
-    it('enforces the accessory kind when validating an equipped identifier', () => {
-      expect(isValidAccessoryId('hat_cyber_beanie', 'hat')).toBe(true);
-      expect(isValidAccessoryId('hat_cyber_beanie', 'shirt')).toBe(false);
-      expect(isValidAccessoryId('shirt_space_cadet', 'shirt')).toBe(true);
-      expect(isValidAccessoryId('shirt_space_cadet', 'hat')).toBe(false);
-      expect(isValidAccessoryId('usr_injection_attempt', 'hat')).toBe(false);
-    });
-
-    it('declares a renderable style and hex color for every item', () => {
-      for (const item of AVATAR_CATALOG) {
-        expect(item.style.trim().length).toBeGreaterThan(0);
-        expect(item.name.trim().length).toBeGreaterThan(0);
-        expect(item.color).toMatch(/^#[0-9a-fA-F]{6}$/);
+    it('ships no built-in accessories', () => {
+      expect(AVATAR_CATALOG).toEqual([]);
+      for (const kind of KINDS) {
+        expect(listCatalogByKind(kind)).toEqual([]);
       }
+    });
+
+    it('returns undefined and refuses every removed mock identifier', () => {
+      expect(getCatalogItem('hat_cyber_beanie')).toBeUndefined();
+      expect(getCatalogItem('shirt_space_cadet')).toBeUndefined();
+      expect(getCatalogItem('')).toBeUndefined();
+      expect(isValidAccessoryId('hat_cyber_beanie', 'hat')).toBe(false);
+      expect(isValidAccessoryId('shirt_space_cadet', 'shirt')).toBe(false);
+      expect(isValidAccessoryId('usr_injection_attempt', 'hat')).toBe(false);
     });
   });
 
@@ -118,7 +105,7 @@ describe('Mochi Cloud API - Avatar Accessory Catalog', () => {
       expect(res.status).toBe(200);
       const json = (await res.json()) as { success: boolean; items: typeof AVATAR_CATALOG };
       expect(json.success).toBe(true);
-      expect(json.items).toHaveLength(AVATAR_CATALOG.length);
+      expect(json.items).toEqual([]);
     });
 
     it('routes /catalog ahead of the :userId parameter route', async () => {
@@ -129,53 +116,37 @@ describe('Mochi Cloud API - Avatar Accessory Catalog', () => {
       expect(json.avatar).toBeUndefined();
     });
 
-    it('rejects an unknown hat identifier with 400', async () => {
-      const res = await putAvatar({ hatId: 'hat_admin_override' });
+    it('rejects a removed curated mock identifier with 400', async () => {
+      const res = await putAvatar({ hatId: 'hat_cyber_beanie' });
       expect(res.status).toBe(400);
       expect(((await res.json()) as { error: string }).error).toContain('Unknown hat identifier');
     });
 
-    it('rejects a shirt identifier supplied in the hat slot', async () => {
-      const res = await putAvatar({ hatId: 'shirt_space_cadet' });
-      expect(res.status).toBe(400);
-    });
-
-    it('rejects an unknown shirt identifier with 400', async () => {
-      const res = await putAvatar({ shirtId: 'shirt_free_coins' });
+    it('rejects a removed mock shirt identifier with 400', async () => {
+      const res = await putAvatar({ shirtId: 'shirt_space_cadet' });
       expect(res.status).toBe(400);
       expect(((await res.json()) as { error: string }).error).toContain('Unknown shirt identifier');
     });
 
-    it('persists valid catalog accessories alongside body colors', async () => {
-      const res = await putAvatar({
-        torsoColor: '#10b981',
-        hatId: 'hat_crown_royal',
-        shirtId: 'shirt_vest_tech'
-      });
-      expect(res.status).toBe(200);
-      const json = (await res.json()) as {
-        avatar: { torsoColor: string; hatId: string; shirtId: string };
-      };
-      expect(json.avatar.torsoColor).toBe('#10b981');
-      expect(json.avatar.hatId).toBe('hat_crown_royal');
-      expect(json.avatar.shirtId).toBe('shirt_vest_tech');
+    it('rejects an unknown identifier with 400', async () => {
+      const res = await putAvatar({ hatId: 'hat_admin_override' });
+      expect(res.status).toBe(400);
     });
 
-    it('clears an equipped accessory when an empty identifier is supplied', async () => {
-      expect((await putAvatar({ hatId: 'hat_halo_neon' })).status).toBe(200);
+    it('persists body colors on their own', async () => {
+      const res = await putAvatar({ torsoColor: '#10b981', headColor: '#ffffff' });
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as { avatar: { torsoColor: string; headColor: string; hatId?: string } };
+      expect(json.avatar.torsoColor).toBe('#10b981');
+      expect(json.avatar.headColor).toBe('#ffffff');
+      expect(json.avatar.hatId).toBeUndefined();
+    });
+
+    it('accepts an empty identifier to leave a slot unequipped', async () => {
       const res = await putAvatar({ hatId: '' });
       expect(res.status).toBe(200);
       const json = (await res.json()) as { avatar: { hatId?: string } };
       expect(json.avatar.hatId).toBeUndefined();
-    });
-
-    it('leaves accessories untouched when only colors are supplied', async () => {
-      expect((await putAvatar({ shirtId: 'shirt_hoodie_zip' })).status).toBe(200);
-      const res = await putAvatar({ headColor: '#ffffff' });
-      expect(res.status).toBe(200);
-      const json = (await res.json()) as { avatar: { headColor: string; shirtId: string } };
-      expect(json.avatar.headColor).toBe('#ffffff');
-      expect(json.avatar.shirtId).toBe('shirt_hoodie_zip');
     });
 
     it('still rejects malformed colors before accessory validation runs', async () => {

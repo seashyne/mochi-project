@@ -10,15 +10,20 @@
   },
   "vars": {
     "ENVIRONMENT": "production",
-    "ALLOWED_ORIGINS": "https://tonnam.online,https://www.tonnam.online,https://studio.tonnam.online,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,local-lan,capacitor://localhost,https://localhost,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
+    "ALLOWED_ORIGINS": "https://tonnam.online,https://www.tonnam.online,https://studio.tonnam.online,https://create.tonnam.online,https://admin.tonnam.online,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175,http://localhost:5176,http://127.0.0.1:5176,local-lan,capacitor://localhost,https://localhost,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
     "API_HOSTNAME": "api.tonnam.online",
     "PUBLIC_ASSETS_URL": "https://assets.tonnam.online",
     "PUBLIC_MODELS_URL": "https://models.tonnam.online",
     "ACCESS_ASSETS_URL": "https://access-assets.tonnam.online",
     "JWT_ISSUER": "mochi-api-production",
-    "JWT_SECRET": "mochi-prod-hmac-key-2026-lenout-decoupled",
     "EMAIL_FROM": "noreply@tonnam.online",
-    "EMAIL_FROM_NAME": "Mochi Platform"
+    "EMAIL_FROM_NAME": "Mochi Platform",
+    "ESCROW_HOLD_DAYS": "14",
+    "DEVEX_KYC_REQUIRED": "true",
+    "USD_TO_THB_RATE": "35.00"
+  },
+  "triggers": {
+    "crons": ["0 */6 * * *"]
   },
   "send_email": [
     {

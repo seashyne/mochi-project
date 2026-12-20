@@ -9,6 +9,8 @@ import { AnimationTimeline } from './AnimationTimeline';
 import { isAnimatableObject, type CaptureChannels, type StudioAnimationsApi } from './useStudioAnimations';
 import type { AnimationEasing } from '../../engine/animation/clip';
 import { AVATAR_BONE_TARGETS, serializeClipAsEmote } from '../../engine/avatar/avatarEmotes';
+import { loadR6Library, remapR6Clip } from '../../engine/animation/r6Library';
+import { EmotePackPublisher } from './EmotePackPublisher';
 
 const NEXT_EASING: Record<AnimationEasing, AnimationEasing> = {
   linear: 'step', step: 'bezier', bezier: 'linear'
@@ -32,8 +34,20 @@ export const StudioAnimationEditor: React.FC<StudioAnimationEditorProps> = ({ ap
   const [channels, setChannels] = useState<CaptureChannels>({ position: true, rotation: true, scale: false });
   const [trackTarget, setTrackTarget] = useState('');
   const [emoteCopied, setEmoteCopied] = useState(false);
+  const [rigId, setRigId] = useState(''); const [importing, setImporting] = useState(false); const [libraryNote, setLibraryNote] = useState('');
 
   const animatable = useMemo(() => objects.filter(isAnimatableObject), [objects]);
+  const rigs = useMemo(() => objects.filter((object) => object.type === 'agent'), [objects]);
+  const handleImportLibrary = async () => {
+    if (!rigId) return;
+    setImporting(true); setLibraryNote('');
+    try {
+      const clips = await loadR6Library();
+      api.replaceClips(clips.map((clip) => remapR6Clip(clip, rigId)));
+      setLibraryNote(t.animation.libraryImported);
+    } catch { setLibraryNote(t.animation.libraryFailed); }
+    finally { setImporting(false); }
+  };
   const clip = api.selectedClip;
   const objectName = (id: string) =>
     AVATAR_BONE_TARGETS.find((bone) => bone.target === id)?.label
@@ -79,6 +93,19 @@ export const StudioAnimationEditor: React.FC<StudioAnimationEditorProps> = ({ ap
           </button>
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2" data-testid="animation-library-import">
+        <select className="min-w-0 flex-1 bg-studio-panel border border-studio-border rounded-lg px-2 py-1.5 text-xs text-studio-text" value={rigId} onChange={(event) => setRigId(event.target.value)} aria-label={t.animation.selectRig}>
+          <option value="">{t.animation.selectRig}</option>
+          {rigs.map((rig) => <option key={rig.id} value={rig.id}>{rig.name}</option>)}
+        </select>
+        <button type="button" onClick={() => void handleImportLibrary()} disabled={!rigId || importing} className="px-2 py-1.5 rounded-lg border border-studio-accent/50 text-studio-accent text-xs disabled:opacity-50">
+          {importing ? t.animation.importing : t.animation.importLibrary}
+        </button>
+        {libraryNote && <span className="text-[10px] text-studio-muted">{libraryNote}</span>}
+      </div>
+
+      <EmotePackPublisher />
 
       {!clip && <p className="text-xs text-studio-muted">{t.animation.noClips}</p>}
 

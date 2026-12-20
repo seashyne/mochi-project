@@ -118,6 +118,65 @@ export async function getOrderedStoreSorted(
   }));
 }
 
+export async function getOrderedStoreScore(
+  db: D1Database,
+  gameId: string,
+  storeName: string,
+  entryKey: string
+): Promise<number | null> {
+  const store = validateStoreName(storeName);
+  const key = validateStoreName(entryKey);
+  const row = await db
+    .prepare(
+      `SELECT score FROM ordered_datastore_entries
+        WHERE game_id = ? AND store_name = ? AND entry_key = ? LIMIT 1`
+    )
+    .bind(gameId, store, key)
+    .first<{ score: number }>();
+  return row ? Number(row.score) : null;
+}
+
+export async function removeOrderedStoreScore(
+  db: D1Database,
+  gameId: string,
+  storeName: string,
+  entryKey: string
+): Promise<boolean> {
+  const store = validateStoreName(storeName);
+  const key = validateStoreName(entryKey);
+  const result = await db
+    .prepare(
+      `DELETE FROM ordered_datastore_entries
+        WHERE game_id = ? AND store_name = ? AND entry_key = ?`
+    )
+    .bind(gameId, store, key)
+    .run();
+  return Number(result?.meta?.changes ?? 0) > 0;
+}
+
+export async function loadOrderedStoreSnapshot(
+  db: D1Database | undefined,
+  gameId: string,
+  limit = 2000
+): Promise<Array<{ storeName: string; key: string; score: number }>> {
+  if (!db || !gameId) return [];
+  const res = await db
+    .prepare(
+      `SELECT store_name, entry_key, score
+         FROM ordered_datastore_entries
+        WHERE game_id = ?
+        ORDER BY score DESC, updated_at ASC
+        LIMIT ?`
+    )
+    .bind(gameId, limit)
+    .all<{ store_name: string; entry_key: string; score: number }>();
+  return (res.results ?? []).map((row) => ({
+    storeName: row.store_name,
+    key: row.entry_key,
+    score: Number(row.score)
+  }));
+}
+
 export async function publishCrossShardMessage(
   db: D1Database,
   gameId: string,

@@ -54,6 +54,10 @@ describe('All-Pages UX/UI Redesign Architecture', () => {
     expect(html).toContain('เมนูบัญชี');
     expect(html).toContain('seashyne');
     expect(html).toContain('100');
+    expect(html).toContain('BETA');
+    expect(html).not.toContain('BATA');
+    expect(html).not.toContain('มาร์เก็ตเพลส');
+    expect(html).not.toContain('สร้างสรรค์');
     expect(html).not.toContain('Switch to light mode');
   });
 
@@ -87,6 +91,21 @@ describe('All-Pages UX/UI Redesign Architecture', () => {
     );
     expect(expandedMoreHtml).toContain('การแลกเปลี่ยน');
     expect(expandedMoreHtml).toContain('aria-current="page"');
+
+    const collapsedRailHtml = renderLocale(
+      'th',
+      <Sidebar
+        user={SAMPLE_USER}
+        isOpen={false}
+        collapsible
+        activeSection="friends"
+        onSelectSection={() => {}}
+        onOpenProfile={() => {}}
+        onLogout={() => {}}
+      />
+    );
+    expect(collapsedRailHtml).toContain('mochi-sidebar-portal-collapsed');
+    expect(collapsedRailHtml).toContain('aria-current="page"');
   });
 
   it('renders HomeFriendsCarousel, focused Spotlight Hero, and distinct cover paths per world category', () => {

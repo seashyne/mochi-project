@@ -111,7 +111,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
               <label htmlFor={sortId} className="sr-only">
                 {t.catalog.sortWorlds}
               </label>
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#38bdf8] absolute start-3 pointer-events-none" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-tone-hud absolute start-3 pointer-events-none" />
               <select
                 id={sortId}
                 value={sortMode}
@@ -119,10 +119,10 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
                 aria-label={t.catalog.sortWorlds}
                 className="mochi-input ps-8 pe-5 py-2 rounded-xl text-xs font-semibold cursor-pointer appearance-none"
               >
-                <option value="popular" className="bg-white dark:bg-[#0e1118] text-slate-900 dark:text-white">
+                <option value="popular" className="bg-tone-panel text-slate-900 dark:text-white">
                   {t.catalog.sortPopular}
                 </option>
-                <option value="newest" className="bg-white dark:bg-[#0e1118] text-slate-900 dark:text-white">
+                <option value="newest" className="bg-tone-panel text-slate-900 dark:text-white">
                   {t.catalog.sortNewest}
                 </option>
               </select>
@@ -143,7 +143,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-all inline-flex items-center gap-1.5 border ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-mochi-ui inline-flex items-center gap-1.5 border ${
                   isSelected
                     ? 'mochi-btn-primary border-transparent shadow-mochi-cyan'
                     : 'bg-[var(--mochi-surface)] hover:bg-[var(--mochi-card-hover)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] border-[color:var(--mochi-border)]'

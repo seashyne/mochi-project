@@ -1,6 +1,6 @@
 // Shop, Wallet, Ledger, and Cosmetic Inventory Types for Mochi Client
 
-export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'emote' | 'theme';
+export type CosmeticSlot = 'hat' | 'shirt' | 'pants' | 'face' | 'hair' | 'back' | 'skin' | 'headDecal' | 'wrist' | 'waist' | 'emote' | 'emote_pack' | 'theme';
 
 export const COSMETIC_SLOT_LABELS: Record<CosmeticSlot, string> = {
   hat: 'Hats',
@@ -9,6 +9,11 @@ export const COSMETIC_SLOT_LABELS: Record<CosmeticSlot, string> = {
   face: 'Faces',
   hair: 'Hair',
   back: 'Back Accessories',
+  skin: 'Full-body skins',
+  headDecal: 'Head decals',
+  emote_pack: 'Emote packs',
+  wrist: 'Wristbands',
+  waist: 'Belts',
   emote: 'Emotes',
   theme: 'Themes'
 };
@@ -28,6 +33,8 @@ export interface ShopItem {
   sales: number;
   createdAt: string;
   updatedAt: string;
+  /** Admin-curated featured shelf; optional so cached fixtures stay valid. */
+  featured?: boolean;
 }
 
 export interface Wallet {
@@ -60,4 +67,5 @@ export interface ListShopItemsParams {
   q?: string;
   sort?: 'popular' | 'newest' | 'price_asc' | 'price_desc';
   limit?: number;
+  featured?: boolean;
 }

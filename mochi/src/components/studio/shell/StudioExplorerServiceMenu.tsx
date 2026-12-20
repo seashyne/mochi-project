@@ -29,7 +29,7 @@ export interface StudioExplorerServiceMenuProps {
 }
 
 const ITEM =
-  'w-full flex items-center gap-2 px-2.5 py-1 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-colors text-start';
+  'w-full flex items-center gap-2 px-2.5 py-1 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-studio-transform duration-fast ease-studio-out text-start';
 
 export function clampMenuPosition(x: number, y: number, menuWidth = 196, menuHeight = 280): { left: number; top: number } {
   if (typeof window === 'undefined') return { left: x, top: y };

@@ -2,23 +2,16 @@
 // loading. Kept separate so GameRoomDO stays focused on session transport.
 
 import type { MochiEnv } from '../types/env';
-import type { PlayerPresence } from '../types/api';
 import type { ServerLuaRuntime } from '../services/serverLua';
 import { parseScriptPayload } from './roomLua';
+import type { RoomStateSnapshot } from './roomSnapshot';
 
 export interface RoomHttpContext {
   env: MochiEnv;
   luaRuntime: ServerLuaRuntime;
-  snapshot(): {
-    activePlayers: number;
-    players: PlayerPresence[];
-    tick: number;
-    gameId: string | null;
-    scriptLoaded: boolean;
-    scriptVersionId: string | null;
-    shard: number | null;
-    movementAudit?: { totalViolations: number; flaggedPlayers: number };
-  };
+  /** Wakes the room heartbeat after a manual script load queues timers. */
+  onRuntimeScheduled?: () => void;
+  snapshot(): RoomStateSnapshot;
 }
 
 function json(payload: unknown, status = 200): Response {
@@ -46,6 +39,7 @@ export async function handleRoomHttp(
     const { code, events } = parseScriptPayload(await request.text());
     context.luaRuntime.setEventAllowlist(events);
     const result = await context.luaRuntime.loadScript(code);
+    context.onRuntimeScheduled?.();
     return json({
       ...result,
       events: context.luaRuntime.getEventAllowlist(),

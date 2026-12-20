@@ -14,6 +14,7 @@ import { getOrCreateWallet, getLedgerEntries } from '../services/walletDb';
 import { CosmeticSlot, isValidSlot } from '../models/shop';
 import { isValidAccessId } from '../services/assetAccessKeys';
 import { registerAvatarAsset } from '../services/avatarAssetDb';
+import { checkPublishText } from '../services/displayNamePolicy';
 
 export const shopRouter = new Hono<{
   Bindings: MochiEnv;
@@ -32,7 +33,8 @@ shopRouter.get('/items', async (c) => {
     slot: slot && isValidSlot(slot) ? (slot as CosmeticSlot) : undefined,
     query,
     sort,
-    limit: Number.isFinite(limit) ? limit : undefined
+    limit: Number.isFinite(limit) ? limit : undefined,
+    featuredOnly: c.req.query('featured') === '1'
   });
 
   return c.json({ success: true, items }, 200);
@@ -128,10 +130,23 @@ shopRouter.post('/items', authMiddleware, async (c) => {
   if (!body.name || typeof body.name !== 'string' || body.name.trim().length === 0) {
     return c.json({ error: 'Item name is required' }, 400);
   }
+  const textError = checkPublishText(body.name.trim(), body.description);
+  if (textError) {
+    return c.json({ error: textError }, 400);
+  }
 
   const price = typeof body.price === 'number' && body.price >= 0 ? Math.floor(body.price) : 0;
   const itemId = `${body.slot}_${crypto.randomUUID().slice(0, 10)}`;
-  const status = user.role === 'admin' ? 'approved' : 'approved'; // Approved by default in initial phase
+  // Trust the persisted role, not just the token claim; paid UGC waits for
+  // moderation in production while free items and dev/staging go live at once.
+  const roleRow = await c.env.DB
+    .prepare('SELECT role FROM users WHERE id = ? LIMIT 1')
+    .bind(user.id)
+    .first<{ role?: string }>()
+    .catch(() => null);
+  const isAdmin = (roleRow?.role ?? user.role) === 'admin';
+  const requiresReview = c.env.ENVIRONMENT === 'production' && price > 0 && !isAdmin;
+  const status = requiresReview ? 'pending_review' : 'approved';
 
   const created = await createShopItem(c.env.DB, {
     id: itemId,

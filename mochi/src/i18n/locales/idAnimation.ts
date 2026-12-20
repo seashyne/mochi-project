@@ -51,5 +51,20 @@ export const idAnimation: AnimationTranslations = {
   graphRemove: 'Hapus',
   avatarBonesGroup: 'Tulang Avatar',
   exportEmote: 'Ekspor Emote JSON',
-  emoteCopied: 'JSON emote disalin'
+  emoteCopied: 'JSON emote disalin',
+  selectRig: 'Pilih rig karakter',
+  importLibrary: 'Impor pustaka R6',
+  importing: 'Mengimpor...',
+  libraryImported: '6 klip siap',
+  libraryFailed: 'Impor gagal',
+  packTitle: 'Terbitkan pak emote',
+  packName: 'Nama pak',
+  packDescription: 'Deskripsi',
+  packPrice: 'Harga (Koin)',
+  packEmotes: 'Pilih emote',
+  packEmpty: 'Terbitkan emote dulu; daftar ini tetap kosong sampai ada isi.',
+  packSignIn: 'Masuk untuk menerbitkan pak',
+  packPublish: 'Terbitkan pak',
+  packPublished: 'Pak diterbitkan',
+  packFailed: 'Gagal menerbitkan pak'
 };

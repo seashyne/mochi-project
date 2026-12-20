@@ -29,7 +29,7 @@ export const ProjectSnapshotsTab: React.FC<SnapshotsTabProps> = ({
       <button
         type="button"
         onClick={onCreateSnapshot}
-        className="px-3 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+        className="px-3 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-semibold inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out shrink-0"
       >
         <History className="w-3.5 h-3.5" />
         <span>Save Checkpoint</span>
@@ -65,7 +65,7 @@ export const ProjectSnapshotsTab: React.FC<SnapshotsTabProps> = ({
               <button
                 type="button"
                 onClick={() => onRestore(snap)}
-                className="px-2.5 py-1 rounded-lg bg-studio-accent/18 border border-studio-accent/45 text-[11px] font-semibold text-studio-accent hover:bg-studio-accent/25 inline-flex items-center gap-1 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-studio-accent/18 border border-studio-accent/45 text-[11px] font-semibold text-studio-accent hover:bg-studio-accent/25 inline-flex items-center gap-1 transition-studio-transform duration-fast ease-studio-out"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Restore</span>
@@ -74,7 +74,7 @@ export const ProjectSnapshotsTab: React.FC<SnapshotsTabProps> = ({
                 type="button"
                 onClick={() => onDelete(snap.id)}
                 aria-label="Delete snapshot"
-                className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-danger hover:border-studio-danger/50 transition-colors"
+                className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-danger hover:border-studio-danger/50 transition-studio-transform duration-fast ease-studio-out"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -152,7 +152,7 @@ export const SavedProjectsTab: React.FC<SavedProjectsTabProps> = ({
           {filtered.map((proj) => (
             <div
               key={proj.id}
-              className="p-3 rounded-xl bg-studio-surface/75 hover:bg-studio-card/75 border border-studio-border/60 flex items-center justify-between gap-3 transition-colors"
+              className="p-3 rounded-xl bg-studio-surface/75 hover:bg-studio-card/75 border border-studio-border/60 flex items-center justify-between gap-3 transition-studio-transform duration-fast ease-studio-out"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -172,7 +172,7 @@ export const SavedProjectsTab: React.FC<SavedProjectsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenProject(proj.id)}
-                    className="px-2.5 py-1 rounded-lg bg-studio-accent text-studio-on-accent text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-studio-accent/90 transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-studio-accent text-studio-on-accent text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-studio-accent/90 transition-studio-transform duration-fast ease-studio-out"
                   >
                     <FolderOpen className="w-3 h-3" />
                     <span>Open</span>
@@ -182,7 +182,7 @@ export const SavedProjectsTab: React.FC<SavedProjectsTabProps> = ({
                   type="button"
                   onClick={() => onDuplicate(proj.id)}
                   title="Duplicate"
-                  className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-colors"
+                  className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -190,7 +190,7 @@ export const SavedProjectsTab: React.FC<SavedProjectsTabProps> = ({
                   type="button"
                   onClick={() => onExport(proj)}
                   title="Export .mochi"
-                  className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-colors"
+                  className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>
@@ -207,7 +207,7 @@ export const SavedProjectsTab: React.FC<SavedProjectsTabProps> = ({
                     type="button"
                     onClick={() => onConfirmDelete(proj.id)}
                     title="Delete"
-                    className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-danger transition-colors"
+                    className="p-1.5 rounded-lg bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-danger transition-studio-transform duration-fast ease-studio-out"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

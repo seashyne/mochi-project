@@ -11,6 +11,7 @@ import {
   listGameProducts,
   purchaseGameProduct
 } from '../services/billingDb';
+import { resolveEscrowDays } from '../services/economyEscrow';
 import type { AppVariables, MochiEnv } from '../types/env';
 
 export const billingRouter = new Hono<{
@@ -51,7 +52,9 @@ billingRouter.post('/products/:productId/buy', authMiddleware, async (c) => {
   const productId = c.req.param('productId') || '';
   if (!productId) return c.json({ error: 'Product ID is required' }, 400);
   try {
-    const result = await purchaseGameProduct(c.env.DB, user.id, productId);
+    const result = await purchaseGameProduct(c.env.DB, user.id, productId, {
+      escrowHoldDays: resolveEscrowDays(c.env)
+    });
     return c.json({ success: true, ...result }, 200);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Purchase failed';

@@ -1,17 +1,24 @@
 /*
- * Mochi Soft Surface System
- * Calm, low-glare surfaces layered on top of the semantic color tokens.
- * Loaded after index.css so these rules win over Tailwind utilities.
+ * Mochi Modern Gaming Clean Surface System
+ * Crisp charcoal/daylight elevation hierarchy, balanced page framing,
+ * legible Thai/Latin typography, and tactile controls layered on semantic tokens.
  */
 
 .mochi-page {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 28px 32px 40px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
+}
+
+@media (max-width: 640px) {
+  .mochi-page {
+    padding: 20px 16px 32px;
+    gap: 18px;
+  }
 }
 
 .mochi-page-head {
@@ -19,20 +26,20 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
 }
 
 .mochi-eyebrow {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--mochi-text-muted);
 }
 
 .mochi-page-title {
-  font-size: 1.5rem;
-  line-height: 1.2;
+  font-size: 1.625rem;
+  line-height: 1.25;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--mochi-text);
@@ -40,8 +47,8 @@
 
 .mochi-page-sub {
   margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--mochi-text-sub);
   max-width: 62ch;
 }
@@ -49,81 +56,81 @@
 .mochi-panel {
   background: var(--mochi-panel);
   border: 1px solid var(--mochi-border);
-  border-radius: 18px;
-  padding: 20px;
-  box-shadow: 0 14px 34px -24px rgba(0, 0, 0, 0.6);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.52);
 }
 
 .mochi-card-soft {
   background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 16px;
-  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  transition: border-color var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease, transform var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-card-soft:hover {
   background: var(--mochi-card-hover);
-  border-color: var(--mochi-blue);
+  border-color: color-mix(in oklab, var(--mochi-blue) 45%, transparent);
 }
 
 .mochi-icon-badge {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   color: var(--mochi-blue);
-  background: var(--mochi-glow-cyan);
-  border: 1px solid var(--mochi-border-light);
+  background: color-mix(in oklab, var(--mochi-blue) 14%, transparent);
 }
 
 .mochi-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--mochi-blue);
-  background: var(--mochi-glow-cyan);
-  border: 1px solid var(--mochi-border-light);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mochi-blue-hover, var(--mochi-blue));
+  background: color-mix(in oklab, var(--mochi-blue) 16%, transparent);
+  border: 1px solid color-mix(in oklab, var(--mochi-blue) 28%, transparent);
 }
 
 .mochi-chip-muted {
   color: var(--mochi-text-sub);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
 }
 
 .mochi-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .mochi-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: 14px;
   background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
 }
 
 .mochi-row:hover {
+  background: var(--mochi-card-hover);
   border-color: var(--mochi-border-light);
 }
 
 .mochi-empty {
-  padding: 44px 24px;
-  border-radius: 18px;
-  border: 1px dashed var(--mochi-border-light);
-  background: var(--mochi-surface);
+  padding: 52px 28px;
+  border-radius: 16px;
+  border: 1px solid var(--mochi-border);
+  background: var(--mochi-panel);
   text-align: center;
   color: var(--mochi-text-muted);
 }
@@ -133,18 +140,18 @@ select:where(.mochi-input-soft),
 textarea:where(.mochi-input-soft),
 :where(.mochi-input-soft) {
   width: 100%;
-  min-height: 40px;
-  padding-block: 9px;
+  min-height: 44px;
+  padding-block: 10px;
   padding-inline: 14px;
 }
 
 .mochi-input-soft {
   border-radius: 12px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--mochi-text);
-  background: var(--mochi-surface);
-  border: 1px solid var(--mochi-border);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  background: var(--mochi-bg);
+  border: 1px solid var(--mochi-border-light);
+  transition: border-color var(--mochi-dur-fast, 120ms) ease, box-shadow var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-input-soft::placeholder {
@@ -153,6 +160,7 @@ textarea:where(.mochi-input-soft),
 
 .mochi-input-soft:focus {
   outline: none;
+  background: var(--mochi-surface);
   border-color: var(--mochi-blue);
   box-shadow: 0 0 0 3px var(--mochi-glow-cyan);
 }
@@ -162,19 +170,19 @@ textarea:where(.mochi-input-soft),
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  font-size: 12px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--mochi-text-sub);
   background: transparent;
   border: 1px solid var(--mochi-border);
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition: color var(--mochi-dur-fast, 120ms) ease, border-color var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-btn-ghost:hover:not(:disabled) {
   color: var(--mochi-text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--mochi-card);
   border-color: var(--mochi-border-light);
 }
 
@@ -189,24 +197,25 @@ textarea:where(.mochi-input-soft),
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
+  padding: 8px 14px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--mochi-text-muted);
+  color: var(--mochi-text-sub);
   border: 1px solid transparent;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  transition: color var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease, border-color var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-tab:hover {
   color: var(--mochi-text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--mochi-card);
 }
 
 .mochi-tab[data-active="true"] {
   color: var(--mochi-text);
-  background: var(--mochi-glow-cyan);
-  border-color: var(--mochi-blue);
+  font-weight: 700;
+  background: color-mix(in oklab, var(--mochi-blue) 18%, var(--mochi-card));
+  border-color: color-mix(in oklab, var(--mochi-blue) 55%, transparent);
 }
 
 .mochi-meta {
@@ -222,42 +231,24 @@ textarea:where(.mochi-input-soft),
 }
 
 .light .mochi-panel,
-html.light .mochi-panel {
-  box-shadow: 0 16px 34px -26px rgba(31, 39, 54, 0.35);
-}
-
-.light .mochi-card-soft:hover,
-html.light .mochi-card-soft:hover {
-  border-color: var(--mochi-blue);
-}
+html.light .mochi-panel { box-shadow: 0 2px 10px -2px rgba(17, 19, 24, 0.06); }
 
 .light .mochi-card-soft,
 .light .mochi-row,
 html.light .mochi-card-soft,
-html.light .mochi-row {
-  box-shadow: 0 1px 2px rgba(31, 39, 54, 0.04);
-}
+html.light .mochi-row { box-shadow: 0 1px 3px rgba(17, 19, 24, 0.05); }
 
 .light .mochi-empty,
 html.light .mochi-empty {
-  background: rgba(31, 39, 54, 0.015);
+  background: var(--mochi-panel);
+  box-shadow: 0 2px 10px -2px rgba(17, 19, 24, 0.05);
 }
 
-.light .mochi-btn-ghost:hover:not(:disabled),
-html.light .mochi-btn-ghost:hover:not(:disabled) {
-  background: rgba(31, 39, 54, 0.05);
-}
+.light .mochi-input-soft,
+html.light .mochi-input-soft { background: var(--mochi-surface); }
 
-.light .mochi-tab:hover,
-html.light .mochi-tab:hover {
-  background: rgba(31, 39, 54, 0.05);
-}
-
-.light .mochi-tab[data-active="true"],
-html.light .mochi-tab[data-active="true"] {
-  background: var(--mochi-glow-cyan);
-  border-color: var(--mochi-blue);
-}
+.light .mochi-chip,
+html.light .mochi-chip { color: var(--mochi-blue); }
 
 .reduce-motion *,
 .reduce-motion *::before,
@@ -277,21 +268,22 @@ html.light .mochi-tab[data-active="true"] {
     transition-duration: 0.001ms !important;
   }
 }
+
 html[data-density='compact'] .mochi-page {
-  padding: 14px 16px;
-  gap: 12px;
+  padding: 18px 20px;
+  gap: 14px;
 }
 html[data-density='compact'] .mochi-card-soft {
   padding: 12px;
   border-radius: 12px;
 }
 html[data-density='compact'] .mochi-page-title {
-  font-size: 1.2rem;
+  font-size: 1.35rem;
 }
 html[data-density='compact'] .mochi-page-sub {
-  font-size: 11px;
+  font-size: 12px;
 }
 html[data-density='compact'] .mochi-tab {
-  padding: 6px 10px;
-  font-size: 11px;
+  padding: 6px 11px;
+  font-size: 12px;
 }

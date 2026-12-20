@@ -106,7 +106,7 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
   const initials = (user.displayName || user.username).slice(0, 2);
 
   return (
-    <div className="bg-slate-50 dark:bg-[#090b10]/75 border border-slate-200 dark:border-white/[0.08] rounded-2xl p-4 space-y-3">
+    <div className="bg-tone-bg/75 border border-slate-200 dark:border-white/[0.08] rounded-2xl p-4 space-y-3">
       <div className="flex items-center gap-4 min-w-0">
         <AvatarFrame
           initials={initials}
@@ -150,7 +150,7 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
                 {user.displayName || user.username}
               </h3>
-              <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-[#00a2ff]/15 text-[#38bdf8] border border-[#00a2ff]/30 font-mono text-xs font-bold">
+              <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-tone-accent/15 text-tone-hud border border-tone-accent/30 font-mono text-xs font-bold">
                 <Hash className="w-3 h-3" />
                 <span>{user.numericId}</span>
               </span>
@@ -171,7 +171,7 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
           </div>
           <div className="flex flex-wrap items-center gap-2 mt-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300">
-              <Shield className="w-3 h-3 text-[#38bdf8]" />
+              <Shield className="w-3 h-3 text-tone-hud" />
               <span className="capitalize">{user.role} {t.profile.account}</span>
             </span>
             <span

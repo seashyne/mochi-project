@@ -17,6 +17,7 @@ import { canAccessAdminPortal } from '../api/admin';
 import { AuthMode } from './AuthModal';
 import type { MochiNavTab } from './MochiNavbar';
 import { GameSummary, UserProfile } from '../api/types';
+import { openOutfitStudio } from '../routes/outfitRouting';
 
 const PlayerViewport = React.lazy(() => import('./PlayerViewport'));
 const AdminPortal = React.lazy(() => import('./admin/AdminPortal'));
@@ -31,12 +32,13 @@ const GroupsPage = React.lazy(() => import('../pages/GroupsPage'));
 const NewsPage = React.lazy(() => import('../pages/NewsPage'));
 const SettingsPage = React.lazy(() => import('../pages/SettingsPage'));
 const MochiPlusPage = React.lazy(() => import('../pages/MochiPlusPage'));
+const TopupPage = React.lazy(() => import('../pages/TopupPage'));
 const GameDetailPage = React.lazy(() => import('./games/GameDetailPage'));
 const DownloadPage = React.lazy(() => import('../pages/DownloadPage'));
 
 const RouteFallback: React.FC = () => (
   <div className="flex-1 flex items-center justify-center py-24">
-    <div className="w-8 h-8 rounded-full border-2 border-[#00a2ff]/25 border-t-[#00a2ff] animate-spin" />
+    <div className="w-8 h-8 rounded-full border-2 border-tone-accent/25 border-t-tone-accent animate-spin" />
   </div>
 );
 
@@ -123,6 +125,7 @@ export const AppContent: React.FC<AppContentProps> = ({
           onOpenAuth={() => onOpenAuth('signin')}
           onOpenThemeStore={() => onNavigateTab('themes')}
           onNavigateTab={(tab) => onNavigateTab(tab)}
+          onCreateOutfit={() => openOutfitStudio(() => onNavigateTab('avatar'))}
         />
       );
     }
@@ -247,7 +250,9 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'news':
         return <NewsPage />;
       case 'plus':
-        return <MochiPlusPage onNavigateTab={(tab) => onNavigateTab(tab)} />;
+        return <MochiPlusPage onNavigateTab={(tab) => onNavigateTab(tab)} onOpenAuth={() => onOpenAuth('signin')} />;
+      case 'topup':
+        return <TopupPage onNavigateTab={(tab) => onNavigateTab(tab)} onOpenAuth={() => onOpenAuth('signin')} />;
       case 'home':
       default:
         return <DashboardHome games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} onFollowFriend={onFollowFriend} onNavigateTab={onNavigateTab} />;

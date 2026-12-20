@@ -74,7 +74,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
   };
 
   return (
-    <div className="bg-studio-panel border border-studio-border rounded-2xl p-5 space-y-4 shadow-sm transition-colors">
+    <div className="bg-studio-panel border border-studio-border rounded-2xl p-5 space-y-4 shadow-sm transition-studio-transform duration-fast ease-studio-out">
       <div className="flex items-center gap-x-2 border-b border-studio-border pb-3">
         <UploadCloud className="w-4 h-4 text-studio-accent" />
         <h2 className="text-sm font-bold text-studio-text">{studioT.publishTitle}</h2>
@@ -94,7 +94,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
                   href={`/play/${publishedGameId}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-2.5 py-1 rounded-lg bg-studio-success/20 hover:bg-studio-success/30 text-studio-success text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 rounded-lg bg-studio-success/20 hover:bg-studio-success/30 text-studio-success text-[11px] font-semibold inline-flex items-center gap-1 transition-studio-transform duration-fast ease-studio-out"
                 >
                   <ExternalLink className="w-3 h-3" />
                   <span>{studioT.publishOpenPlayer}</span>
@@ -102,7 +102,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopyPlayUrl()}
-                  className="px-2.5 py-1 rounded-lg bg-studio-card border border-studio-border text-studio-text text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 rounded-lg bg-studio-card border border-studio-border text-studio-text text-[11px] font-semibold inline-flex items-center gap-1 transition-studio-transform duration-fast ease-studio-out"
                 >
                   <Copy className="w-3 h-3" />
                   <span>{copiedUrl ? studioT.publishCopiedPlayUrl : studioT.publishCopyPlayUrl}</span>
@@ -192,7 +192,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
         <button
           type="submit"
           disabled={isPublishing}
-          className="w-full py-2.5 rounded-xl bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-bold transition-all shadow-sm disabled:opacity-60 disabled:cursor-wait"
+          className="w-full py-2.5 rounded-xl bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-bold transition-studio-transform duration-fast ease-studio-out shadow-sm disabled:opacity-60 disabled:cursor-wait"
         >
           {isPublishing
             ? studioT.publishing
@@ -207,7 +207,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
               <button
                 type="button"
                 onClick={onExportMochi}
-                className="flex-1 py-2 px-3 rounded-xl bg-studio-card hover:bg-studio-card/80 text-studio-text text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-studio-border"
+                className="flex-1 py-2 px-3 rounded-xl bg-studio-card hover:bg-studio-card/80 text-studio-text text-xs font-semibold flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out border border-studio-border"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{studioT.publishExportMochi}</span>
@@ -228,7 +228,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
                 <button
                   type="button"
                   onClick={() => (onImportMochiClick ? onImportMochiClick() : fileInputRef.current?.click())}
-                  className="flex-1 py-2 px-3 rounded-xl bg-studio-card hover:bg-studio-card/80 text-studio-text text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-studio-border"
+                  className="flex-1 py-2 px-3 rounded-xl bg-studio-card hover:bg-studio-card/80 text-studio-text text-xs font-semibold flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out border border-studio-border"
                 >
                   <Package className="w-3.5 h-3.5" />
                   <span>{studioT.publishImportMochi}</span>

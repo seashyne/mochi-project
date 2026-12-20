@@ -6,6 +6,8 @@ import { I18nProvider } from '../src/i18n/context';
 import { UserAvatar } from '../src/components/common/UserAvatar';
 import { AccountSessionsStrip } from '../src/components/common/AccountSessionsStrip';
 import { StudioHub } from '../src/components/studio/StudioHub';
+import { StudioHubAccountSection } from '../src/components/studio/StudioHubAccountSection';
+import { StudioHubWorkspaceSwitcher } from '../src/components/studio/StudioHubWorkspaceSwitcher';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { useAccountSessionsStore } from '../src/store/useAccountSessionsStore';
 import { detectClientDeviceLabel } from '../src/api/profileSessions';
@@ -38,14 +40,53 @@ describe('M39 profile photos, account sessions and community', () => {
   });
 
   it('AccountSessionsStrip renders nothing for signed-out visitors (SSR initial state)', () => {
-    const html = renderToString(<I18nProvider><AccountSessionsStrip /></I18nProvider>);
+    const html = renderToString(<I18nProvider initialLocale="en"><AccountSessionsStrip /></I18nProvider>);
     expect(html).toBe('');
   });
 
-  it('StudioHub sidebar exposes the Community Groups section', () => {
-    const html = renderToString(<I18nProvider><StudioHub /></I18nProvider>);
+  it('StudioHub sidebar exposes Workspace Switcher, Community Groups, and Account & Settings', () => {
+    const html = renderToString(<I18nProvider initialLocale="en"><StudioHub /></I18nProvider>);
+    expect(html).toContain('data-testid="studio-workspace-switcher-btn"');
     expect(html).toContain('data-testid="hub-nav-community"');
+    expect(html).toContain('data-testid="hub-nav-account"');
     expect(html).toContain('Community Groups');
+    expect(html).toContain('Account &amp; Settings');
+  });
+
+  it('StudioHubAccountSection renders appearance settings, signup, and switch account actions', () => {
+    const html = renderToString(
+      <I18nProvider initialLocale="en">
+        <StudioHubAccountSection
+          theme="dark"
+          presetName="Obsidian Dark"
+          onToggleTheme={() => {}}
+          onOpenAuthMode={() => {}}
+          onSignOut={() => {}}
+          onBackToPortal={() => {}}
+        />
+      </I18nProvider>
+    );
+    expect(html).toContain('data-testid="studio-hub-account-section"');
+    expect(html).toContain('data-testid="studio-account-signup-btn"');
+    expect(html).toContain('data-testid="studio-account-switch-btn"');
+  });
+
+  it('StudioHubWorkspaceSwitcher shows active community group context when selected', () => {
+    const html = renderToString(
+      <I18nProvider initialLocale="en">
+        <StudioHubWorkspaceSwitcher
+          username="seashyne"
+          displayName="Seashyne"
+          groups={[{ id: 'g1', name: 'Mochi Builders', description: '', members: 5, joined: true }]}
+          activeGroupId="g1"
+          onSelectGroup={() => {}}
+          onOpenCommunity={() => {}}
+          onOpenAccount={() => {}}
+        />
+      </I18nProvider>
+    );
+    expect(html).toContain('Mochi Builders');
+    expect(html).toContain('5 members');
   });
 
   it('device label detection returns a readable non-empty label', () => {

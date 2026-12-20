@@ -2,15 +2,20 @@
 
 import { TranslationDictionary } from '../types'; import { jaLegal } from './jaLegal';
 import { jaPages } from './jaPages';
+import { jaAdmin } from './jaAdmin';
 import { jaInstall } from './jaInstall';
 import { jaAnimation } from './jaAnimation';
+import { jaClothing } from './jaClothing';
 import { jaStudioTeam } from './jaStudioTeam';
 import { jaStudio } from './jaStudio';
+import { jaCreatorPortal } from './jaCreatorPortal';
+import { jaWallet } from './jaWallet';
 
 export const ja: TranslationDictionary = {
   install: jaInstall,
   animation: jaAnimation,
   team: jaStudioTeam,
+  creatorPortal: jaCreatorPortal,
   nav: {
     home: 'ホーム',
     charts: 'ランキング',
@@ -234,38 +239,9 @@ export const ja: TranslationDictionary = {
     allRightsReserved: 'All Rights Reserved',
     copyright: '(c) 2026 Mochi Platform. All rights reserved.'
   },
-  admin: {
-    navLabel: '管理',
-    title: 'Mochi 管理コントロールセンター',
-    subtitle: 'リアルタイム統計、ユーザー管理、ゲーム審査、および監査ログの統合バックオフィス。',
-    refresh: '更新',
-    tabDashboard: '概要',
-    tabUsers: 'ユーザー管理',
-    tabGames: 'ゲーム審査',
-    tabAudit: '監査ログ',
-    onlineUsers: '現在のオンライン数',
-    totalPlays: '累計プレイセッション',
-    totalGames: '登録ゲーム総数',
-    registeredUsers: '登録アカウント総数',
-    userSearchPlaceholder: 'ユーザー名またはメールで検索...',
-    gameSearchPlaceholder: 'ゲーム名またはスラッグで検索...',
-    role: 'ロール',
-    coins: 'Mochi コイン',
-    status: 'ステータス',
-    active: '有効',
-    suspended: '停止中',
-    ban: '停止する',
-    unban: '解除する',
-    save: '保存',
-    approve: '承認公開',
-    unpublish: '非公開化',
-    feature: '注目に設定',
-    featured: '注目作品',
-    auditHeader: '管理者操作の監査履歴',
-    accessDeniedTitle: '管理者アクセス権限が必要です',
-    accessDeniedDesc: 'この管理バックオフィスは承認された Mochi プラットフォーム管理者専用です。',
-    returnHome: 'ホームへ戻る'
-  },
+  admin: jaAdmin,
   pages: jaPages,
-  legal: jaLegal
+  legal: jaLegal,
+  clothing: jaClothing,
+  wallet: jaWallet
 };

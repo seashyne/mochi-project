@@ -17,7 +17,7 @@ import {
 import { THEME_PRESETS } from '@/theme/themeCatalog';
 
 function optionClass(active: boolean): string {
-  return `flex-1 studio-control border text-center font-medium transition-colors ${
+  return `flex-1 studio-control border text-center font-medium transition-studio-transform duration-fast ease-studio-out ${
     active
       ? 'border-studio-accent bg-studio-accent/20 text-studio-text font-semibold'
       : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -90,7 +90,7 @@ export const WorkspaceTokenTab: React.FC = () => {
         <button
           type="button"
           onClick={resetTokens}
-          className="flex items-center gap-1.5 studio-control border border-studio-border bg-studio-card text-studio-muted hover:text-studio-text transition-colors"
+          className="flex items-center gap-1.5 studio-control border border-studio-border bg-studio-card text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{t.pages.tokenResetBtn}</span>
@@ -138,7 +138,7 @@ export const WorkspaceTokenTab: React.FC = () => {
               type="button"
               aria-pressed={activePresetId === preset.id}
               onClick={() => selectPreset(preset.id)}
-              className={`flex items-center gap-2 studio-control border transition-colors ${
+              className={`flex items-center gap-2 studio-control border transition-studio-transform duration-fast ease-studio-out ${
                 activePresetId === preset.id
                   ? 'border-studio-accent bg-studio-accent/20 text-studio-text font-semibold'
                   : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text'
@@ -163,7 +163,7 @@ export const WorkspaceTokenTab: React.FC = () => {
               type="button"
               aria-pressed={accent === opt.id}
               onClick={() => updateTokens({ accent: opt.id })}
-              className={`flex flex-col items-center gap-1 py-1.5 px-1 rounded-[var(--studio-radius-control)] border text-[11px] transition-colors ${
+              className={`flex flex-col items-center gap-1 py-1.5 px-1 rounded-[var(--studio-radius-control)] border text-[11px] transition-studio-transform duration-fast ease-studio-out ${
                 accent === opt.id
                   ? 'border-studio-accent bg-studio-accent/20 text-studio-text font-semibold'
                   : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text'

@@ -4,10 +4,12 @@
 export type AvatarRender =
   | { type: 'primitive'; style: string; color: string }
   | { type: 'glb'; url: string; bounds: [number, number, number] }
+  | { type: 'texture'; url: string }
   | null;
 
 export interface AvatarAssetDescriptor {
   assetId: string;
+  name?: string | null;
   accessId: string | null;
   slot: string;
   kind: string;
@@ -30,5 +32,6 @@ export interface AvatarAppearanceManifest {
     rightLegColor: string;
   };
   layers: Record<string, string | null>;
+  emotePackId: string | null;
   emoteIds: string[];
 }

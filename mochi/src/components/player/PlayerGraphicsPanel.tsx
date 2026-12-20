@@ -143,7 +143,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
                     onClick={() => onSetQualityLevel(step)}
                     aria-label={`${t.pages.graphicsQuality} ${step}`}
                     aria-pressed={step === effectiveLevel}
-                    className={`h-9 rounded-lg border transition-all ${
+                    className={`h-9 rounded-lg border transition-mochi-ui ${
                       active
                         ? 'mochi-hud-accent-btn border-[color:var(--player-accent)] shadow-sm'
                         : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-hover-strong'

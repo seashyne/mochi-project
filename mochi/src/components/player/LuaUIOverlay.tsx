@@ -40,7 +40,7 @@ export const LuaUIOverlay: React.FC<LuaUIOverlayProps> = ({
         {hudElements.map((el) => (
           <div
             key={el.id}
-            className="mochi-hud-pill px-3.5 py-2 rounded-xl flex items-center justify-between gap-3 min-w-[140px] transition-all animate-in fade-in slide-in-from-top-2"
+            className="mochi-hud-pill px-3.5 py-2 rounded-xl flex items-center justify-between gap-3 min-w-[140px] transition-mochi-ui animate-mochi-rise-in"
           >
             <div>
               <p className="text-[10px] font-mono uppercase tracking-wider mochi-hud-text-sub">
@@ -58,9 +58,9 @@ export const LuaUIOverlay: React.FC<LuaUIOverlayProps> = ({
             {el.progress !== undefined && (
               <div className="w-12 h-1.5 rounded-full bg-[color:var(--player-hover)] overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full w-full origin-left rounded-full transition-studio-transform duration-base"
                   style={{
-                    width: `${Math.min(100, Math.max(0, el.progress * 100))}%`,
+                    transform: `scaleX(${Math.min(100, Math.max(0, el.progress * 100)) / 100})`,
                     backgroundColor: 'var(--player-accent)'
                   }}
                 />
@@ -72,7 +72,7 @@ export const LuaUIOverlay: React.FC<LuaUIOverlayProps> = ({
 
       {/* Bottom Dialogue Box (Visual Novel / Story style) */}
       {dialogue && (
-        <div className="w-full max-w-3xl mx-auto pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="w-full max-w-3xl mx-auto pointer-events-auto animate-mochi-rise-in">
           <div className="mochi-dialog-surface p-5 rounded-2xl space-y-4">
             {/* Speaker Header */}
             <div className="flex items-center justify-between border-b border-[color:var(--player-hud-border)] pb-2.5">
@@ -116,10 +116,10 @@ export const LuaUIOverlay: React.FC<LuaUIOverlayProps> = ({
                     key={`${choice}_${idx}`}
                     type="button"
                     onClick={() => store.selectChoice(idx)}
-                    className="p-2.5 px-4 rounded-xl bg-[color:var(--player-hover)] hover:bg-[color:var(--player-accent-soft)] hover:border-[color:var(--player-accent)] border border-[color:var(--player-hud-border)] text-xs sm:text-sm font-medium text-start mochi-hud-text transition-all flex items-center justify-between group cursor-pointer"
+                    className="p-2.5 px-4 rounded-xl bg-[color:var(--player-hover)] hover:bg-[color:var(--player-accent-soft)] hover:border-[color:var(--player-accent)] border border-[color:var(--player-hud-border)] text-xs sm:text-sm font-medium text-start mochi-hud-text transition-mochi-ui flex items-center justify-between group cursor-pointer"
                   >
                     <span className="truncate">{choice}</span>
-                    <ChevronRight className="w-3.5 h-3.5 mochi-hud-text-sub group-hover:mochi-hud-accent-text group-hover:translate-x-0.5 transition-all" />
+                    <ChevronRight className="w-3.5 h-3.5 mochi-hud-text-sub group-hover:mochi-hud-accent-text group-hover:translate-x-0.5 transition-mochi-ui" />
                   </button>
                 ))}
               </div>
@@ -128,7 +128,7 @@ export const LuaUIOverlay: React.FC<LuaUIOverlayProps> = ({
                 <button
                   type="button"
                   onClick={() => store.hideDialogue()}
-                  className="mochi-hud-btn mochi-hud-accent-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="mochi-hud-btn mochi-hud-accent-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-mochi-ui cursor-pointer"
                 >
                   <span>Next</span>
                   <Sparkles className="w-3.5 h-3.5" />

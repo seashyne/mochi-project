@@ -43,19 +43,24 @@ async function request(env: MochiEnv, path: string, token?: string, body?: unkno
   );
 }
 
+const ASSET = 'asset_prim_crown';
+const ASSET_NOW = '2026-12-18T00:00:00.000Z';
+
+/** Registers one primitive hat in the registry; the platform ships none. */
+async function registerPrimitiveHat(db: D1Database): Promise<string> {
+  await db.prepare(
+    `INSERT INTO avatar_assets (asset_id, slot, kind, display_name, render_type, primitive_style, color, status, created_at, updated_at)
+     VALUES (?, 'hat', 'hat', 'Test Crown', 'primitive', 'crown', '#fbbf24', 'active', ?, ?)`
+  ).bind(ASSET, ASSET_NOW, ASSET_NOW).run();
+  return ASSET;
+}
+
 describe('avatar asset registry and appearance manifest', () => {
-  it('backfills curated primitives and adds appearance identity columns', async () => {
+  it('adds appearance identity columns and keeps the registry free of mock rows', async () => {
     const { db, close } = createMigratedSqliteD1();
     try {
       const rows = await db.prepare('SELECT * FROM avatar_assets').all<{ asset_id: string }>();
-      expect(rows.results).toHaveLength(28);
-      const crown = await db
-        .prepare('SELECT * FROM avatar_assets WHERE asset_id = ?')
-        .bind('hat_crown_royal')
-        .first<{ render_type: string; primitive_style: string; display_name: string }>();
-      expect(crown?.render_type).toBe('primitive');
-      expect(crown?.primitive_style).toBe('crown');
-      expect(crown?.display_name).toBe('Royal Crown');
+      expect(rows.results).toHaveLength(0);
       const identity = await db
         .prepare('SELECT rig_id, appearance_version FROM user_avatars WHERE user_id = ?')
         .bind(USER.id)
@@ -71,11 +76,13 @@ describe('avatar asset registry and appearance manifest', () => {
     const { db, close } = createMigratedSqliteD1();
     try {
       const env = makeEnv(db);
-      const res = await request(env, '/api/v1/avatars/assets/resolve?ids=hat_crown_royal,unknown_id');
+      await registerPrimitiveHat(db);
+      const res = await request(env, `/api/v1/avatars/assets/resolve?ids=${ASSET},unknown_id`);
       expect(res.status).toBe(200);
       const body = (await res.json()) as {
         descriptors: Array<{
           assetId: string;
+          name: string | null;
           status: string;
           versionHash: string | null;
           render: { type: string; style?: string } | null;
@@ -85,7 +92,9 @@ describe('avatar asset registry and appearance manifest', () => {
       expect(body.descriptors).toHaveLength(2);
       expect(body.descriptors[0].render).toEqual({ type: 'primitive', style: 'crown', color: '#fbbf24' });
       expect(body.descriptors[0].versionHash).toBe('primitive');
+      expect(body.descriptors[0].name).toBe('Test Crown');
       expect(body.descriptors[1].status).toBe('unknown');
+      expect(body.descriptors[1].name).toBeNull();
       expect(res.headers.get('cache-control')).toContain('max-age');
       const tooMany = await request(env, `/api/v1/avatars/assets/resolve?ids=${Array.from({ length: 33 }, (_, i) => `x${i}`).join(',')}`);
       expect(tooMany.status).toBe(400);
@@ -99,37 +108,39 @@ describe('avatar asset registry and appearance manifest', () => {
     try {
       const env = makeEnv(db);
       const token = await signToken(USER, SECRET);
+      const assetId = await registerPrimitiveHat(db);
       const before = await request(env, `/api/v1/avatars/${USER.id}/appearance`);
       const beforeJson = (await before.json()) as { rigId: string; appearanceVersion: number; layers: Record<string, string | null> };
       expect(beforeJson.rigId).toBe('r6');
       expect(beforeJson.layers.hat).toBeNull();
 
-      const put = await request(env, '/api/v1/avatars/me', token, { hatId: 'hat_crown_royal' });
+      const put = await request(env, '/api/v1/avatars/me', token, { hatId: assetId });
       expect(put.status).toBe(200);
 
       const after = await request(env, `/api/v1/avatars/${USER.id}/appearance`);
       const afterJson = (await after.json()) as { appearanceVersion: number; layers: Record<string, string | null> };
-      expect(afterJson.layers.hat).toBe('hat_crown_royal');
+      expect(afterJson.layers.hat).toBe(assetId);
       expect(afterJson.appearanceVersion).toBe(beforeJson.appearanceVersion + 1);
     } finally {
       close();
     }
   });
 
-  it('drops a delisted layer from the manifest and marks the descriptor', async () => {
+  it('drops a delisted layer from the manifest when the viewer does not own it', async () => {
     const { db, close } = createMigratedSqliteD1();
     try {
       const env = makeEnv(db);
       const token = await signToken(USER, SECRET);
-      expect((await request(env, '/api/v1/avatars/me', token, { hatId: 'hat_crown_royal' })).status).toBe(200);
+      const assetId = await registerPrimitiveHat(db);
+      expect((await request(env, '/api/v1/avatars/me', token, { hatId: assetId })).status).toBe(200);
       await db.prepare("UPDATE avatar_assets SET status = 'delisted' WHERE asset_id = ?")
-        .bind('hat_crown_royal').run();
+        .bind(assetId).run();
 
       const appearance = await request(env, `/api/v1/avatars/${USER.id}/appearance`);
       const manifest = (await appearance.json()) as { layers: Record<string, string | null> };
       expect(manifest.layers.hat).toBeNull();
 
-      const resolve = await request(env, '/api/v1/avatars/assets/resolve?ids=hat_crown_royal');
+      const resolve = await request(env, `/api/v1/avatars/assets/resolve?ids=${assetId}`);
       const body = (await resolve.json()) as { descriptors: Array<{ status: string; render: unknown }> };
       expect(body.descriptors[0].status).toBe('delisted');
       expect(body.descriptors[0].render).toBeNull();
@@ -187,9 +198,10 @@ describe('avatar asset registry and appearance manifest', () => {
     try {
       const env = makeEnv(db);
       const token = await signToken(USER, SECRET);
+      const assetId = await registerPrimitiveHat(db);
       await db.prepare("UPDATE avatar_assets SET status = 'blocked' WHERE asset_id = ?")
-        .bind('hat_halo_neon').run();
-      const res = await request(env, '/api/v1/avatars/me', token, { hatId: 'hat_halo_neon' });
+        .bind(assetId).run();
+      const res = await request(env, '/api/v1/avatars/me', token, { hatId: assetId });
       expect(res.status).toBe(400);
     } finally {
       close();

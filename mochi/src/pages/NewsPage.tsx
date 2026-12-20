@@ -83,7 +83,7 @@ export const NewsPage: React.FC = () => {
             return (
               <article
                 key={item.id}
-                className={`mochi-card-soft flex flex-col gap-2 transition-opacity ${
+                className={`mochi-card-soft flex flex-col gap-2 transition-studio-transform ${
                   isRead ? 'opacity-70' : ''
                 }`}
               >

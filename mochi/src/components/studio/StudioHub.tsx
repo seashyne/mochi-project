@@ -1,18 +1,21 @@
-// Modern Mochi Studio Desktop Workbench Launcher: unified Local Disk + Cloud
+// Modern Mochi Studio Desktop Workbench Launcher: unified Local Disk + Cloud + Group
 // project management with Grid/List view modes, sorting, starter templates,
 // `.mochi` file import, and quick workspace/preferences controls.
 
-import React, { useMemo, useState } from 'react';
-import { LayoutGrid, List, RefreshCw, Search } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { groupStudioApi } from '../../api/groupStudio';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useThemeStore } from '../../store/useThemeStore';
-import { useStudioPreferences, type HubSortKey } from '../../store/useStudioPreferences';
+import { useStudioPreferences } from '../../store/useStudioPreferences';
 import { getThemePreset } from '../../theme/themeCatalog';
 import { STUDIO_TEMPLATES, StudioTemplateDefinition } from './templates/studioTemplates';
 import { StudioHubTemplates } from './StudioHubTemplates';
 import { StudioHubRecentList } from './StudioHubRecentList';
 import { StudioHubCommunitySection } from './StudioHubCommunitySection';
+import { StudioHubAccountSection } from './StudioHubAccountSection';
 import { StudioHubSidebar, type StudioHubSection } from './StudioHubSidebar';
+import { StudioHubTopBar } from './StudioHubTopBar';
+import { useSocialStore } from '../../store/useSocialStore';
 import { useStudioHubProjects, type ProjectSourceFilter } from './useStudioHubProjects';
 
 export interface StudioHubProps {
@@ -20,6 +23,8 @@ export interface StudioHubProps {
   onCreateFromTemplate?: (template: StudioTemplateDefinition) => void;
   onCreateBlank?: () => void;
   onRequireAuth?: () => void;
+  onOpenAuthMode?: (mode: 'signin' | 'signup') => void;
+  onSignOut?: () => void;
   onBackToPortal?: () => void;
 }
 
@@ -28,9 +33,13 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   onCreateFromTemplate,
   onCreateBlank,
   onRequireAuth,
+  onOpenAuthMode,
+  onSignOut,
   onBackToPortal
 }) => {
-  const { token, user } = useAuthStore();
+  const { token, user, logout } = useAuthStore();
+  const groups = useSocialStore((s) => s.groups);
+  const syncCommunityPublic = useSocialStore((s) => s.syncCommunityPublic);
   const theme = useThemeStore((s) => s.theme);
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -43,12 +52,53 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState<ProjectSourceFilter>('all');
   const [activeSection, setActiveSection] = useState<StudioHubSection>('workspace');
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [groupNotice, setGroupNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    void syncCommunityPublic(token);
+  }, [token, syncCommunityPublic]);
+
+  const activeGroup = useMemo(
+    () => (activeGroupId ? groups.find((g) => g.id === activeGroupId) ?? null : null),
+    [groups, activeGroupId]
+  );
 
   const {
     drafts, isLoadingDrafts, draftsError, isCreating, notice,
     fetchDrafts, handleCreateBlank, handleUseTemplate, handleImportMochi,
     handleRenameDraft, handleDuplicateDraft, handleExportDraft, handleDeleteDraft
   } = useStudioHubProjects({ token, onOpenMap, onCreateBlank, onCreateFromTemplate });
+
+  const handleCreateBlankInContext = useCallback(async () => {
+    if (activeGroup && token) {
+      setGroupNotice(null);
+      try {
+        const draft = await groupStudioApi.createGroupProject(activeGroup.id, { title: 'New Experience' }, token);
+        onOpenMap?.(draft.id);
+        return;
+      } catch (err) {
+        setGroupNotice(err instanceof Error ? err.message : 'Unable to create group project');
+        return;
+      }
+    }
+    await handleCreateBlank();
+  }, [activeGroup, token, onOpenMap, handleCreateBlank]);
+
+  const handleUseTemplateInContext = useCallback(
+    (template: StudioTemplateDefinition) => {
+      if (activeGroup && token) {
+        setGroupNotice(null);
+        void groupStudioApi
+          .createGroupProject(activeGroup.id, { title: template.name, description: template.description }, token)
+          .then((draft) => onOpenMap?.(draft.id))
+          .catch((err) => setGroupNotice(err instanceof Error ? err.message : 'Unable to create group project'));
+        return;
+      }
+      void handleUseTemplate(template);
+    },
+    [activeGroup, token, onOpenMap, handleUseTemplate]
+  );
 
   const counts = useMemo(() => ({
     all: drafts.length,
@@ -59,6 +109,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
 
   const filteredDrafts = useMemo(() => {
     const list = drafts.filter((d) => {
+      if (activeGroupId && d.groupId !== activeGroupId) return false;
       if (projectFilter === 'local' && d.storageSource !== 'local' && d.storageSource !== 'synced') return false;
       if (projectFilter === 'cloud' && d.storageSource !== 'cloud' && d.storageSource !== 'synced') return false;
       if (projectFilter === 'shared' && (!d.accessRole || d.accessRole === 'owner')) return false;
@@ -77,17 +128,18 @@ export const StudioHub: React.FC<StudioHubProps> = ({
       return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
     });
     return list;
-  }, [drafts, projectFilter, searchQuery, hubSortBy]);
+  }, [drafts, activeGroupId, projectFilter, searchQuery, hubSortBy]);
 
   const showTemplates = activeSection === 'workspace' || activeSection === 'templates';
   const showProjects = activeSection === 'workspace' || activeSection === 'projects';
   const showCommunity = activeSection === 'community';
+  const displayNotice = groupNotice || notice;
 
   return (
     <div
       data-testid="studio-hub-landing"
       onContextMenu={(event) => event.preventDefault()}
-      className="h-full min-h-screen w-full bg-studio-bg text-studio-text flex overflow-hidden font-sans"
+      className="h-full min-h-screen w-full bg-studio-bg text-studio-text border border-studio-border/40 flex overflow-hidden font-sans"
     >
       <StudioHubSidebar
         activeSection={activeSection}
@@ -95,136 +147,70 @@ export const StudioHub: React.FC<StudioHubProps> = ({
         projectFilter={projectFilter}
         onProjectFilter={setProjectFilter}
         counts={counts}
+        groups={groups}
+        activeGroupId={activeGroupId}
+        onSelectGroup={setActiveGroupId}
         isCreating={isCreating}
-        onCreateBlank={() => void handleCreateBlank()}
+        onCreateBlank={() => void handleCreateBlankInContext()}
         onImportMochi={() => void handleImportMochi()}
         theme={theme}
         presetName={activePreset.name}
         onToggleTheme={toggleTheme}
         username={user?.username}
+        displayName={user?.displayName}
         avatarUrl={user?.avatarUrl}
         onRequireAuth={onRequireAuth}
+        onOpenAuthMode={onOpenAuthMode}
         onBackToPortal={onBackToPortal}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-studio-bg">
-        <div className="h-13 px-5 py-2 border-b border-studio-border/70 bg-studio-ribbon/90 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-sm font-bold tracking-tight text-studio-text truncate">
-              {activeSection === 'templates'
-                ? 'Starter Templates'
-                : activeSection === 'projects'
-                  ? 'Project Files'
-                  : activeSection === 'community'
-                    ? 'Community Groups'
-                    : 'Experience Hub'}
-            </span>
-            <span className="text-[11px] font-medium tabular-nums px-2 py-0.5 rounded-full bg-studio-panel border border-studio-border/80 text-studio-muted shrink-0">
-              {filteredDrafts.length} projects
-            </span>
-          </div>
+        <StudioHubTopBar
+          activeSection={activeSection}
+          activeGroupName={activeGroup?.name ?? null}
+          onClearGroup={() => setActiveGroupId(null)}
+          count={filteredDrafts.length}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          projectFilter={projectFilter}
+          onProjectFilter={setProjectFilter}
+          hubSortBy={hubSortBy}
+          onSortChange={(key) => updatePreferences({ hubSortBy: key })}
+          hubViewMode={hubViewMode}
+          onViewModeChange={(mode) => updatePreferences({ hubViewMode: mode })}
+          hasToken={Boolean(token)}
+          isLoadingDrafts={isLoadingDrafts}
+          onRefresh={() => void fetchDrafts()}
+          presetName={activePreset.name}
+          onToggleTheme={toggleTheme}
+        />
 
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-studio-muted" />
-              <input
-                type="text"
-                data-testid="template-search-input"
-                placeholder="Filter projects & templates..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-44 sm:w-56 px-3 py-1.5 ps-8 text-xs rounded-lg bg-studio-panel border border-studio-border/80 text-studio-text placeholder-studio-muted focus:outline-none focus:border-studio-accent transition-colors"
-              />
-            </div>
-
-            <div className="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg bg-studio-panel border border-studio-border/80">
-              {(['all', 'local', 'cloud', 'shared'] as ProjectSourceFilter[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setProjectFilter(f)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors ${
-                    projectFilter === f
-                      ? 'bg-studio-accent text-studio-on-accent font-semibold'
-                      : 'text-studio-muted hover:text-studio-text'
-                  }`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-
-            <select
-              aria-label="Sort projects"
-              data-testid="hub-sort-select"
-              value={hubSortBy}
-              onChange={(e) => updatePreferences({ hubSortBy: e.target.value as HubSortKey })}
-              className="hidden sm:block px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-panel border border-studio-border/80 text-studio-text focus:outline-none focus:border-studio-accent"
-            >
-              <option value="updated">Recent</option>
-              <option value="name">Name A-Z</option>
-              <option value="parts">Most Parts</option>
-              <option value="size">File Size</option>
-            </select>
-
-            <div className="flex items-center p-0.5 rounded-lg bg-studio-panel border border-studio-border/80">
-              <button
-                type="button"
-                aria-label="Grid view"
-                aria-pressed={hubViewMode === 'grid'}
-                data-testid="hub-view-grid-btn"
-                onClick={() => updatePreferences({ hubViewMode: 'grid' })}
-                className={`p-1 rounded-md transition-colors ${
-                  hubViewMode === 'grid'
-                    ? 'bg-studio-accent/20 text-studio-accent'
-                    : 'text-studio-muted hover:text-studio-text'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                aria-label="List view"
-                aria-pressed={hubViewMode === 'list'}
-                data-testid="hub-view-list-btn"
-                onClick={() => updatePreferences({ hubViewMode: 'list' })}
-                className={`p-1 rounded-md transition-colors ${
-                  hubViewMode === 'list'
-                    ? 'bg-studio-accent/20 text-studio-accent'
-                    : 'text-studio-muted hover:text-studio-text'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {token && (
-              <button
-                type="button"
-                data-testid="refresh-drafts-btn"
-                onClick={() => void fetchDrafts()}
-                disabled={isLoadingDrafts}
-                title="Sync cloud projects"
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-panel hover:bg-studio-card border border-studio-border/80 text-studio-muted hover:text-studio-text flex items-center gap-1.5 transition-colors disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingDrafts ? 'animate-spin' : ''}`} />
-                <span className="hidden md:inline">Refresh</span>
-              </button>
-            )}
-          </div>
-        </div>
+        <div aria-hidden="true" className="h-px w-full shrink-0 bg-studio-ribbon" />
 
         <main className="flex-1 overflow-y-auto studio-scroll p-6 space-y-7">
-          {notice && (
-            <div className="px-3.5 py-2 rounded-xl bg-studio-panel border border-studio-accent/45 text-xs font-medium text-studio-accent">
-              {notice}
+          {displayNotice && (
+            <div className="px-3.5 py-2.5 rounded-xl bg-studio-panel border border-studio-accent/40 text-xs font-medium text-studio-accent">
+              {displayNotice}
             </div>
           )}
 
           {showCommunity && (
             <StudioHubCommunitySection
+              activeGroupId={activeGroupId}
+              onSelectActiveGroup={setActiveGroupId}
               onOpenMap={onOpenMap}
               onRequireAuth={onRequireAuth}
+            />
+          )}
+
+          {activeSection === 'account' && (
+            <StudioHubAccountSection
+              theme={theme}
+              presetName={activePreset.name}
+              onToggleTheme={toggleTheme}
+              onOpenAuthMode={onOpenAuthMode ?? (() => onRequireAuth?.())}
+              onSignOut={onSignOut ?? logout}
+              onBackToPortal={onBackToPortal}
             />
           )}
 
@@ -233,7 +219,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-sm font-bold tracking-tight text-studio-text">
-                    Start with a Template
+                    {activeGroup ? `Start in ${activeGroup.name}` : 'Start with a Template'}
                   </h2>
                   <p className="text-xs text-studio-muted mt-0.5">
                     Start a new 3D world with scenes, terrain, and interactive gameplay
@@ -251,7 +237,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
               </div>
               <StudioHubTemplates
                 templates={STUDIO_TEMPLATES}
-                onUseTemplate={handleUseTemplate}
+                onUseTemplate={handleUseTemplateInContext}
                 searchQuery={searchQuery}
                 isCreating={isCreating}
               />
@@ -263,10 +249,12 @@ export const StudioHub: React.FC<StudioHubProps> = ({
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-sm font-bold tracking-tight text-studio-text">
-                    Recent Experiences &amp; Project Files
+                    {activeGroup ? `${activeGroup.name} Experiences` : 'Recent Experiences & Project Files'}
                   </h2>
                   <p className="text-xs text-studio-muted mt-0.5">
-                    Your saved worlds, snapshots, and synced cloud projects
+                    {activeGroup
+                      ? 'Shared drafts scoped to this community group workspace'
+                      : 'Your saved worlds, snapshots, and synced cloud projects'}
                   </p>
                 </div>
               </div>
@@ -277,7 +265,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
                 error={draftsError}
                 onEditDraft={(id) => onOpenMap?.(id)}
                 onRetry={() => void fetchDrafts()}
-                onCreateNew={() => void handleCreateBlank()}
+                onCreateNew={() => void handleCreateBlankInContext()}
                 onRenameDraft={(d, title) => void handleRenameDraft(d, title)}
                 onDuplicateDraft={(d) => void handleDuplicateDraft(d)}
                 onExportDraft={(d) => void handleExportDraft(d)}

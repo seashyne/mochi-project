@@ -8,7 +8,7 @@ import { getStoredToken } from '../../api/auth';
 export interface AdminReportRecord {
   id: string;
   reporterUsername: string;
-  targetType: 'player' | 'world';
+  targetType: 'player' | 'world' | 'asset';
   targetUserId?: string | null;
   targetUsername?: string | null;
   gameId?: string | null;
@@ -71,7 +71,7 @@ export const AdminReportsQueue: React.FC<AdminReportsQueueProps> = ({ onMutated 
               type="button"
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1 rounded-lg text-xs font-bold capitalize ${
-                statusFilter === s ? 'bg-[#00a2ff] text-white' : 'bg-white dark:bg-white/5 text-slate-500 dark:text-slate-300'
+                statusFilter === s ? 'bg-tone-accent text-tone-on-accent' : 'bg-white dark:bg-white/5 text-slate-500 dark:text-slate-300'
               }`}
             >
               {s}
@@ -81,20 +81,24 @@ export const AdminReportsQueue: React.FC<AdminReportsQueueProps> = ({ onMutated 
       </div>
 
       {reports.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-[#121621]/90 border border-slate-200 dark:border-white/[0.08] p-8 text-center text-xs text-slate-400">
+        <div className="rounded-2xl bg-tone-panel/90 border border-slate-200 dark:border-white/[0.08] p-8 text-center text-xs text-slate-400">
           No reports matching "{statusFilter}".
         </div>
       ) : (
         <div className="space-y-2.5">
           {reports.map((rep) => (
-            <div key={rep.id} className="rounded-2xl bg-white dark:bg-[#121621]/90 border border-slate-200 dark:border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div key={rep.id} className="rounded-2xl bg-tone-panel/90 border border-slate-200 dark:border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 font-bold uppercase text-[10px]">
                     {rep.category}
                   </span>
                   <span className="font-bold text-slate-900 dark:text-white">
-                    {rep.targetType === 'player' ? `@${rep.targetUsername || rep.targetUserId}` : `World ${rep.gameId}`}
+                    {rep.targetType === 'player'
+                      ? `@${rep.targetUsername || rep.targetUserId}`
+                      : rep.targetType === 'asset'
+                        ? `Asset ${rep.targetUserId}`
+                        : `World ${rep.gameId}`}
                   </span>
                   <span className="text-slate-400">by @{rep.reporterUsername}</span>
                   <span className="font-mono text-[10px] text-slate-500">{rep.createdAt.slice(0, 10)}</span>

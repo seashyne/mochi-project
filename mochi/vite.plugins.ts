@@ -7,8 +7,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
+import { injectThemeBoot } from './src/theme/themeBoot';
 
 export const SW_BUILD_ID_PLACEHOLDER = '__BUILD_ID__';
+
+// Injects the generated pre-paint theme boot script (see src/theme/themeBoot.ts)
+// into the <!-- theme-boot --> placeholder of each app's index.html. Runs for
+// both dev and build, keeping the light Theme Pack list in themeCatalog.ts.
+export function themeBoot(studio: boolean): Plugin {
+  return {
+    name: 'mochi-theme-boot',
+    transformIndexHtml(html) {
+      return injectThemeBoot(html, { studio });
+    }
+  };
+}
 
 export function serviceWorkerStamp(outDir: string): Plugin {
   return {

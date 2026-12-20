@@ -145,8 +145,8 @@ export const PlayerAudioDevicesCard: React.FC<PlayerAudioDevicesCardProps> = ({
 
         <div className="flex-1 min-w-[7rem] h-2 rounded-full bg-[color:var(--player-hover)] overflow-hidden" aria-hidden="true">
           <div
-            className="h-full rounded-full mochi-hud-accent-btn transition-[width] duration-75"
-            style={{ width: `${devices.isMicTesting ? Math.max(4, devices.micLevel) : 0}%` }}
+            className="h-full w-full origin-left rounded-full mochi-hud-accent-btn transition-studio-transform duration-fast"
+            style={{ transform: `scaleX(${(devices.isMicTesting ? Math.max(4, devices.micLevel) : 0) / 100})` }}
           />
         </div>
       </div>

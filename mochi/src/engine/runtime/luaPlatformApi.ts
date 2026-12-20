@@ -1,5 +1,7 @@
 // Client-side Lua M30 service bridges for BillingService (MarketplaceService),
-// DataStoreService:GetOrderedDataStore, MessagingService, and TeleportService.
+// DataStoreService (local playtest emulation), MessagingService, and TeleportService.
+
+import { createLocalDataStoreService } from './luaDataStoreApi';
 
 export interface PlatformBridgeCallbacks {
   getGameId: () => string;
@@ -37,8 +39,12 @@ export function createClientPlatformServices(
   getBridge?: () => PlatformBridgeCallbacks | undefined
 ) {
   const bridge = () => getBridge?.();
-  const localOrdered = new Map<string, Map<string, number>>();
   const topicListeners = new Map<string, Array<(msg: { Data: unknown; Sent: number }) => void>>();
+  const localStores = createLocalDataStoreService({
+    namespace: () => bridge()?.getGameId() || 'local',
+    onOrderedSet: (storeName, key, value) => bridge()?.onOrderedSet?.(storeName, key, value),
+    onOrderedIncrement: (storeName, key, delta) => bridge()?.onOrderedIncrement?.(storeName, key, delta)
+  });
 
   const billingService = {
     Name: 'BillingService',
@@ -55,42 +61,6 @@ export function createClientPlatformServices(
     }
   };
 
-  const dataStoreService = {
-    Name: 'DataStoreService',
-    ClassName: 'DataStoreService',
-    GetOrderedDataStore: (storeName: unknown) => {
-      const cleanName = String(storeName ?? 'global');
-      if (!localOrdered.has(cleanName)) localOrdered.set(cleanName, new Map());
-      const map = localOrdered.get(cleanName)!;
-      return {
-        SetAsync: (key: unknown, val: unknown) => {
-          const cleanKey = String(key ?? '');
-          const score = Math.trunc(Number(val ?? 0)) || 0;
-          if (!cleanKey) return 0;
-          map.set(cleanKey, score);
-          bridge()?.onOrderedSet?.(cleanName, cleanKey, score);
-          return score;
-        },
-        IncrementAsync: (key: unknown, delta: unknown) => {
-          const cleanKey = String(key ?? '');
-          const step = Math.trunc(Number(delta ?? 1)) || 1;
-          if (!cleanKey) return 0;
-          const next = (map.get(cleanKey) ?? 0) + step;
-          map.set(cleanKey, next);
-          bridge()?.onOrderedIncrement?.(cleanName, cleanKey, step);
-          return next;
-        },
-        GetSortedAsync: (asc?: unknown, pageSize?: unknown) => {
-          const isAsc = Boolean(asc);
-          const limit = Math.max(1, Math.min(100, Math.trunc(Number(pageSize ?? 25)) || 25));
-          return Array.from(map.entries())
-            .map(([key, value]) => ({ key, value }))
-            .sort((a, b) => (isAsc ? a.value - b.value : b.value - a.value))
-            .slice(0, limit);
-        }
-      };
-    }
-  };
 
   const messagingService = {
     Name: 'MessagingService',
@@ -135,5 +105,5 @@ export function createClientPlatformServices(
     GetLocalPlayerTeleportData: () => bridge()?.getTeleportData() ?? readPendingTeleportData()
   };
 
-  return { billingService, dataStoreService, messagingService, teleportService };
+  return { billingService, dataStoreService: localStores.dataStoreService, messagingService, teleportService };
 }

@@ -7,6 +7,12 @@ import type { RealtimeRoomClient } from '../../api/rooms';
 import type { GameRuntime } from '../../engine/runtime';
 import { readPendingTeleportData, writePendingTeleportData } from '../../engine/runtime/luaPlatformApi';
 import { useAuthStore } from '../../store/useAuthStore';
+import { avatarAssetsApi } from '../../api/avatarAssets';
+import { resolveAppearance } from '../../engine/avatar/appearanceResolver';
+import { STARTER_EMOTES } from '../../engine/avatar/avatarEmotes';
+import { loadR6Library, toAvatarEmoteClip } from '../../engine/animation/r6Library';
+import { buildPlayerEmotes, type PlayerEmote } from './playerEmotes';
+import type { ActiveEmoteRuntime } from './playerFrameStep';
 
 export function usePlayerM30Platform(opts: {
   gameId?: string;
@@ -22,6 +28,9 @@ export function usePlayerM30Platform(opts: {
   const [buying, setBuying] = useState(false);
   const [isEmoteWheelOpen, setIsEmoteWheelOpen] = useState(false);
   const [activeEmoteId, setActiveEmoteId] = useState<string | null>(null);
+  const [emoteCatalog, setEmoteCatalog] = useState<PlayerEmote[]>([]);
+  const emoteRef = useRef<ActiveEmoteRuntime | null>(null);
+  const user = useAuthStore((state) => state.user);
 
   const openPurchasePrompt = (productId: string) => {
     if (!gameId) return;
@@ -61,6 +70,28 @@ export function usePlayerM30Platform(opts: {
       }
     }).catch(() => {});
   }, [gameId, token]);
+
+  // The appearance manifest already merges pack emotes with individually
+  // equipped ones, so the wheel and the rig read one authoritative list.
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) {
+      setEmoteCatalog([]);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      const appearance = await resolveAppearance(userId);
+      if (!appearance || !active) return;
+      const ids = appearance.manifest.emoteIds ?? [];
+      const descriptors = ids.length ? await avatarAssetsApi.resolveAssets(ids) : [];
+      const entries = await buildPlayerEmotes(descriptors, {
+        loadLibrary: loadR6Library, toPlayerClip: toAvatarEmoteClip
+      });
+      if (active) setEmoteCatalog(entries);
+    })().catch(() => { if (active) setEmoteCatalog([]); });
+    return () => { active = false; };
+  }, [user?.id, token]);
 
   useEffect(() => {
     const runtime = runtimeRef.current;
@@ -118,9 +149,20 @@ export function usePlayerM30Platform(opts: {
 
   return {
     promptProduct, buying, confirmPurchase, cancelPurchase: () => setPromptProduct(null),
-    isEmoteWheelOpen, activeEmoteId,
+    isEmoteWheelOpen, activeEmoteId, emoteCatalog, emoteRef,
     toggleEmoteWheel: () => setIsEmoteWheelOpen((prev) => !prev),
     closeEmoteWheel: () => setIsEmoteWheelOpen(false),
-    triggerEmote: (id: string) => { setActiveEmoteId(id); runtimeRef.current?.state.notify(`Emote: ${id}`, 2); }
+    triggerEmote: (id: string) => {
+      const entry = emoteCatalog.find((emote) => emote.id === id);
+      const starter = STARTER_EMOTES.find((emote) => emote.id === id);
+      setActiveEmoteId(id);
+      emoteRef.current = {
+        id: entry?.motionId ?? id,
+        elapsed: 0,
+        durationSec: entry?.durationSec ?? starter?.durationSec ?? 2,
+        clips: entry?.clips
+      };
+      runtimeRef.current?.state.notify(`Emote: ${entry?.label ?? starter?.label ?? id}`, 2);
+    }
   };
 }

@@ -1,9 +1,11 @@
 // Installs M30 server-side Lua platform services into the Lua sandbox:
-// BillingService (MarketplaceService alias), DataStoreService:GetOrderedDataStore,
-// MessagingService, and TeleportService.
+// BillingService (MarketplaceService alias), DataStoreService (named KV stores
+// with version history + ordered stores), MessagingService, TeleportService,
+// and the `game:GetService` lookup table.
 
 import type { LuaInterpreter } from './luaInterpreter';
-import { LuaRuntimeError, LuaTable, nativeFn, toJS, type LuaValue } from './luaValues';
+import { LuaTable, nativeFn, toJS, type LuaValue } from './luaValues';
+import { installDataStoreService, installGameServiceGlobal } from './luaDataStoreService';
 
 export interface ServerPlatformHost {
   ownsGamePass?: (playerId: string, passId: string) => boolean;
@@ -11,7 +13,32 @@ export interface ServerPlatformHost {
   promptPurchase?: (playerId: string, productId: string, productType: 'gamepass' | 'devproduct') => void;
   orderedSet?: (storeName: string, key: string, score: number) => void;
   orderedIncrement?: (storeName: string, key: string, delta: number) => number;
-  orderedGetSorted?: (storeName: string, ascending: boolean, pageSize: number) => Array<{ key: string; value: number }>;
+  orderedGet?: (storeName: string, key: string) => number | null;
+  orderedRemove?: (storeName: string, key: string) => number | null;
+  orderedGetSorted?: (
+    storeName: string,
+    ascending: boolean,
+    pageSize: number,
+    minValue?: number,
+    maxValue?: number
+  ) => Array<{ key: string; value: number }>;
+  dataStoreGet?: (storeName: string, scope: string, key: string) => unknown;
+  dataStoreSet?: (storeName: string, scope: string, key: string, value: unknown) => number;
+  dataStoreRemove?: (storeName: string, scope: string, key: string) => unknown;
+  dataStoreIncrement?: (storeName: string, scope: string, key: string, delta: number) => number;
+  dataStoreListKeys?: (
+    storeName: string,
+    scope: string,
+    prefix: string,
+    pageSize: number
+  ) => Array<{ key: string; version: number }>;
+  dataStoreGetVersion?: (storeName: string, scope: string, key: string, version: number) => unknown;
+  dataStoreListVersions?: (
+    storeName: string,
+    scope: string,
+    key: string,
+    limit: number
+  ) => Array<{ version: number; createdAt: string; deleted: boolean }>;
   publishMessage?: (topic: string, payload: unknown) => void;
   teleportPlayer?: (playerId: string, targetGameId: string, opts: { accessCode?: string; data?: unknown }) => void;
 }
@@ -31,7 +58,8 @@ function methodArgs(self: LuaTable, args: LuaValue[]): LuaValue[] {
 
 export function installServerPlatformServices(
   interpreter: LuaInterpreter,
-  host: ServerPlatformHost
+  host: ServerPlatformHost,
+  additionalServices: Record<string, LuaTable> = {}
 ): void {
   const messageSubscribers = new Map<string, LuaValue[]>();
 
@@ -73,36 +101,7 @@ export function installServerPlatformServices(
   interpreter.setGlobal('BillingService', billing);
   interpreter.setGlobal('MarketplaceService', billing);
 
-  const dataStoreService = new LuaTable();
-  dataStoreService.set('GetOrderedDataStore', nativeFn('DataStoreService.GetOrderedDataStore', (raw) => {
-    const args = methodArgs(dataStoreService, raw);
-    const storeName = String(args[0] ?? 'global');
-    const store = new LuaTable();
-    store.set('SetAsync', nativeFn('OrderedDataStore.SetAsync', (r) => {
-      const a = methodArgs(store, r);
-      const key = String(a[0] ?? '');
-      const val = Math.trunc(Number(a[1] ?? 0));
-      if (!key) throw new LuaRuntimeError('OrderedDataStore key is required');
-      host.orderedSet?.(storeName, key, val);
-      return val;
-    }));
-    store.set('IncrementAsync', nativeFn('OrderedDataStore.IncrementAsync', (r) => {
-      const a = methodArgs(store, r);
-      const key = String(a[0] ?? '');
-      const delta = Math.trunc(Number(a[1] ?? 1));
-      if (!key) throw new LuaRuntimeError('OrderedDataStore key is required');
-      return host.orderedIncrement?.(storeName, key, delta) ?? delta;
-    }));
-    store.set('GetSortedAsync', nativeFn('OrderedDataStore.GetSortedAsync', (r) => {
-      const a = methodArgs(store, r);
-      const asc = Boolean(a[0]);
-      const pageSize = Math.max(1, Math.min(100, Math.trunc(Number(a[1] ?? 25)) || 25));
-      const entries = host.orderedGetSorted?.(storeName, asc, pageSize) ?? [];
-      return LuaTable.fromJS(entries);
-    }));
-    return store;
-  }));
-  interpreter.setGlobal('DataStoreService', dataStoreService);
+  const dataStoreService = installDataStoreService(interpreter, host);
 
   const messaging = new LuaTable();
   messaging.set('SubscribeAsync', nativeFn('MessagingService.SubscribeAsync', (raw) => {
@@ -151,4 +150,13 @@ export function installServerPlatformServices(
     return null;
   }));
   interpreter.setGlobal('TeleportService', teleport);
+
+  installGameServiceGlobal(interpreter, {
+    ...additionalServices,
+    DataStoreService: dataStoreService,
+    BillingService: billing,
+    MarketplaceService: billing,
+    MessagingService: messaging,
+    TeleportService: teleport
+  });
 }

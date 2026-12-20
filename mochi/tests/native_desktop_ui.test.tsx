@@ -7,7 +7,7 @@ import { AppLoadingScreen } from '../src/apps/shared/AppLoadingScreen';
 import { StudioHub } from '../src/components/studio/StudioHub';
 import { I18nProvider } from '../src/i18n/context';
 import { NativePlayerWelcome } from '../src/components/player/NativePlayerWelcome';
-import { INITIAL_GAMES } from '../src/api/catalogDefaults';
+import { INITIAL_GAMES } from './catalogFixtures';
 import {
   closeNativeWindow,
   isNativeWindowMaximized,

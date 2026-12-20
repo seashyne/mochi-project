@@ -19,7 +19,7 @@ export interface StudioExplorerBgMenuProps {
 }
 
 const ITEM =
-  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] text-[12px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-colors text-start';
+  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] text-[12px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-studio-transform duration-fast ease-studio-out text-start';
 
 export const StudioExplorerBgMenu: React.FC<StudioExplorerBgMenuProps> = ({
   x, y, canPaste, onClose, onOpenInsertPicker, onInsertQuick,

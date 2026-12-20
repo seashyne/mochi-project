@@ -72,7 +72,7 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
                   key={chip.type}
                   type="button"
                   onClick={() => set({ type: chip.type })}
-                  className={`px-2 py-1 rounded-[var(--studio-radius-control)] text-[11px] font-medium truncate transition-colors ${
+                  className={`px-2 py-1 rounded-[var(--studio-radius-control)] text-[11px] font-medium truncate transition-studio-transform duration-fast ease-studio-out ${
                     active
                       ? 'bg-studio-accent/18 text-studio-accent font-semibold'
                       : 'bg-studio-card/70 text-studio-muted hover:text-studio-text hover:bg-studio-card'
@@ -157,7 +157,7 @@ export const StudioPartProInspector: React.FC<StudioPartProInspectorProps> = ({
           <button
             type="button"
             onClick={() => set({ canTouch: object.canTouch === false })}
-            className={`flex-1 py-1.5 px-2 rounded-[var(--studio-radius-control)] text-xs font-medium transition-colors ${
+            className={`flex-1 py-1.5 px-2 rounded-[var(--studio-radius-control)] text-xs font-medium transition-studio-transform duration-fast ease-studio-out ${
               object.canTouch !== false
                 ? 'bg-studio-accent/15 text-studio-accent font-semibold'
                 : 'bg-studio-card/70 text-studio-muted hover:text-studio-text hover:bg-studio-card'

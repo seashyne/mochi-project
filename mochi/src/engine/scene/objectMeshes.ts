@@ -14,6 +14,8 @@ import {
 } from '../studio/partGeometries';
 import { createRuntimeMaterial } from './runtimeMaterial';
 import { applyMetricUvScale } from '../materials/metricUvScale';
+import { buildLightObject } from '../studio/lightTypes';
+import { buildCharacterRigMesh } from '../studio/rigMeshBuilder';
 
 // Per-type shading used when an object asks for no surface. Kept here rather than in
 // the branches so a live material swap (a script setting `Material`) gets the same
@@ -59,6 +61,7 @@ function buildObjectMeshRaw(obj: StudioObject): THREE.Object3D {
   if (
     obj.type === 'constraint' ||
     obj.type === 'particle' ||
+    obj.type === 'sound' ||
     obj.type === 'folder' ||
     obj.type === 'proximity_prompt' ||
     obj.type === 'billboard_gui' ||
@@ -120,9 +123,11 @@ function buildObjectMeshRaw(obj: StudioObject): THREE.Object3D {
       const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
       return new THREE.Mesh(geom, materialFor(obj));
     }
+    case 'light':
+      return buildLightObject(obj.light, false);
     case 'agent': {
-      // Capsule so an NPC reads as a character rather than a crate. Agents move,
-      // so they are never batched (instancedKindFor returns null for them).
+      if (obj.rig) return buildCharacterRigMesh(obj);
+      // Capsule fallback when an agent has no authored rig definition.
       const geom = new THREE.CapsuleGeometry(0.35, 0.9, 4, 12);
       const mesh = new THREE.Mesh(geom, materialFor(obj));
       mesh.castShadow = castsShadow;

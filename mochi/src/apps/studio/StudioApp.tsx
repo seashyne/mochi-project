@@ -30,7 +30,7 @@ function readStudioMapId(): string | null {
 }
 
 export const StudioApp: React.FC = () => {
-  const { user, isInitialized } = useAppBootstrap('studio');
+  const { user, isInitialized, logout } = useAppBootstrap('studio');
   useDesktopShellGuard();
   const onStudioHost = typeof window !== 'undefined' && isStudioSubdomain(window.location.hostname);
 
@@ -138,6 +138,8 @@ export const StudioApp: React.FC = () => {
             <StudioHub
               onOpenMap={handleOpenMap}
               onRequireAuth={() => { setAuthMode('signin'); setIsAuthOpen(true); }}
+              onOpenAuthMode={(mode) => { setAuthMode(mode); setIsAuthOpen(true); }}
+              onSignOut={logout}
               onBackToPortal={handleBackToPortal}
             />
           </div>

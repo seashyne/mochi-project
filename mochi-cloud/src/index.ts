@@ -18,7 +18,11 @@ import { assetAccessRouter } from './routes/assetAccess';
 import { roomsRouter } from './routes/rooms';
 import { adminRouter } from './routes/admin';
 import { avatarsRouter } from './routes/avatars';
+import { clothingRouter } from './routes/clothing';
+import { bodyPartsRouter } from './routes/bodyParts';
 import { avatarAssetsRouter } from './routes/avatarAssets';
+import { emotePacksRouter } from './routes/emotePacks';
+import { assetReportsRouter } from './routes/avatarAssetReports';
 import { shopRouter } from './routes/shop';
 import { partiesRouter } from './routes/parties';
 import { telemetryRouter } from './routes/telemetry';
@@ -33,6 +37,10 @@ import { teleportRouter } from './routes/teleport';
 import { toolboxRouter } from './routes/toolbox';
 import { marketplaceRouter } from './routes/marketplace';
 import { paymentsRouter } from './routes/payments';
+import { plusPaymentsRouter } from './routes/plusPayments';
+import { economyRouter } from './routes/economy';
+import { adminEconomyRouter } from './routes/adminEconomy';
+import { releaseMatureEscrow } from './services/economyEscrow';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
 
@@ -82,9 +90,14 @@ app.route('/api/v1/assets', assetsRouter);
 app.route('/api/v1/files', filesRouter);
 app.route('/api/v1/access', assetAccessRouter);
 app.route('/api/v1/rooms', roomsRouter);
+app.route('/api/v1/admin/economy', adminEconomyRouter);
 app.route('/api/v1/admin', adminRouter);
 // Descriptor/appearance routes precede the /:userId catch-all in avatarsRouter.
 app.route('/api/v1/avatars', avatarAssetsRouter);
+app.route('/api/v1/avatars', emotePacksRouter);
+app.route('/api/v1/avatar-assets', assetReportsRouter);
+app.route('/api/v1/avatars/clothing', clothingRouter);
+app.route('/api/v1/avatars/body-part', bodyPartsRouter);
 app.route('/api/v1/avatars', avatarsRouter);
 app.route('/api/v1/shop', shopRouter);
 app.route('/api/v1/parties', partiesRouter);
@@ -99,7 +112,9 @@ app.route('/api/v1/stores', dataStoresRouter);
 app.route('/api/v1/teleport', teleportRouter);
 app.route('/api/v1/toolbox', toolboxRouter);
 app.route('/api/v1/marketplace', marketplaceRouter);
+app.route('/api/v1/payments/plus', plusPaymentsRouter);
 app.route('/api/v1/payments', paymentsRouter);
+app.route('/api/v1/economy', economyRouter);
 
 // Global 404 handler
 app.notFound((c) => {
@@ -126,5 +141,10 @@ app.onError((err, c) => {
 // Export Durable Object class binding for Cloudflare Workers runtime
 export { GameRoomDO, StudioDraftDO };
 
-// Export standard Worker fetch handler
-export default app;
+// Export standard Worker fetch + scheduled cron handler (releases mature 14-day creator escrow)
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller: ScheduledController, env: MochiEnv, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(releaseMatureEscrow(env.DB));
+  }
+};

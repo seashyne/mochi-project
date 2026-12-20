@@ -2,8 +2,10 @@
 // WASM), with JS handler fallback, event allowlisting, and replicated state.
 
 import { createLuaSandbox, type LuaSandbox } from './lua/luaSandbox';
+import type { LuaRuntimeClock } from './lua/luaRuntimeClock';
+import type { ServerPlayerSignals } from './lua/luaPlayersService';
 import type { ServerPlatformHost } from './lua/luaPlatformServices';
-import { LuaTable, nativeFn, toJS } from './lua/luaValues';
+import { buildPlayerTable } from './lua/luaPlayerTable';
 
 export interface ServerPlayer {
   id: string;
@@ -39,6 +41,9 @@ export class ServerLuaRuntime {
   private callbacks: ServerLuaCallbacks;
   private scriptCode = '';
   private sandbox: LuaSandbox | null = null;
+  private clock: LuaRuntimeClock | null = null;
+  private playerSignals: ServerPlayerSignals | null = null;
+  private runtimeScheduledHandler: (() => void) | null = null;
   private allowlist: Set<string> | null = null;
 
   constructor(callbacks?: Partial<ServerLuaCallbacks>, private readonly options: ServerLuaOptions = {}) {
@@ -80,12 +85,14 @@ export class ServerLuaRuntime {
   public addPlayer(player: ServerPlayer): void {
     this.players.set(player.id, player);
     this.dispatchLifecycle('PlayerAdded', player);
+    this.playerSignals?.fireAdded(buildPlayerTable(player, this.callbacks));
   }
 
   public removePlayer(playerId: string): void {
     const player = this.players.get(playerId);
     // Let the script persist anything it wants before the record disappears.
     if (player) this.dispatchLifecycle('PlayerRemoving', player);
+    if (player) this.playerSignals?.fireRemoving(buildPlayerTable(player, this.callbacks));
     this.players.delete(playerId);
   }
 
@@ -94,7 +101,7 @@ export class ServerLuaRuntime {
     const handler = interpreter?.lifecycle.get(name);
     if (!interpreter || !handler) return;
     try {
-      interpreter.invoke(handler, [this.buildPlayerTable(player)], name);
+      interpreter.invoke(handler, [buildPlayerTable(player, this.callbacks)], name);
     } catch (err) {
       this.log('error', `Error in ${name}: ${this.messageOf(err)}`);
     }
@@ -119,17 +126,41 @@ export class ServerLuaRuntime {
         setState: (key, value) => this.setState(key, value),
         getState: (key) => this.replicatedState.get(key) ?? null,
         playerCount: () => this.players.size,
-        platform: this.callbacks.platform
+        getPlayers: () => Array.from(this.players.values()).map((player) => buildPlayerTable(player, this.callbacks)),
+        platform: this.callbacks.platform,
+        onRuntimeScheduled: () => this.runtimeScheduledHandler?.()
       },
       this.options
     );
 
     const result = this.sandbox.run(luaCode);
+    this.clock = this.sandbox.clock;
+    this.playerSignals = this.sandbox.playerSignals;
     if (!result.ok) {
       this.log('error', `Server Lua Error: ${result.error}`);
       return { success: false, error: result.error };
     }
     return { success: true };
+  }
+
+  /** Advances RunService, task and TweenService from the room heartbeat. */
+  public advanceRuntime(dt: number): void {
+    this.clock?.advance(dt);
+  }
+
+  /** Registers a wakeup hook fired when a timer or tween is queued. */
+  public setRuntimeScheduledHandler(handler: (() => void) | null): void {
+    this.runtimeScheduledHandler = handler;
+  }
+
+  /** Whether a heartbeat tick would run anything. */
+  public get hasRuntimeWork(): boolean {
+    return this.clock?.hasWork ?? false;
+  }
+
+  /** Seconds until the next timer/tween boundary, or null when idle. */
+  public nextRuntimeDueIn(): number | null {
+    return this.clock?.nextDueIn() ?? null;
   }
 
   public getHandlerNames(): string[] {
@@ -169,7 +200,7 @@ export class ServerLuaRuntime {
 
     if (this.sandbox?.interpreter.hasHandler(eventName)) {
       try {
-        return this.sandbox.interpreter.dispatch(eventName, player, data, this.buildPlayerTable(player));
+        return this.sandbox.interpreter.dispatch(eventName, player, data, buildPlayerTable(player, this.callbacks));
       } catch (err) {
         this.log('error', `Error in OnServerEvent(${eventName}): ${this.messageOf(err)}`);
         return false;
@@ -202,7 +233,7 @@ export class ServerLuaRuntime {
     const interpreter = this.sandbox?.interpreter;
     if (interpreter?.invokers.has(name)) {
       try {
-        const res = interpreter.invokeServerHandler(name, player, data, this.buildPlayerTable(player));
+        const res = interpreter.invokeServerHandler(name, player, data, buildPlayerTable(player, this.callbacks));
         return { ok: true, value: res.value };
       } catch (err) {
         const msg = this.messageOf(err);
@@ -211,36 +242,6 @@ export class ServerLuaRuntime {
       }
     }
     return { ok: false, error: `No OnServerInvoke handler registered for "${name}"` };
-  }
-
-  /**
-   * Player table handed to Lua. `player.data` is bound to this player, so a
-   * script cannot read or write another player's data by accident.
-   */
-  private buildPlayerTable(player: ServerPlayer): LuaTable {
-    const table = LuaTable.fromJS(player) as LuaTable;
-    const data = new LuaTable();
-
-    data.set('get', nativeFn('player.data.get', (args) => {
-      const key = String(args[0] ?? '');
-      return LuaTable.fromJS(this.callbacks.onPlayerDataGet(player.id, key));
-    }));
-    data.set('set', nativeFn('player.data.set', (args) => {
-      const key = String(args[0] ?? '');
-      this.callbacks.onPlayerDataSet(player.id, key, toJS(args[1] ?? null));
-      return null;
-    }));
-    data.set('increment', nativeFn('player.data.increment', (args) => {
-      const key = String(args[0] ?? '');
-      const delta = Number(args[1] ?? 1);
-      const current = Number(this.callbacks.onPlayerDataGet(player.id, key) ?? 0) || 0;
-      const next = current + (Number.isFinite(delta) ? delta : 0);
-      this.callbacks.onPlayerDataSet(player.id, key, next);
-      return next;
-    }));
-
-    table.set('data', data);
-    return table;
   }
 
   public getState(key: string): unknown {

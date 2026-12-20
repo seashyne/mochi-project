@@ -15,20 +15,21 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { isTauri } from '../../native/tauriBridge';
 import { simplifyMesh, simplifyMeshAsync, type SimplifiedMesh } from './meshSimplification';
 
-/** Distance where the decimated level takes over, in metres. */
-export const MODEL_LOD_DECIMATE_DISTANCE = 45;
-/** Distance where the box proxy replaces geometry entirely, in metres. */
-export const MODEL_LOD_PROXY_DISTANCE = 120;
-/** Models below this triangle count are not worth a decimated level. */
-export const MODEL_LOD_DECIMATE_MIN_TRIANGLES = 20_000;
-/**
- * Grid resolution across the longest axis. The grid is volumetric but only surface
- * cells are occupied, so a closed model lands near `4 * PI * divisions^2` cells;
- * 32 puts a hero model at roughly 3,000 triangles.
- */
-export const MODEL_LOD_DECIMATE_DIVISIONS = 32;
-/** A level that saves less than this share of triangles is not added. */
-export const MODEL_LOD_MIN_SAVING = 0.2;
+import {
+  MODEL_LOD_DECIMATE_DISTANCE,
+  MODEL_LOD_PROXY_DISTANCE,
+  MODEL_LOD_DECIMATE_MIN_TRIANGLES,
+  MODEL_LOD_DECIMATE_DIVISIONS,
+  MODEL_LOD_MIN_SAVING
+} from './lodThresholds';
+
+export {
+  MODEL_LOD_DECIMATE_DISTANCE,
+  MODEL_LOD_PROXY_DISTANCE,
+  MODEL_LOD_DECIMATE_MIN_TRIANGLES,
+  MODEL_LOD_DECIMATE_DIVISIONS,
+  MODEL_LOD_MIN_SAVING
+};
 
 /** Triangle count of one geometry, indexed or not. */
 export function triangleCountOf(geometry: THREE.BufferGeometry): number {

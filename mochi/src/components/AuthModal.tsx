@@ -13,6 +13,7 @@ import { EmailCodeLoginStep } from './auth/EmailCodeLoginStep';
 import { QrLoginStep } from './auth/QrLoginStep';
 import { AuthSecondaryButtons } from './auth/AuthSecondaryButtons';
 import { QuickSignupForm, QuickSignupFormData } from './auth/QuickSignupForm';
+import { safeAuthMessage } from '../api/authRecoveryMessages';
 
 export type AuthMode = 'signin' | 'signup' | 'verify_otp' | 'forgot' | 'email_code' | 'qr';
 
@@ -68,7 +69,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setMode('verify_otp');
         return;
       }
-      setError(err instanceof Error ? err.message : t.auth.failed);
+      setError(safeAuthMessage(err, t.auth.failed));
     } finally {
       setIsLoading(false);
     }
@@ -99,7 +100,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setPendingEmail(res.email);
       setMode('verify_otp');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t.auth.failed);
+      setError(safeAuthMessage(err, t.auth.failed));
     } finally {
       setIsLoading(false);
     }
@@ -148,12 +149,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {mode === 'qr' && <QrLoginStep onSuccess={onStepDone} onBack={onStepBack} />}
 
         {mode === 'signup' && (
-          <QuickSignupForm
-            onSubmit={handleQuickSignup}
-            onSwitchToSignIn={() => { setError(null); setMode('signin'); }}
-            isLoading={isLoading}
-            error={error}
-          />
+          <>
+            <QuickSignupForm
+              onSubmit={handleQuickSignup}
+              onSwitchToSignIn={() => { setError(null); setMode('signin'); }}
+              isLoading={isLoading}
+              error={error}
+            />
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => { setError(null); setMode('forgot'); }}
+                className="mochi-auth-link text-[11px]"
+              >
+                {t.auth.forgotPassword}
+              </button>
+            </div>
+          </>
         )}
 
         {mode === 'signin' && (

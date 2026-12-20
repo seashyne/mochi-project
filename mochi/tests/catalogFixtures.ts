@@ -1,6 +1,9 @@
-// Default Initial Games and Published Catalog Merger for Mochi Platform
+// Shared sample games for the portal and catalog test suites. Not a test file itself.
+// The Player app ships no fallback games: the catalog shows only games that real
+// creators created and published. These records exist so components can be
+// rendered with data in tests and must never be imported from src/.
 
-import { GameSummary } from './types';
+import type { GameSummary } from '../src/api/types';
 
 export const INITIAL_GAMES: GameSummary[] = [
   {
@@ -8,7 +11,7 @@ export const INITIAL_GAMES: GameSummary[] = [
     slug: 'neon-sky-obby',
     title: 'Neon Sky Obby',
     description: 'High-altitude 3D parkour course with moving platforms, jump pads, and races.',
-    creatorId: 'usr_admin_master_001',
+    creatorId: 'usr_test_creator_001',
     thumbnailUrl: null,
     status: 'published',
     playCount: 1420,
@@ -21,7 +24,7 @@ export const INITIAL_GAMES: GameSummary[] = [
     slug: 'starforge-tycoon',
     title: 'Starforge Tycoon',
     description: 'Build modular orbital stations, harvest asteroids, and trade resources.',
-    creatorId: 'usr_test_player_002',
+    creatorId: 'usr_test_creator_002',
     thumbnailUrl: null,
     status: 'published',
     playCount: 980,
@@ -34,7 +37,7 @@ export const INITIAL_GAMES: GameSummary[] = [
     slug: 'cyber-drift-arena',
     title: 'Cyber Drift 3D',
     description: 'Physics-driven vehicle arena with custom impulse boosters and matchmaking.',
-    creatorId: 'usr_admin_master_001',
+    creatorId: 'usr_test_creator_001',
     thumbnailUrl: null,
     status: 'published',
     playCount: 2150,
@@ -43,15 +46,3 @@ export const INITIAL_GAMES: GameSummary[] = [
     currentVersion: 'v1.1.0'
   }
 ];
-
-// Merges live published cloud games ahead of fallback starter worlds without duplicates
-export function mergePublishedCatalog(liveGames: GameSummary[]): GameSummary[] {
-  const published = liveGames.filter((g) => !g.status || g.status === 'published');
-  if (published.length === 0) return INITIAL_GAMES;
-  const seenIds = new Set(published.map((g) => g.id));
-  const seenSlugs = new Set(published.map((g) => g.slug));
-  const extras = INITIAL_GAMES.filter(
-    (item) => !seenIds.has(item.id) && !seenSlugs.has(item.slug)
-  );
-  return [...published, ...extras];
-}

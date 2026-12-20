@@ -47,7 +47,7 @@ export interface StudioExplorerPanelProps {
   onOpenExperienceSettings?: () => void;
 }
 
-const rowBase = 'studio-tree-row group flex items-center gap-2 pe-2 cursor-pointer transition-colors';
+const rowBase = 'studio-tree-row group flex items-center gap-2 pe-2 cursor-pointer transition-studio-transform duration-fast ease-studio-out';
 
 /** True when `candidate` sits below `ancestor` in the parent chain. */
 export function isDescendant(objects: StudioObject[], candidate: string, ancestor: string): boolean {

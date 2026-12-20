@@ -1,20 +1,19 @@
-/* Mochi landing page: cinematic storefront theme
-   Dark hero plate, bold display type, blue CTA, thumbnail card grid.
-   Scoped to .landing-shell so the in-app pages keep their own token system. */
+/* Mochi landing page: Modern Gaming Clean storefront theme
+ * Aligned with the neutral charcoal elevation hierarchy and crisp cobalt accent. */
 
 .landing-shell {
-  --l-bg: #0b0d12;
-  --l-plate: #14171f;
-  --l-card: #171b24;
-  --l-ink: #ffffff;
-  --l-sub: #b6bcc8;
-  --l-muted: #8b93a3;
-  --l-line: rgba(255, 255, 255, 0.1);
-  --l-blue: #00a2ff;
-  --l-blue-dark: #0079cc;
-  --l-blue-ink: #005a96;
-  --l-steel: #2f3642;
-  --l-steel-ink: #454e5d;
+  --l-bg: var(--mochi-bg, #111214);
+  --l-plate: var(--mochi-panel, #1d1f24);
+  --l-card: var(--mochi-card, #23262c);
+  --l-ink: var(--mochi-text, #f2f3f5);
+  --l-sub: var(--mochi-text-sub, #b5bac1);
+  --l-muted: var(--mochi-text-muted, #828791);
+  --l-line: var(--mochi-border, rgba(255, 255, 255, 0.08));
+  --l-blue: var(--mochi-blue, #3b82f6);
+  --l-blue-dark: var(--mochi-blue-hover, #2563eb);
+  --l-blue-ink: #1d4ed8;
+  --l-steel: var(--mochi-surface, #191b1f);
+  --l-steel-ink: #30333c;
   display: flex;
   flex-direction: column;
   background-color: var(--l-bg);
@@ -22,19 +21,20 @@
   font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-.light .landing-shell {
-  --l-bg: #f4f6f9;
-  --l-plate: #ffffff;
-  --l-card: #ffffff;
-  --l-ink: #10131a;
-  --l-sub: #414a59;
-  --l-muted: #626c7c;
-  --l-line: rgba(16, 19, 26, 0.12);
-  --l-blue: #0079cc;
-  --l-blue-dark: #0066b0;
-  --l-blue-ink: #005a96;
-  --l-steel: #e4e8ef;
-  --l-steel-ink: #c3cad6;
+.light .landing-shell,
+html.light .landing-shell {
+  --l-bg: var(--mochi-bg, #f3f4f6);
+  --l-plate: var(--mochi-panel, #ffffff);
+  --l-card: var(--mochi-card, #ffffff);
+  --l-ink: var(--mochi-text, #111318);
+  --l-sub: var(--mochi-text-sub, #4b5262);
+  --l-muted: var(--mochi-text-muted, #687082);
+  --l-line: var(--mochi-border, rgba(17, 19, 24, 0.09));
+  --l-blue: var(--mochi-blue, #2563eb);
+  --l-blue-dark: var(--mochi-blue-hover, #1d4ed8);
+  --l-blue-ink: #1e40af;
+  --l-steel: var(--mochi-surface, #f8f9fb);
+  --l-steel-ink: #d1d5db;
 }
 
 .mochi-wordmark {
@@ -61,7 +61,7 @@
   display: flex;
   align-items: flex-end;
   overflow: clip;
-  background-color: #0a0d12;
+  background-color: #111214;
 }
 
 .landing-hero-media {
@@ -80,8 +80,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(6, 8, 12, 0.92) 0%, rgba(6, 8, 12, 0.7) 34%, rgba(6, 8, 12, 0.12) 62%, rgba(6, 8, 12, 0.3) 100%),
-    linear-gradient(0deg, rgba(6, 8, 12, 0.95) 0%, rgba(6, 8, 12, 0.25) 45%, rgba(6, 8, 12, 0.45) 100%);
+    linear-gradient(90deg, rgba(17, 18, 20, 0.94) 0%, rgba(17, 18, 20, 0.72) 36%, rgba(17, 18, 20, 0.16) 64%, rgba(17, 18, 20, 0.32) 100%),
+    linear-gradient(0deg, rgba(17, 18, 20, 0.96) 0%, rgba(17, 18, 20, 0.28) 46%, rgba(17, 18, 20, 0.48) 100%);
 }
 
 .landing-hero-body {
@@ -97,14 +97,14 @@
   display: inline-block;
   margin-bottom: 14px;
   padding: 5px 11px;
-  border-radius: 5px;
-  background: rgba(0, 162, 255, 0.18);
-  border: 1px solid rgba(0, 162, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.4);
   font-family: 'IBM Plex Sans Thai', monospace;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
-  color: #7ec8ff;
+  color: #93c5fd;
   text-transform: uppercase;
 }
 
@@ -116,7 +116,7 @@
   line-height: 1.04;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: #fff;
+  color: #f2f3f5;
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
   white-space: pre-line;
 }
@@ -126,7 +126,7 @@
   max-width: 46ch;
   font-size: clamp(14px, 1.35vw, 17px);
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(242, 243, 245, 0.84);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
 
@@ -147,37 +147,37 @@
   font-weight: 600;
   font-size: 15px;
   padding: 12px 26px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color var(--mochi-dur-fast, 120ms) ease, transform var(--mochi-dur-fast, 120ms) ease, box-shadow var(--mochi-dur-fast, 120ms) ease, filter var(--mochi-dur-fast, 120ms) ease;
 }
 
 .landing-btn-primary {
-  background: var(--l-blue);
-  color: #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 162, 255, 0.35);
+  background: var(--mochi-btn-gradient, linear-gradient(180deg, #3b82f6 0%, #2563eb 100%));
+  color: var(--mochi-on-accent, #ffffff);
+  box-shadow: 0 6px 18px -6px rgba(59, 130, 246, 0.55);
 }
 
 .landing-btn-primary:hover {
-  background: var(--l-blue-dark);
+  filter: brightness(1.07);
   transform: translateY(-1px);
 }
 
 .landing-btn-secondary {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.12);
+  color: #f2f3f5;
+  border-color: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
 }
 
 .landing-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.2);
   transform: translateY(-1px);
 }
 
 .landing-btn-primary:focus-visible,
 .landing-btn-secondary:focus-visible {
-  outline: 3px solid #ffffff;
+  outline: 3px solid var(--l-blue);
   outline-offset: 2px;
 }

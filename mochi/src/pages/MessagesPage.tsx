@@ -169,7 +169,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ initialThreadId }) =
                     key={thread.id}
                     type="button"
                     onClick={() => selectThread(thread.id)}
-                    className={`w-full flex items-center gap-3 p-2.5 rounded-xl border text-start transition-all ${
+                    className={`w-full flex items-center gap-3 p-2.5 rounded-xl border text-start transition-mochi-ui ${
                       isSelected
                         ? 'border-[color:var(--mochi-blue)] bg-[var(--mochi-glow-cyan)] shadow-sm'
                         : 'border-transparent hover:bg-[var(--mochi-card)]'

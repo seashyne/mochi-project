@@ -15,13 +15,13 @@ describe('PWA manifest and install metadata', () => {
   const manifest = JSON.parse(readPublic('manifest.webmanifest'));
 
   it('declares a standalone, installable app shell', () => {
-    expect(manifest.name).toContain('Mochi');
-    expect(manifest.short_name).toBe('Mochi');
+    expect(manifest.name).toContain('Tonnam');
+    expect(manifest.short_name).toBe('Tonnam');
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#090b10');
-    expect(manifest.background_color).toBe('#090b10');
+    expect(manifest.theme_color).toBe('#111214');
+    expect(manifest.background_color).toBe('#111214');
   });
 
   it('ships at least one maskable icon served from the origin', () => {
@@ -36,7 +36,7 @@ describe('PWA manifest and install metadata', () => {
   it('links the manifest and theme color from index.html', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
-    expect(html).toContain('name="theme-color" content="#090b10"');
+    expect(html).toContain('name="theme-color" content="#111214"');
     expect(html).toContain('apple-mobile-web-app-capable');
   });
 });

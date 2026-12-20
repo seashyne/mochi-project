@@ -51,5 +51,20 @@ export const thAnimation: AnimationTranslations = {
   graphRemove: 'ลบ',
   avatarBonesGroup: 'กระดูกอวาตาร์',
   exportEmote: 'ส่งออก Emote JSON',
-  emoteCopied: 'คัดลอก Emote JSON แล้ว'
+  emoteCopied: 'คัดลอก Emote JSON แล้ว',
+  selectRig: 'เลือกตัวละคร',
+  importLibrary: 'นำเข้าไลบรารี R6',
+  importing: 'กำลังนำเข้า...',
+  libraryImported: 'พร้อมใช้ 6 คลิป',
+  libraryFailed: 'นำเข้าไม่สำเร็จ',
+  packTitle: 'เผยแพร่ชุดท่าทาง',
+  packName: 'ชื่อชุด',
+  packDescription: 'คำอธิบาย',
+  packPrice: 'ราคา (เหรียญ)',
+  packEmotes: 'เลือกท่าทาง',
+  packEmpty: 'เผยแพร่ท่าทางก่อน ชั้นนี้จะว่างจนกว่าจะมีข้อมูล',
+  packSignIn: 'เข้าสู่ระบบเพื่อเผยแพร่ชุด',
+  packPublish: 'เผยแพร่ชุด',
+  packPublished: 'เผยแพร่ชุดแล้ว',
+  packFailed: 'เผยแพร่ชุดไม่สำเร็จ'
 };

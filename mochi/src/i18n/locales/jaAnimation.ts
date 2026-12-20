@@ -51,5 +51,20 @@ export const jaAnimation: AnimationTranslations = {
   graphRemove: '削除',
   avatarBonesGroup: 'アバターボーン',
   exportEmote: 'エモートJSON出力',
-  emoteCopied: 'エモートJSONをコピーしました'
+  emoteCopied: 'エモートJSONをコピーしました',
+  selectRig: 'キャラクターを選択',
+  importLibrary: 'R6ライブラリを読み込む',
+  importing: '読み込み中...',
+  libraryImported: '6クリップを読み込みました',
+  libraryFailed: '読み込み失敗',
+  packTitle: 'エモートパックを公開',
+  packName: 'パック名',
+  packDescription: '説明',
+  packPrice: '価格（コイン）',
+  packEmotes: 'エモートを選択',
+  packEmpty: '先にエモートを公開してください。この一覧は空白のままです。',
+  packSignIn: 'ログインしてパックを公開',
+  packPublish: 'パックを公開',
+  packPublished: 'パックを公開しました',
+  packFailed: 'パックを公開できませんでした'
 };

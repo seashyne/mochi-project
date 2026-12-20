@@ -12,6 +12,9 @@ import { broadcastFromPlayer, broadcastToSessions, sendToSession, socketForPlaye
 import { handleRoomMessage, type RoomMessageContext, type RoomSession } from './roomMessages';
 import { createRoomGuards, releasePlayerGuards } from './roomGuards';
 import { scheduleMovementAnomalyReport } from './movementAudit';
+import { attachRoomHeartbeat, type RoomHeartbeat } from './roomHeartbeat';
+import { scheduleFlushAlarm } from './roomSession';
+import type { RoomStateSnapshot } from './roomSnapshot';
 
 // Cloudflare Durable Object for multiplayer game rooms with WebSocket presence
 export class GameRoomDO {
@@ -23,6 +26,7 @@ export class GameRoomDO {
   private rateLimiter = new RoomRateLimiter();
   private readonly guards = createRoomGuards();
   private luaRuntime: ServerLuaRuntime;
+  private readonly heartbeat: RoomHeartbeat;
   private playerData: RoomPlayerData | null = null;
   private platform: RoomPlatformBridge | null = null;
   private gameId: string | null = null;
@@ -44,7 +48,7 @@ export class GameRoomDO {
       getPlayerData: (playerId, key) => this.playerData?.get(playerId, key) ?? null,
       setPlayerData: (playerId, key, value) => {
         this.playerData?.set(playerId, key, value);
-        this.scheduleFlushAlarm();
+        scheduleFlushAlarm(this.state);
       },
       platform: createRoomPlatformHost(
         () => this.platform,
@@ -71,6 +75,8 @@ export class GameRoomDO {
       sendTo: (ws, event) => this.send(ws, event),
       close: (ws) => this.closeSession(ws)
     };
+    this.heartbeat = attachRoomHeartbeat(this.luaRuntime);
+    this.luaRuntime.setRuntimeScheduledHandler(() => this.heartbeat.touch());
   }
 
   // HTTP entry point: diagnostics, manual script load, or a WebSocket upgrade.
@@ -83,16 +89,8 @@ export class GameRoomDO {
     const http = await handleRoomHttp(request, url, {
       env: this.env,
       luaRuntime: this.luaRuntime,
-      snapshot: () => ({
-        activePlayers: this.players.size,
-        players: Array.from(this.players.values()),
-        tick: this.tick,
-        gameId: this.gameId,
-        scriptLoaded: this.scriptLoaded,
-        scriptVersionId: this.scriptVersionId,
-        shard: this.shard,
-        movementAudit: this.guards.movementAudit.summary()
-      })
+      onRuntimeScheduled: () => this.heartbeat.touch(),
+      snapshot: () => this.snapshotState()
     });
     if (http) return http;
 
@@ -138,30 +136,36 @@ export class GameRoomDO {
     this.handleSession(ws, options.playerId, options.username, options.binary);
   }
 
-  // Durable backstop: an alarm wakes the room even after eviction to flush data.
-  private scheduleFlushAlarm(): void {
-    try {
-      this.state.storage.setAlarm?.(Date.now() + 1500);
-    } catch {
-      // Storage alarms are unavailable in local test doubles.
-    }
-  }
-
   /** Cloudflare alarm handler: persist any scripted data still held in memory. */
   async alarm(): Promise<void> {
-    await this.playerData?.flushAll();
+    await Promise.all([this.playerData?.flushAll(), this.platform?.flushDataStores()]);
+  }
+
+  private snapshotState(): RoomStateSnapshot {
+    return {
+      activePlayers: this.players.size,
+      players: Array.from(this.players.values()),
+      tick: this.tick,
+      gameId: this.gameId,
+      scriptLoaded: this.scriptLoaded,
+      scriptVersionId: this.scriptVersionId,
+      shard: this.shard,
+      movementAudit: this.guards.movementAudit.summary()
+    };
   }
 
   private async prepareRoom(gameId: string): Promise<void> {
     if (!gameId || (gameId === this.gameId && this.playerData && this.platform)) return;
     this.gameId = gameId;
     const loaded = await prepareGameRoomState(
-      this.env, this.state, this.luaRuntime, gameId, this.shard, this.spawnPoints, this.playerData
+      this.env, this.state, this.luaRuntime, gameId, this.shard, this.spawnPoints, this.playerData,
+      (playerData, platform) => { this.playerData = playerData; this.platform = platform; }
     );
     this.scriptLoaded = loaded.scriptLoaded;
     this.scriptVersionId = loaded.scriptVersionId;
     this.playerData = loaded.playerData;
     this.platform = loaded.platform;
+    this.heartbeat.touch();
   }
 
   // Establish and track WebSocket connection session

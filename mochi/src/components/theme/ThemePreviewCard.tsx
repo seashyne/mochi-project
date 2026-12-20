@@ -52,7 +52,7 @@ export const ThemePreviewCard: React.FC<ThemePreviewCardProps> = ({
 
   return (
     <article
-      className={`mochi-card-soft flex flex-col justify-between gap-4 p-4 transition-all ${
+      className={`mochi-card-soft flex flex-col justify-between gap-4 p-4 transition-mochi-ui ${
         isActive
           ? 'ring-2 ring-[var(--mochi-blue)]'
           : isPreviewing
@@ -227,7 +227,7 @@ export const ThemePreviewCard: React.FC<ThemePreviewCardProps> = ({
             type="button"
             disabled={isActive}
             onClick={() => onApply(preset)}
-            className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-mochi-ui ${
               isActive
                 ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 dark:text-emerald-300 cursor-default'
                 : 'mochi-btn-primary'

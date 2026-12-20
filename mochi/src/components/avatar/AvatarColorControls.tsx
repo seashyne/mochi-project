@@ -59,9 +59,9 @@ export const AvatarColorControls: React.FC<AvatarColorControlsProps> = ({ colors
                   aria-label={`${label} ${hex}`}
                   aria-pressed={toInputColor(value) === hex}
                   style={{ backgroundColor: hex }}
-                  className={`w-5 h-5 rounded-md border transition-transform hover:scale-110 ${
+                  className={`w-5 h-5 rounded-md border transition-studio-transform duration-fast hover:scale-110 ${
                     toInputColor(value) === hex
-                      ? 'border-[#00a2ff] ring-2 ring-[#00a2ff]/45'
+                      ? 'border-tone-accent ring-2 ring-tone-accent/45'
                       : 'border-slate-300 dark:border-white/[0.14]'
                   }`}
                 />

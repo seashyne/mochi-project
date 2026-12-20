@@ -89,35 +89,35 @@ html.light,
   --studio-radius-panel: 16px;
 }
 
-/* Semantic accent token overrides - desaturated, low-glare modern hues */
+/* Semantic accent token overrides - crisp modern gaming hues */
 :root[data-studio-accent='sky'] {
-  --studio-accent-rgb: 112 152 214;
-  --studio-on-accent-rgb: 16 20 28;
+  --studio-accent-rgb: 59 130 246;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 :root[data-studio-accent='indigo'] {
-  --studio-accent-rgb: 138 148 214;
-  --studio-on-accent-rgb: 18 20 34;
+  --studio-accent-rgb: 99 102 241;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 :root[data-studio-accent='emerald'] {
-  --studio-accent-rgb: 106 178 146;
-  --studio-on-accent-rgb: 14 26 20;
+  --studio-accent-rgb: 16 185 129;
+  --studio-on-accent-rgb: 10 22 16;
 }
 
 :root[data-studio-accent='amber'] {
-  --studio-accent-rgb: 210 172 110;
-  --studio-on-accent-rgb: 28 22 12;
+  --studio-accent-rgb: 245 158 11;
+  --studio-on-accent-rgb: 24 18 5;
 }
 
 :root[data-studio-accent='rose'] {
-  --studio-accent-rgb: 208 132 146;
-  --studio-on-accent-rgb: 30 14 18;
+  --studio-accent-rgb: 244 63 94;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 :root[data-studio-accent='violet'] {
-  --studio-accent-rgb: 162 146 212;
-  --studio-on-accent-rgb: 22 16 34;
+  --studio-accent-rgb: 139 92 246;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 /* Token-backed Studio structural primitives */

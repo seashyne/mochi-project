@@ -5,14 +5,14 @@
 
 :root {
   color-scheme: light dark;
-  --mochi-accent-secondary: #6d5fd6;
-  --mochi-hud-accent: #38bdf8;
+  --mochi-accent-secondary: #60a5fa;
+  --mochi-hud-accent: #60a5fa;
   --mochi-on-accent: #ffffff;
-  --mochi-btn-gradient: linear-gradient(135deg, #5b8def 0%, #4672cc 54%, #6d5fd6 100%);
-  --mochi-selection-bg: rgba(111, 158, 245, 0.34);
+  --mochi-btn-gradient: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  --mochi-selection-bg: rgba(59, 130, 246, 0.32);
   --mochi-selection-text: #ffffff;
-  --mochi-scrollbar-thumb: rgba(148, 163, 184, 0.38);
-  --mochi-scrollbar-track: rgba(9, 11, 16, 0.45);
+  --mochi-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --mochi-scrollbar-track: transparent;
   accent-color: var(--mochi-blue);
   scrollbar-color: var(--mochi-scrollbar-thumb) var(--mochi-scrollbar-track);
 
@@ -27,14 +27,14 @@
 
 html.light {
   color-scheme: light;
-  --mochi-accent-secondary: #4f46e5;
-  --mochi-hud-accent: #38bdf8;
+  --mochi-accent-secondary: #1d4ed8;
+  --mochi-hud-accent: #2563eb;
   --mochi-on-accent: #ffffff;
-  --mochi-btn-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #4f46e5 100%);
-  --mochi-selection-bg: rgba(37, 99, 235, 0.22);
-  --mochi-selection-text: #0f172a;
-  --mochi-scrollbar-thumb: rgba(71, 85, 105, 0.45);
-  --mochi-scrollbar-track: rgba(226, 232, 240, 0.85);
+  --mochi-btn-gradient: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  --mochi-selection-bg: rgba(37, 99, 235, 0.20);
+  --mochi-selection-text: #111318;
+  --mochi-scrollbar-thumb: rgba(17, 19, 24, 0.24);
+  --mochi-scrollbar-track: transparent;
 }
 
 ::selection {
@@ -236,8 +236,7 @@ body {
 .mochi-ambient-mesh {
   background-color: var(--mochi-bg);
   background-image:
-    radial-gradient(ellipse 68% 54% at 18% 12%, var(--mochi-glow-cyan) 0%, transparent 65%),
-    radial-gradient(ellipse 58% 50% at 84% 24%, var(--mochi-glow-indigo) 0%, transparent 68%);
+    radial-gradient(ellipse 80% 42% at 50% -8%, color-mix(in oklab, var(--mochi-blue) 10%, transparent) 0%, transparent 72%);
 }
 
 .mochi-theme-topbar {

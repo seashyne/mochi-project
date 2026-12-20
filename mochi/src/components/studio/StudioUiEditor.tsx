@@ -207,7 +207,7 @@ export const StudioUiEditor: React.FC<StudioUiEditorProps> = ({ onApplyLuaUi }) 
                     left: `${node.xPct}%`, top: `${node.yPct}%`, width: `${node.wPct}%`, height: `${node.hPct}%`,
                     borderColor: node.color
                   }}
-                  className={`absolute rounded border-2 flex items-center justify-center text-[11px] font-bold bg-studio-card/85 cursor-move transition-shadow ${
+                  className={`absolute rounded border-2 flex items-center justify-center text-[11px] font-bold bg-studio-card/85 cursor-move transition-studio-transform duration-fast ease-studio-out ${
                     isSelected ? 'ring-2 ring-studio-accent shadow-md z-10' : ''
                   }`}
                 >

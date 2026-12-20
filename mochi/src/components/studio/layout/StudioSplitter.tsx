@@ -101,7 +101,7 @@ export const StudioSplitter: React.FC<StudioSplitterProps> = ({
       data-testid={isHorizontal ? 'dock-splitter-horizontal' : 'dock-splitter-vertical'}
       onPointerDown={handlePointerDown}
       onKeyDown={handleKeyDown}
-      className={`relative z-20 shrink-0 select-none transition-colors ${
+      className={`relative z-20 shrink-0 select-none transition-studio-transform duration-fast ease-studio-out ${
         dragging ? 'bg-studio-accent' : 'bg-studio-border/80 hover:bg-studio-accent/80'
       } ${isHorizontal ? 'w-1 cursor-col-resize' : 'h-1 cursor-row-resize'}`}
     >

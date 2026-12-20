@@ -66,7 +66,7 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
       role="status"
       aria-live="polite"
       aria-label={statusText}
-      className={`absolute inset-0 z-40 flex flex-col justify-between overflow-hidden bg-[color:var(--mochi-bg)] transition-all duration-300 ease-out ${
+      className={`absolute inset-0 z-40 flex flex-col justify-between overflow-hidden bg-[color:var(--mochi-bg)] transition-studio-transform duration-base ${
         isFadingOut ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
@@ -118,11 +118,11 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
 
       {/* Centered launch hero card */}
       <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-6">
-        <div className="mochi-dialog-surface w-full max-w-xl rounded-3xl p-5 sm:p-7 space-y-5">
+        <div className="mochi-dialog-surface mochi-modal-pop w-full max-w-xl rounded-3xl p-5 sm:p-7 space-y-5">
           {/* 16:9 World Cover Preview */}
           <div className="mochi-launch-cover relative rounded-2xl border border-[color:var(--player-dialog-border)] bg-[color:var(--mochi-bg)] shadow-inner">
             {thumbnail ? (
-              <img src={thumbnail} alt={title} className="w-full h-full object-cover" />
+              <img src={thumbnail} alt={title} className="mochi-launch-cover-motion w-full h-full object-cover" />
             ) : (
               <GameCoverEmpty />
             )}
@@ -131,9 +131,9 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
               <Sparkles className="w-3 h-3" aria-hidden="true" />
               <span>{category}</span>
             </div>
-            <div className="mochi-hud-pill absolute bottom-3 start-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-semibold mochi-hud-text">
-              <span className="w-2 h-2 rounded-full bg-[color:var(--mochi-blue)] animate-pulse" aria-hidden="true" />
-              <span>MOCHI 3D</span>
+            <div className="mochi-hud-pill absolute bottom-3 start-3 inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide mochi-hud-text">
+              <span className="mochi-live-dot text-[color:var(--mochi-blue)] bg-[color:var(--mochi-blue)]" aria-hidden="true" />
+              <span>TONNAM BETA 3D</span>
             </div>
           </div>
 
@@ -151,8 +151,8 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
           <div className="space-y-2.5">
             <div className="relative h-2 rounded-full bg-[color:var(--player-hover)] overflow-hidden">
               <div
-                style={{ width: `${progress}%` }}
-                className="mochi-hud-accent-btn relative h-full rounded-full transition-[width] duration-500 ease-out overflow-hidden"
+                style={{ transform: `scaleX(${progress / 100})` }}
+                className="mochi-hud-accent-btn relative h-full w-full origin-left rounded-full transition-studio-transform duration-slow overflow-hidden"
               >
                 <div className="mochi-launch-beam absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[color:var(--player-on-accent)]/50 to-transparent" />
               </div>
@@ -164,7 +164,7 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
                 <span>{statusText}</span>
               </span>
               <span className="font-mono text-[11px] font-bold mochi-hud-accent-text tabular-nums">
-                {progress}%
+                {`${progress}%`}
               </span>
             </div>
           </div>

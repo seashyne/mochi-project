@@ -29,7 +29,7 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
   const equipped = tools.find((tool) => tool.equipped);
 
   return (
-    <div className="absolute bottom-3 inset-x-0 z-20 flex flex-col items-center gap-2 pointer-events-none px-3">
+    <div className="mochi-hud-enter-bottom absolute bottom-3 inset-x-0 z-20 flex flex-col items-center gap-2 pointer-events-none px-3">
       {equipped?.toolTip && (
         <div className="mochi-hud-pill px-3 py-1 rounded-full text-[11px] font-semibold mochi-hud-text">
           {equipped.toolTip}
@@ -44,7 +44,7 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
               key={tool.id}
               type="button"
               onClick={() => backpack.equipTool(tool.id)}
-              className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[11px] font-semibold transition-all ${
+              className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[11px] font-semibold transition-mochi-ui ${
                 tool.equipped
                   ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text shadow-md'
                   : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text mochi-hud-hover'
@@ -69,7 +69,7 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
             onClick={() => backpack.equipSlot(index)}
             aria-pressed={tool.equipped}
             title={tool.toolTip || tool.name}
-            className={`relative flex flex-col items-center justify-center w-14 h-14 rounded-xl border transition-all ${
+            className={`relative flex flex-col items-center justify-center w-14 h-14 rounded-xl border transition-mochi-ui ${
               tool.equipped
                 ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text shadow-[0_0_16px_color-mix(in_oklab,var(--player-accent)_30%,transparent)] -translate-y-0.5'
                 : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text mochi-hud-hover'

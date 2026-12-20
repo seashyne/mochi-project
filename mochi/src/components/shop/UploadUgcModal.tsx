@@ -68,7 +68,7 @@ export const UploadUgcModal: React.FC<UploadUgcModalProps> = ({ isOpen, token, o
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <form onSubmit={(e) => void handleSubmit(e)} className="w-full max-w-md bg-[var(--mochi-card)] border border-[color:var(--mochi-border)] rounded-2xl p-5 shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[color:var(--mochi-text)] flex items-center gap-2"><Upload className="w-4 h-4 text-[#00a2ff]" /> Publish UGC Accessory (.glb)</h3>
+          <h3 className="text-sm font-bold text-[color:var(--mochi-text)] flex items-center gap-2"><Upload className="w-4 h-4 text-tone-accent" /> Publish UGC Accessory (.glb)</h3>
           <button type="button" onClick={onClose} className="p-1 text-[color:var(--mochi-text-muted)]"><X className="w-4 h-4" /></button>
         </div>
         <div className="grid grid-cols-2 gap-2">

@@ -144,7 +144,7 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/70 transition-colors"
+              className="p-1 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/70 transition-studio-transform duration-fast ease-studio-out"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -166,7 +166,7 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
                   setCategory(tab.id);
                   setActiveIndex(0);
                 }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-studio-transform duration-fast ease-studio-out ${
                   active
                     ? 'bg-studio-accent/18 text-studio-accent font-semibold'
                     : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -200,7 +200,7 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
                   data-testid={`studio-palette-item-${entry.id}`}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => executeEntry(entry)}
-                  className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-start transition-colors ${
+                  className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-start transition-studio-transform duration-fast ease-studio-out ${
                     selected
                       ? 'bg-studio-accent/16 text-studio-text'
                       : 'text-studio-text/90 hover:bg-studio-card/55'

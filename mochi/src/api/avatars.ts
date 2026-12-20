@@ -61,18 +61,22 @@ export class AvatarsApi {
 
 export const avatarsApi = new AvatarsApi();
 
-const WEARABLE_SLOTS: { field: keyof Pick<UserAvatar, 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId'>; kind: AccessoryKind }[] = [
+const WEARABLE_SLOTS: { field: keyof Pick<UserAvatar, 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId' | 'skinId' | 'headDecalId' | 'wristId' | 'waistId'>; kind: AccessoryKind }[] = [
   { field: 'hatId', kind: 'hat' },
   { field: 'shirtId', kind: 'shirt' },
   { field: 'hairId', kind: 'hair' },
   { field: 'faceId', kind: 'face' },
   { field: 'backId', kind: 'back' },
-  { field: 'pantsId', kind: 'pants' }
+  { field: 'pantsId', kind: 'pants' },
+  { field: 'skinId', kind: 'skin' },
+  { field: 'headDecalId', kind: 'headDecal' },
+  { field: 'wristId', kind: 'wrist' },
+  { field: 'waistId', kind: 'waist' }
 ];
 
 // Resolves equipped accessory ids across all 6 wearable slots into renderable definitions
 export function resolveAvatarAccessories(
-  avatar: Partial<Pick<UserAvatar, 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId'>> | null | undefined,
+  avatar: Partial<Pick<UserAvatar, 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId' | 'skinId' | 'headDecalId' | 'wristId' | 'waistId'>> | null | undefined,
   catalog: AvatarCatalogItem[]
 ): ResolvedAccessories {
   const resolved: ResolvedAccessories = {};

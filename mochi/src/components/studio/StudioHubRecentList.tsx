@@ -51,7 +51,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
         <p className="text-studio-danger text-sm font-medium mb-1">Failed to load recent experiences</p>
         <p className="text-studio-muted text-xs mb-4 leading-relaxed">{error}</p>
         {onRetry && (
-          <button type="button" data-testid="drafts-retry-btn" onClick={onRetry} className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-studio-panel hover:bg-studio-card border border-studio-border text-studio-text transition-colors">
+          <button type="button" data-testid="drafts-retry-btn" onClick={onRetry} className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-studio-panel hover:bg-studio-card border border-studio-border text-studio-text transition-studio-transform duration-fast ease-studio-out">
             Retry
           </button>
         )}
@@ -83,7 +83,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
           Create your first 3D experience from a starter template above, import a .mochi file, or start from a blank canvas.
         </p>
         {onCreateNew && (
-          <button type="button" data-testid="create-first-experience-btn" onClick={onCreateNew} className="px-4 py-2 rounded-lg text-xs font-semibold bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent transition-colors shadow-sm">
+          <button type="button" data-testid="create-first-experience-btn" onClick={onCreateNew} className="px-4 py-2 rounded-lg text-xs font-semibold bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent transition-studio-transform duration-fast ease-studio-out shadow-sm">
             Create First Experience
           </button>
         )}
@@ -93,7 +93,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
 
   const renderActions = (draft: StudioProjectDraft) => {
     const isConfirmingDelete = confirmDeleteId === draft.id;
-    const iconBtn = 'p-1.5 rounded-lg bg-studio-surface hover:bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-colors';
+    const iconBtn = 'p-1.5 rounded-lg bg-studio-surface hover:bg-studio-bg border border-studio-border/70 text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out';
     return (
       <div className="flex items-center gap-1 shrink-0">
         {onRenameDraft && (
@@ -117,7 +117,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
               Confirm?
             </button>
           ) : (
-            <button type="button" title="Delete project" aria-label={`Delete ${draft.title}`} onClick={() => setConfirmDeleteId(draft.id)} className="p-1.5 rounded-lg bg-studio-surface hover:bg-studio-danger/15 border border-studio-border/70 text-studio-danger transition-colors">
+            <button type="button" title="Delete project" aria-label={`Delete ${draft.title}`} onClick={() => setConfirmDeleteId(draft.id)} className="p-1.5 rounded-lg bg-studio-surface hover:bg-studio-danger/15 border border-studio-border/70 text-studio-danger transition-studio-transform duration-fast ease-studio-out">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           )
@@ -147,7 +147,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
         </button>
       </div>
     ) : (
-      <h4 className="text-studio-text font-semibold text-sm group-hover:text-studio-accent transition-colors truncate">
+      <h4 className="text-studio-text font-semibold text-sm group-hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out truncate">
         {draft.title || 'Untitled Experience'}
       </h4>
     );
@@ -158,7 +158,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
         {drafts.map((draft) => {
           const sourceLabel = draft.storageSource === 'synced' ? 'Synced' : draft.storageSource === 'local' ? 'Local' : draft.storageSource === 'cloud' ? 'Cloud' : null;
           return (
-            <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/60 transition-all">
+            <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 {draft.thumbnailUrl ? (
                   <img src={draft.thumbnailUrl} alt={draft.title} className="w-12 h-8 rounded-md object-cover border border-studio-border/60 shrink-0" loading="lazy" />
@@ -191,7 +191,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {renderActions(draft)}
-                <button type="button" data-testid={`edit-draft-btn-${draft.id}`} onClick={() => onEditDraft(draft.id)} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-accent text-studio-on-accent hover:bg-studio-accent/90 transition-colors">
+                <button type="button" data-testid={`edit-draft-btn-${draft.id}`} onClick={() => onEditDraft(draft.id)} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-accent text-studio-on-accent hover:bg-studio-accent/90 transition-studio-transform duration-fast ease-studio-out">
                   Edit
                 </button>
               </div>
@@ -207,7 +207,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
       {drafts.map((draft) => {
         const sourceLabel = draft.storageSource === 'synced' ? 'Synced' : draft.storageSource === 'local' ? 'Local' : draft.storageSource === 'cloud' ? 'Cloud' : null;
         return (
-          <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-col justify-between bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/70 rounded-xl p-4 transition-all duration-200 shadow-sm">
+          <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-col justify-between bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/70 rounded-xl p-4 transition-studio-transform duration-fast ease-studio-out duration-fast shadow-sm">
             <div>
               {draft.thumbnailUrl && (
                 <div className="mb-3 -mx-1 -mt-1 rounded-lg overflow-hidden border border-studio-border/60 bg-studio-bg aspect-video">
@@ -255,7 +255,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
                 type="button"
                 data-testid={`edit-draft-btn-${draft.id}`}
                 onClick={() => onEditDraft(draft.id)}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-studio-surface hover:bg-studio-accent hover:text-studio-on-accent text-studio-text border border-studio-border hover:border-studio-accent transition-colors shadow-sm"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-studio-surface hover:bg-studio-accent hover:text-studio-on-accent text-studio-text border border-studio-border hover:border-studio-accent transition-studio-transform duration-fast ease-studio-out shadow-sm"
               >
                 Edit
               </button>

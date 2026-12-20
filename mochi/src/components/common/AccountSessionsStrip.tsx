@@ -28,8 +28,8 @@ export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
   const isStudio = tone === 'studio';
   const boxClass = isStudio
     ? 'bg-studio-panel border border-studio-border text-studio-text'
-    : 'bg-slate-900/70 border border-white/10 text-slate-100';
-  const mutedClass = isStudio ? 'text-studio-muted' : 'text-slate-400';
+    : 'bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] text-[color:var(--mochi-text)]';
+  const mutedClass = isStudio ? 'text-studio-muted' : 'text-[color:var(--mochi-text-muted)]';
 
   const handleRevoke = async (sessionId: string) => {
     const ok = await revokeSession(sessionId, token);
@@ -50,7 +50,7 @@ export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
         <span className="text-[11px] font-semibold tracking-tight">
           {isStudio ? t.team.activeDevicesHeader : t.pages.activeDevicesTitle}
         </span>
-        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${isStudio ? 'bg-studio-bg text-studio-muted' : 'bg-white/10 text-slate-300'}`}>
+        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${isStudio ? 'bg-studio-bg text-studio-muted' : 'bg-[var(--mochi-card)] text-[color:var(--mochi-text-sub)]'}`}>
           {sessions.length}
         </span>
       </div>
@@ -67,7 +67,7 @@ export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
               key={session.id}
               data-testid={`account-session-row-${session.id}`}
               className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 ${
-                isStudio ? 'bg-studio-bg/80 border border-studio-border/70' : 'bg-white/[0.04] border border-white/5'
+                isStudio ? 'bg-studio-bg/80 border border-studio-border/70' : 'bg-[var(--mochi-card)] border border-[color:var(--mochi-border)]'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -84,7 +84,7 @@ export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
                     <span className="text-xs font-medium truncate">{session.deviceLabel}</span>
                     {session.isCurrent && (
                       <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold shrink-0 ${
-                        isStudio ? 'bg-studio-accent/20 text-studio-accent' : 'bg-[#00a2ff]/20 text-[#6ccaff]'
+                        isStudio ? 'bg-studio-accent/20 text-studio-accent' : 'bg-tone-accent/20 text-tone-hud'
                       }`}>
                         {t.pages.activeDeviceCurrentBadge}
                       </span>
@@ -105,7 +105,7 @@ export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
                   className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md transition-colors cursor-pointer shrink-0 ${
                     isStudio
                       ? 'text-studio-muted hover:text-studio-text hover:bg-studio-hover border border-studio-border'
-                      : 'text-slate-300 hover:text-white hover:bg-rose-500/20 border border-white/10'
+                      : 'text-[color:var(--mochi-text-sub)] hover:text-rose-500 hover:bg-rose-500/15 border border-[color:var(--mochi-border)]'
                   }`}
                 >
                   <LogOut className="w-3 h-3" aria-hidden="true" />

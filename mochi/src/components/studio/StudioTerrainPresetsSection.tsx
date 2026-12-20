@@ -63,7 +63,7 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
                 key={b.id}
                 type="button"
                 onClick={() => onGenerateBiome(b.id)}
-                className="flex items-center gap-2 px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text text-start transition-colors"
+                className="flex items-center gap-2 px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text text-start transition-studio-transform duration-fast ease-studio-out"
               >
                 <span
                   aria-hidden="true"
@@ -89,7 +89,7 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
               key={m.id}
               type="button"
               onClick={() => onFillMaterial(m.id)}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text transition-colors"
+              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text transition-studio-transform duration-fast ease-studio-out"
             >
               <span
                 aria-hidden="true"
@@ -107,14 +107,14 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button" onClick={onAddTerrain}
-          className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-colors"
+          className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
         >
           <IconTerrain className="w-4 h-4" />
           <span>Terrain</span>
         </button>
         <button
           type="button" onClick={onAddParticle}
-          className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-colors"
+          className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
         >
           <IconParticle className="w-4 h-4" />
           <span>Emitter</span>
@@ -136,7 +136,7 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
               disabled={selectionCount < 2}
               onClick={() => onCreateConstraint(kind)}
               title={`Create ${kind} joint`}
-              className="py-1.5 px-1 rounded-[var(--studio-radius-control)] bg-studio-card/75 border border-studio-border/50 text-[10px] font-medium capitalize text-studio-text hover:border-studio-violet/60 hover:text-studio-violet disabled:opacity-35 disabled:cursor-not-allowed flex flex-col items-center justify-center gap-0.5 transition-colors"
+              className="py-1.5 px-1 rounded-[var(--studio-radius-control)] bg-studio-card/75 border border-studio-border/50 text-[10px] font-medium capitalize text-studio-text hover:border-studio-violet/60 hover:text-studio-violet disabled:opacity-35 disabled:cursor-not-allowed flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
             >
               <IconConstraint className="w-3.5 h-3.5" />
               <span className="truncate max-w-full">{kind}</span>

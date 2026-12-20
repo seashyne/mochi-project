@@ -4,11 +4,20 @@
 
 .mochi-game-lobby {
   width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
   min-height: 100%;
-  padding: 1rem 1.5rem 1.25rem;
+  padding: 1.5rem 2rem 2.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .mochi-game-lobby {
+    padding: 1rem 1rem 2rem;
+    gap: 1.125rem;
+  }
 }
 
 .mochi-lobby-grid {
@@ -46,14 +55,14 @@
   background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
   box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.72);
-  transition: transform 200ms ease, border-color 200ms ease, box-shadow 220ms ease, background-color 200ms ease;
+  transition: transform var(--mochi-dur-base) var(--mochi-ease-out), border-color var(--mochi-dur-base) var(--mochi-ease-out), box-shadow var(--mochi-dur-base) var(--mochi-ease-out), background-color var(--mochi-dur-base) var(--mochi-ease-out);
 }
 
 .mochi-game-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   background: var(--mochi-card-hover);
-  border-color: var(--mochi-blue);
-  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.78), 0 0 24px -10px var(--mochi-glow-cyan);
+  border-color: color-mix(in oklab, var(--mochi-blue) 55%, transparent);
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.72);
 }
 
 .mochi-game-card:has(.mochi-game-card-trigger:focus-visible) {
@@ -65,7 +74,7 @@
   position: relative;
   overflow: clip;
   border-bottom: 1px solid var(--mochi-border);
-  background: linear-gradient(135deg, #0b1930 0%, #111827 55%, #1d1536 100%);
+  background: linear-gradient(135deg, var(--mochi-surface) 0%, var(--mochi-card) 100%);
 }
 
 .mochi-game-card-img {
@@ -74,7 +83,7 @@
   height: auto;
   display: block;
   object-fit: cover;
-  transition: transform 360ms ease, filter 280ms ease;
+  transition: transform var(--mochi-dur-slow) var(--mochi-ease-out), filter var(--mochi-dur-slow) var(--mochi-ease-out);
 }
 
 .mochi-game-card:hover .mochi-game-card-img {
@@ -87,7 +96,7 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(8, 11, 17, 0.42) 0%, rgba(8, 11, 17, 0.05) 42%, rgba(8, 11, 17, 0.82) 100%);
+    linear-gradient(180deg, rgba(12, 13, 16, 0.36) 0%, rgba(12, 13, 16, 0.04) 44%, rgba(12, 13, 16, 0.80) 100%);
 }
 
 .mochi-game-card-body {

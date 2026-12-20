@@ -14,7 +14,7 @@ import { ThemePreviewBanner } from '../src/components/theme/ThemePreviewBanner';
 import { ThemeBuyModal } from '../src/components/theme/ThemeBuyModal';
 import { DashboardHome } from '../src/components/DashboardHome';
 import { deduplicateGames } from '../src/components/home/gameThumbHelpers';
-import { INITIAL_GAMES } from '../src/api/catalogDefaults';
+import { INITIAL_GAMES } from './catalogFixtures';
 
 function renderLocale(locale: Language, node: React.ReactNode): string {
   return renderToStaticMarkup(<I18nProvider initialLocale={locale}>{node}</I18nProvider>);

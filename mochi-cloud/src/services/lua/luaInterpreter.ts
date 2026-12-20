@@ -18,7 +18,10 @@ export interface LuaHostApi {
   setState(key: string, value: unknown): void;
   getState(key: string): unknown;
   playerCount(): number;
+  getPlayers?: () => LuaTable[];
   platform?: ServerPlatformHost;
+  /** Called whenever a deferred task or tween gets queued. */
+  onRuntimeScheduled?: () => void;
 }
 
 export interface LuaInterpreterOptions {

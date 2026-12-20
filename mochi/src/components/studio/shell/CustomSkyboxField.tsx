@@ -88,7 +88,7 @@ export const CustomSkyboxField: React.FC<CustomSkyboxFieldProps> = ({
         type="button"
         disabled={isUploading}
         onClick={() => inputRef.current?.click()}
-        className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card border border-studio-border hover:border-studio-accent/60 text-[10px] font-medium text-studio-text transition-colors disabled:opacity-60"
+        className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card border border-studio-border hover:border-studio-accent/60 text-[10px] font-medium text-studio-text transition-studio-transform duration-fast ease-studio-out disabled:opacity-60"
       >
         {isUploading ? (
           <>

@@ -50,7 +50,7 @@ export const AccountProfileHero: React.FC<AccountProfileHeroProps> = ({
     <header className="mochi-panel relative overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-r from-[#5b8def]/15 via-[#8b7cf6]/10 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-r from-tone-accent/15 via-tone-accent-2/10 to-transparent"
       />
       <div className="relative flex flex-wrap items-center justify-between gap-5">
         <div className="flex items-center gap-4 min-w-0">
@@ -79,7 +79,7 @@ export const AccountProfileHero: React.FC<AccountProfileHeroProps> = ({
 
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="mochi-page-title truncate">{user.displayName || user.username}</h1>
-              <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-[#00a2ff]/15 text-[#38bdf8] border border-[#00a2ff]/30 font-mono text-xs font-bold">
+              <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-tone-accent/15 text-tone-hud border border-tone-accent/30 font-mono text-xs font-bold">
                 <Hash className="w-3 h-3" />
                 <span>{user.numericId}</span>
               </span>
@@ -88,7 +88,7 @@ export const AccountProfileHero: React.FC<AccountProfileHeroProps> = ({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[color:var(--mochi-text-sub)]">
               <span className="font-mono">@{user.username}</span>
               <span className="inline-flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5 text-[#38bdf8]" />
+                <Shield className="w-3.5 h-3.5 text-tone-hud" />
                 <span className="capitalize">{user.role} {t.profile.account}</span>
               </span>
             </div>

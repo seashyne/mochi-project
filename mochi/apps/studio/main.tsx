@@ -13,6 +13,7 @@ import '../../src/styles/fonts.css';
 import '../../src/theme-soft.css';
 import '../../src/styles/theme-presets.css';
 import '../../src/styles/studio-theme.css';
+import '../../src/styles/studio-motion.css';
 import '../../src/styles/studio-presets.css';
 import '../../src/styles/studio-tokens.css';
 import '../../src/styles/auth.css';

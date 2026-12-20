@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/context';
 import { authApi } from '../../api/auth';
 import { UserProfile } from '../../api/types';
 import { useAuthStore } from '../../store/useAuthStore';
+import { friendlyRecoveryError } from '../../api/authRecoveryMessages';
 
 export interface ForgotPasswordStepProps {
   initialEmail?: string;
@@ -46,7 +47,11 @@ export const ForgotPasswordStep: React.FC<ForgotPasswordStepProps> = ({
       setInfoMessage(res.message || t.auth.resetCodeSent);
       setStep('reset');
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.auth.failed);
+      setError(friendlyRecoveryError(err, {
+        invalidCode: t.auth.email,
+        retryLater: t.auth.resendWait,
+        generic: t.auth.failed
+      }));
     } finally {
       setIsLoading(false);
     }
@@ -80,7 +85,11 @@ export const ForgotPasswordStep: React.FC<ForgotPasswordStepProps> = ({
         onSuccess(res.user);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.auth.failed);
+      setError(friendlyRecoveryError(err, {
+        invalidCode: t.auth.invalidOtp,
+        retryLater: t.auth.resendWait,
+        generic: t.auth.failed
+      }));
     } finally {
       setIsLoading(false);
     }

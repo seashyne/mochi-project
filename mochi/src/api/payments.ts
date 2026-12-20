@@ -101,5 +101,34 @@ export const paymentsApi = {
       authOpts(token)
     );
     return res.payout;
+  },
+
+  async getPlusPlan(): Promise<{
+    plan: {
+      id: string;
+      monthlyCoinsGrant: number;
+      priceThbSatang: number;
+      priceUsdCents: number;
+      allThemesFree: boolean;
+    };
+    providers: { stripe: boolean; promptpay: boolean; sandbox: boolean };
+  }> {
+    return defaultApiClient.get('/api/v1/payments/plus/plan');
+  },
+
+  async createPlusCheckout(
+    payload: { provider: 'stripe' | 'promptpay' | 'sandbox'; currency: 'USD' | 'THB' },
+    token?: string | null
+  ): Promise<TopupOrder> {
+    const res = await defaultApiClient.post<{ order: TopupOrder }>('/api/v1/payments/plus/checkout', payload, authOpts(token));
+    return res.order;
+  },
+
+  async completePlusSandbox(orderId: string, token?: string | null): Promise<{ order: TopupOrder; grantedCoins: number; balance: number }> {
+    return defaultApiClient.post(`/api/v1/payments/plus/sandbox/${encodeURIComponent(orderId)}/complete`, {}, authOpts(token));
+  },
+
+  async cancelPlus(token?: string | null): Promise<{ membership: { active: boolean } }> {
+    return defaultApiClient.post('/api/v1/payments/plus/cancel', {}, authOpts(token));
   }
 };

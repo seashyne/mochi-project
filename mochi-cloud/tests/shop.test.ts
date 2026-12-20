@@ -10,9 +10,7 @@ import { getOrCreateWallet } from '../src/services/walletDb';
 describe('Mochi Avatar Shop & Economy Suite', () => {
   let env: MochiEnv;
   const secret = 'shop-test-secret-key-32-bytes-minimum';
-  let buyerToken: string;
-  let creatorToken: string;
-  let creatorId: string;
+  let buyerToken: string, buyerId: string, creatorToken: string, creatorId: string;
 
   async function registerUser(username: string, email: string) {
     const regRes = await app.request(
@@ -66,6 +64,7 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
 
     const buyer = await registerUser('playerone', 'playerone@mochi.test');
     buyerToken = buyer.token;
+    buyerId = buyer.id;
 
     const creator = await registerUser('creatorpro', 'creatorpro@mochi.test');
     creatorToken = creator.token;
@@ -80,7 +79,7 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     expect(data.items).toEqual([]);
   });
 
-  it('creates a wallet with starter balance and ledger history on first access', async () => {
+  it('creates a wallet at 0 MC with empty ledger history on first access', async () => {
     const res = await app.request(
       '/api/v1/shop/wallet',
       {
@@ -91,7 +90,7 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as { success: boolean; wallet: { balance: number; earnedBalance: number } };
-    expect(data.wallet.balance).toBe(100);
+    expect(data.wallet.balance).toBe(0);
     expect(data.wallet.earnedBalance).toBe(0);
 
     const ledgerRes = await app.request(
@@ -104,8 +103,7 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     );
     expect(ledgerRes.status).toBe(200);
     const ledgerData = (await ledgerRes.json()) as { success: boolean; ledger: { delta: number }[] };
-    expect(ledgerData.ledger.length).toBeGreaterThanOrEqual(1);
-    expect(ledgerData.ledger[0].delta).toBe(100);
+    expect(ledgerData.ledger).toHaveLength(0);
   });
 
   it('allows creators to add new items and lists them by slot', async () => {
@@ -148,6 +146,10 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
       status: 'approved'
     });
 
+    // Give buyer purchased coins so the sale generates cashable creator earnings (80% UGC share = 40 MC).
+    const { creditCoins } = await import('../src/services/walletDb');
+    await creditCoins(env.DB, buyerId, 50, 'Test Top-Up', 'ord_test', { bucket: 'purchased', entryType: 'topup' });
+
     const buyRes = await app.request(
       `/api/v1/shop/items/${item.id}/buy`,
       {
@@ -158,11 +160,11 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     );
     expect(buyRes.status).toBe(200);
     const buyData = (await buyRes.json()) as { success: boolean; balance: number };
-    expect(buyData.balance).toBe(50); // 100 - 50 = 50
+    expect(buyData.balance).toBe(0); // 50 purchased - 50 price = 0
 
-    // Verify creator received 70% revenue share (35 MC)
+    // Verify creator received 80% revenue share (40 MC) — lower cut than Roblox
     const creatorWallet = await getOrCreateWallet(env.DB, creatorId);
-    expect(creatorWallet.earnedBalance).toBe(35);
+    expect(creatorWallet.earnedBalance).toBe(40);
 
     // Verify buyer inventory now includes the item
     const invRes = await app.request(
@@ -239,20 +241,17 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     );
     expect(unownedRes.status).toBe(403);
 
-    // Free items or legacy catalog items are allowed
-    const legacyRes = await app.request(
+    // Curated mock ids were removed from the catalog and cannot be equipped.
+    const removedRes = await app.request(
       '/api/v1/avatars/me',
       {
         method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${buyerToken}`,
-          'Content-Type': 'application/json'
-        },
+        headers: { Authorization: `Bearer ${buyerToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ hatId: 'hat_cap_classic' })
       },
       env
     );
-    expect(legacyRes.status).toBe(200);
+    expect(removedRes.status).toBe(400);
   });
 
   it('lists and purchases slot=theme packs while excluding them from default avatar shop listing', async () => {
@@ -277,6 +276,8 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     expect(themesData.items).toHaveLength(1);
     expect(themesData.items[0].id).toBe('theme_cyber_neon');
 
+    const { creditCoins } = await import('../src/services/walletDb');
+    await creditCoins(env.DB, buyerId, 100, 'Test Top-Up', 'ord_theme', { bucket: 'purchased', entryType: 'topup' });
     const buyThemeRes = await app.request(
       '/api/v1/shop/items/theme_cyber_neon/buy',
       { method: 'POST', headers: { Authorization: `Bearer ${buyerToken}` } },

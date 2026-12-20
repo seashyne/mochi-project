@@ -2,6 +2,14 @@
 
 import * as THREE from 'three';
 import type { StudioObject } from '../studio/types';
+import { applyMetricUvScale } from '../materials/metricUvScale';
+import { refreshOcclusionTarget } from '../scene/occlusionCulling';
+
+/** Re-applies derived mesh state after a transform change. */
+export function syncLiveNodeMesh(mesh: THREE.Object3D, def: StudioObject): void {
+  applyMetricUvScale(mesh, def);
+  refreshOcclusionTarget(mesh);
+}
 
 export function applyLiveNodeColor(
   mesh: THREE.Object3D,

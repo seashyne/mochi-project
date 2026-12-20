@@ -136,6 +136,46 @@ cargo test -p mochi-kernel --features parallel
 # ตรวจว่าไม่มี crate ที่มี license ต้องห้าม (GPL / LGPL / AGPL)
 npm run verify:rust-licenses
 
-# รีบิลด์ WebAssembly physics kernel (< 100 KB) เมื่อแก้โค้ด Rust
+# รีบิลด์ WebAssembly physics kernel (< 200 KB) เมื่อแก้โค้ด Rust
 npm run build:wasm
 ```
+
+### Android Test APK (Capacitor)
+```bash
+# 1) เว็บ bundle ต้องใหม่ก่อน (public/animations ถูก-copy เข้า dist/ ด้วย)
+npm run build:player
+
+# 2) สร้าง/ซิงก์โปรเจกต์ Android (ครั้งแรกหรือหลัง cap config เปลี่ยน)
+cd mochi && npx cap add android   # หรือ npx cap sync android ถ้ามีโปรเจกต์แล้ว
+
+# 3) ภาพ splash แบรนด์ Mochi (พื้นมืด + โลโก้ + คำว่า MOCHI)
+#    ต้องรันหลัง cap add/sync ทุกครั้ง เพราะ Capacitor จะคืนภาพ default
+node scripts/gen-mobile-splash.mjs
+
+# 4) build debug APK (sign ด้วย debug key, ติดตั้งทดสอบได้ทันที)
+cd android
+JAVA_HOME=/path/to/jdk17 ANDROID_HOME=/path/to/android-sdk ./gradlew.bat clean assembleDebug --no-daemon
+```
+
+APK มี startup flow เฉพาะฝั่ง native: splash โลโก้ Mochi 2 วินาที
+(`launchShowDuration: 2000` ใน `capacitor.config.ts`) → หน้า login อัตโนมัติ
+จาก `usePortalAuthModal` หลัง auth initialize เสร็จ (เปิดครั้งเดียวต่อ session;
+ปิดแล้วไม่เด้งซ้ำ) — เว็บยังเข้าหน้า landing เหมือนเดิม
+
+APK อยู่ที่ `mochi/android/app/build/outputs/apk/debug/app-debug.apk`
+และก็อปปี้ชุดทดสอบไว้ที่ `artifacts/mochi-player-test-1.0.apk`
+(`com.mochi.game`, versionCode 1, minSdk 22 / targetSdk 34)
+
+**Important on Thai-locale Windows:** AGP 8.2's `apkzlib` uses
+`Calendar.getInstance()`, which returns Buddhist-era year 2569 under the Thai
+locale and fails ZIP timestamp validation (`VerifyException` in
+`MsDosDateTimeUtils.packDate`). Keep these JVM flags in
+`mochi/android/gradle.properties` (applied to the generated project):
+`org.gradle.jvmargs=-Xmx1536m -Duser.language=en -Duser.country=US`.
+Re-add them after regenerating the Android folder.
+
+Toolchain on this machine is portable, not installed system-wide:
+`C:\Users\sea\mochi-android-toolchain\jdk-17.0.21.1+2` and
+`C:\Users\sea\mochi-android-toolchain\android-sdk` (SDK platform 34/35,
+build-tools 34/35). Set `JAVA_HOME` / `ANDROID_HOME` to those paths, or
+replace them with your own JDK 17 + Android SDK.</think:6124c78e>

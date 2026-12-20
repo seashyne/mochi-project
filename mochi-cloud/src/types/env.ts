@@ -64,6 +64,10 @@ export interface MochiEnv {
   PAYMENT_WEBHOOK_SECRET?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   PAYMENT_SANDBOX_ENABLED?: string;
+  DEVEX_KYC_REQUIRED?: string;
+  USD_TO_THB_RATE?: string;
+  DAILY_PAYOUT_LIMIT_COINS?: string;
+  ESCROW_HOLD_DAYS?: string;
 }
 
 // Variables available in Hono context

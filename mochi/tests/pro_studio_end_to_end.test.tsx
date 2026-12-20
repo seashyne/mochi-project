@@ -213,7 +213,7 @@ describe('Pro Studio End-to-End Cross-System Parity', () => {
     expect(afterPub.publishedReleases?.[0].versionNumber).toBe('1.1.0');
 
     const modalHtml = renderToString(
-      <I18nProvider>
+      <I18nProvider initialLocale="en">
         <StudioPublishPage
           projectId="proj_ver_test" title="Sky Obby" slug="sky-obby"
           versionNumber="1.1.0" description="Live update" objects={[makeBlock()]}

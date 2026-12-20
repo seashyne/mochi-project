@@ -58,6 +58,20 @@ describe('Split app: no UI leakage', () => {
     expect(bootstrap).toContain('initWasmPhysics');
     expect(bootstrap).toContain('useThemeStore.getState().initTheme()');
   });
+
+  it('keeps Studio stylesheets out of the Player entry', () => {
+    const playerMain = read('src/apps/player/main.tsx');
+    for (const sheet of [
+      'studio-theme.css',
+      'studio-motion.css',
+      'studio-presets.css',
+      'studio-tokens.css'
+    ]) {
+      expect(playerMain).not.toContain(sheet);
+    }
+    expect(playerMain).toContain('player-tokens.css');
+    expect(playerMain).toContain('theme-presets.css');
+  });
 });
 
 describe('Split app: build and deploy targets', () => {

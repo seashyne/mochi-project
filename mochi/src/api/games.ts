@@ -67,6 +67,9 @@ export class GamesApi {
     search?: string;
     page?: number;
     limit?: number;
+    creatorId?: string;
+    status?: string;
+    token?: string | null;
   }): Promise<GameListResponse> {
     const searchParams = new URLSearchParams();
     if (params?.search) {
@@ -78,9 +81,17 @@ export class GamesApi {
     if (params?.limit) {
       searchParams.set('limit', String(params.limit));
     }
+    if (params?.creatorId) {
+      searchParams.set('creatorId', params.creatorId);
+    }
+    if (params?.status) {
+      searchParams.set('status', params.status);
+    }
     const query = searchParams.toString();
     const endpoint = query ? `/api/v1/games?${query}` : '/api/v1/games';
-    return this.client.get<GameListResponse>(endpoint);
+    const headers: Record<string, string> = {};
+    if (params?.token) headers['Authorization'] = `Bearer ${params.token}`;
+    return this.client.get<GameListResponse>(endpoint, params?.token ? { headers } : undefined);
   }
 
   public async get(id: string, token?: string | null): Promise<GameDetailResponse> {
@@ -104,12 +115,14 @@ export class GamesApi {
   public async update(
     gameId: string,
     data: UpdateGameRequest,
-    token: string
+    token?: string | null
   ): Promise<{ game: GameDetail }> {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
     return this.client.patch<{ game: GameDetail }>(
       `/api/v1/games/${encodeURIComponent(gameId)}`,
       data,
-      { headers: { Authorization: `Bearer ${token}` } }
+      token ? { headers } : undefined
     );
   }
 

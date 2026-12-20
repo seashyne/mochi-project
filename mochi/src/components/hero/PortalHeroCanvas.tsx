@@ -244,16 +244,16 @@ export const PortalHeroCanvas: React.FC<PortalHeroCanvasProps> = ({
       ) : (
         /* Graceful CSS holographic portal fallback for non-WebGL environments */
         <div className="w-full h-full flex items-center justify-center relative">
-          <div className="w-52 h-52 rounded-full border-2 border-[#00a2ff]/60 shadow-mochi-cyan flex items-center justify-center animate-spin">
+          <div className="w-52 h-52 rounded-full border-2 border-tone-accent/60 shadow-hud-glow flex items-center justify-center animate-spin">
             <div className="w-36 h-36 rounded-full border border-indigo-400/60 flex items-center justify-center">
-              <div className="w-16 h-16 rotate-45 rounded-xl bg-gradient-to-tr from-[#00a2ff] to-indigo-500 shadow-mochi-cyan" />
+              <div className="w-16 h-16 rotate-45 rounded-xl bg-gradient-to-tr from-tone-accent to-tone-accent-2 shadow-hud-glow" />
             </div>
           </div>
         </div>
       )}
 
       {caption && (
-        <div className="absolute bottom-3 start-3 end-3 flex items-center justify-between px-3 py-1.5 rounded-lg bg-white/90 dark:bg-[#090b10]/80 border border-slate-200 dark:border-white/10 backdrop-blur-md pointer-events-none">
+        <div className="absolute bottom-3 start-3 end-3 flex items-center justify-between px-3 py-1.5 rounded-lg bg-tone-panel/90 border border-slate-200 dark:border-white/10 backdrop-blur-md pointer-events-none">
           <span className="text-[11px] font-mono text-sky-700 dark:text-sky-300 font-semibold truncate">{caption}</span>
           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             3D Preview

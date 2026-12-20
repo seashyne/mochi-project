@@ -45,7 +45,7 @@ export const ShopActionModals: React.FC<ShopActionModalsProps> = ({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="rounded-xl border border-[color:var(--mochi-border)] bg-gradient-to-b from-slate-900 to-[#090b10] overflow-hidden">
+          <div className="rounded-xl border border-[color:var(--mochi-border)] bg-gradient-to-b from-tone-card to-tone-bg overflow-hidden">
             <Suspense fallback={<div className="h-64 flex items-center justify-center text-xs text-slate-400">3D...</div>}>
               <AvatarPreviewCanvas colors={avatar || DEFAULT_AVATAR_COLORS} accessories={tryOnAccessories} className="w-full h-64" />
             </Suspense>

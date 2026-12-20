@@ -2,15 +2,20 @@
 
 import { TranslationDictionary } from '../types'; import { thLegal } from './thLegal';
 import { thPages } from './thPages';
+import { thAdmin } from './thAdmin';
 import { thInstall } from './thInstall';
 import { thAnimation } from './thAnimation';
+import { thClothing } from './thClothing';
 import { thStudioTeam } from './thStudioTeam';
 import { thStudio } from './thStudio';
+import { thCreatorPortal } from './thCreatorPortal';
+import { thWallet } from './thWallet';
 
 export const th: TranslationDictionary = {
   install: thInstall,
   animation: thAnimation,
   team: thStudioTeam,
+  creatorPortal: thCreatorPortal,
   nav: {
     home: 'หน้าหลัก',
     charts: 'อันดับ',
@@ -234,38 +239,9 @@ export const th: TranslationDictionary = {
     allRightsReserved: 'สงวนลิขสิทธิ์ทั้งหมด',
     copyright: '(c) 2026 Mochi Platform. สงวนลิขสิทธิ์ทั้งหมด'
   },
-  admin: {
-    navLabel: 'ผู้ดูแลระบบ',
-    title: 'ศูนย์ควบคุมผู้ดูแลระบบ Mochi',
-    subtitle: 'ติดตามสถิติแพลตฟอร์ม จัดการบัญชีผู้ใช้ ตรวจสอบเกม และดูบันทึกความปลอดภัยแบบเรียลไทม์',
-    refresh: 'รีเฟรชข้อมูล',
-    tabDashboard: 'ภาพรวมระบบ',
-    tabUsers: 'จัดการผู้ใช้',
-    tabGames: 'ตรวจสอบเกม',
-    tabAudit: 'บันทึกกิจกรรม',
-    onlineUsers: 'ผู้เล่นออนไลน์ขณะนี้',
-    totalPlays: 'จำนวนการเข้าเล่นทั้งหมด',
-    totalGames: 'เกมทั้งหมดในระบบ',
-    registeredUsers: 'บัญชีผู้ใช้ทั้งหมด',
-    userSearchPlaceholder: 'ค้นหาด้วยชื่อผู้ใช้ หรือ อีเมล...',
-    gameSearchPlaceholder: 'ค้นหาชื่อเกม หรือ slug...',
-    role: 'บทบาท',
-    coins: 'เหรียญ Mochi',
-    status: 'สถานะ',
-    active: 'ปกติ',
-    suspended: 'ถูกระงับ',
-    ban: 'ระงับบัญชี',
-    unban: 'ปลดระงับ',
-    save: 'บันทึก',
-    approve: 'อนุมัติเผยแพร่',
-    unpublish: 'ระงับการเผยแพร่',
-    feature: 'ตั้งเป็นเกมแนะนำ',
-    featured: 'เกมแนะนำ',
-    auditHeader: 'ประวัติการดำเนินการของผู้ดูแลระบบ',
-    accessDeniedTitle: 'จำกัดสิทธิ์เฉพาะผู้ดูแลระบบ',
-    accessDeniedDesc: 'พื้นที่จัดการหลังบ้านอนุญาตเฉพาะผู้ดูแลระบบของแพลตฟอร์ม Mochi ที่ได้รับสิทธิ์เท่านั้น',
-    returnHome: 'กลับสู่หน้าหลัก'
-  },
+  admin: thAdmin,
   pages: thPages,
-  legal: thLegal
+  legal: thLegal,
+  clothing: thClothing,
+  wallet: thWallet
 };

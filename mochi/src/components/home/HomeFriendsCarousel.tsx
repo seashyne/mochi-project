@@ -53,7 +53,7 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
           <button
             type="button"
             onClick={onOpenFriends}
-            className="shrink-0 w-24 p-2.5 rounded-2xl border border-dashed border-[color:var(--mochi-border-light)] bg-[var(--mochi-card)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center justify-center gap-1.5 transition-colors text-center"
+            className="shrink-0 w-24 p-2.5 rounded-2xl border border-[color:var(--mochi-border-light)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center justify-center gap-1.5 transition-colors text-center"
           >
             <span className="w-11 h-11 rounded-full bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] flex items-center justify-center text-[color:var(--mochi-blue)]">
               <UserPlus className="w-4 h-4" aria-hidden="true" />
@@ -87,7 +87,7 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
                   onOpenFriends?.();
                 }
               }}
-              className="shrink-0 w-28 p-2.5 rounded-2xl border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center gap-1.5 text-center transition-all group"
+              className="shrink-0 w-28 p-2.5 rounded-2xl border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center gap-1.5 text-center transition-mochi-ui duration-fast ease-mochi-out group"
             >
               <UserAvatar
                 name={friend.name}

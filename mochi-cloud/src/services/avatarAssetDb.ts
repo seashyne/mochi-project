@@ -9,12 +9,13 @@ import { resolveAccessKey } from './assetAccessKeys';
 import type { AccessViewer } from './assetAccess';
 import { resolveAccessAssetUrl } from './assetPipeline';
 import { getCatalogItem } from '../models/avatarCatalog';
+import { isItemOwned } from './shopDb';
 import type { MochiEnv } from '../types/env';
 
-export const WEARABLE_SLOTS = ['hat', 'shirt', 'pants', 'face', 'hair', 'back'] as const;
+export const WEARABLE_SLOTS = ['hat', 'shirt', 'pants', 'face', 'hair', 'back', 'skin', 'headDecal', 'wrist', 'waist'] as const;
 export type WearableSlot = (typeof WEARABLE_SLOTS)[number];
 export type AssetStatus = 'active' | 'delisted' | 'blocked';
-export type RenderType = 'primitive' | 'glb';
+export type RenderType = 'primitive' | 'glb' | 'texture';
 
 export interface AvatarAssetRecord {
   assetId: string;
@@ -32,7 +33,7 @@ export interface AvatarAssetRecord {
   updatedAt: string;
 }
 
-interface AvatarAssetRow {
+export interface AvatarAssetRow {
   asset_id: string;
   access_id: string | null;
   slot: string;
@@ -51,10 +52,12 @@ interface AvatarAssetRow {
 export type AssetRender =
   | { type: 'primitive'; style: string; color: string }
   | { type: 'glb'; url: string; bounds: [number, number, number] }
+  | { type: 'texture'; url: string }
   | null;
 
 export interface AssetDescriptor {
   assetId: string;
+  name: string | null;
   accessId: string | null;
   slot: string;
   kind: string;
@@ -77,14 +80,14 @@ export interface RegisterAvatarAssetInput {
   audit?: unknown;
 }
 
-function mapRow(row: AvatarAssetRow): AvatarAssetRecord {
+export function mapAvatarAssetRow(row: AvatarAssetRow): AvatarAssetRecord {
   return {
     assetId: row.asset_id,
     accessId: row.access_id,
     slot: row.slot,
     kind: row.kind,
     displayName: row.display_name,
-    renderType: row.render_type === 'glb' ? 'glb' : 'primitive',
+    renderType: row.render_type === 'glb' || row.render_type === 'texture' ? row.render_type : 'primitive',
     primitiveStyle: row.primitive_style,
     color: row.color,
     boundsJson: row.bounds_json,
@@ -100,7 +103,7 @@ export async function getAvatarAsset(db: D1Database, assetId: string): Promise<A
     .prepare('SELECT * FROM avatar_assets WHERE asset_id = ?')
     .bind(assetId)
     .first<AvatarAssetRow>();
-  if (row) return mapRow(row);
+  if (row) return mapAvatarAssetRow(row);
 
   // Rollout shim: databases or test doubles without the registry still resolve
   // the curated primitives. Registry rows always win; creator assets do not
@@ -128,7 +131,7 @@ export async function listAvatarAssets(db: D1Database): Promise<AvatarAssetRecor
   const result = await db
     .prepare("SELECT * FROM avatar_assets WHERE status = 'active' ORDER BY asset_id")
     .all<AvatarAssetRow>();
-  return (result.results || []).map(mapRow);
+  return (result.results || []).map(mapAvatarAssetRow);
 }
 
 export async function registerAvatarAsset(
@@ -230,19 +233,25 @@ export async function describeAvatarAsset(
   const asset = await getAvatarAsset(db, assetId);
   if (!asset) {
     return {
-      assetId, accessId: null, slot: '', kind: '', versionHash: null,
+      assetId, name: null, accessId: null, slot: '', kind: '', versionHash: null,
       status: 'unknown', render: null, reason: 'not_found'
     };
   }
 
   const base = {
     assetId: asset.assetId,
+    name: asset.displayName ?? null,
     accessId: asset.accessId,
     slot: asset.slot,
     kind: asset.kind
   };
 
-  if (asset.status !== 'active') {
+  // A delisted asset is off sale, but its owners keep wearing it; a blocked
+  // asset never renders for anyone.
+  const keptByOwner = asset.status === 'delisted' && viewer.userId
+    ? await isItemOwned(db, viewer.userId, asset.assetId)
+    : false;
+  if (asset.status !== 'active' && !keptByOwner) {
     return { ...base, versionHash: null, status: asset.status, render: null, reason: asset.status };
   }
 
@@ -250,7 +259,7 @@ export async function describeAvatarAsset(
     return {
       ...base,
       versionHash: 'primitive',
-      status: 'active',
+      status: asset.status,
       render: { type: 'primitive', style: asset.primitiveStyle ?? '', color: asset.color ?? '#9fb0ca' },
       reason: null
     };
@@ -279,8 +288,10 @@ export async function describeAvatarAsset(
   return {
     ...base,
     versionHash: version?.hash ?? file.hash,
-    status: 'active',
-    render: { type: 'glb', url: resolveAccessAssetUrl(env, file.objectKey), bounds: readBounds(asset) },
+    status: asset.status,
+    render: asset.renderType === 'texture'
+      ? { type: 'texture', url: resolveAccessAssetUrl(env, file.objectKey) }
+      : { type: 'glb', url: resolveAccessAssetUrl(env, file.objectKey), bounds: readBounds(asset) },
     reason: null
   };
 }

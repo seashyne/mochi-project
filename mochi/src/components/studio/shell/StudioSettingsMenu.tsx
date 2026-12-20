@@ -92,7 +92,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
       type="button"
       onClick={() => setThemePreference(id)}
       aria-pressed={preference === id}
-      className={`flex-1 flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
+      className={`flex-1 flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
         preference === id
           ? 'border-studio-accent bg-studio-accent/18 text-studio-text font-semibold'
           : 'border-studio-border/70 text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -117,7 +117,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
           <button
             type="button"
             onClick={() => onOpenCustomizer('preferences')}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-studio-accent/16 border border-studio-accent/45 text-[11px] font-semibold text-studio-accent hover:bg-studio-accent/25 transition-colors"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-studio-accent/16 border border-studio-accent/45 text-[11px] font-semibold text-studio-accent hover:bg-studio-accent/25 transition-studio-transform duration-fast ease-studio-out"
           >
             <SlidersHorizontal className="w-3 h-3" />
             <span>{t.pages.customizeWorkspaceBtn}</span>
@@ -143,7 +143,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
                   type="button"
                   onClick={() => selectPreset(preset.id)}
                   aria-pressed={active}
-                  className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] transition-colors ${
+                  className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] transition-studio-transform duration-fast ease-studio-out ${
                     active
                       ? 'border-studio-accent bg-studio-accent/16 text-studio-text font-semibold'
                       : 'border-studio-border/60 text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -171,7 +171,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
                 type="button"
                 aria-pressed={lang === item.id}
                 onClick={() => setLang(item.id)}
-                className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold transition-colors ${
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold transition-studio-transform duration-fast ease-studio-out ${
                   lang === item.id
                     ? 'bg-studio-accent/20 text-studio-accent'
                     : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -187,7 +187,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
             type="button"
             aria-pressed={showGrid}
             onClick={() => updatePreferences({ showGrid: !showGrid })}
-            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
               showGrid
                 ? 'border-studio-accent/55 bg-studio-accent/15 text-studio-text'
                 : 'border-studio-border/60 text-studio-muted hover:text-studio-text'
@@ -199,7 +199,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
             type="button"
             aria-pressed={autosaveEnabled}
             onClick={() => updatePreferences({ autosaveEnabled: !autosaveEnabled })}
-            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
               autosaveEnabled
                 ? 'border-studio-success/55 bg-studio-success/15 text-studio-success'
                 : 'border-studio-border/60 text-studio-muted hover:text-studio-text'
@@ -216,7 +216,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
           <button
             type="button"
             onClick={onResetPanels}
-            className="flex items-center gap-1 text-[11px] text-studio-muted hover:text-studio-text transition-colors"
+            className="flex items-center gap-1 text-[11px] text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{t.pages.resetPanels}</span>
@@ -229,7 +229,7 @@ export const StudioSettingsMenu: React.FC<StudioSettingsMenuProps> = ({
               type="button"
               onClick={() => onTogglePanel(panel.id)}
               aria-pressed={panels[panel.id]}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] transition-colors ${
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] transition-studio-transform duration-fast ease-studio-out ${
                 panels[panel.id]
                   ? 'border-studio-accent/45 bg-studio-accent/12 text-studio-text font-medium'
                   : 'border-studio-border/50 text-studio-muted hover:text-studio-text hover:bg-studio-card/60'

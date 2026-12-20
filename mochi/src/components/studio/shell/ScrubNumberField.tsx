@@ -148,7 +148,7 @@ export const ScrubAxisInput: React.FC<ScrubAxisInputProps> = ({
     <div
       data-testid={testId}
       data-scrubbing={isScrubbing ? 'true' : undefined}
-      className={`studio-control flex items-center gap-1 min-w-0 bg-studio-bg border transition-colors ${
+      className={`studio-control flex items-center gap-1 min-w-0 bg-studio-bg border transition-studio-transform duration-fast ease-studio-out ${
         isScrubbing
           ? 'border-studio-accent bg-studio-accent/10 ring-1 ring-studio-accent/40'
           : 'border-studio-border focus-within:border-studio-accent'
@@ -173,7 +173,7 @@ export const ScrubAxisInput: React.FC<ScrubAxisInputProps> = ({
             event.preventDefault();
             onChange(resetValue);
           }}
-          className={`px-1 -ms-0.5 rounded text-[var(--studio-text-xs)] font-bold shrink-0 cursor-ew-resize select-none hover:bg-studio-card/80 transition-colors ${axisColorClass}`}
+          className={`px-1 -ms-0.5 rounded text-[var(--studio-text-xs)] font-bold shrink-0 cursor-ew-resize select-none hover:bg-studio-card/80 transition-studio-transform duration-fast ease-studio-out ${axisColorClass}`}
         >
           {axisLabel}
         </span>

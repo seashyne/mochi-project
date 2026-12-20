@@ -178,7 +178,7 @@ export const StudioCharacterRigInspector: React.FC<ToolInspectorProps> = ({ obj,
               key={poseId}
               type="button"
               onClick={() => patchRig({ pose: poseId, limbRotations: {} })}
-              className={`px-2 py-1 rounded-lg border text-[9px] font-mono transition-colors ${
+              className={`px-2 py-1 rounded-lg border text-[9px] font-mono transition-studio-transform duration-fast ease-studio-out ${
                 rig.pose === poseId
                   ? 'bg-studio-accent/20 border-studio-accent text-studio-text font-bold'
                   : 'bg-studio-card border-studio-border text-studio-muted hover:text-studio-text'

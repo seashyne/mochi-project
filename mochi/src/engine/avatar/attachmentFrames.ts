@@ -11,7 +11,9 @@ export const SLOT_PARTS: Record<string, HumanoidPart[]> = {
   face: ['head'],
   shirt: ['torso'],
   back: ['torso'],
-  pants: ['leftLeg', 'rightLeg']
+  pants: ['leftLeg', 'rightLeg'],
+  wrist: ['leftArm', 'rightArm'],
+  waist: ['torso']
 };
 
 export function attachmentFrames(

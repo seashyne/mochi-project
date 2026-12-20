@@ -215,7 +215,8 @@ local __mochi_lua_services = {
   TweenService = TweenService,
   Lighting = Lighting,
   CollectionService = CollectionService,
-  UserInputService = UserInputService
+  UserInputService = UserInputService,
+  Debris = Debris
 }
 
 local __mochi_wrapped_services = {}
@@ -243,6 +244,7 @@ game = setmetatable({
   TweenService = TweenService,
   CollectionService = CollectionService,
   UserInputService = UserInputService,
+  Debris = Debris,
   GetService = function(_, name)
     local key = tostring(name or "")
     if key == "Workspace" then return world end

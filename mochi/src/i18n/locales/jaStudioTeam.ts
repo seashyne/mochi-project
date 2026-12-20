@@ -46,5 +46,18 @@ export const jaStudioTeam: StudioTeamTranslations = {
   communityNewGameBtn: 'グループゲームを作成',
   communityPublishGroupLabel: 'コミュニティ作品として公開',
   communityPersonalProject: '個人アカウント',
-  activeDevicesHeader: 'ログイン中のデバイス'
+  activeDevicesHeader: 'ログイン中のデバイス',
+  accountSettingsNav: 'アカウントと設定',
+  accountSectionTitle: 'アカウント・プロフィール・Studio設定',
+  accountSectionHint: 'プロフィール写真、表示名、接続中デバイス、テーマ、言語を管理できます。',
+  workspaceSwitcherLabel: '現在のワークスペース',
+  switchToGroupBtn: 'このグループに切替',
+  usingGroupWorkspaceBadge: '使用中',
+  backToPersonalBtn: '個人アカウントに戻る',
+  switchAccountBtn: 'アカウント切替',
+  createAccountBtn: '新規アカウント作成',
+  studioSignOutBtn: 'サインアウト',
+  studioPreferencesTitle: '外観とワークスペース設定',
+  communityGroupDescPlaceholder: 'コミュニティの説明（任意）...',
+  welcomeGreeting: 'おかえりなさい'
 };

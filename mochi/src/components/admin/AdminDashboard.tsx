@@ -54,9 +54,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       label: t.admin.totalPlays,
       value: (stats?.totalGameplaySessions ?? 0).toLocaleString(),
       icon: Zap,
-      accent: 'text-[#00a2ff]',
-      badgeBg: 'bg-[#00a2ff]/15 border-[#00a2ff]/30',
-      glow: 'shadow-[#00a2ff]/10',
+      accent: 'text-tone-accent',
+      badgeBg: 'bg-tone-accent/15 border-tone-accent/30',
+      glow: 'shadow-tone-accent/10',
       liveDot: false
     },
     {
@@ -90,7 +90,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           return (
             <div
               key={card.key}
-              className={`rounded-2xl bg-white dark:bg-[#121621]/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] p-5 shadow-xl ${card.glow} flex flex-col justify-between transition-colors hover:border-slate-300 dark:hover:border-white/[0.15]`}
+              className={`rounded-2xl bg-tone-panel/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] p-5 shadow-xl ${card.glow} flex flex-col justify-between transition-colors hover:border-slate-300 dark:hover:border-white/[0.15]`}
             >
               <div className="flex items-center justify-between mb-4">
                 <div
@@ -121,10 +121,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Quick Recent Audit Activity Summary */}
-      <div className="rounded-2xl bg-white dark:bg-[#121621]/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+      <div className="rounded-2xl bg-tone-panel/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-x-2.5">
-            <ScrollText className="w-4 h-4 text-[#00a2ff]" />
+            <ScrollText className="w-4 h-4 text-tone-accent" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t.admin.auditHeader}</h3>
           </div>
 
@@ -142,7 +142,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={onViewAllLogs}
-              className="inline-flex items-center gap-x-1 px-3 py-1.5 rounded-lg bg-[#00a2ff]/15 hover:bg-[#00a2ff]/25 border border-[#00a2ff]/30 text-xs font-semibold text-[#00a2ff] transition-colors"
+              className="inline-flex items-center gap-x-1 px-3 py-1.5 rounded-lg bg-tone-accent/15 hover:bg-tone-accent/25 border border-tone-accent/30 text-xs font-semibold text-tone-accent transition-colors"
             >
               <span>{t.admin.tabAudit}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -162,7 +162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
               >
                 <div className="flex items-center gap-x-3 min-w-0">
-                  <span className="px-2 py-0.5 rounded-md bg-[#00a2ff]/15 border border-[#00a2ff]/30 text-[10px] font-mono font-bold text-[#00a2ff] shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-tone-accent/15 border border-tone-accent/30 text-[10px] font-mono font-bold text-tone-accent shrink-0">
                     {log.action}
                   </span>
                   <span className="text-xs text-slate-800 dark:text-slate-200 font-medium truncate">

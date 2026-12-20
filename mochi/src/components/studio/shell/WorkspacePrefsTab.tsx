@@ -17,7 +17,7 @@ const sliderVars = (value: number, min: number, max: number): React.CSSPropertie
   ({ '--control-value': value, '--attr-min': min, '--attr-max': max }) as React.CSSProperties;
 
 const pill = (active: boolean) =>
-  `flex-1 py-1.5 px-2 rounded-[var(--studio-radius-control)] border text-xs font-medium text-center transition-colors tabular-nums ${
+  `flex-1 py-1.5 px-2 rounded-[var(--studio-radius-control)] border text-xs font-medium text-center transition-studio-transform duration-fast ease-studio-out tabular-nums ${
     active
       ? 'border-studio-accent bg-studio-accent/18 text-studio-text font-semibold'
       : 'border-studio-border/70 bg-studio-bg text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
@@ -40,12 +40,12 @@ const SwitchRow: React.FC<{
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`w-9 h-5 rounded-full border transition-colors relative shrink-0 ${
+      className={`w-9 h-5 rounded-full border transition-studio-transform duration-fast ease-studio-out relative shrink-0 ${
         checked ? 'bg-studio-accent/80 border-studio-accent' : 'bg-studio-bg border-studio-border'
       }`}
     >
       <span
-        className={`absolute top-[2px] w-3.5 h-3.5 rounded-full bg-studio-text shadow-sm transition-all ${
+        className={`absolute top-[2px] w-3.5 h-3.5 rounded-full bg-studio-text shadow-sm transition-studio-transform duration-fast ease-studio-out ${
           checked ? 'start-[18px]' : 'start-[2px]'
         }`}
       />
@@ -69,7 +69,7 @@ export const WorkspacePrefsTab: React.FC = () => {
         <button
           type="button"
           onClick={prefs.resetPreferences}
-          className="inline-flex items-center gap-1.5 studio-control border border-studio-border bg-studio-card text-studio-muted hover:text-studio-text transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 studio-control border border-studio-border bg-studio-card text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Defaults</span>

@@ -29,7 +29,7 @@ export const StudioPartQuickBar: React.FC<{
       <button
         type="button"
         onClick={() => set({ visible: !isVisible })}
-        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-colors ${
+        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
           isVisible
             ? 'bg-studio-card/70 border-studio-border text-studio-text hover:border-studio-accent/60'
             : 'bg-studio-warning/15 border-studio-warning/40 text-studio-warning font-semibold'
@@ -46,7 +46,7 @@ export const StudioPartQuickBar: React.FC<{
       <button
         type="button"
         onClick={() => set({ canCollide: !canCollide })}
-        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-colors ${
+        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
           canCollide
             ? 'bg-studio-accent/12 border-studio-accent/40 text-studio-accent font-semibold'
             : 'bg-studio-card/70 border-studio-border text-studio-muted hover:text-studio-text'
@@ -63,7 +63,7 @@ export const StudioPartQuickBar: React.FC<{
       <button
         type="button"
         onClick={() => set({ anchored: !isAnchored })}
-        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-colors ${
+        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
           isAnchored
             ? 'bg-studio-info/12 border-studio-info/40 text-studio-info font-semibold'
             : 'bg-studio-card/70 border-studio-border text-studio-muted hover:text-studio-text'
@@ -80,7 +80,7 @@ export const StudioPartQuickBar: React.FC<{
       <button
         type="button"
         onClick={() => set({ locked: !isLocked })}
-        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-colors ${
+        className={`flex items-center justify-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
           isLocked
             ? 'bg-studio-warning/15 border-studio-warning/40 text-studio-warning font-semibold'
             : 'bg-studio-card/70 border-studio-border text-studio-muted hover:text-studio-text'
@@ -135,7 +135,7 @@ export const StudioSizeQuickTools: React.FC<{
               title={m.title}
               aria-pressed={anchorMode === m.value}
               onClick={() => onAnchorModeChange(m.value)}
-              className={`px-1.5 py-0.5 rounded border text-[10px] font-medium transition-colors ${
+              className={`px-1.5 py-0.5 rounded border text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                 anchorMode === m.value
                   ? 'bg-studio-accent/20 border-studio-accent/50 text-studio-accent font-semibold'
                   : 'bg-studio-card border-studio-border text-studio-muted hover:text-studio-text'

@@ -97,7 +97,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages, onFoll
           <button
             type="submit"
             disabled={!identifier.trim() || isAdding}
-            className="mochi-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-45 shrink-0"
+            className="mochi-btn-primary inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-[13px] font-bold disabled:opacity-45 shrink-0"
           >
             {isAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
             <span>{p.add}</span>
@@ -222,4 +222,4 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages, onFoll
   );
 };
 
-export default FriendsPage;
+export default FriendsPage

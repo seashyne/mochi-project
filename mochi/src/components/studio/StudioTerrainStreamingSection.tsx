@@ -41,7 +41,7 @@ export const StudioTerrainStreamingSection: React.FC<StudioTerrainStreamingSecti
         <button
           type="button"
           onClick={() => patch({ enabled: !streaming.enabled })}
-          className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-bold transition-colors ${
+          className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-bold transition-studio-transform duration-fast ease-studio-out ${
             streaming.enabled
               ? 'bg-studio-success/20 border-studio-success/50 text-studio-success'
               : 'bg-studio-card border-studio-border text-studio-muted hover:text-studio-text'

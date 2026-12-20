@@ -39,7 +39,7 @@ function actionPillClass(action: string): string {
   if (upper.includes('PUBLISH') || upper.includes('APPROVE') || upper.includes('UNBAN')) {
     return 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300';
   }
-  return 'bg-[#00a2ff]/15 border-[#00a2ff]/30 text-[#00a2ff]';
+  return 'bg-tone-accent/15 border-tone-accent/30 text-tone-accent';
 }
 
 // Renders paginated, append-only security and moderation audit entries
@@ -56,10 +56,10 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, limit)));
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#121621]/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+    <div className="rounded-2xl bg-tone-panel/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
       <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between">
         <div className="flex items-center gap-x-2.5">
-          <ScrollText className="w-4 h-4 text-[#00a2ff]" />
+          <ScrollText className="w-4 h-4 text-tone-accent" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t.admin.auditHeader}</h3>
           <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.05] text-[11px] font-mono text-slate-700 dark:text-slate-400">
             {total.toLocaleString()}

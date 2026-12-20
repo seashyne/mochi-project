@@ -13,7 +13,7 @@ const FORBIDDEN_IMPORT_PATTERNS = [
 ];
 
 const SCAN_ROOTS = ['mochi', 'mochi-cloud'];
-const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', '.wrangler', '.tmp', 'coverage', 'android', 'ios']);
+const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'dist-studio', 'dist-create', 'dist-admin', '.wrangler', '.tmp', 'coverage', 'android', 'ios']);
 
 let violationCount = 0;
 let fileCount = 0;
@@ -56,9 +56,39 @@ for (const target of SCAN_ROOTS) {
   scanDirectory(target);
 }
 
+// Each app entry must load only its own stylesheet layers. The Player has its
+// own --mochi-*/--player-* tokens; Studio's --studio-* stylesheets must never
+// ship in the player bundle (and vice versa).
+const ENTRY_STYLE_ISOLATION = [
+  {
+    file: 'mochi/src/apps/player/main.tsx',
+    forbidden: /styles\/studio-(theme|motion|presets|tokens)\.css/
+  },
+  {
+    file: 'mochi/apps/studio/main.tsx',
+    forbidden: /styles\/player-(tokens|fullscreen|dialog)\.css/
+  },
+  {
+    file: 'mochi/apps/create/main.tsx',
+    forbidden: /styles\/player-(tokens|fullscreen|dialog)\.css/
+  },
+  {
+    file: 'mochi/apps/admin/main.tsx',
+    forbidden: /styles\/studio-(theme|motion|presets|tokens)\.css/
+  }
+];
+for (const rule of ENTRY_STYLE_ISOLATION) {
+  if (!fs.existsSync(rule.file)) continue;
+  const content = fs.readFileSync(rule.file, 'utf8');
+  if (rule.forbidden.test(content)) {
+    console.error(`Decoupling violation in ${rule.file}: imports the other app's stylesheet (${rule.forbidden})`);
+    violationCount++;
+  }
+}
+
 if (violationCount > 0) {
-  console.error(`Verification FAILED: ${violationCount} decoupling violation(s) found across ${fileCount} files.`);
+  console.error(`Decoupling check FAILED: ${violationCount} violation(s) found.`);
   process.exit(1);
 } else {
-  console.log(`Verification PASSED: ${fileCount} files verified. Zero forbidden imports or symlinks detected.`);
+  console.log(`Decoupling check PASSED: ${fileCount} files scanned, zero violations.`);
 }

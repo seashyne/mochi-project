@@ -99,7 +99,7 @@ export const StudioBrickColorPopover: React.FC<{
                 setHexDraft(entry.hex);
                 onChange(entry.hex);
               }}
-              className={`w-full aspect-square rounded-[3px] border transition-transform ${
+              className={`w-full aspect-square rounded-[3px] border transition-studio-transform duration-fast ease-studio-out ${
                 active
                   ? 'scale-110 border-studio-text ring-1 ring-studio-accent z-10'
                   : 'border-studio-border/60 hover:scale-110 hover:border-studio-text'

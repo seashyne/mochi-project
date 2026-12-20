@@ -51,5 +51,20 @@ export const zhAnimation: AnimationTranslations = {
   graphRemove: '删除',
   avatarBonesGroup: '角色骨骼',
   exportEmote: '导出动作 JSON',
-  emoteCopied: '已复制动作 JSON'
+  emoteCopied: '已复制动作 JSON',
+  selectRig: '选择角色',
+  importLibrary: '导入 R6 动画库',
+  importing: '导入中...',
+  libraryImported: '已载入 6 个片段',
+  libraryFailed: '导入失败',
+  packTitle: '发布动作包',
+  packName: '动作包名称',
+  packDescription: '描述',
+  packPrice: '价格（金币）',
+  packEmotes: '选择动作',
+  packEmpty: '请先发布动作；这里在没有内容时保持空白。',
+  packSignIn: '登录后发布动作包',
+  packPublish: '发布动作包',
+  packPublished: '动作包已发布',
+  packFailed: '发布动作包失败'
 };

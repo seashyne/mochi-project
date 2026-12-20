@@ -172,7 +172,7 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
               type="button"
               aria-label="Clear model search"
               onClick={() => setQuery('')}
-              className="text-studio-muted hover:text-studio-text transition-colors"
+              className="text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -184,7 +184,7 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
             data-testid="studio-models-import-btn"
             onClick={onOpenImport}
             title="Import custom .GLB or .GLTF 3D model"
-            className="px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card text-xs font-medium text-studio-accent flex items-center gap-1 shrink-0 transition-colors"
+            className="px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card text-xs font-medium text-studio-accent flex items-center gap-1 shrink-0 transition-studio-transform duration-fast ease-studio-out"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             <span>GLB</span>
@@ -199,7 +199,7 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
             type="button"
             data-testid={`studio-models-cat-${cat.id}`}
             onClick={() => setCategory(cat.id)}
-            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-studio-transform duration-fast ease-studio-out ${
               category === cat.id
                 ? 'bg-studio-accent/18 text-studio-accent font-semibold'
                 : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -238,7 +238,7 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
               onDragEnd={() => {
                 clearStudioDropPayload();
               }}
-              className="group p-2 rounded-xl bg-studio-card/75 hover:bg-studio-card flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition-colors"
+              className="group p-2 rounded-xl bg-studio-card/75 hover:bg-studio-card flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition-studio-transform duration-fast ease-studio-out"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
@@ -249,7 +249,7 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-semibold text-studio-text group-hover:text-studio-accent truncate transition-colors">
+                    <span className="text-xs font-semibold text-studio-text group-hover:text-studio-accent truncate transition-studio-transform duration-fast ease-studio-out">
                       {card.name}
                     </span>
                     {card.verified && (
@@ -263,13 +263,13 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
-                <GripVertical className="w-3.5 h-3.5 text-studio-muted/50 group-hover:text-studio-muted transition-colors" />
+                <GripVertical className="w-3.5 h-3.5 text-studio-muted/50 group-hover:text-studio-muted transition-studio-transform duration-fast ease-studio-out" />
                 <button
                   type="button"
                   data-testid={`studio-model-add-${card.id}`}
                   onClick={() => handleQuickPlace(card)}
                   title={`Place ${card.name} in scene`}
-                  className="px-2 py-1 rounded-lg bg-studio-accent/18 hover:bg-studio-accent text-studio-accent hover:text-studio-on-accent text-xs font-semibold inline-flex items-center gap-0.5 transition-colors"
+                  className="px-2 py-1 rounded-lg bg-studio-accent/18 hover:bg-studio-accent text-studio-accent hover:text-studio-on-accent text-xs font-semibold inline-flex items-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add</span>

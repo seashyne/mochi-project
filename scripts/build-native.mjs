@@ -36,9 +36,19 @@ const bundles = bundleIdx >= 0 ? args[bundleIdx + 1] : null;
 const wantApk = args.includes('--apk');
 const wantAab = args.includes('--aab');
 
+const isWindows = process.platform === 'win32';
+// Node on Windows refuses to spawn .cmd shims (npx.cmd) without a shell, and the
+// shell joins arguments with spaces, so quote any argument that contains one.
+const shellQuote = (value) => (isWindows && /[\s"]/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value);
+
 function run(cmd, cmdArgs, cwd = root) {
   console.log(`> ${cmd} ${cmdArgs.join(' ')}`);
-  execFileSync(cmd, cmdArgs, { cwd, stdio: 'inherit', env: childEnv });
+  execFileSync(cmd, cmdArgs.map(shellQuote), {
+    cwd,
+    stdio: 'inherit',
+    env: childEnv,
+    shell: isWindows
+  });
 }
 
 if (!isDev && !skipWeb) {
@@ -60,13 +70,13 @@ const baseArgs = ['--yes', '@tauri-apps/cli@2'];
 
 if (mode === 'android') {
   const androidSub = isDev ? 'dev' : 'build';
-  const cliArgs = [...baseArgs, 'android', androidSub, '--config', configFile];
+  const cliArgs = [...baseArgs, 'android', androidSub, '--config', path.basename(configFile)];
   if (!isDev && wantApk && !wantAab) cliArgs.push('--apk');
   if (!isDev && wantAab && !wantApk) cliArgs.push('--aab');
   run(tauriBin, cliArgs, tauriDir);
 } else {
   const sub = isDev ? 'dev' : 'build';
-  const cliArgs = [...baseArgs, sub, '--config', configFile];
+  const cliArgs = [...baseArgs, sub, '--config', path.basename(configFile)];
   if (!isDev && bundles) {
     cliArgs.push('--bundles', bundles);
   }

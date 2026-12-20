@@ -2,15 +2,20 @@
 
 import { TranslationDictionary } from '../types'; import { zhLegal } from './zhLegal';
 import { zhPages } from './zhPages';
+import { zhAdmin } from './zhAdmin';
 import { zhInstall } from './zhInstall';
 import { zhAnimation } from './zhAnimation';
+import { zhClothing } from './zhClothing';
 import { zhStudioTeam } from './zhStudioTeam';
 import { zhStudio } from './zhStudio';
+import { zhCreatorPortal } from './zhCreatorPortal';
+import { zhWallet } from './zhWallet';
 
 export const zh: TranslationDictionary = {
   install: zhInstall,
   animation: zhAnimation,
   team: zhStudioTeam,
+  creatorPortal: zhCreatorPortal,
   nav: {
     home: '首页',
     charts: '排行榜',
@@ -234,38 +239,9 @@ export const zh: TranslationDictionary = {
     allRightsReserved: '保留所有权利',
     copyright: '(c) 2026 Mochi Platform. 保留所有权利'
   },
-  admin: {
-    navLabel: '管理后台',
-    title: 'Mochi 管理控制中心',
-    subtitle: '实时平台遥测指标、玩家账号治理、游戏内容审核与安全审计日志。',
-    refresh: '刷新数据',
-    tabDashboard: '系统概览',
-    tabUsers: '用户管理',
-    tabGames: '游戏审核',
-    tabAudit: '审计日志',
-    onlineUsers: '当前在线玩家',
-    totalPlays: '累计游玩场次',
-    totalGames: '平台游戏总数',
-    registeredUsers: '注册账号总数',
-    userSearchPlaceholder: '按用户名或电子邮箱搜索...',
-    gameSearchPlaceholder: '搜索游戏名称或路径标识...',
-    role: '角色权限',
-    coins: 'Mochi 金币',
-    status: '账号状态',
-    active: '正常',
-    suspended: '已封禁',
-    ban: '封禁账号',
-    unban: '解除封禁',
-    save: '保存',
-    approve: '批准发布',
-    unpublish: '下架隐藏',
-    feature: '设为精选',
-    featured: '精选推荐',
-    auditHeader: '管理员操作审计记录',
-    accessDeniedTitle: '需要管理员访问权限',
-    accessDeniedDesc: '此管理后台仅限获授权的 Mochi 平台管理员访问。',
-    returnHome: '返回首页'
-  },
+  admin: zhAdmin,
   pages: zhPages,
-  legal: zhLegal
+  legal: zhLegal,
+  clothing: zhClothing,
+  wallet: zhWallet
 };

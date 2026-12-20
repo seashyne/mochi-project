@@ -36,9 +36,32 @@ function createM30MockDb(): D1Database {
       return { results: w ? [w] : [] };
     }
     if (q.startsWith('INSERT OR IGNORE INTO wallets')) {
-      const w = { user_id: String(args[0]), balance: Number(args[1]), earned_balance: Number(args[2]), updated_at: String(args[3]) };
+      const w = { user_id: String(args[0]), balance: Number(args[1]), earned_balance: 0, updated_at: String(args[3]) };
       wallets.set(w.user_id, w);
       return { results: [] };
+    }
+    if (q.startsWith('UPDATE wallets SET balance = balance + ?')) {
+      const uid = String(args[5]);
+      const prev = wallets.get(uid)!;
+      wallets.set(uid, {
+        user_id: uid,
+        balance: prev.balance + Number(args[0]),
+        earned_balance: prev.earned_balance + Number(args[3]),
+        updated_at: String(args[4])
+      });
+      return { results: [] };
+    }
+    if (q.startsWith('UPDATE wallets SET balance = balance - ?')) {
+      const uid = String(args[5]);
+      const prev = wallets.get(uid)!;
+      if (prev.balance < Number(args[6])) return { results: [], changes: 0 };
+      wallets.set(uid, {
+        user_id: uid,
+        balance: prev.balance - Number(args[0]),
+        earned_balance: Math.max(0, prev.earned_balance - Number(args[3])),
+        updated_at: String(args[4])
+      });
+      return { results: [], changes: 1 };
     }
     if (q.startsWith('UPDATE wallets SET balance = ?, earned_balance = ?')) {
       const uid = String(args[3]);
@@ -164,7 +187,7 @@ describe('M30 Creator Economy, Global Stores & Teleport API', () => {
     const creatorToken = await signToken({ id: 'u1', username: 'alice', email: 'alice@mochi.local', role: 'creator' }, env.JWT_SECRET!);
     const buyerToken = await signToken({ id: 'u2', username: 'bob', email: 'bob@mochi.local', role: 'user' }, env.JWT_SECRET!);
 
-    // 1. GamePass + DevProduct + 70/30 Revenue Split
+    // 1. GamePass + DevProduct + 85/15 Revenue Split (lower cut than Roblox's 70/30)
     const createPassRes = await app.request('/api/v1/billing/games/neon-obby/products', {
       method: 'POST', headers: { Authorization: `Bearer ${creatorToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ productType: 'gamepass', name: 'VIP Coil', priceCoins: 100 })
@@ -177,7 +200,7 @@ describe('M30 Creator Economy, Global Stores & Teleport API', () => {
     }, env);
     expect(buyPassRes.status).toBe(200);
     const buyJson = await buyPassRes.json() as { receipt: { creatorPayout: number; platformFee: number }; balance: number; ownedPassIds: string[] };
-    expect(buyJson.receipt).toMatchObject({ creatorPayout: 70, platformFee: 30 });
+    expect(buyJson.receipt).toMatchObject({ creatorPayout: 85, platformFee: 15 });
     expect(buyJson.balance).toBe(400);
     expect(buyJson.ownedPassIds).toContain(pass.id);
 
@@ -187,7 +210,7 @@ describe('M30 Creator Economy, Global Stores & Teleport API', () => {
     expect(dupBuyRes.status).toBe(409);
 
     const revRes = await app.request('/api/v1/billing/creator/revenue', { headers: { Authorization: `Bearer ${creatorToken}` } }, env);
-    expect(await revRes.json()).toMatchObject({ summary: { totalGrossCoins: 100, totalCreatorPayout: 70, totalSales: 1 } });
+    expect(await revRes.json()).toMatchObject({ summary: { totalGrossCoins: 100, totalCreatorPayout: 85, totalSales: 1 } });
 
     // 2. OrderedDataStore & MessagingService
     await app.request('/api/v1/stores/g1/ordered/global_wins', {

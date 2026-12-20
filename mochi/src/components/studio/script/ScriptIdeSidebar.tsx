@@ -87,7 +87,7 @@ export const ScriptIdeSidebar: React.FC<ScriptIdeSidebarProps> = ({
       className="w-56 shrink-0 flex flex-col min-h-0 bg-studio-surface/75 border-e border-studio-border/60"
     >
       <div className="p-2 border-b border-studio-border/50 shrink-0">
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-studio-bg/85 border border-studio-border/60 focus-within:border-studio-accent/60 transition-colors">
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-studio-bg/85 border border-studio-border/60 focus-within:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out">
           <Search className="w-3 h-3 text-studio-muted shrink-0" />
           <input
             type="text"
@@ -118,7 +118,7 @@ export const ScriptIdeSidebar: React.FC<ScriptIdeSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectTarget(null)}
-              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-start text-[11px] font-mono transition-colors ${
+              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-start text-[11px] font-mono transition-studio-transform duration-fast ease-studio-out ${
                 activeTargetId === null
                   ? 'bg-studio-accent/18 text-studio-text font-semibold'
                   : 'text-studio-muted hover:bg-studio-card/70 hover:text-studio-text'
@@ -145,7 +145,7 @@ export const ScriptIdeSidebar: React.FC<ScriptIdeSidebarProps> = ({
                   key={obj.id}
                   type="button"
                   onClick={() => onSelectTarget(obj.id)}
-                  className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md text-start transition-colors ${
+                  className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md text-start transition-studio-transform duration-fast ease-studio-out ${
                     active
                       ? 'bg-studio-accent/18 text-studio-text'
                       : 'text-studio-muted hover:bg-studio-card/70 hover:text-studio-text'
@@ -186,7 +186,7 @@ export const ScriptIdeSidebar: React.FC<ScriptIdeSidebarProps> = ({
             type="button"
             onClick={() => onCreateScript('script', 'serverscriptservice')}
             title="Create new Server Script in ServerScriptService"
-            className="flex items-center justify-center gap-0.5 py-1 rounded bg-studio-success/14 hover:bg-studio-success/24 text-studio-success text-[10px] font-semibold transition-colors"
+            className="flex items-center justify-center gap-0.5 py-1 rounded bg-studio-success/14 hover:bg-studio-success/24 text-studio-success text-[10px] font-semibold transition-studio-transform duration-fast ease-studio-out"
           >
             <Plus className="w-3 h-3" />
             <span>Script</span>
@@ -195,7 +195,7 @@ export const ScriptIdeSidebar: React.FC<ScriptIdeSidebarProps> = ({
             type="button"
             onClick={() => onCreateScript('local_script', 'starterplayer')}
             title="Create new LocalScript in StarterPlayer"
-            className="flex items-center justify-center gap-0.5 py-1 rounded bg-studio-info/14 hover:bg-studio-info/24 text-studio-info text-[10px] font-semibold transition-colors"
+            className="flex items-center justify-center gap-0.5 py-1 rounded bg-studio-info/14 hover:bg-studio-info/24 text-studio-info text-[10px] font-semibold transition-studio-transform duration-fast ease-studio-out"
           >
             <Plus className="w-3 h-3" />
             <span>Local</span>
@@ -204,7 +204,7 @@ export const ScriptIdeSidebar: React.FC<ScriptIdeSidebarProps> = ({
             type="button"
             onClick={() => onCreateScript('module_script', 'replicatedstorage')}
             title="Create new ModuleScript in ReplicatedStorage"
-            className="flex items-center justify-center gap-0.5 py-1 rounded bg-studio-violet/14 hover:bg-studio-violet/24 text-studio-violet text-[10px] font-semibold transition-colors"
+            className="flex items-center justify-center gap-0.5 py-1 rounded bg-studio-violet/14 hover:bg-studio-violet/24 text-studio-violet text-[10px] font-semibold transition-studio-transform duration-fast ease-studio-out"
           >
             <Plus className="w-3 h-3" />
             <span>Module</span>

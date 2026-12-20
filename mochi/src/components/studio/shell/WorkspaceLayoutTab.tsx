@@ -114,7 +114,7 @@ export const WorkspaceLayoutTab: React.FC<WorkspaceLayoutTabProps> = ({
           <button
             type="button"
             onClick={onResetLayout}
-            className="flex items-center gap-1.5 px-2.5 py-1 studio-control border border-studio-border bg-studio-card text-studio-muted hover:text-studio-text hover:border-studio-accent/60 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 studio-control border border-studio-border bg-studio-card text-studio-muted hover:text-studio-text hover:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t.pages.resetPanels}</span>
@@ -130,7 +130,7 @@ export const WorkspaceLayoutTab: React.FC<WorkspaceLayoutTabProps> = ({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onApplyPreset(preset)}
-                className={`text-start studio-card-token border transition-colors space-y-2 ${
+                className={`text-start studio-card-token border transition-studio-transform duration-fast ease-studio-out space-y-2 ${
                   isActive
                     ? 'border-studio-accent bg-studio-accent/15 text-studio-text shadow-sm'
                     : 'border-studio-border bg-studio-surface hover:border-studio-accent/60 text-studio-text'
@@ -160,7 +160,7 @@ export const WorkspaceLayoutTab: React.FC<WorkspaceLayoutTabProps> = ({
                 type="button"
                 aria-pressed={visible}
                 onClick={() => onTogglePanel(item.id)}
-                className={`flex items-center gap-2 studio-control border transition-colors ${
+                className={`flex items-center gap-2 studio-control border transition-studio-transform duration-fast ease-studio-out ${
                   visible
                     ? 'border-studio-accent/60 bg-studio-accent/15 text-studio-text font-medium'
                     : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text'
@@ -194,7 +194,7 @@ export const WorkspaceLayoutTab: React.FC<WorkspaceLayoutTabProps> = ({
           <button
             type="submit"
             disabled={!nameInput.trim()}
-            className="flex items-center gap-1.5 studio-control border border-studio-accent/60 bg-studio-accent/20 text-studio-text font-semibold hover:bg-studio-accent/30 disabled:opacity-40 transition-colors shrink-0"
+            className="flex items-center gap-1.5 studio-control border border-studio-accent/60 bg-studio-accent/20 text-studio-text font-semibold hover:bg-studio-accent/30 disabled:opacity-40 transition-studio-transform duration-fast ease-studio-out shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t.pages.workspaceSaveBtn}</span>
@@ -211,7 +211,7 @@ export const WorkspaceLayoutTab: React.FC<WorkspaceLayoutTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onApplyCustomLayout(saved)}
-                  className="flex items-center gap-2 min-w-0 flex-1 text-start text-xs font-medium text-studio-text hover:text-studio-accent transition-colors"
+                  className="flex items-center gap-2 min-w-0 flex-1 text-start text-xs font-medium text-studio-text hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
                 >
                   <LayoutGrid className="w-3.5 h-3.5 text-studio-accent shrink-0" />
                   <span className="truncate">{saved.name}</span>
@@ -220,7 +220,7 @@ export const WorkspaceLayoutTab: React.FC<WorkspaceLayoutTabProps> = ({
                   type="button"
                   aria-label={`Delete ${saved.name}`}
                   onClick={() => onDeleteCustomLayout(saved.id)}
-                  className="p-1 rounded text-studio-muted hover:text-studio-danger hover:bg-studio-card transition-colors"
+                  className="p-1 rounded text-studio-muted hover:text-studio-danger hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

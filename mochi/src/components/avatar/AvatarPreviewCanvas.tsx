@@ -4,8 +4,10 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { ResolvedAccessories } from '../../api/types';
 import { HumanoidAvatarInstance, UserAvatarColors, buildHumanoidAvatar } from '../../engine/avatar/avatarBuilder';
-import { applyAppearance, type AppliedLayers } from '../../engine/avatar/assetRenderer';
+import { applyAppearance, applyClothingPreview, type AppliedLayers } from '../../engine/avatar/assetRenderer';
 import { resolveAppearance } from '../../engine/avatar/appearanceResolver';
+import type { ClothingSource } from '../../engine/avatar/clothingRenderer';
+import type { ClothingSlot } from '../../engine/avatar/clothingTemplate';
 
 export interface AvatarPreviewCanvasProps {
   colors: Partial<UserAvatarColors>;
@@ -13,13 +15,16 @@ export interface AvatarPreviewCanvasProps {
   className?: string;
   /** When signed in, registry-backed layers (including creator GLBs) are applied. */
   userId?: string;
+  /** Live try-on garments. For the outfit studio; do not combine with `userId`. */
+  previewClothing?: Partial<Record<ClothingSlot, ClothingSource | null>>;
 }
 
 export const AvatarPreviewCanvas: React.FC<AvatarPreviewCanvasProps> = ({
   colors,
   accessories,
   className,
-  userId
+  userId,
+  previewClothing
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const avatarRef = useRef<HumanoidAvatarInstance | null>(null);
@@ -139,9 +144,9 @@ export const AvatarPreviewCanvas: React.FC<AvatarPreviewCanvasProps> = ({
         if (!resolved || !avatar || cancelled) return;
         // Primitives already come from the registry-backed catalog through the
         // local `accessories` prop; only add layers that path cannot render.
-        const glbLayers = resolved.descriptors.filter((d) => d.render?.type === 'glb');
+        const registryLayers = resolved.descriptors.filter((d) => d.render && d.render.type !== 'primitive');
         layersRef.current?.dispose();
-        layersRef.current = glbLayers.length > 0 ? applyAppearance(avatar, glbLayers) : null;
+        layersRef.current = registryLayers.length > 0 ? applyAppearance(avatar, registryLayers) : null;
       })
       .catch(() => {
         // Keep the locally resolved accessories when the manifest is unavailable.
@@ -152,6 +157,12 @@ export const AvatarPreviewCanvas: React.FC<AvatarPreviewCanvasProps> = ({
       layersRef.current = null;
     };
   }, [userId]);
+
+  useEffect(() => {
+    if (!previewClothing) return;
+    const avatar = avatarRef.current;
+    if (avatar) applyClothingPreview(avatar, previewClothing);
+  }, [previewClothing]);
 
   return <div ref={containerRef} className={className} data-testid="avatar-preview-canvas" />;
 };

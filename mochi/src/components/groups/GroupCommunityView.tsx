@@ -159,7 +159,7 @@ export const GroupCommunityView: React.FC<GroupCommunityViewProps> = ({ groupId,
                   {detail.membersCount} {p.members}
                 </span>
                 {detail.myRole && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#00a2ff]/15 text-[#38bdf8] border border-[#00a2ff]/30 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tone-accent/15 text-tone-hud border border-tone-accent/30 text-[11px] font-bold">
                     <Shield className="w-3 h-3" aria-hidden="true" />
                     <span>{roleLabel(detail.myRole)}</span>
                   </span>

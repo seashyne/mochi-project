@@ -68,7 +68,7 @@ const sliderVars = (value: number, min: number, max: number): React.CSSPropertie
 
 const sectionLabel = 'text-[11px] font-semibold text-studio-muted tracking-tight';
 const fieldInput =
-  'w-full px-2 py-1.5 text-xs rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/70 text-studio-text focus:outline-none focus:border-studio-accent transition-colors';
+  'w-full px-2 py-1.5 text-xs rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/70 text-studio-text focus:outline-none focus:border-studio-accent transition-studio-transform duration-fast ease-studio-out';
 
 export const StudioTerrainTools: React.FC<StudioTerrainToolsProps> = ({
   brush,
@@ -94,7 +94,7 @@ export const StudioTerrainTools: React.FC<StudioTerrainToolsProps> = ({
         <button
           type="button"
           onClick={onToggleSculpting}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-studio-transform duration-fast ease-studio-out shrink-0 ${
             isSculpting
               ? 'bg-studio-success/18 border-studio-success/55 text-studio-success shadow-sm'
               : 'bg-studio-card/80 border-studio-border/70 text-studio-muted hover:text-studio-text'
@@ -119,13 +119,13 @@ export const StudioTerrainTools: React.FC<StudioTerrainToolsProps> = ({
                 onBrushChange({ tool });
                 if (!isSculpting) onToggleSculpting();
               }}
-              className={`group py-1.5 px-1 rounded-[var(--studio-radius-control)] border flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-all ${
+              className={`group py-1.5 px-1 rounded-[var(--studio-radius-control)] border flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
                 selected
                   ? 'bg-studio-accent/16 border-studio-accent/55 text-studio-text font-semibold shadow-sm'
                   : 'bg-studio-card/65 border-studio-border/45 text-studio-muted hover:text-studio-text hover:bg-studio-card'
               }`}
             >
-              <span className="transition-transform group-hover:scale-105">{TOOL_ICONS[tool]}</span>
+              <span className="transition-studio-transform duration-fast ease-studio-out group-hover:scale-105">{TOOL_ICONS[tool]}</span>
               <span className="leading-none">{TOOL_LABELS[tool]}</span>
             </button>
           );

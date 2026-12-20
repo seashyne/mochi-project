@@ -10,7 +10,8 @@ import {
   Flag,
   Coins,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Shirt
 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import { AdminApi, adminApi } from '../../api/admin';
@@ -21,8 +22,9 @@ import { AdminGameModeration } from './AdminGameModeration';
 import { AdminAuditLogs } from './AdminAuditLogs';
 import { AdminReportsQueue } from './AdminReportsQueue';
 import { AdminPayoutsQueue } from './AdminPayoutsQueue';
+import { AdminAvatarAssetsTab } from './AdminAvatarAssetsTab';
 
-export type AdminTabKey = 'dashboard' | 'users' | 'games' | 'reports' | 'payouts' | 'audit';
+export type AdminTabKey = 'dashboard' | 'users' | 'games' | 'assets' | 'reports' | 'payouts' | 'audit';
 
 export interface AdminPortalProps {
   currentUser: UserProfile;
@@ -73,18 +75,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     { key: 'dashboard', label: t.admin.tabDashboard, icon: LayoutDashboard },
     { key: 'users', label: t.admin.tabUsers, icon: Users },
     { key: 'games', label: t.admin.tabGames, icon: Gamepad2 },
+    { key: 'assets', label: t.admin.tabAssets, icon: Shirt },
     { key: 'reports', label: t.pages.adminReportsTab, icon: Flag },
     { key: 'payouts', label: t.pages.adminPayoutsTab, icon: Coins },
     { key: 'audit', label: t.admin.tabAudit, icon: ScrollText }
   ];
 
   return (
-    <div className="flex-1 bg-slate-50 dark:bg-[#090b10] min-h-full p-6 transition-colors">
+    <div className="flex-1 bg-tone-bg min-h-full p-6 transition-colors">
       <div className="max-w-7xl mx-auto w-full space-y-6">
         {/* Backoffice Header */}
-        <div className="rounded-2xl bg-white dark:bg-[#121621]/90 backdrop-blur-xl border border-slate-200 dark:border-white/[0.08] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+        <div className="rounded-2xl bg-tone-panel/90 backdrop-blur-xl border border-slate-200 dark:border-white/[0.08] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-x-2 px-2.5 py-0.5 rounded-full bg-[#00a2ff]/15 border border-[#00a2ff]/30 text-[11px] font-mono font-bold text-[#00a2ff]">
+            <div className="inline-flex items-center gap-x-2 px-2.5 py-0.5 rounded-full bg-tone-accent/15 border border-tone-accent/30 text-[11px] font-mono font-bold text-tone-accent">
               <Shield className="w-3.5 h-3.5" />
               <span>ADMINISTRATION // {currentUser.username.toUpperCase()}</span>
             </div>
@@ -98,7 +101,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             type="button"
             onClick={() => void loadTelemetryAndLogs()}
             disabled={isLoading}
-            className="self-start md:self-auto inline-flex items-center gap-x-2 px-4 py-2.5 rounded-xl bg-[#00a2ff] hover:bg-[#008ee0] text-white text-xs font-bold tracking-wide transition-colors shadow-lg shadow-[#00a2ff]/20 disabled:opacity-50"
+            className="self-start md:self-auto inline-flex items-center gap-x-2 px-4 py-2.5 rounded-xl bg-tone-accent hover:bg-tone-accent-hover text-tone-on-accent text-xs font-bold tracking-wide transition-colors shadow-lg shadow-tone-accent/20 disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             <span>{t.admin.refresh}</span>
@@ -106,7 +109,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
 
         {/* Sub-Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white dark:bg-[#121621]/90 border border-slate-200 dark:border-white/[0.08] w-fit shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-tone-panel/90 border border-slate-200 dark:border-white/[0.08] w-fit shadow-sm">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.key;
@@ -115,9 +118,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex items-center gap-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                className={`inline-flex items-center gap-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-mochi-ui ${
                   isSelected
-                    ? 'bg-[#00a2ff] text-white shadow-md shadow-[#00a2ff]/25'
+                    ? 'bg-tone-accent text-tone-on-accent shadow-md shadow-tone-accent/25'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/[0.04]'
                 }`}
               >
@@ -172,6 +175,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               onCatalogChanged?.();
             }}
           />
+        )}
+
+        {activeTab === 'assets' && (
+          <AdminAvatarAssetsTab onAssetsChanged={() => void loadTelemetryAndLogs()} />
         )}
 
         {activeTab === 'reports' && (

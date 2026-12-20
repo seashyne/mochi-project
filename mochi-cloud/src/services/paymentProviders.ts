@@ -13,14 +13,51 @@ export interface CoinPack {
 }
 
 export const COIN_PACKS: readonly CoinPack[] = [
-  { id: 'pack_400', label: '400 MC Starter', coins: 400, bonusCoins: 0, usdCents: 499, thbSatang: 17900 },
-  { id: 'pack_1000', label: '1,000 MC Explorer', coins: 1000, bonusCoins: 80, usdCents: 999, thbSatang: 34900 },
-  { id: 'pack_2200', label: '2,200 MC Builder', coins: 2200, bonusCoins: 250, usdCents: 1999, thbSatang: 69900 },
-  { id: 'pack_5500', label: '5,500 MC Pro Studio', coins: 5500, bonusCoins: 800, usdCents: 4999, thbSatang: 169900 }
+  { id: 'pack_400', label: '400 MC Starter', coins: 400, bonusCoins: 0, usdCents: 399, thbSatang: 13900 },
+  { id: 'pack_1000', label: '1,000 MC Explorer', coins: 1000, bonusCoins: 50, usdCents: 999, thbSatang: 34900 },
+  { id: 'pack_2200', label: '2,200 MC Builder', coins: 2200, bonusCoins: 180, usdCents: 1999, thbSatang: 69900 },
+  { id: 'pack_5500', label: '5,500 MC Pro Studio', coins: 5500, bonusCoins: 600, usdCents: 4999, thbSatang: 174900 }
 ] as const;
 
 export const MIN_PAYOUT_COINS = 1000;
-export const CREATOR_USD_CENTS_PER_COIN = 0.35; // 1,000 MC = $3.50 USD
+// Higher than Roblox ($0.0035/R$) while preserving >=41% web net margin after 7% VAT & fees.
+// Thai PromptPay/Bank payouts use fixed THB satang/MC so baht depreciation cannot erode reserves.
+export const CREATOR_USD_CENTS_PER_COIN = 0.45; // 1,000 MC = $4.50 USD (Roblox: $3.50)
+export const CREATOR_THB_SATANG_PER_COIN = 16;  // 1,000 MC = 160 THB fixed (10,000 MC = 1,600 THB)
+export const DEFAULT_USD_TO_THB_RATE = 35.0;
+export const DEFAULT_DAILY_PAYOUT_LIMIT_COINS = 50_000;
+
+export const MIN_PAYOUT_BY_METHOD: Record<'promptpay' | 'bank' | 'paypal', number> = {
+  promptpay: 5_000, // 800 THB fixed (transfer fee < 1.9%)
+  bank: 10_000,     // 1,600 THB fixed (transfer fee < 1.0%)
+  paypal: 10_000    // $45.00 USD
+};
+
+export function computeDevExPayout(
+  coins: number,
+  method: 'promptpay' | 'bank' | 'paypal',
+  fxRateRaw?: string
+): { payoutUsdCents: number; payoutThbSatang: number; fxRateSatangPerUsd: number } {
+  const cleanCoins = Math.max(0, Math.floor(coins));
+  const fxRateSatangPerUsd = resolveFxSatangPerUsd(fxRateRaw);
+  const payoutUsdCents = Math.max(1, Math.round(cleanCoins * CREATOR_USD_CENTS_PER_COIN));
+  const payoutThbSatang = method === 'paypal'
+    ? Math.max(1, Math.round((payoutUsdCents * fxRateSatangPerUsd) / 100))
+    : Math.max(1, cleanCoins * CREATOR_THB_SATANG_PER_COIN);
+  return { payoutUsdCents, payoutThbSatang, fxRateSatangPerUsd };
+}
+
+export function resolveFxSatangPerUsd(rawRate?: string): number {
+  const parsed = Number(rawRate);
+  if (Number.isFinite(parsed) && parsed > 1 && parsed < 200) {
+    return Math.round(parsed * 100);
+  }
+  return Math.round(DEFAULT_USD_TO_THB_RATE * 100);
+}
+
+export function getMinPayoutCoins(method: 'promptpay' | 'bank' | 'paypal', isProduction: boolean): number {
+  return isProduction ? MIN_PAYOUT_BY_METHOD[method] : MIN_PAYOUT_COINS;
+}
 
 export function findCoinPack(packId: string): CoinPack | null {
   return COIN_PACKS.find((p) => p.id === packId) ?? null;

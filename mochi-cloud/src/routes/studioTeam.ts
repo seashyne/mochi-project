@@ -206,7 +206,7 @@ studioTeamRouter.get('/:id/team/ws', async (c: Ctx) => {
   }
   const headerToken = (c.req.header('Authorization') || '').replace(/^Bearer\s+/i, '');
   const token = c.req.query('token') || headerToken;
-  const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+  const secret = (await import('../middleware/jwtSecret')).resolveJwtSecret(c.env);
   const identity = token ? await verifyToken<SessionUser>(token, secret) : null;
   if (!identity || !identity.id) return c.json({ error: 'Unauthorized' }, 401);
 

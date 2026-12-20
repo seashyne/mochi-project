@@ -97,7 +97,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
               aria-pressed={isActive}
               title={isActive ? `${item.fullTitle} (click to close)` : item.fullTitle}
               onClick={() => handleToolClick(item.id)}
-              className={`group relative w-11 py-1.5 px-0.5 rounded-[var(--studio-radius-control)] flex flex-col items-center justify-center gap-1 transition-all duration-150 ${
+              className={`group relative w-11 py-1.5 px-0.5 rounded-[var(--studio-radius-control)] flex flex-col items-center justify-center gap-1 transition-studio-transform duration-fast ease-studio-out ${
                 isActive
                   ? 'bg-studio-accent/16 text-studio-text'
                   : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/65'
@@ -110,7 +110,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
                 />
               )}
               <span
-                className={`transition-transform duration-150 ${
+                className={`transition-studio-transform duration-fast ease-studio-out ${
                   isActive ? 'scale-105' : 'opacity-85 group-hover:opacity-100 group-hover:scale-105'
                 }`}
               >
@@ -136,7 +136,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
             aria-label="Projects"
             title="Projects & Snapshots"
             onClick={onOpenProjectManager}
-            className="w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-studio-card/65 transition-all"
+            className="w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-studio-card/65 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconFolder className={utilSz} />
           </button>
@@ -153,7 +153,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
               aria-label={`Toggle ${dock.label}`}
               title={`${open ? 'Hide' : 'Show'} ${dock.label}`}
               onClick={() => onTogglePanel(dock.id)}
-              className={`relative w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center transition-all ${
+              className={`relative w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center transition-studio-transform duration-fast ease-studio-out ${
                 open
                   ? 'bg-studio-accent/16 opacity-100'
                   : 'opacity-55 hover:opacity-100 hover:bg-studio-card/65'
@@ -177,7 +177,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
             aria-label="Customize Workspace"
             title="Customize Workspace & Theme"
             onClick={onOpenCustomizer}
-            className="w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-studio-card/65 transition-all"
+            className="w-9 h-8 rounded-[var(--studio-radius-control)] flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-studio-card/65 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconNavTheme className={utilSz} />
           </button>

@@ -5,42 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#090b10" />
+    <meta name="theme-color" content="#111214" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Mochi" />
+    <meta name="apple-mobile-web-app-title" content="Tonnam Beta" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>MOCHI - 3D Web Game Platform</title>
-    <script>
-      (function() {
-        try {
-          var t = localStorage.getItem('mochi_theme');
-          var p = localStorage.getItem('mochi_theme_preset_v1');
-          var sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-          var lightPresets = { theme_quartz_light: 1, theme_nordic_frost: 1 };
-          var resolved = (t === 'light' || t === 'dark') ? t : (p && lightPresets[p] ? 'light' : (!t && sysLight ? 'light' : 'dark'));
-          var r = document.documentElement;
-          if (p) r.dataset.mochiTheme = p;
-          else r.dataset.mochiTheme = resolved === 'light' ? 'theme_quartz_light' : 'theme_obsidian_dark';
-          r.dataset.mochiSchemeMode = (t === 'light' || t === 'dark') ? t : 'system';
-          r.classList.toggle('light', resolved === 'light');
-          r.classList.toggle('dark', resolved !== 'light');
-          r.style.colorScheme = resolved;
-          var m = document.querySelector('meta[name="color-scheme"]');
-          if (m) m.setAttribute('content', (t === 'light' || t === 'dark') ? resolved : 'light dark');
-          var prefs = localStorage.getItem('mochi_preferences_v1');
-          if (prefs) {
-            var parsed = JSON.parse(prefs);
-            if (parsed.reduceMotion) r.classList.add('reduce-motion');
-            if (parsed.density === 'compact' || parsed.density === 'comfortable') r.dataset.density = parsed.density;
-          }
-        } catch(e) {}
-      })();
-    </script>
+    <title>Tonnam Beta - 3D Web Game Platform</title>
+    <!-- theme-boot -->
     <link rel="preload" href="/fonts/ibm-plex-sans-thai-400-thai.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/ibm-plex-sans-thai-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body class="bg-slate-50 dark:bg-[#090b10] text-slate-900 dark:text-[#f3f4f6] antialiased transition-colors">
+  <body class="bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] antialiased transition-colors">
     <div id="root"></div>
     <script type="module" src="/src/apps/player/main.tsx"></script>
   </body>

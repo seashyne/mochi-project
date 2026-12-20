@@ -14,6 +14,7 @@ import {
 } from '../services/avatarAssetDb';
 import type { AccessViewer } from '../services/assetAccess';
 import { DEFAULT_STARTER_AVATAR, type UserAvatar } from '../models/avatar';
+import { effectiveEmoteIds, getEmotePack } from '../services/emotePackDb';
 
 export const MAX_RESOLVE_IDS = 32;
 
@@ -23,7 +24,11 @@ const LAYER_FIELDS: Record<(typeof WEARABLE_SLOTS)[number], keyof UserAvatar> = 
   pants: 'pantsId',
   face: 'faceId',
   hair: 'hairId',
-  back: 'backId'
+  back: 'backId',
+  skin: 'skinId',
+  headDecal: 'headDecalId',
+  wrist: 'wristId',
+  waist: 'waistId'
 };
 
 export const avatarAssetsRouter = new Hono<{
@@ -49,7 +54,7 @@ function colorsOf(avatar: UserAvatar) {
   };
 }
 
-/** A layer is visible only when the asset is active, owned and readable. */
+/** A layer is visible only when the asset resolves to a render for this viewer. */
 async function layerAllowed(
   db: D1Database,
   env: MochiEnv,
@@ -58,7 +63,9 @@ async function layerAllowed(
   viewer: AccessViewer
 ): Promise<boolean> {
   const descriptor = await describeAvatarAsset(db, env, assetId, viewer);
-  if (descriptor.status !== 'active' || descriptor.slot !== slot || !descriptor.render) return false;
+  // describeAvatarAsset withholds the render for blocked assets and for
+  // delisted assets the viewer does not own.
+  if (!descriptor.render || descriptor.slot !== slot) return false;
   const item = await getShopItemById(db, assetId);
   if (item && item.price > 0 && viewer.userId) {
     return isItemOwned(db, viewer.userId, assetId);
@@ -104,6 +111,9 @@ avatarAssetsRouter.get('/:userId/appearance', async (c) => {
     layers[slot] = value && await layerAllowed(c.env.DB, c.env, value, slot, viewer) ? value : null;
   }
 
+  const pack = effective.emotePackId ? await getEmotePack(c.env.DB, effective.emotePackId) : null;
+  const emoteIds = effectiveEmoteIds(pack && pack.status === 'approved' ? pack : null, effective.emoteIds ?? []);
+
   c.header('Cache-Control', 'public, max-age=60');
   return c.json({
     userId,
@@ -111,6 +121,7 @@ avatarAssetsRouter.get('/:userId/appearance', async (c) => {
     appearanceVersion: identity?.appearance_version ?? 1,
     colors: colorsOf(effective),
     layers,
-    emoteIds: effective.emoteIds ?? []
+    emotePackId: pack && pack.status === 'approved' ? pack.id : null,
+    emoteIds
   }, 200);
 });

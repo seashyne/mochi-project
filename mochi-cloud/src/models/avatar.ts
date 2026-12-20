@@ -1,5 +1,8 @@
 // User 3D avatar domain model and database row mapping
 
+export const BODY_PARTS = ['head', 'torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'] as const;
+export type BodyPart = (typeof BODY_PARTS)[number];
+
 export interface UserAvatar {
   userId: string;
   modelType: 'humanoid_v1';
@@ -15,7 +18,13 @@ export interface UserAvatar {
   faceId?: string;
   hairId?: string;
   backId?: string;
+  skinId?: string;
+  headDecalId?: string;
+  wristId?: string;
+  waistId?: string;
+  partIds?: Partial<Record<BodyPart, string>>;
   emoteIds?: string[];
+  emotePackId?: string;
   updatedAt: string;
 }
 
@@ -32,6 +41,20 @@ export const DEFAULT_STARTER_AVATAR: Omit<UserAvatar, 'userId' | 'updatedAt'> = 
   emoteIds: []
 };
 
+export function parsePartIds(json?: string | null): Partial<Record<BodyPart, string>> {
+  if (!json) return {};
+  try {
+    const parsed = JSON.parse(json) as Record<string, unknown>;
+    const result: Partial<Record<BodyPart, string>> = {};
+    for (const part of BODY_PARTS) {
+      if (typeof parsed[part] === 'string') result[part] = parsed[part] as string;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 export interface UserAvatarRow {
   user_id: string;
   model_type: string;
@@ -47,7 +70,13 @@ export interface UserAvatarRow {
   face_id?: string | null;
   hair_id?: string | null;
   back_id?: string | null;
+  skin_id?: string | null;
+  head_decal_id?: string | null;
+  wrist_id?: string | null;
+  waist_id?: string | null;
+  part_ids?: string | null;
   emote_ids?: string | null;
+  emote_pack_id?: string | null;
   updated_at: string;
 }
 
@@ -78,7 +107,13 @@ export function mapAvatarRow(row: UserAvatarRow): UserAvatar {
     faceId: row.face_id || undefined,
     hairId: row.hair_id || undefined,
     backId: row.back_id || undefined,
+    skinId: row.skin_id || undefined,
+    headDecalId: row.head_decal_id || undefined,
+    wristId: row.wrist_id || undefined,
+    waistId: row.waist_id || undefined,
+    partIds: parsePartIds(row.part_ids),
     emoteIds: parseEmoteIds(row.emote_ids),
+    emotePackId: row.emote_pack_id || undefined,
     updatedAt: row.updated_at
   };
 }

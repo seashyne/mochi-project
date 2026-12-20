@@ -55,7 +55,7 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-extrabold text-[color:var(--mochi-text)]">{p.appearance}</h2>
           {onOpenThemeStore && (
-            <button type="button" onClick={onOpenThemeStore} className="mochi-chip hover:brightness-110 transition-all">
+            <button type="button" onClick={onOpenThemeStore} className="mochi-chip hover:brightness-110 transition-mochi-ui">
               <Palette className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{p.themeOpenStore}</span>
             </button>
@@ -112,7 +112,7 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
                   type="button"
                   onClick={() => selectPreset(preset.id)}
                   aria-pressed={active}
-                  className={`flex flex-col gap-2.5 p-3 rounded-2xl border text-start transition-all ${
+                  className={`flex flex-col gap-2.5 p-3 rounded-2xl border text-start transition-mochi-ui ${
                     active
                       ? 'border-[color:var(--mochi-blue)] bg-[var(--mochi-glow-cyan)] shadow-md'
                       : 'border-[color:var(--mochi-border)] bg-[var(--mochi-surface)] hover:border-[color:var(--mochi-border-light)]'
@@ -185,7 +185,7 @@ export const SettingsAppearanceSection: React.FC<SettingsAppearanceSectionProps>
               }`}
             >
               <span
-                className={`block w-4 h-4 rounded-full shadow transition-transform ${
+                className={`block w-4 h-4 rounded-full shadow transition-studio-transform duration-fast ${
                   reduceMotion
                     ? 'translate-x-6 bg-white'
                     : 'translate-x-1 bg-[color:var(--mochi-text-sub)]'

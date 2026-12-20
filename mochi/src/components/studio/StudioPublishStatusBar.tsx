@@ -30,7 +30,7 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-card/80 border border-studio-border text-xs font-semibold text-studio-text flex items-center gap-1.5 shrink-0 transition-colors"
+            className="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-card/80 border border-studio-border text-xs font-semibold text-studio-text flex items-center gap-1.5 shrink-0 transition-studio-transform duration-fast ease-studio-out"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t.publishBackToEditor}</span>
@@ -63,7 +63,7 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
         <button
           type="button"
           onClick={() => onTabChange('publish')}
-          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors ${
+          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-studio-transform duration-fast ease-studio-out ${
             tab === 'publish'
               ? 'border-studio-accent text-studio-accent bg-studio-panel'
               : 'border-transparent text-studio-muted hover:text-studio-text'
@@ -75,7 +75,7 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
         <button
           type="button"
           onClick={() => onTabChange('save_versions')}
-          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors ${
+          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-studio-transform duration-fast ease-studio-out ${
             tab === 'save_versions'
               ? 'border-studio-accent text-studio-accent bg-studio-panel'
               : 'border-transparent text-studio-muted hover:text-studio-text'
@@ -88,7 +88,7 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
           type="button"
           title="Published Versions"
           onClick={() => onTabChange('published_versions')}
-          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors ${
+          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-studio-transform duration-fast ease-studio-out ${
             tab === 'published_versions'
               ? 'border-studio-accent text-studio-accent bg-studio-panel'
               : 'border-transparent text-studio-muted hover:text-studio-text'
@@ -104,7 +104,7 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
           type="button"
           disabled={draftSaving}
           onClick={onSaveDraftOnly}
-          className="mb-1.5 px-3 py-1 rounded-lg bg-studio-card hover:bg-studio-accent/15 border border-studio-border text-xs font-semibold text-studio-text flex items-center gap-1.5 transition-colors"
+          className="mb-1.5 px-3 py-1 rounded-lg bg-studio-card hover:bg-studio-accent/15 border border-studio-border text-xs font-semibold text-studio-text flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
         >
           <Save className="w-3.5 h-3.5 text-studio-info" />
           <span>{draftSaving ? t.publishSavingDraft : t.publishSaveDraftOnly}</span>

@@ -208,7 +208,7 @@ export const StudioScriptTab: React.FC<StudioScriptTabProps> = ({
             <button
               type="button"
               onClick={handleJumpToDiagnostic}
-              className="w-full text-start px-3 py-2 border-t border-studio-danger/40 bg-studio-danger/12 hover:bg-studio-danger/18 text-studio-danger text-xs flex items-center gap-2 transition-colors shrink-0"
+              className="w-full text-start px-3 py-2 border-t border-studio-danger/40 bg-studio-danger/12 hover:bg-studio-danger/18 text-studio-danger text-xs flex items-center gap-2 transition-studio-transform duration-fast ease-studio-out shrink-0"
               title="Click to jump to error line"
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -223,7 +223,7 @@ export const StudioScriptTab: React.FC<StudioScriptTabProps> = ({
             <button
               type="button"
               onClick={handleJumpToDiagnostic}
-              className="w-full text-start px-3 py-2 border-t border-studio-warning/40 bg-studio-warning/12 hover:bg-studio-warning/18 text-studio-warning text-xs flex items-center gap-2 transition-colors shrink-0"
+              className="w-full text-start px-3 py-2 border-t border-studio-warning/40 bg-studio-warning/12 hover:bg-studio-warning/18 text-studio-warning text-xs flex items-center gap-2 transition-studio-transform duration-fast ease-studio-out shrink-0"
               title="Click to jump to syntax error line"
             >
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />

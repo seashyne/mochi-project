@@ -11,8 +11,10 @@ import {
 import { findUserById } from '../services/userDb';
 import { createShopItem, getShopItemById, isItemOwned } from '../services/shopDb';
 import { isValidAccessId } from '../services/assetAccessKeys';
-import { UpdateAvatarInput, isValidHexColor } from '../models/avatar';
+import { UpdateAvatarInput, isValidHexColor, BODY_PARTS, type BodyPart } from '../models/avatar';
+import { getEmotePack, ownsEmotePack } from '../services/emotePackDb';
 import { AVATAR_CATALOG } from '../models/avatarCatalog';
+import { checkPublishText } from '../services/displayNamePolicy';
 import { describeAvatarAsset, listAvatarAssets, registerAvatarAsset } from '../services/avatarAssetDb';
 import type { AccessViewer } from '../services/assetAccess';
 import type { CosmeticSlot } from '../models/shop';
@@ -85,7 +87,11 @@ avatarsRouter.put('/me', authMiddleware, async (c) => {
     { field: 'pantsId', kind: 'pants' },
     { field: 'faceId', kind: 'face' },
     { field: 'hairId', kind: 'hair' },
-    { field: 'backId', kind: 'back' }
+    { field: 'backId', kind: 'back' },
+    { field: 'skinId', kind: 'skin' },
+    { field: 'headDecalId', kind: 'headDecal' },
+    { field: 'wristId', kind: 'wrist' },
+    { field: 'waistId', kind: 'waist' }
   ];
 
   for (const { field, kind } of accessoryFields) {
@@ -99,11 +105,12 @@ avatarsRouter.put('/me', authMiddleware, async (c) => {
     const viewer: AccessViewer = { userId: user.id, role: user.role, shareTokenHash: null };
     const descriptor = await describeAvatarAsset(c.env.DB, c.env, val, viewer);
     const shopItem = await getShopItemById(c.env.DB, val);
-    const registryActive = descriptor.status === 'active' && descriptor.slot === kind && Boolean(descriptor.render);
+    const registryUsable = (descriptor.status === 'active' || descriptor.status === 'delisted')
+      && descriptor.slot === kind && Boolean(descriptor.render);
     // A pre-registry shop item stays equippable while creators migrate their
     // catalog. Explicitly delisted or blocked registry rows never get this path.
     const legacyShopItem = descriptor.status === 'unknown' && shopItem?.slot === kind;
-    if (!registryActive && !legacyShopItem) {
+    if (!registryUsable && !legacyShopItem) {
       return c.json(
         { error: `Unknown ${kind} identifier. Fetch /api/v1/avatars/catalog for available items` },
         400
@@ -126,12 +133,49 @@ avatarsRouter.put('/me', authMiddleware, async (c) => {
     }
   }
 
+  if (body.partIds !== undefined) {
+    if (!body.partIds || typeof body.partIds !== 'object' || Array.isArray(body.partIds)) {
+      return c.json({ error: 'partIds must be an object' }, 400);
+    }
+    const viewer: AccessViewer = { userId: user.id, role: user.role, shareTokenHash: null };
+    for (const [part, id] of Object.entries(body.partIds)) {
+      if (!BODY_PARTS.includes(part as BodyPart) || typeof id !== 'string' || id.length > 128) {
+        return c.json({ error: `Unknown body part ${part}` }, 400);
+      }
+      if (!id) continue;
+      const descriptor = await describeAvatarAsset(c.env.DB, c.env, id, viewer);
+      if (descriptor.status !== 'active' || descriptor.slot !== part || !descriptor.render) {
+        return c.json({ error: `Unknown ${part} body part identifier` }, 400);
+      }
+      const shopItem = await getShopItemById(c.env.DB, id);
+      if (shopItem && shopItem.price > 0 && !(await isItemOwned(c.env.DB, user.id, id))) {
+        return c.json({ error: `You do not own body part ${id}` }, 403);
+      }
+    }
+  }
+
   if (body.emoteIds !== undefined) {
     if (!Array.isArray(body.emoteIds)) {
       return c.json({ error: 'emoteIds must be an array of strings' }, 400);
     }
     if (body.emoteIds.length > 4) {
       return c.json({ error: 'Maximum 4 equipped emotes allowed' }, 400);
+    }
+  }
+
+  if (body.emotePackId !== undefined) {
+    const packId = body.emotePackId;
+    if (typeof packId !== 'string' || packId.length > 128) {
+      return c.json({ error: 'Invalid emotePackId' }, 400);
+    }
+    if (packId) {
+      const pack = await getEmotePack(c.env.DB, packId);
+      if (!pack || pack.status !== 'approved') {
+        return c.json({ error: 'Emote pack not found' }, 404);
+      }
+      if (!(await ownsEmotePack(c.env.DB, user.id, pack))) {
+        return c.json({ error: 'You do not own this emote pack' }, 403);
+      }
     }
   }
 
@@ -160,6 +204,8 @@ avatarsRouter.post('/ugc', authMiddleware, async (c) => {
   const limit = SLOT_MAX_EXTENTS[slot];
   if (!limit) return c.json({ error: 'Invalid wearable slot for UGC mesh' }, 400);
   if (!body.name?.trim()) return c.json({ error: 'Accessory name is required' }, 400);
+  const textError = checkPublishText(body.name.trim(), body.description);
+  if (textError) return c.json({ error: textError }, 400);
 
   const tris = Math.trunc(Number(body.triangleCount ?? 0));
   if (!Number.isFinite(tris) || tris < 1 || tris > 2500) {

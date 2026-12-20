@@ -55,7 +55,7 @@ export const GameLeaderboardSection: React.FC<GameLeaderboardSectionProps> = ({
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-[#00a2ff]" /></div>
+        <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-tone-accent" /></div>
       ) : entries.length === 0 ? (
         <p className="text-xs text-[color:var(--mochi-text-sub)] py-4 text-center">{t.pages.leaderboardEmpty}</p>
       ) : (
@@ -66,7 +66,7 @@ export const GameLeaderboardSection: React.FC<GameLeaderboardSectionProps> = ({
                 <span className="font-mono font-bold text-[color:var(--mochi-text-muted)] w-6">#{idx + 1}</span>
                 <span className="font-semibold text-[color:var(--mochi-text)] truncate">{entry.key}</span>
               </div>
-              <span className="font-mono font-bold text-[#00a2ff]">{entry.value.toLocaleString()}</span>
+              <span className="font-mono font-bold text-tone-accent">{entry.value.toLocaleString()}</span>
             </li>
           ))}
         </ol>

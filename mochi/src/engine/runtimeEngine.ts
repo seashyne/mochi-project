@@ -10,6 +10,7 @@ import { updateDistanceCulling } from './scene/distanceCulling';
 import { updateOcclusionCulling } from './scene/occlusionCulling';
 import { RenderDiagnostics } from './scene/renderBudget';
 import { FpsMeter } from './scene/fpsMeter';
+import { FrameLimiter } from './scene/frameLimiter';
 import { detectRendererCapabilities, type RendererCapabilities } from './rendererCapabilities';
 import { PostProcessingPipeline } from './rendering/PostProcessingPipeline';
 
@@ -44,7 +45,7 @@ export class RuntimeEngine {
   private lastTime = 0;
   private accumulator = 0;
   private readonly FIXED_STEP = 1 / 60; // 60Hz physics tick
-  private maxFps = 0;
+  private readonly frameLimiter = new FrameLimiter();
 
   // Physics state variables
   private simTime = 0;
@@ -110,6 +111,7 @@ export class RuntimeEngine {
     this.isPaused = false;
     this.lastTime = performance.now();
     this.accumulator = 0;
+    this.frameLimiter.reset(this.lastTime);
     this.loop(this.lastTime);
   }
 
@@ -126,6 +128,7 @@ export class RuntimeEngine {
       this.isPaused = false;
       this.lastTime = performance.now();
       this.accumulator = 0;
+      this.frameLimiter.reset(this.lastTime);
     }
   }
 
@@ -169,7 +172,7 @@ export class RuntimeEngine {
   public getFollowCamera(): FollowCamera | null { return this.followCamera; }
   public getPhysicsWorld(): PhysicsWorld { return this.physicsWorld; }
   public setMultiplayerManager(mgr: MultiplayerManager | null): void { this.multiplayerManager = mgr; }
-  public setMaxFps(fps: number): void { this.maxFps = Number.isFinite(fps) && fps > 0 ? fps : 0; }
+  public setMaxFps(fps: number): void { this.frameLimiter.setMaxFps(fps); }
 
   public onFpsUpdate(cb: (fps: number, frameTimeMs: number) => void): () => void {
     return this.fpsMeter.subscribe(cb);
@@ -196,12 +199,11 @@ export class RuntimeEngine {
 
     if (this.isPaused) {
       this.lastTime = currentTime;
+      this.frameLimiter.pause(currentTime);
       return;
     }
 
-    if (this.maxFps > 0 && currentTime - this.lastTime < (1000 / this.maxFps) * 0.9) {
-      return;
-    }
+    if (!this.frameLimiter.allow(currentTime)) return;
 
     const deltaSec = Math.min((currentTime - this.lastTime) / 1000, 0.25);
     this.lastTime = currentTime;

@@ -59,7 +59,7 @@ export const PrivateServersSection: React.FC<PrivateServersSectionProps> = ({
     <div className="mochi-card-soft space-y-3 mt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[color:var(--mochi-text-muted)]">
-          <Lock className="w-3.5 h-3.5 text-[#00a2ff]" />
+          <Lock className="w-3.5 h-3.5 text-tone-accent" />
           <span>{p.privateServersTitle}</span>
         </div>
         <button
