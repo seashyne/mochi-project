@@ -103,6 +103,49 @@ export const paymentsApi = {
     return res.payout;
   },
 
+  async getAdminEconomySummary(token?: string | null): Promise<{
+    totals: Record<string, number>;
+    pendingEscrow: { pending_coins: number; pending_count: number };
+    pendingPayouts: { pending_coins: number; pending_count: number };
+  }> {
+    return defaultApiClient.get('/api/v1/admin/economy/summary', authOpts(token));
+  },
+
+  async releaseAdminEscrow(token?: string | null): Promise<{ releasedCount?: number; releasedCoins?: number }> {
+    return defaultApiClient.post('/api/v1/admin/economy/escrow/release', {}, authOpts(token));
+  },
+
+  async listAdminKyc(status = 'pending', token?: string | null): Promise<Array<{
+    userId: string;
+    legalName?: string;
+    country?: string;
+    status: string;
+  }>> {
+    const res = await defaultApiClient.get<{ profiles: Array<Record<string, unknown>> }>(
+      `/api/v1/admin/economy/kyc?status=${encodeURIComponent(status)}`,
+      authOpts(token)
+    );
+    return (res.profiles ?? []).map((p) => ({
+      userId: String(p.userId ?? p.user_id ?? ''),
+      legalName: typeof p.legalName === 'string' ? p.legalName : typeof p.legal_name === 'string' ? p.legal_name : undefined,
+      country: typeof p.country === 'string' ? p.country : undefined,
+      status: String(p.status ?? 'pending')
+    }));
+  },
+
+  async reviewAdminKyc(
+    userId: string,
+    action: 'verify' | 'reject',
+    note?: string,
+    token?: string | null
+  ): Promise<void> {
+    await defaultApiClient.post(
+      `/api/v1/admin/economy/kyc/${encodeURIComponent(userId)}/review`,
+      { action, note },
+      authOpts(token)
+    );
+  },
+
   async getPlusPlan(): Promise<{
     plan: {
       id: string;

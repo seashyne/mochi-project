@@ -1,10 +1,12 @@
 // Account & Settings section of the Studio Hub: profile identity, signed-in
 // devices, appearance/theme controls, and account switching actions.
 
-import React from 'react';
-import { LogOut, Moon, RefreshCw, Sun, UserPlus } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, LogOut, Moon, RefreshCw, Sun, UserPlus } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import { useAuthStore } from '../../store/useAuthStore';
+import { MOCHI_VERSIONS } from '../../config/version';
+import { checkNativeUpdate, isTauri } from '../../native/tauriBridge';
 import { AccountSessionsStrip } from '../common/AccountSessionsStrip';
 import { UserAvatar } from '../common/UserAvatar';
 
@@ -28,6 +30,28 @@ export const StudioHubAccountSection: React.FC<StudioHubAccountSectionProps> = (
   const { t } = useI18n();
   const user = useAuthStore((s) => s.user);
   const isDark = theme === 'dark';
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  const [updateUrl, setUpdateUrl] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateMsg(null);
+    setUpdateUrl(null);
+    try {
+      const res = await checkNativeUpdate();
+      if (res?.updateAvailable && res.downloadUrl?.startsWith('https://')) {
+        setUpdateMsg(`Update available: v${res.latestVersion}`);
+        setUpdateUrl(res.downloadUrl);
+      } else {
+        setUpdateMsg(`Up to date (v${res?.currentVersion ?? MOCHI_VERSIONS.studio.version})`);
+      }
+    } catch {
+      setUpdateMsg('Update server unreachable');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   return (
     <section data-testid="studio-hub-account-section" className="space-y-6 max-w-3xl">
@@ -106,6 +130,44 @@ export const StudioHubAccountSection: React.FC<StudioHubAccountSectionProps> = (
         <h3 className="text-sm font-bold text-studio-text">{t.team.activeDevicesHeader}</h3>
         <AccountSessionsStrip tone="studio" />
       </div>
+
+      {isTauri() && (
+        <div className="rounded-2xl bg-studio-panel border border-studio-border p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-studio-text">Desktop Client</h3>
+              <p className="text-xs font-mono text-studio-muted mt-0.5">
+                Mochi Studio v{MOCHI_VERSIONS.studio.version} ({MOCHI_VERSIONS.studio.semver})
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={checkingUpdate}
+              onClick={() => void handleCheckUpdate()}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-studio-card border border-studio-border text-studio-text inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>Check for Updates</span>
+            </button>
+          </div>
+          {updateMsg && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-studio-muted">
+              <span>{updateMsg}</span>
+              {updateUrl && (
+                <a
+                  href={updateUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-studio-accent font-semibold hover:underline"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t.pages.nativeUpdateBtn}</span>
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {onBackToPortal && (
         <div>

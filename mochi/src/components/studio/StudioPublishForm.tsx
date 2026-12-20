@@ -91,7 +91,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
               <span className="text-[11px] text-studio-muted">{studioT.publishSuccessHint}</span>
               <div className="flex items-center gap-1.5">
                 <a
-                  href={`/play/${publishedGameId}`}
+                  href={playUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="px-2.5 py-1 rounded-lg bg-studio-success/20 hover:bg-studio-success/30 text-studio-success text-[11px] font-semibold inline-flex items-center gap-1 transition-studio-transform duration-fast ease-studio-out"
