@@ -119,6 +119,6 @@ export function mapAvatarRow(row: UserAvatarRow): UserAvatar {
 }
 
 // Validates 3 or 6 digit hex color strings (e.g. #fcd34d)
-export function isValidHexColor(color: string): boolean {
-  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color.trim());
+export function isValidHexColor(color: unknown): boolean {
+  return typeof color === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color.trim());
 }

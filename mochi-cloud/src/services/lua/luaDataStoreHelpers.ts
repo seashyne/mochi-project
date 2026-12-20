@@ -36,7 +36,7 @@ export function clampPageSize(value: LuaValue | undefined, fallback = 25): numbe
 }
 
 /**
- * Roblox-style page table: numeric entries work with `#page` and indexed loops,
+ * Paginated DataStore table: numeric entries work with `#page` and indexed loops,
  * while `GetCurrentPage`, `IsFinished` and `AdvanceToNextPageAsync` match the
  * real API so ported scripts keep working.
  */

@@ -20,7 +20,7 @@ export type AuthMode = 'signin' | 'signup' | 'verify_otp' | 'forgot' | 'email_co
 export interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (user: UserProfile) => void;
+  onSuccess: (user: UserProfile, completedMode?: AuthMode) => void;
   initialMode?: AuthMode;
 }
 
@@ -35,6 +35,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
   const [pendingEmail, setPendingEmail] = useState('');
+  const [signedUpViaModal, setSignedUpViaModal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,14 +43,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
+      setSignedUpViaModal(false);
       setError(null);
     }
   }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
-  const onStepDone = (u: UserProfile) => { onSuccess(u); onClose(); };
-  const onStepBack = () => setMode('signin');
+  const onStepDone = (u: UserProfile) => {
+    onSuccess(u, mode === 'verify_otp' && signedUpViaModal ? 'signup' : mode);
+    onClose();
+  };
+  const onStepBack = () => {
+    setSignedUpViaModal(false);
+    setMode('signin');
+  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +68,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const email = raw.includes("@") ? raw : `${raw}@game.tonnam.online`;
       const res = await authApi.login({ email, password });
       if (res.token) useAuthStore.getState().login(res.token, res.user);
-      onSuccess(res.user);
+      onSuccess(res.user, 'signin');
       onClose();
     } catch (err: unknown) {
       const eObj = err as { status?: number; details?: { requiresVerification?: boolean; email?: string } };
@@ -88,15 +96,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       });
       if (res.token && res.user) {
         useAuthStore.getState().login(res.token, res.user);
-        onSuccess(res.user);
+        onSuccess(res.user, 'signup');
         onClose();
         return;
       }
       if (res.user) {
-        onSuccess(res.user);
+        onSuccess(res.user, 'signup');
         onClose();
         return;
       }
+      setSignedUpViaModal(true);
       setPendingEmail(res.email);
       setMode('verify_otp');
     } catch (err: unknown) {

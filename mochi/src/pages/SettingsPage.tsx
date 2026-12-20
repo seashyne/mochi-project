@@ -85,7 +85,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   className={`shrink-0 lg:w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors border ${
                     isActive
                       ? 'bg-tone-accent/15 text-[color:var(--mochi-text)] border-tone-accent/45 shadow-sm'
-                      : 'border-transparent text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-slate-200/50 dark:hover:bg-white/[0.04]'
+                      : 'border-transparent text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-card)]'
                   }`}
                 >
                   <Icon

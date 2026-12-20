@@ -9,8 +9,6 @@ import { AvatarWorkbench } from '../components/avatar/AvatarWorkbench';
 import { OutfitStudioPage } from './OutfitStudioPage';
 import { OUTFIT_STUDIO_PATH, OPEN_OUTFIT_EVENT, isOutfitStudioPathname } from '../routes/outfitRouting';
 
-const PANEL_CLASSES = 'mochi-panel rounded-2xl border border-[color:var(--mochi-border)]';
-
 function showingOutfitStudio(): boolean {
   return typeof window !== 'undefined' && isOutfitStudioPathname(window.location.pathname);
 }
@@ -25,7 +23,6 @@ export const AvatarPage: React.FC = () => {
   const { t } = useI18n();
   const [outfitStudio, setOutfitStudio] = useState(showingOutfitStudio);
 
-  // Browser back/forward between the editor and the Outfit Studio.
   useEffect(() => {
     const sync = () => setOutfitStudio(showingOutfitStudio());
     const open = () => setOutfitStudio(true);
@@ -48,20 +45,20 @@ export const AvatarPage: React.FC = () => {
         icon={Shirt}
         title={t.avatarEditor.title}
         subtitle={t.pages.avatarPageHint}
+        actions={
+          <button
+            type="button"
+            onClick={() => { openPath(OUTFIT_STUDIO_PATH); setOutfitStudio(true); }}
+            className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold"
+            data-testid="open-outfit-studio"
+          >
+            <Brush className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t.clothing.createOutfit}</span>
+          </button>
+        }
       />
 
-      <div className="mb-3 flex justify-end">
-        <button
-          type="button"
-          onClick={() => { openPath(OUTFIT_STUDIO_PATH); setOutfitStudio(true); }}
-          className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold"
-          data-testid="open-outfit-studio"
-        >
-          <Brush className="w-3.5 h-3.5" /> {t.clothing.createOutfit}
-        </button>
-      </div>
-
-      <section className={`${PANEL_CLASSES} overflow-hidden min-h-[540px] flex flex-col`}>
+      <section className="mochi-panel p-0 overflow-hidden min-h-[560px] flex flex-col">
         <AvatarWorkbench active />
       </section>
     </div>

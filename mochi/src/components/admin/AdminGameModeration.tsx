@@ -107,9 +107,9 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
   const filters: StatusFilter[] = ['all', 'draft', 'published', 'rejected'];
 
   return (
-    <div className="rounded-2xl bg-tone-panel/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+    <div className="rounded-2xl bg-[var(--mochi-panel)] backdrop-blur-md border border-[color:var(--mochi-border)] overflow-hidden shadow-sm">
       {/* Filter & Search Bar */}
-      <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="p-4 border-b border-[color:var(--mochi-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {filters.map((f) => (
             <button
@@ -122,7 +122,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize border transition-colors ${
                 statusFilter === f
                   ? 'bg-tone-accent/20 border-tone-accent/40 text-tone-accent'
-                  : 'bg-slate-100 hover:bg-slate-200/70 dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  : 'bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] dark:bg-[var(--mochi-surface)] border-[color:var(--mochi-border)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] dark:text-[color:var(--mochi-text-muted)] dark:hover:text-white'
               }`}
             >
               {f}
@@ -132,13 +132,13 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
 
         <div className="flex items-center gap-2">
           <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.admin.gameSearchPlaceholder}
-              className="w-full ps-9 pe-3 py-2 rounded-xl bg-tone-bg border border-slate-200 dark:border-white/[0.08] focus:border-tone-accent text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+              className="w-full ps-9 pe-3 py-2 rounded-xl bg-tone-bg border border-[color:var(--mochi-border)] focus:border-tone-accent text-xs text-[color:var(--mochi-text)] placeholder-[color:var(--mochi-text-muted)] focus:outline-none"
             />
           </div>
 
@@ -146,7 +146,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
             type="button"
             onClick={() => void fetchGames()}
             disabled={isLoading}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 transition-colors disabled:opacity-50"
+            className="p-2 rounded-xl bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] dark:bg-[var(--mochi-card)] dark:hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] text-[color:var(--mochi-text)] transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -163,7 +163,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-start border-collapse">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-white/[0.02]">
+            <tr className="border-b border-[color:var(--mochi-border)] text-[11px] uppercase tracking-wider text-[color:var(--mochi-text-muted)] bg-[var(--mochi-surface)]">
               <th className="py-3 px-4 font-semibold">{t.studio.worldTitle}</th>
               <th className="py-3 px-4 font-semibold">{t.catalog.plays}</th>
               <th className="py-3 px-4 font-semibold">{t.admin.status}</th>
@@ -175,15 +175,15 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
             {games.map((g) => {
               const isBusy = busyGameId === g.id;
               return (
-                <tr key={g.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+                <tr key={g.id} className="hover:bg-[var(--mochi-card)] transition-colors">
                   <td className="py-3 px-4">
-                    <div className="font-bold text-slate-900 dark:text-white">{g.title}</div>
-                    <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    <div className="font-bold text-[color:var(--mochi-text)]">{g.title}</div>
+                    <div className="text-[11px] font-mono text-[color:var(--mochi-text-muted)]">
                       /{g.slug} | {g.creatorName || g.creatorId}
                     </div>
                   </td>
 
-                  <td className="py-3 px-4 font-mono text-slate-300">
+                  <td className="py-3 px-4 font-mono text-[color:var(--mochi-text-muted)]">
                     {g.playCount.toLocaleString()}
                   </td>
 
@@ -205,7 +205,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
                       className={`inline-flex items-center gap-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                         g.isFeatured
                           ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                          : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:text-white'
+                          : 'bg-[var(--mochi-surface)] border-[color:var(--mochi-border)] text-[color:var(--mochi-text-muted)] hover:text-white'
                       }`}
                     >
                       <Star
@@ -252,7 +252,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
       </div>
 
       {/* Pagination Footer */}
-      <div className="px-4 py-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-slate-400">
+      <div className="px-4 py-3 border-t border-[color:var(--mochi-border)] flex items-center justify-between text-xs text-[color:var(--mochi-text-muted)]">
         <span className="font-mono">
           Page {page} / {totalPages}
         </span>
@@ -261,7 +261,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
             type="button"
             disabled={page <= 1 || isLoading}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] disabled:opacity-40"
+            className="p-1.5 rounded-lg bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] disabled:opacity-40"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -269,7 +269,7 @@ export const AdminGameModeration: React.FC<AdminGameModerationProps> = ({
             type="button"
             disabled={page >= totalPages || isLoading}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] disabled:opacity-40"
+            className="p-1.5 rounded-lg bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] disabled:opacity-40"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

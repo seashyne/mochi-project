@@ -99,11 +99,11 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
   return (
-    <div className="rounded-2xl bg-tone-panel/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm" data-testid="admin-avatar-assets">
-      <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex flex-col gap-3">
+    <div className="rounded-2xl bg-[var(--mochi-panel)] backdrop-blur-md border border-[color:var(--mochi-border)] overflow-hidden shadow-sm" data-testid="admin-avatar-assets">
+      <div className="p-4 border-b border-[color:var(--mochi-border)] flex flex-col gap-3">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">{copy.assetsTitle}</h2>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{copy.assetsSubtitle}</p>
+          <h2 className="text-sm font-bold text-[color:var(--mochi-text)]">{copy.assetsTitle}</h2>
+          <p className="text-[11px] text-[color:var(--mochi-text-muted)] mt-0.5">{copy.assetsSubtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -115,7 +115,7 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                   statusFilter === st
                     ? 'bg-tone-accent/20 border-tone-accent/40 text-tone-accent'
-                    : 'bg-slate-100 hover:bg-slate-200/70 dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    : 'bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] dark:bg-[var(--mochi-surface)] border-[color:var(--mochi-border)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] dark:text-[color:var(--mochi-text-muted)] dark:hover:text-white'
                 }`}
               >
                 {st === 'all' ? copy.assetStatusAll
@@ -129,7 +129,7 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
             value={slotFilter}
             onChange={(e) => { setSlotFilter(e.target.value); setPage(1); }}
             aria-label={copy.assetSlotAll}
-            className="px-3 py-2 rounded-xl bg-tone-bg border border-slate-200 dark:border-white/[0.08] text-xs text-slate-900 dark:text-white"
+            className="px-3 py-2 rounded-xl bg-tone-bg border border-[color:var(--mochi-border)] text-xs text-[color:var(--mochi-text)]"
           >
             <option value="">{copy.assetSlotAll}</option>
             {SLOTS.map((slot) => (
@@ -137,20 +137,20 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
             ))}
           </select>
           <div className="relative flex-1 sm:w-56">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copy.assetsSearchPlaceholder}
-              className="w-full ps-9 pe-3 py-2 rounded-xl bg-tone-bg border border-slate-200 dark:border-white/[0.08] focus:border-tone-accent text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+              className="w-full ps-9 pe-3 py-2 rounded-xl bg-tone-bg border border-[color:var(--mochi-border)] focus:border-tone-accent text-xs text-[color:var(--mochi-text)] placeholder-[color:var(--mochi-text-muted)] focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={() => void load()}
             disabled={isLoading}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 transition-colors disabled:opacity-50"
+            className="p-2 rounded-xl bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] dark:bg-[var(--mochi-card)] dark:hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] text-[color:var(--mochi-text)] transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -165,11 +165,11 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
 
       <div className="overflow-x-auto">
         {items.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-500">{copy.assetEmpty}</div>
+          <div className="p-8 text-center text-xs text-[color:var(--mochi-text-muted)]">{copy.assetEmpty}</div>
         ) : (
           <table className="w-full text-start border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-white/[0.02]">
+              <tr className="border-b border-[color:var(--mochi-border)] text-[11px] uppercase tracking-wider text-[color:var(--mochi-text-muted)] bg-[var(--mochi-surface)]">
                 <th className="py-3 px-4 font-semibold">{copy.tabAssets}</th>
                 <th className="py-3 px-4 font-semibold">{copy.assetSlotColumn}</th>
                 <th className="py-3 px-4 font-semibold">{copy.assetStatusLabel}</th>
@@ -181,16 +181,16 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
                 const isBusy = busyId === asset.assetId;
                 const isConfirming = blockingId === asset.assetId;
                 return (
-                  <tr key={asset.assetId} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+                  <tr key={asset.assetId} className="hover:bg-[var(--mochi-card)] transition-colors">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white">
+                      <div className="font-bold text-[color:var(--mochi-text)]">
                         {asset.displayName || asset.assetId}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] font-mono text-[color:var(--mochi-text-muted)]">
                         {asset.assetId} | {asset.renderType}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-slate-300">{asset.slot}</td>
+                    <td className="py-3 px-4 text-[color:var(--mochi-text-muted)]">{asset.slot}</td>
                     <td className="py-3 px-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass(asset.status)}`}>
                         {statusLabel(asset.status, copy)}
@@ -244,7 +244,7 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
                             value={blockReason}
                             onChange={(e) => setBlockReason(e.target.value)}
                             placeholder={copy.assetBlockedReasonPlaceholder}
-                            className="w-56 px-2.5 py-1.5 rounded-lg bg-tone-bg border border-rose-500/30 text-xs text-slate-900 dark:text-white"
+                            className="w-56 px-2.5 py-1.5 rounded-lg bg-tone-bg border border-rose-500/30 text-xs text-[color:var(--mochi-text)]"
                           />
                           <button
                             type="button"
@@ -265,7 +265,7 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
         )}
       </div>
 
-      <div className="px-4 py-3 border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-between text-xs text-slate-400">
+      <div className="px-4 py-3 border-t border-[color:var(--mochi-border)] flex items-center justify-between text-xs text-[color:var(--mochi-text-muted)]">
         <span className="font-mono">
           {copy.assetPageLabel} {page} / {totalPages}
         </span>
@@ -275,7 +275,7 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
             aria-label={copy.assetPrevious}
             disabled={page <= 1 || isLoading}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] disabled:opacity-40"
+            className="p-1.5 rounded-lg bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] disabled:opacity-40"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -284,7 +284,7 @@ export const AdminAvatarAssetsTab: React.FC<AdminAvatarAssetsTabProps> = ({
             aria-label={copy.assetNext}
             disabled={page >= totalPages || isLoading}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] disabled:opacity-40"
+            className="p-1.5 rounded-lg bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] disabled:opacity-40"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

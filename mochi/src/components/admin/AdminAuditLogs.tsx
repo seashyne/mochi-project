@@ -56,12 +56,12 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, limit)));
 
   return (
-    <div className="rounded-2xl bg-tone-panel/90 backdrop-blur-md border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
-      <div className="p-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between">
+    <div className="rounded-2xl bg-[var(--mochi-panel)] backdrop-blur-md border border-[color:var(--mochi-border)] overflow-hidden shadow-sm">
+      <div className="p-4 border-b border-[color:var(--mochi-border)] flex items-center justify-between">
         <div className="flex items-center gap-x-2.5">
           <ScrollText className="w-4 h-4 text-tone-accent" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t.admin.auditHeader}</h3>
-          <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.05] text-[11px] font-mono text-slate-700 dark:text-slate-400">
+          <h3 className="text-sm font-bold text-[color:var(--mochi-text)]">{t.admin.auditHeader}</h3>
+          <span className="px-2 py-0.5 rounded-full bg-[var(--mochi-card)] text-[11px] font-mono text-[color:var(--mochi-text)] dark:text-[color:var(--mochi-text-muted)]">
             {total.toLocaleString()}
           </span>
         </div>
@@ -70,7 +70,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
           type="button"
           onClick={onRefresh}
           disabled={isLoading}
-          className="inline-flex items-center gap-x-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-xs text-slate-700 dark:text-slate-200 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-x-1.5 px-3 py-1.5 rounded-xl bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] dark:bg-[var(--mochi-card)] dark:hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] text-xs text-[color:var(--mochi-text)] transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>{t.admin.refresh}</span>
@@ -80,7 +80,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-start border-collapse">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-white/[0.02]">
+            <tr className="border-b border-[color:var(--mochi-border)] text-[11px] uppercase tracking-wider text-[color:var(--mochi-text-muted)] bg-[var(--mochi-surface)]">
               <th className="py-3 px-4 font-semibold">Timestamp</th>
               <th className="py-3 px-4 font-semibold">Admin</th>
               <th className="py-3 px-4 font-semibold">Action</th>
@@ -91,17 +91,17 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
           <tbody className="divide-y divide-slate-200 dark:divide-white/[0.06] text-xs">
             {logs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-500 dark:text-slate-400 font-mono">
+                <td colSpan={5} className="py-8 text-center text-[color:var(--mochi-text-muted)] font-mono">
                   No administrative audit entries found.
                 </td>
               </tr>
             ) : (
               logs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
-                  <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <tr key={log.id} className="hover:bg-[var(--mochi-card)] transition-colors">
+                  <td className="py-3 px-4 font-mono text-[11px] text-[color:var(--mochi-text-muted)] whitespace-nowrap">
                     {log.createdAt ? new Date(log.createdAt).toLocaleString() : '--'}
                   </td>
-                  <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                  <td className="py-3 px-4 font-semibold text-[color:var(--mochi-text)]">
                     {log.adminUsername || log.adminId}
                   </td>
                   <td className="py-3 px-4">
@@ -113,10 +113,10 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
                       {log.action}
                     </span>
                   </td>
-                  <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                  <td className="py-3 px-4 font-mono text-[11px] text-[color:var(--mochi-text-sub)]">
                     {log.targetType}:{log.targetId}
                   </td>
-                  <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 max-w-md truncate">
+                  <td className="py-3 px-4 font-mono text-[11px] text-[color:var(--mochi-text-muted)] max-w-md truncate">
                     {summarizeDetails(log.details)}
                   </td>
                 </tr>
@@ -126,7 +126,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
         </table>
       </div>
 
-      <div className="px-4 py-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-slate-400">
+      <div className="px-4 py-3 border-t border-[color:var(--mochi-border)] flex items-center justify-between text-xs text-[color:var(--mochi-text-muted)]">
         <span className="font-mono">
           Page {page} / {totalPages}
         </span>
@@ -135,7 +135,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
             type="button"
             disabled={page <= 1 || isLoading}
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] disabled:opacity-40"
+            className="p-1.5 rounded-lg bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] disabled:opacity-40"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -143,7 +143,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({
             type="button"
             disabled={page >= totalPages || isLoading}
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] disabled:opacity-40"
+            className="p-1.5 rounded-lg bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] border border-[color:var(--mochi-border)] disabled:opacity-40"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

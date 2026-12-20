@@ -1,14 +1,28 @@
 // Compact Account & Preferences Popover for MochiNavbar.
-// Consolidates Profile, Dark/Light/System segmented switch, 5-lang picker, Theme Store,
-// Mochi Plus, Settings (with active session count badge), and Sign Out.
+// Consolidates Profile, Dark/Light/System segmented switch, native-name expandable
+// language picker, Theme Store, Mochi Plus, Settings (with session badge), and Sign Out.
 
-import React, { useEffect, useRef } from 'react';
-import { LogOut, Monitor, Moon, Palette, Settings, Sparkles, Sun, User } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Globe,
+  LogOut,
+  Monitor,
+  Moon,
+  Palette,
+  Settings,
+  Shirt,
+  Sparkles,
+  Sun,
+  User
+} from 'lucide-react';
 import { UserProfile } from '../api/types';
 import { useI18n } from '../i18n/context';
 import { SUPPORTED_LANGUAGES } from '../i18n/types';
 import { useThemeStore, type MochiThemePreference } from '../store/useThemeStore';
 import { useAccountSessionsStore } from '../store/useAccountSessionsStore';
+import { useAvatarStore } from '../store/useAvatarStore';
 import type { MochiNavTab } from './MochiNavbar';
 import { UserAvatar } from './common/UserAvatar';
 
@@ -37,10 +51,15 @@ export const NavbarAccountPopover: React.FC<NavbarAccountPopoverProps> = ({
   const preference = useThemeStore((s) => s.preference);
   const setThemePreference = useThemeStore((s) => s.setThemePreference);
   const sessionCount = useAccountSessionsStore((s) => s.sessions.length);
+  const selfAvatar = useAvatarStore((s) => s.avatar);
+  const [langExpanded, setLangExpanded] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen) {
+      setLangExpanded(false);
+      return undefined;
+    }
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
       if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
@@ -64,6 +83,7 @@ export const NavbarAccountPopover: React.FC<NavbarAccountPopoverProps> = ({
 
   if (!isOpen) return null;
 
+  const currentLang = SUPPORTED_LANGUAGES.find((item) => item.code === lang) || SUPPORTED_LANGUAGES[0];
   const modes: { id: MochiThemePreference; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dark', label: t.pages.themeDark, Icon: Moon },
     { id: 'light', label: t.pages.themeLight, Icon: Sun },
@@ -80,13 +100,14 @@ export const NavbarAccountPopover: React.FC<NavbarAccountPopoverProps> = ({
       id={id}
       ref={panelRef}
       aria-label={t.pages.navAccountMenu}
-      className="mochi-modal-pop absolute end-0 top-full mt-2 w-64 rounded-2xl bg-[var(--mochi-elevated,var(--mochi-card))] border border-[color:var(--mochi-border-light)] shadow-2xl p-2.5 space-y-2.5 z-50 text-xs text-[color:var(--mochi-text)]"
+      className="mochi-modal-pop absolute end-0 top-full mt-2 w-72 rounded-2xl bg-[var(--mochi-elevated,var(--mochi-card))] border border-[color:var(--mochi-border-light)] shadow-2xl p-2.5 space-y-2.5 z-50 text-xs text-[color:var(--mochi-text)]"
     >
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-[color:var(--mochi-border)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <UserAvatar
             name={user.displayName || user.username}
             avatarUrl={user.avatarUrl}
+            avatarModel={selfAvatar}
             size="sm"
             online
           />
@@ -132,33 +153,72 @@ export const NavbarAccountPopover: React.FC<NavbarAccountPopoverProps> = ({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--mochi-text-muted)]">
-          {t.pages.navLangLabel}
-        </div>
-        <div className="grid grid-cols-5 gap-1">
-          {SUPPORTED_LANGUAGES.map((item) => {
-            const active = lang === item.code;
-            return (
-              <button
-                key={item.code}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setLang(item.code)}
-                className={`py-1 rounded-lg border text-[11px] font-mono font-bold transition-colors ${
-                  active
-                    ? 'bg-[var(--mochi-surface)] border-[color:var(--mochi-blue)] text-[color:var(--mochi-blue-hover,var(--mochi-blue))]'
-                    : 'border-[color:var(--mochi-border)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-surface)]'
-                }`}
-              >
-                {item.shortCode}
-              </button>
-            );
-          })}
-        </div>
+      <div className="space-y-1">
+        <button
+          type="button"
+          aria-expanded={langExpanded}
+          onClick={() => setLangExpanded((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[var(--mochi-bg)] border border-[color:var(--mochi-border)] hover:border-[color:var(--mochi-border-light)] transition-colors"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Globe className="w-4 h-4 text-[color:var(--mochi-blue-hover,var(--mochi-blue))] shrink-0" aria-hidden="true" />
+            <span className="font-semibold truncate">{currentLang.label}</span>
+          </span>
+          <span className="flex items-center gap-1.5 shrink-0">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[var(--mochi-surface)] text-[color:var(--mochi-text-muted)]">
+              {currentLang.shortCode}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[color:var(--mochi-text-muted)] transition-mochi-ui duration-fast ease-mochi-out ${langExpanded ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
+
+        {langExpanded && (
+          <div className="rounded-xl bg-[var(--mochi-bg)] border border-[color:var(--mochi-border)] p-1 space-y-0.5">
+            {SUPPORTED_LANGUAGES.map((item) => {
+              const active = lang === item.code;
+              return (
+                <button
+                  key={item.code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setLang(item.code);
+                    setLangExpanded(false);
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-start transition-colors ${
+                    active
+                      ? 'bg-[color-mix(in_oklab,var(--mochi-blue)_16%,transparent)] text-[color:var(--mochi-text)] font-bold'
+                      : 'text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-surface)]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 text-[10px] font-mono font-bold text-[color:var(--mochi-text-muted)] shrink-0">
+                      {item.shortCode}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {active && (
+                    <Check className="w-3.5 h-3.5 text-[color:var(--mochi-blue-hover,var(--mochi-blue))] shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="space-y-0.5 pt-1.5 border-t border-[color:var(--mochi-border)]">
+        <button
+          type="button"
+          onClick={() => go(() => onNavigateTab('avatar'))}
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[var(--mochi-surface)] font-medium transition-colors text-start"
+        >
+          <Shirt className="w-4 h-4 text-[color:var(--mochi-blue-hover,var(--mochi-blue))] shrink-0" aria-hidden="true" />
+          <span>{t.nav.avatar}</span>
+        </button>
         <button
           type="button"
           onClick={() => go(() => onNavigateTab('themes'))}

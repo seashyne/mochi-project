@@ -35,7 +35,7 @@ export const economyRouter = new Hono<{
   Variables: AppVariables;
 }>();
 
-// GET /api/v1/economy/policy - Public pricing, lower-than-Roblox cuts, FX rate, and thresholds
+// GET /api/v1/economy/policy - Public pricing, creator revenue share cuts, FX rate, and thresholds
 economyRouter.get('/policy', (c) => {
   return c.json({
     success: true,

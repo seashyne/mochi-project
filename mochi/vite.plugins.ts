@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { injectThemeBoot } from './src/theme/themeBoot';
+import { injectThemeBoot } from './src/theme/themeBoot.ts';
 
 export const SW_BUILD_ID_PLACEHOLDER = '__BUILD_ID__';
 

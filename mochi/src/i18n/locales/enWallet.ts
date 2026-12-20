@@ -79,5 +79,8 @@ export const enWallet: WalletTranslations = {
   plusBillingCycleLabel: 'Billing cycle',
   plusMonthlyLabel: 'Monthly',
   plusFreeValue: 'Free',
-  plusThemesPerkHint: 'Unlock every theme free with Mochi Plus'
+  plusThemesPerkHint: 'Unlock every theme free with Mochi Plus',
+  betaBillingBadge: 'BETA PHASE',
+  betaBillingTitle: 'Real-money payments open after Beta launch',
+  betaBillingBody: 'Tonnam Beta is currently in testing. PromptPay QR and card checkout will be activated when we officially open to the public.'
 };

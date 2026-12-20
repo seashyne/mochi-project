@@ -79,4 +79,7 @@ export interface WalletTranslations {
   plusMonthlyLabel: string;
   plusFreeValue: string;
   plusThemesPerkHint: string;
+  betaBillingBadge: string;
+  betaBillingTitle: string;
+  betaBillingBody: string;
 }

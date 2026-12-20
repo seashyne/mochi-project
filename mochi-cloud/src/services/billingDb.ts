@@ -1,5 +1,5 @@
 // D1 persistence for M30 GamePasses, Developer Products, entitlements,
-// and creator revenue sharing (85% creator / 15% platform — lower cut than Roblox).
+// and creator revenue sharing (85% creator / 15% platform fee).
 
 import { findGameByIdOrSlug } from './gameDb';
 import { getCreatorShareRatio } from './economyPolicy';

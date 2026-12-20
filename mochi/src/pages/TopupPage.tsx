@@ -9,6 +9,7 @@ import { CommerceTabsBar, type CommerceSection } from '../components/shop/Commer
 import { TopupPackGrid } from '../components/shop/TopupPackGrid';
 import { TopupCheckoutSidebar } from '../components/shop/TopupCheckoutSidebar';
 import { TopupInfoCards } from '../components/shop/TopupInfoCards';
+import { BetaBillingBanner } from '../components/shop/BetaBillingBanner';
 import { CoinIcon } from '../components/common/CoinIcon';
 
 type TopupProvider = 'promptpay' | 'stripe' | 'sandbox';
@@ -127,6 +128,10 @@ export const TopupPage: React.FC<TopupPageProps> = ({ onNavigateTab, onOpenAuth 
           </div>
         )}
       </header>
+
+      {!providers.promptpay && !providers.stripe && !providers.sandbox && (
+        <BetaBillingBanner labels={w} />
+      )}
 
       {notice && (
         <div

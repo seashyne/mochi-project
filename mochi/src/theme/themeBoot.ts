@@ -8,7 +8,7 @@ import {
   DEFAULT_DARK_THEME_ID,
   DEFAULT_LIGHT_THEME_ID,
   THEME_PRESETS
-} from './themeCatalog';
+} from './themeCatalog.ts';
 
 export const THEME_BOOT_PLACEHOLDER = '<!-- theme-boot -->';
 

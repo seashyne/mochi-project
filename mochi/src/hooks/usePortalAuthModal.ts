@@ -7,6 +7,7 @@ import { canAccessAdminPortal } from '../api/admin';
 import type { UserProfile } from '../api/types';
 import type { AuthMode } from '../components/AuthModal';
 import type { MochiNavTab } from '../components/MochiNavbar';
+import { shouldPromptAvatarSetup } from '../components/avatar/avatarOnboarding';
 import {
   getAuthModeFromHash,
   isPlayPathname,
@@ -26,6 +27,7 @@ export function usePortalAuthModal(params: {
   const { activeTab, navigateToTab, isInitialized, user } = params;
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
+  const [isAvatarSetupOpen, setIsAvatarSetupOpen] = useState(false);
   const nativeLoginGateDone = useRef(false);
 
   useEffect(() => {
@@ -64,8 +66,12 @@ export function usePortalAuthModal(params: {
     }
   };
 
-  const handleAuthSuccess = (authenticatedUser: UserProfile) => {
+  const handleAuthSuccess = (authenticatedUser: UserProfile, completedMode?: AuthMode) => {
+    const modeAtSubmit = completedMode ?? authMode;
     handleCloseAuth();
+    if (shouldPromptAvatarSetup(authenticatedUser.id, modeAtSubmit)) {
+      setIsAvatarSetupOpen(true);
+    }
     if (activeTab === 'admin' && canAccessAdminPortal(authenticatedUser)) {
       navigateToTab('admin');
       return;
@@ -80,6 +86,8 @@ export function usePortalAuthModal(params: {
   return {
     isAuthModalOpen,
     authMode,
+    isAvatarSetupOpen,
+    closeAvatarSetup: () => setIsAvatarSetupOpen(false),
     handleOpenAuth,
     handleCloseAuth,
     handleAuthSuccess

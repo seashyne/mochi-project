@@ -79,5 +79,8 @@ export const idWallet: WalletTranslations = {
   plusBillingCycleLabel: 'Siklus tagihan',
   plusMonthlyLabel: 'Bulanan',
   plusFreeValue: 'Gratis',
-  plusThemesPerkHint: 'Buka semua tema gratis dengan Mochi Plus'
+  plusThemesPerkHint: 'Buka semua tema gratis dengan Mochi Plus',
+  betaBillingBadge: 'MASA BETA',
+  betaBillingTitle: 'Pembayaran uang asli dibuka setelah peluncuran Beta',
+  betaBillingBody: 'Tonnam saat ini masih dalam tahap Beta. Pembayaran PromptPay QR dan kartu akan diaktifkan saat peluncuran resmi diumumkan.'
 };

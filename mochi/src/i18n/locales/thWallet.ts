@@ -79,5 +79,8 @@ export const thWallet: WalletTranslations = {
   plusBillingCycleLabel: 'รอบบิล',
   plusMonthlyLabel: 'รายเดือน',
   plusFreeValue: 'ฟรีทั้งหมด',
-  plusThemesPerkHint: 'ปลดล็อกทุกธีมฟรีเมื่อสมัคร Mochi Plus'
+  plusThemesPerkHint: 'ปลดล็อกทุกธีมฟรีเมื่อสมัคร Mochi Plus',
+  betaBillingBadge: 'ช่วง BETA',
+  betaBillingTitle: 'ระบบชำระเงินจริงจะเปิดให้บริการหลังจบช่วง Beta',
+  betaBillingBody: 'ขณะนี้ Tonnam อยู่ในช่วง Beta เปิดทดลองระบบ การชำระเงินผ่านพร้อมเพย์ QR และบัตรเครดิต/เดบิตจะเปิดให้ใช้งานเมื่อประกาศเปิดตัวอย่างเป็นทางการ'
 };

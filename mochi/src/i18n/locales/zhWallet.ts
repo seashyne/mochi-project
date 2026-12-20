@@ -79,5 +79,8 @@ export const zhWallet: WalletTranslations = {
   plusBillingCycleLabel: '计费周期',
   plusMonthlyLabel: '按月',
   plusFreeValue: '全部免费',
-  plusThemesPerkHint: '订阅 Mochi Plus 即可免费解锁全部主题'
+  plusThemesPerkHint: '订阅 Mochi Plus 即可免费解锁全部主题',
+  betaBillingBadge: 'BETA 测试期',
+  betaBillingTitle: '真实支付将在 Beta 正式上线后开放',
+  betaBillingBody: 'Tonnam 目前处于 Beta 测试阶段，PromptPay 二维码与银行卡支付将在正式发布公告后启用。'
 };

@@ -1,4 +1,4 @@
-// Per-part body color editor arranged in compact 2-column studio cards with swatches and custom picker
+// Per-part body color editor styled with Modern Gaming Clean semantic --mochi-* tokens.
 
 import React from 'react';
 import { useI18n } from '../../i18n/context';
@@ -28,7 +28,7 @@ export const AvatarColorControls: React.FC<AvatarColorControlsProps> = ({ colors
   const { t } = useI18n();
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-testid="avatar-color-controls">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="avatar-color-controls">
       {PARTS.map((part) => {
         const colorKey = `${part}Color` as keyof UserAvatarColors;
         const value = String(colors[colorKey] || '#ffffff');
@@ -37,20 +37,20 @@ export const AvatarColorControls: React.FC<AvatarColorControlsProps> = ({ colors
         return (
           <div
             key={part}
-            className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] space-y-2"
+            className="p-3 rounded-2xl bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                  className="w-3.5 h-3.5 rounded-full border border-[color:var(--mochi-border-light)] shrink-0"
                   style={{ backgroundColor: toInputColor(value) }}
                 />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{label}</span>
+                <span className="text-xs font-bold text-[color:var(--mochi-text)] truncate">{label}</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{value}</span>
+              <span className="text-[11px] font-mono text-[color:var(--mochi-text-muted)]">{value}</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               {PRESET_COLORS.map((hex) => (
                 <button
                   key={hex}
@@ -59,10 +59,10 @@ export const AvatarColorControls: React.FC<AvatarColorControlsProps> = ({ colors
                   aria-label={`${label} ${hex}`}
                   aria-pressed={toInputColor(value) === hex}
                   style={{ backgroundColor: hex }}
-                  className={`w-5 h-5 rounded-md border transition-studio-transform duration-fast hover:scale-110 ${
+                  className={`w-6 h-6 rounded-lg border transition-studio-transform duration-fast hover:scale-110 ${
                     toInputColor(value) === hex
-                      ? 'border-tone-accent ring-2 ring-tone-accent/45'
-                      : 'border-slate-300 dark:border-white/[0.14]'
+                      ? 'border-[color:var(--mochi-blue)] ring-2 ring-[var(--mochi-glow-cyan)]'
+                      : 'border-[color:var(--mochi-border-light)]'
                   }`}
                 />
               ))}
@@ -72,7 +72,7 @@ export const AvatarColorControls: React.FC<AvatarColorControlsProps> = ({ colors
                 onChange={(event) => onChange(part, event.target.value)}
                 aria-label={`${label} ${t.avatarEditor.customColor}`}
                 title={t.avatarEditor.customColor}
-                className="w-6 h-5 rounded-md cursor-pointer bg-transparent border border-slate-300 dark:border-white/[0.15]"
+                className="w-7 h-6 rounded-lg cursor-pointer bg-[var(--mochi-bg)] border border-[color:var(--mochi-border-light)]"
               />
             </div>
           </div>

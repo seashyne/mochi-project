@@ -61,7 +61,7 @@ export const AdminReportsQueue: React.FC<AdminReportsQueueProps> = ({ onMutated 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <h2 className="text-sm font-bold text-[color:var(--mochi-text)] flex items-center gap-2">
           <Flag className="w-4 h-4 text-rose-400" /> Trust & Safety Reports Queue
         </h2>
         <div className="flex items-center gap-1.5">
@@ -71,7 +71,7 @@ export const AdminReportsQueue: React.FC<AdminReportsQueueProps> = ({ onMutated 
               type="button"
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1 rounded-lg text-xs font-bold capitalize ${
-                statusFilter === s ? 'bg-tone-accent text-tone-on-accent' : 'bg-white dark:bg-white/5 text-slate-500 dark:text-slate-300'
+                statusFilter === s ? 'bg-tone-accent text-tone-on-accent' : 'bg-[var(--mochi-surface)] text-[color:var(--mochi-text-muted)]'
               }`}
             >
               {s}
@@ -81,29 +81,29 @@ export const AdminReportsQueue: React.FC<AdminReportsQueueProps> = ({ onMutated 
       </div>
 
       {reports.length === 0 ? (
-        <div className="rounded-2xl bg-tone-panel/90 border border-slate-200 dark:border-white/[0.08] p-8 text-center text-xs text-slate-400">
+        <div className="rounded-2xl bg-[var(--mochi-panel)] border border-[color:var(--mochi-border)] p-8 text-center text-xs text-[color:var(--mochi-text-muted)]">
           No reports matching "{statusFilter}".
         </div>
       ) : (
         <div className="space-y-2.5">
           {reports.map((rep) => (
-            <div key={rep.id} className="rounded-2xl bg-tone-panel/90 border border-slate-200 dark:border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div key={rep.id} className="rounded-2xl bg-[var(--mochi-panel)] border border-[color:var(--mochi-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 font-bold uppercase text-[10px]">
                     {rep.category}
                   </span>
-                  <span className="font-bold text-slate-900 dark:text-white">
+                  <span className="font-bold text-[color:var(--mochi-text)]">
                     {rep.targetType === 'player'
                       ? `@${rep.targetUsername || rep.targetUserId}`
                       : rep.targetType === 'asset'
                         ? `Asset ${rep.targetUserId}`
                         : `World ${rep.gameId}`}
                   </span>
-                  <span className="text-slate-400">by @{rep.reporterUsername}</span>
-                  <span className="font-mono text-[10px] text-slate-500">{rep.createdAt.slice(0, 10)}</span>
+                  <span className="text-[color:var(--mochi-text-muted)]">by @{rep.reporterUsername}</span>
+                  <span className="font-mono text-[10px] text-[color:var(--mochi-text-muted)]">{rep.createdAt.slice(0, 10)}</span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{rep.description}</p>
+                <p className="text-xs text-[color:var(--mochi-text-sub)]">{rep.description}</p>
               </div>
 
               {rep.status === 'open' && (
@@ -121,13 +121,13 @@ export const AdminReportsQueue: React.FC<AdminReportsQueueProps> = ({ onMutated 
                   <button type="button" disabled={busyId === rep.id} onClick={() => void act(rep.id, 'resolve')} className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[11px] font-bold inline-flex items-center gap-1">
                     <Check className="w-3 h-3" /> Resolve
                   </button>
-                  <button type="button" disabled={busyId === rep.id} onClick={() => void act(rep.id, 'dismiss')} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-300 text-[11px] font-bold inline-flex items-center gap-1">
+                  <button type="button" disabled={busyId === rep.id} onClick={() => void act(rep.id, 'dismiss')} className="px-2.5 py-1.5 rounded-lg bg-[var(--mochi-card)] text-[color:var(--mochi-text-muted)] text-[11px] font-bold inline-flex items-center gap-1">
                     <XCircle className="w-3 h-3" /> Dismiss
                   </button>
                 </div>
               )}
               {rep.status !== 'open' && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-400 capitalize shrink-0">
+                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[color:var(--mochi-text-muted)] capitalize shrink-0">
                   <ShieldAlert className="w-3.5 h-3.5" /> {rep.status}
                 </span>
               )}

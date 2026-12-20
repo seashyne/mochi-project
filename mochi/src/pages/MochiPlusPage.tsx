@@ -10,6 +10,7 @@ import { paymentsApi, type TopupOrder } from '../api/payments';
 import { CommerceTabsBar, type CommerceSection } from '../components/shop/CommerceTabsBar';
 import { PlusBenefitsSection } from '../components/shop/PlusBenefitsSection';
 import { PlusCheckoutSidebar } from '../components/shop/PlusCheckoutSidebar';
+import { BetaBillingBanner } from '../components/shop/BetaBillingBanner';
 
 type PlusProvider = 'promptpay' | 'stripe' | 'sandbox';
 
@@ -130,6 +131,10 @@ export const MochiPlusPage: React.FC<MochiPlusPageProps> = ({ onNavigateTab, onO
         <h1 className="text-2xl sm:text-3xl font-black text-[color:var(--mochi-text)] tracking-tight">{p.plusTitle}</h1>
         <p className="text-sm text-[color:var(--mochi-text-sub)] max-w-2xl">{w.plusHeroSub}</p>
       </header>
+
+      {!providers.promptpay && !providers.stripe && !providers.sandbox && (
+        <BetaBillingBanner labels={w} />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
         <div className="space-y-5">

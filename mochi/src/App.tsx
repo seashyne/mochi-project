@@ -6,7 +6,7 @@ import { MochiNavbar, MochiNavTab } from './components/MochiNavbar';
 import { Sidebar } from './components/Sidebar';
 import { AppContent } from './components/AppContent';
 import { Footer } from './components/Footer';
-import { AuthModal } from './components/AuthModal';
+import { PortalAuthOverlays } from './components/PortalAuthOverlays';
 import { useAvatarStore } from './store/useAvatarStore';
 import { useSocialStore } from './store/useSocialStore';
 import { gamesApi } from './api/games';
@@ -122,7 +122,7 @@ export const App: React.FC = () => {
     else useSocialStore.getState().clearCloudSession();
   }, [user?.id, token]);
 
-  const { isAuthModalOpen, authMode, handleOpenAuth, handleCloseAuth, handleAuthSuccess } =
+  const { isAuthModalOpen, authMode, isAvatarSetupOpen, closeAvatarSetup, handleOpenAuth, handleCloseAuth, handleAuthSuccess } =
     usePortalAuthModal({ activeTab, navigateToTab, isInitialized, user });
 
   const handleOpenProfile = useCallback(() => {
@@ -287,7 +287,7 @@ export const App: React.FC = () => {
         </main>
       </div>
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={handleCloseAuth} onSuccess={handleAuthSuccess} initialMode={authMode} />
+      <PortalAuthOverlays isAuthModalOpen={isAuthModalOpen} authMode={authMode} isAvatarSetupOpen={isAvatarSetupOpen} userId={user?.id} onCloseAuth={handleCloseAuth} onAuthSuccess={handleAuthSuccess} onCloseAvatarSetup={closeAvatarSetup} onOpenAvatarPage={() => navigateToTab('avatar')} />
       {!isAppShell && <Footer onNavigateLegal={navigateToLegal} />}
       {!isNativeDesktop && (
         <InstallPrompt {...installPrompt} hidden={activeTab === 'player' || isAuthModalOpen} onInstall={installPrompt.install} onDismiss={installPrompt.dismiss} />

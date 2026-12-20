@@ -79,5 +79,8 @@ export const jaWallet: WalletTranslations = {
   plusBillingCycleLabel: '請求サイクル',
   plusMonthlyLabel: '毎月',
   plusFreeValue: '無料',
-  plusThemesPerkHint: 'Mochi Plus 加入で全テーマ無料'
+  plusThemesPerkHint: 'Mochi Plus 加入で全テーマ無料',
+  betaBillingBadge: 'BETA 期間中',
+  betaBillingTitle: '実決済は Beta 公開後に開始予定です',
+  betaBillingBody: '現在 Tonnam は Beta テスト中です。PromptPay QR およびカード決済は正式リリース時に有効化されます。'
 };

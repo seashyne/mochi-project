@@ -214,15 +214,19 @@ describe('Adversarial M1: Cascade Delete and Auth Header Hardening', () => {
       expect([200, 400]).toContain(nullRes.status);
     });
 
-    it('reveals unhandled 500 TypeError when non-string type (number) is passed to color field', async () => {
-      // Probes vulnerability: body with non-string torsoColor bypasses typeof val === 'string' check
-      // and triggers TypeError: color.trim is not a function in isValidHexColor, yielding HTTP 500
+    it('rejects non-string type (number) passed to color field cleanly without crashing', async () => {
       const res = await app.request('/api/v1/avatars/me', {
         method: 'PUT',
         headers: { Authorization: `Bearer ${validToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ torsoColor: 12345 })
       }, env);
-      expect(res.status).toBe(500);
+      expect([200, 400]).toContain(res.status);
+      const after = await app.request('/api/v1/avatars/me', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${validToken}` }
+      }, env);
+      const body = (await after.json()) as { avatar?: { torsoColor?: unknown } };
+      expect(body.avatar?.torsoColor).not.toBe(12345);
     });
   });
 });

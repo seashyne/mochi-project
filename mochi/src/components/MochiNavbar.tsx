@@ -10,6 +10,7 @@ import { UserProfile } from '../api/types';
 import { canAccessAdminPortal } from '../api/admin';
 import { EMPTY_ANNOUNCEMENTS } from '../store/socialTypes';
 import { useSocialStore } from '../store/useSocialStore';
+import { useAvatarStore } from '../store/useAvatarStore';
 import { UserAvatar } from './common/UserAvatar';
 import { BrandIcon, CoinIcon } from './common/CoinIcon';
 
@@ -59,6 +60,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   const { t } = useI18n();
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
   const announcements = useSocialStore((state) => state.announcements ?? EMPTY_ANNOUNCEMENTS);
+  const selfAvatar = useAvatarStore((state) => state.avatar);
   const [searchDraft, setSearchDraft] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const accountBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -207,6 +209,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
               <UserAvatar
                 name={user.displayName || user.username}
                 avatarUrl={user.avatarUrl}
+                avatarModel={selfAvatar}
                 size="xs"
                 online
               />

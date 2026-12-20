@@ -1,6 +1,6 @@
 // DataStoreService for server Lua: named KV stores with scopes, atomic
 // UpdateAsync, key listing and automatic version history, plus the `game`
-// global so scripts can use Roblox-style `game:GetService("DataStoreService")`.
+// global so scripts can call `game:GetService("DataStoreService")`.
 
 import type { LuaInterpreter } from './luaInterpreter';
 import { LuaRuntimeError, LuaTable, nativeFn, firstValue, toJS, type LuaValue } from './luaValues';

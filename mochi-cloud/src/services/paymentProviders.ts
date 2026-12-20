@@ -20,9 +20,9 @@ export const COIN_PACKS: readonly CoinPack[] = [
 ] as const;
 
 export const MIN_PAYOUT_COINS = 1000;
-// Higher than Roblox ($0.0035/R$) while preserving >=41% web net margin after 7% VAT & fees.
+// Competitive creator payout rate preserving >=41% web net margin after 7% VAT & fees.
 // Thai PromptPay/Bank payouts use fixed THB satang/MC so baht depreciation cannot erode reserves.
-export const CREATOR_USD_CENTS_PER_COIN = 0.45; // 1,000 MC = $4.50 USD (Roblox: $3.50)
+export const CREATOR_USD_CENTS_PER_COIN = 0.45; // 1,000 MC = $4.50 USD
 export const CREATOR_THB_SATANG_PER_COIN = 16;  // 1,000 MC = 160 THB fixed (10,000 MC = 1,600 THB)
 export const DEFAULT_USD_TO_THB_RATE = 35.0;
 export const DEFAULT_DAILY_PAYOUT_LIMIT_COINS = 50_000;
