@@ -17,16 +17,16 @@ describe('M33 Download Portal & Admin Trust Queue UI', () => {
     expect(resolveNavPath('download')).toBe('/download');
   });
 
-  it('renders dual-set CalVer + 0.2.2 SemVer badges on DownloadPage and renders AdminReportsQueue', () => {
+  it('renders dual-set CalVer + 0.2.3 SemVer badges on DownloadPage and renders AdminReportsQueue', () => {
     const dlHtml = renderToStaticMarkup(
       <I18nProvider initialLocale="en">
         <DownloadPage />
       </I18nProvider>
     );
     expect(dlHtml).toContain('Download Mochi Native App');
-    expect(dlHtml).toContain('26.2.2');
+    expect(dlHtml).toContain('26.2.3');
     expect(dlHtml).toContain('26.1.2-creator');
-    expect(dlHtml).toContain('0.2.2');
+    expect(dlHtml).toContain('0.2.3');
 
     const queueHtml = renderToStaticMarkup(<AdminReportsQueue />);
     expect(queueHtml).toContain('Trust &amp; Safety Reports Queue');

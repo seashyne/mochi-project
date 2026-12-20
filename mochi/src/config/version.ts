@@ -11,17 +11,17 @@ export interface AppVersionInfo {
   description: string;
 }
 
-export const PLATFORM_VERSION = '26.2.2';
-export const PLATFORM_SEMVER = '0.2.2';
+export const PLATFORM_VERSION = '26.2.3';
+export const PLATFORM_SEMVER = '0.2.3';
 
 export const MOCHI_VERSIONS = {
   // Web Portal Application (tonnam.online)
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '26.2.2',
-    semver: '0.2.2',
-    buildTag: 'web-26.2.2-0.2.2',
+    version: '26.2.3',
+    semver: '0.2.3',
+    buildTag: 'web-26.2.3-0.2.3',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -31,8 +31,8 @@ export const MOCHI_VERSIONS = {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
     version: '26.1.2-creator',
-    semver: '0.2.2',
-    buildTag: 'studio-26.1.2-0.2.2',
+    semver: '0.2.3',
+    buildTag: 'studio-26.1.2-0.2.3',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Lua 5.4 editor, and physics simulator'
   },
@@ -41,9 +41,9 @@ export const MOCHI_VERSIONS = {
   engine: {
     name: 'Mochi 3D Engine',
     appId: 'mochi-engine',
-    version: '26.2.2-engine',
-    semver: '0.2.2',
-    buildTag: 'engine-wasm-0.2.2',
+    version: '26.2.3-engine',
+    semver: '0.2.3',
+    buildTag: 'engine-wasm-0.2.3',
     channel: 'stable' as const,
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },
@@ -52,9 +52,9 @@ export const MOCHI_VERSIONS = {
   cloud: {
     name: 'Mochi Cloud API',
     appId: 'mochi-cloud',
-    version: '26.2.2-cloud',
-    semver: '0.2.2',
-    buildTag: 'cf-worker-0.2.2',
+    version: '26.2.3-cloud',
+    semver: '0.2.3',
+    buildTag: 'cf-worker-0.2.3',
     channel: 'stable' as const,
     description: 'Cloudflare Workers, D1 database, and R2 asset storage backend'
   },
@@ -64,7 +64,7 @@ export const MOCHI_VERSIONS = {
     name: 'Mochi Native App',
     appId: 'mochi-mobile',
     version: '26.2.2-mobile',
-    semver: '0.2.2',
+    semver: '0.2.3',
     buildTag: 'tauri-cap-26.2.2',
     channel: 'beta' as const,
     description: 'Cross-platform native & mobile player client container'

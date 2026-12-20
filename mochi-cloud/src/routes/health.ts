@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { CLOUD_APP_VERSIONS, CLOUD_PLATFORM_SEMVER, CLOUD_PLATFORM_VERSION } from '../config/version';
 import { MochiEnv, AppVariables } from '../types/env';
 
 export const healthRouter = new Hono<{
@@ -11,16 +12,9 @@ healthRouter.get('/', (c) => {
   return c.json({
     status: 'ok',
     service: 'mochi-cloud',
-    version: '26.2.2',
-    semver: '0.2.2',
-    apps: {
-      studio: '26.1.2-creator',
-      web: '26.2.2',
-      mobile: '26.2.2-mobile',
-      engine: '26.2.2-engine',
-      cloud: '26.2.2-cloud',
-      semver: '0.2.2'
-    },
+    version: CLOUD_PLATFORM_VERSION,
+    semver: CLOUD_PLATFORM_SEMVER,
+    apps: CLOUD_APP_VERSIONS,
     timestamp: new Date().toISOString()
   });
 });

@@ -3,6 +3,7 @@ import { MochiEnv, AppVariables } from './types/env';
 import { corsMiddleware } from './middleware/cors';
 import { isCdnHostname, serveCdnRequest } from './services/cdnServe';
 import { healthRouter } from './routes/health';
+import { CLOUD_PLATFORM_SEMVER, CLOUD_PLATFORM_VERSION } from './config/version';
 import { authRouter } from './routes/auth';
 import { accountProfilesRouter } from './routes/accountProfiles';
 import { authRecoveryRouter } from './routes/authRecovery';
@@ -59,6 +60,15 @@ app.use('*', async (c, next) => {
   await next();
 });
 
+// Global security headers for REST & edge responses
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+});
+
 // Global parameterized CORS middleware for standard REST endpoints
 app.use('*', corsMiddleware);
 
@@ -67,8 +77,8 @@ app.get('/', (c) => {
   return c.json({
     name: 'mochi-cloud-api',
     description: 'Mochi Project Standalone Cloud Backend API',
-    version: '26.1.0',
-    semver: '0.1.0',
+    version: CLOUD_PLATFORM_VERSION,
+    semver: CLOUD_PLATFORM_SEMVER,
     docs: '/api/v1/health'
   });
 });
@@ -127,12 +137,14 @@ app.notFound((c) => {
   );
 });
 
-// Global error handler
+// Global error handler (masks raw internal details in production)
 app.onError((err, c) => {
+  console.error('[mochi-cloud] unhandled error:', err);
+  const isProd = c.env.ENVIRONMENT === 'production';
   return c.json(
     {
       error: 'Internal Server Error',
-      message: err.message
+      message: isProd ? 'An unexpected server error occurred' : err.message
     },
     500
   );

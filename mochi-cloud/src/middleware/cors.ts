@@ -33,6 +33,7 @@ export async function corsMiddleware(
   }
 
   c.header('Access-Control-Allow-Origin', resolvedOrigin);
+  c.header('Vary', 'Origin');
   c.header(
     'Access-Control-Allow-Methods',
     'GET, POST, PUT, DELETE, PATCH, OPTIONS'
