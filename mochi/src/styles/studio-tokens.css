@@ -256,3 +256,24 @@ html.light,
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Keep keyboard focus visible inside clipped ribbon and viewport toolbars. */
+.studio-command:focus-visible {
+  outline: 2px solid rgb(var(--studio-text-rgb));
+  outline-offset: -2px;
+}
+
+.studio-command[aria-pressed='true']:has(svg) {
+  position: relative;
+}
+
+.studio-command[aria-pressed='true']:has(svg)::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: 40%;
+  inset-inline-start: 30%;
+  block-size: 2px;
+  background: rgb(var(--studio-accent-rgb));
+  border-radius: var(--studio-radius-control);
+}

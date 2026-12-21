@@ -25,8 +25,8 @@ describe('App Version Separation: Independent Release Cycles', () => {
   it('provides comprehensive Option-B CalVer + standard SemVer information via getAppVersionInfo', () => {
     const studioInfo = getAppVersionInfo('studio');
     expect(studioInfo.name).toBe('Mochi Studio');
-    expect(studioInfo.version).toBe('26.1.9-creator');
-    expect(studioInfo.semver).toBe('0.2.13');
+    expect(studioInfo.version).toBe('26.1.10-creator');
+    expect(studioInfo.semver).toBe('0.2.14');
     expect(studioInfo.channel).toBe('beta');
 
     const webInfo = getAppVersionInfo('web');
@@ -45,7 +45,7 @@ describe('App Version Separation: Independent Release Cycles', () => {
 
     Object.values(MOCHI_VERSIONS).forEach((entry) => {
       expect(entry.version.startsWith('26.')).toBe(true);
-      expect(entry.semver).toBe('0.2.13');
+      expect(entry.semver).toBe(entry === MOCHI_VERSIONS.studio ? '0.2.14' : '0.2.13');
     });
   });
 
@@ -55,7 +55,7 @@ describe('App Version Separation: Independent Release Cycles', () => {
   });
 
   it('formats standardized user-facing version badges', () => {
-    expect(formatVersionBadge(MOCHI_VERSIONS.studio)).toBe('Mochi Studio v26.1.9-creator (0.2.13)');
+    expect(formatVersionBadge(MOCHI_VERSIONS.studio)).toBe('Mochi Studio v26.1.10-creator (0.2.14)');
     expect(formatVersionBadge(MOCHI_VERSIONS.web)).toBe('Mochi Web Portal v26.2.13 (0.2.13)');
     expect(formatVersionBadge(MOCHI_VERSIONS.engine)).toBe('Mochi 3D Engine v26.2.13-engine (0.2.13)');
   });

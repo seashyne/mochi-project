@@ -14,18 +14,18 @@ export interface RibbonButtonProps {
 }
 
 const BASE =
-  'group flex flex-col items-center justify-center gap-1 min-w-[52px] px-2 py-1 rounded-lg border text-[10.5px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out select-none';
+  'studio-command group flex flex-col items-center justify-center gap-1 min-w-[52px] px-2 py-1 rounded-[var(--studio-radius-control)] border text-[11px] font-medium leading-none transition-studio-transform duration-fast ease-studio-out select-none';
 const IDLE =
   'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/90';
 const ACTIVE =
-  'border-studio-accent/55 bg-studio-accent/18 text-studio-text font-semibold';
+  'border-studio-accent/55 bg-studio-accent/[0.14] text-studio-text font-semibold';
 const DISABLED = 'opacity-35 cursor-not-allowed';
 
 export const RibbonButton: React.FC<RibbonButtonProps> = ({
   icon,
   label,
   onClick,
-  active = false,
+  active,
   disabled = false,
   title,
   testId
@@ -34,6 +34,7 @@ export const RibbonButton: React.FC<RibbonButtonProps> = ({
     type="button"
     onClick={onClick}
     disabled={disabled}
+    aria-pressed={active}
     title={title ?? label}
     data-testid={testId}
     className={`${BASE} ${active ? ACTIVE : IDLE} ${disabled ? DISABLED : ''}`}

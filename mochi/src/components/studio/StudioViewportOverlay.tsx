@@ -49,10 +49,10 @@ export interface StudioViewportOverlayProps {
   onCancelPlacement?: () => void;
 }
 
-const pillBtn = 'px-2 py-1 rounded-[var(--studio-radius-control)] text-xs font-medium flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out';
+const pillBtn = 'studio-command min-h-7 px-2 py-1 rounded-[var(--studio-radius-control)] text-xs font-medium flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out';
 const activeBtn = 'bg-studio-accent/20 text-studio-text ring-1 ring-studio-accent/45 font-semibold';
 const idleBtn = 'text-studio-muted hover:text-studio-text hover:bg-studio-card/75';
-const hudShell = 'flex items-center gap-0.5 p-1 rounded-xl bg-studio-panel/85 border border-studio-border/55 backdrop-blur-md text-studio-text shadow-xl';
+const hudShell = 'flex items-center gap-0.5 p-1 rounded-[var(--studio-radius-panel)] bg-studio-panel/95 border border-studio-border/55 backdrop-blur-md text-studio-text shadow-xl';
 
 export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
   activeGizmoMode, onGizmoMode, gizmoSpace = 'local', onToggleGizmoSpace,
@@ -86,12 +86,13 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
               type="button"
               aria-pressed={activeGizmoMode === g.mode}
               aria-label={g.title}
+              aria-keyshortcuts={g.key}
               onClick={() => onGizmoMode(g.mode)}
               title={g.title}
               className={`${pillBtn} ${activeGizmoMode === g.mode ? activeBtn : idleBtn}`}
             >
               {g.icon}
-              <span>{g.key}</span>
+              <kbd className="font-mono text-[11px] font-semibold">{g.key}</kbd>
             </button>
           ))}
           <span role="separator" aria-orientation="vertical" className="w-px h-4 mx-0.5 bg-studio-border/60" />

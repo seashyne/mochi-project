@@ -49,17 +49,18 @@ export const StudioRibbon: React.FC<{
   const Groups = GROUPS[activeTab];
   return (
     <div className="bg-studio-ribbon border-b border-studio-border/60 shrink-0 animate-studio-fade-in">
-      <div className="studio-ribbon-tabs flex items-center gap-0.5 px-3 h-8 border-b border-studio-border/40">
+      <div className="studio-ribbon-tabs overflow-x-auto [scrollbar-width:none] flex items-center gap-0.5 px-3 h-8 border-b border-studio-border/40">
         {TABS.map((tab) => (
           <button
             key={tab.id}
+            aria-pressed={activeTab === tab.id}
             type="button"
             onClick={() => onTab(tab.id)}
             data-testid={`studio-ribbon-tab-${tab.id}`}
-            className={`h-full px-3 text-[11.5px] font-semibold border-b-2 transition-studio-transform duration-fast ease-studio-out flex items-center ${
+            className={`studio-command shrink-0 h-full px-3 text-[11.5px] font-semibold border-b-2 transition-studio-transform duration-fast ease-studio-out flex items-center ${
               activeTab === tab.id
-                ? 'border-studio-accent text-studio-text'
-                : 'border-transparent text-studio-muted hover:text-studio-text'
+                ? 'border-studio-accent bg-studio-card/60 text-studio-text'
+                : 'border-transparent text-studio-muted hover:bg-studio-card hover:text-studio-text'
             }`}
           >
             {tab.label}

@@ -13,30 +13,33 @@ const base = (className = 'w-5 h-5') => ({
 
 export const IconGizmoMove: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M12 13V3.5m0 0-3 3M12 3.5l3 3" stroke={solid(T.success)} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M12 13h8.5m0 0-2.8-2.8M20.5 13l-2.8 2.8" stroke={solid(T.danger)} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M12 13 4.8 19.6m0 0 3.6-.3M4.8 19.6l.4-3.6" stroke={solid(T.accent)} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="12" cy="13" r="2.6" fill={solid(T.text)} />
+    <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 13V2.5M8.8 5.7 12 2.5l3.2 3.2" stroke={solid(T.success)} />
+      <path d="M12 13h9.5m-3.2-3.2 3.2 3.2-3.2 3.2" stroke={solid(T.danger)} />
+      <path d="M12 13 4 21m0-4.5V21h4.5" stroke={solid(T.accent)} />
+    </g>
+    <circle cx="12" cy="13" r="2.4" fill={solid(T.text)} />
   </svg>
 );
 
 export const IconGizmoRotate: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <ellipse cx="12" cy="12" rx="8.8" ry="4.4" transform="rotate(-28 12 12)" stroke={solid(T.accent)} strokeWidth="2.1" />
-    <ellipse cx="12" cy="12" rx="8.8" ry="4.4" transform="rotate(32 12 12)" stroke={solid(T.danger)} strokeWidth="2" />
-    <circle cx="12" cy="12" r="2.6" fill={solid(T.warning)} />
+    <circle cx="12" cy="12" r="7" fill={tint(T.accent, 0.12)} />
+    <path d="M4 8a9 9 0 0 1 16 0m0-5v5h-5" stroke={solid(T.accent)}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M20 16a9 9 0 0 1-16 0m0 5v-5h5" stroke={solid(T.text)}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="12" cy="12" r="2" fill={solid(T.text)} />
   </svg>
 );
 
 export const IconGizmoScale: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>
-    <path d="M12 13V5.5" stroke={solid(T.success)} strokeWidth="2.2" strokeLinecap="round" />
-    <path d="M12 13h7" stroke={solid(T.danger)} strokeWidth="2.2" strokeLinecap="round" />
-    <path d="m12 13-5.8 5.2" stroke={solid(T.accent)} strokeWidth="2.2" strokeLinecap="round" />
-    <rect x="9.5" y="2.8" width="5" height="5" rx="1.2" fill={solid(T.success)} />
-    <rect x="16.8" y="10.5" width="5" height="5" rx="1.2" fill={solid(T.danger)} />
-    <rect x="3" y="16" width="5" height="5" rx="1.2" fill={solid(T.accent)} />
-    <rect x="9.9" y="10.9" width="4.2" height="4.2" rx="1" fill={solid(T.text)} />
+    <rect x="3" y="3" width="18" height="18" rx="2" fill={tint(T.accent, 0.12)}
+      stroke={solid(T.accent)} strokeWidth="1.6" />
+    <path d="M10 14l7-7m-5 0h5v5" stroke={solid(T.text)}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="2" y="13" width="9" height="9" rx="1.5" fill={solid(T.accent)} />
   </svg>
 );
 

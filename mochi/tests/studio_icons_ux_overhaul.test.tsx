@@ -122,5 +122,10 @@ describe('Studio custom duotone/isometric iconography & UX overhaul', () => {
     expect(overlayHtml).toContain('var(--studio-success-rgb)');
     expect(overlayHtml).toContain('var(--studio-danger-rgb)');
     expect(overlayHtml).toContain('title="Translate Gizmo [W]"');
+    for (const key of ['W', 'E', 'R']) {
+      expect(overlayHtml).toContain(`aria-keyshortcuts="${key}"`);
+    }
+    const home = renderToString(<StudioRibbon activeTab="home" onTab={vi.fn()} actions={ribbonActions()} />);
+    expect(home).toMatch(/<button[^>]*aria-pressed="true"[^>]*title="Move"/);
   });
 });
