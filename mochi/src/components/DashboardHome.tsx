@@ -2,9 +2,12 @@
 // category filter bar, and full-width world discovery grid.
 
 import React, { useMemo, useState } from 'react';
-import { Compass, Flame, Info, Play } from 'lucide-react';
+import { Compass, Flame, Info, Play, Ticket } from 'lucide-react';
 import { GameCard3D } from './home/GameCard3D';
 import { HomeFriendsCarousel } from './home/HomeFriendsCarousel';
+import { PartyJoinBar } from './home/PartyJoinBar';
+import { partiesApi } from '../api/parties';
+import { useAuthStore } from '../store/useAuthStore';
 import {
   deduplicateGames,
   formatCompactCount,
@@ -37,9 +40,35 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onNavigateTab
 }) => {
   const { t } = useI18n();
+  const token = useAuthStore((state) => state.token);
   const socialFriends = useSocialStore((state) => state.friends);
   const [selectedCategory, setSelectedCategory] = useState<WorldCategory>('All');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [partyCodeBanner, setPartyCodeBanner] = useState<string | null>(null);
+
+  const inGameFriendsCount = useMemo(
+    () => socialFriends.filter((f) => f.presence === 'in_game').length,
+    [socialFriends]
+  );
+
+  const handleStartParty = async (game: GameSummary) => {
+    if (!token || !onFollowFriend) {
+      onPlayGame(game);
+      return;
+    }
+    try {
+      const party = await partiesApi.create(game.id, token);
+      setPartyCodeBanner(party.code);
+      try {
+        await navigator.clipboard.writeText(party.code);
+      } catch {
+        // Ignore clipboard denial
+      }
+      onFollowFriend(party.gameId, party.shard);
+    } catch {
+      onPlayGame(game);
+    }
+  };
 
   const uniqueGames = useMemo(
     () => [...deduplicateGames(games)].sort((a, b) => b.playCount - a.playCount),
@@ -69,6 +98,21 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         onFollowFriend={onFollowFriend}
         onOpenFriends={onNavigateTab ? () => onNavigateTab('friends') : undefined}
       />
+
+      {onFollowFriend && (
+        <PartyJoinBar
+          compact
+          inGameFriendsCount={inGameFriendsCount}
+          onJoinParty={(gameId, shard) => onFollowFriend(gameId, shard)}
+        />
+      )}
+
+      {partyCodeBanner && (
+        <div className="px-4 py-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 text-xs font-bold text-emerald-300 flex items-center gap-2">
+          <Ticket className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Party created: {partyCodeBanner} (copied to clipboard)</span>
+        </div>
+      )}
 
       {/* Focused Spotlight Hero Stage (Single Primary Play CTA) */}
       {activeHero && (
@@ -127,6 +171,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                   <span>{t.catalog.playNow}</span>
                 </button>
+
+                {token && onFollowFriend && (
+                  <button
+                    type="button"
+                    data-testid="hero-start-party-btn"
+                    onClick={() => void handleStartParty(activeHero)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/35 backdrop-blur-md transition-colors"
+                  >
+                    <Ticket className="w-4 h-4" aria-hidden="true" />
+                    <span>Play with Party</span>
+                  </button>
+                )}
 
                 {onInspectGame && (
                   <button

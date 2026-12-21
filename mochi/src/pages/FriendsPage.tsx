@@ -5,6 +5,7 @@ import { AlertCircle, Hash, Loader2, MessageSquare, Play, Search, Trash2, UserPl
 import { PageHeader } from '../components/pages/PageHeader';
 import { PageEmpty } from '../components/pages/PageEmpty';
 import { AvatarFrame } from '../components/common/AvatarFrame';
+import { PartyJoinBar } from '../components/home/PartyJoinBar';
 import { buildAvatarSnapshotSvg } from '../engine/avatar/avatarSnapshot';
 import { PresenceBadge } from '../components/common/PresenceBadge';
 import { useI18n } from '../i18n/context';
@@ -111,6 +112,13 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({ onOpenMessages, onFoll
           </p>
         )}
       </form>
+
+      {onFollowFriend && (
+        <PartyJoinBar
+          onJoinParty={(gameId, shard) => onFollowFriend(gameId, shard)}
+          inGameFriendsCount={friends.filter((f) => f.presence === 'in_game').length}
+        />
+      )}
 
       {/* Filter Toolbar (only when friends exist) */}
       {friends.length > 0 && (

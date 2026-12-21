@@ -2,7 +2,7 @@
 // and bottom metadata row (Genre + Like/Player counts) with accessible full-card button trigger.
 
 import React from 'react';
-import { Play, ThumbsUp, Users, Sparkles } from 'lucide-react';
+import { Film, Play, ThumbsUp, Users, Sparkles } from 'lucide-react';
 import { GameSummary } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import { formatCompactCount, resolveGameThumbnail, GameCoverEmpty } from './gameThumbHelpers';
@@ -64,6 +64,13 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
           </div>
         )}
 
+        {game.previewVideoUrl && (
+          <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-bold text-white">
+            <Film className="w-3 h-3" aria-hidden="true" />
+            <span>Preview</span>
+          </div>
+        )}
+
         <div className="absolute bottom-2.5 end-2.5 z-20 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-mochi-ui duration-base">
           <button
             type="button"
@@ -97,9 +104,11 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
               {game.title}
             </button>
           </h3>
-          {tag && (
-            <div className="text-[11px] font-semibold text-[color:var(--mochi-text-muted)] truncate">
-              {tag}
+          {(tag || game.creatorName) && (
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--mochi-text-muted)] truncate">
+              {tag && <span className="truncate">{tag}</span>}
+              {tag && game.creatorName && <span aria-hidden="true">•</span>}
+              {game.creatorName && <span className="truncate">by {game.creatorName}</span>}
             </div>
           )}
           <p className="mochi-game-desc">

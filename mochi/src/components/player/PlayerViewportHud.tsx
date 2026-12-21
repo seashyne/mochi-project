@@ -64,6 +64,8 @@ export interface PlayerViewportHudProps {
   onUpdateSettings: (patch: Partial<GameSettingsValues>) => void;
   onSetQualityLevel: (level: number) => void;
   onResetDefaults: () => void;
+  isEmoteWheelOpen?: boolean;
+  onToggleEmoteWheel?: () => void;
 }
 
 export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
@@ -74,7 +76,8 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
   initialReportTarget, pauseLabel, resumeLabel, resetLabel, experienceCapabilities, inputRef,
   onTogglePause, onRestart, onToggleFullscreen, onToggleChat, onCloseChat,
   onToggleTabRoster, onCloseTabRoster, onToggleSidebar, onOpenSettings, onCloseSettings,
-  onLeaveGame, onToggleMutePeer, onOpenReportPeer, onUpdateSettings, onSetQualityLevel, onResetDefaults
+  onLeaveGame, onToggleMutePeer, onOpenReportPeer, onUpdateSettings, onSetQualityLevel, onResetDefaults,
+  isEmoteWheelOpen, onToggleEmoteWheel
 }) => {
   const allowShiftLock = experienceCapabilities?.allowShiftLock ?? true;
   const classicChatEnabled = experienceCapabilities?.classicChatEnabled ?? true;
@@ -87,6 +90,8 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       isMenuOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
       isTouchPadVisible={settings.showTouchPad} micMuted={settings.micMuted} cameraLockMode={settings.cameraLockMode}
       playerCount={peers.length}
+      gameId={displayGame?.id} roomId={roomId} shard={shard} inviteUrl={inviteUrl}
+      isEmoteWheelOpen={isEmoteWheelOpen} onToggleEmoteWheel={onToggleEmoteWheel}
       allowShiftLock={allowShiftLock} classicChatEnabled={classicChatEnabled} voiceChatEnabled={voiceChatEnabled}
       onToggleMicMute={() => onUpdateSettings({ micMuted: !settings.micMuted })}
       onToggleShiftLock={() => onUpdateSettings({ cameraLockMode: settings.cameraLockMode === 'shift_lock' ? 'free' : 'shift_lock' })}

@@ -99,10 +99,16 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
                 {friend.name}
               </div>
               {isInGame && friend.currentGameId && onFollowFriend ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 text-[10px] font-bold max-w-full truncate">
-                  <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{p.homeJoinFriend}</span>
-                </span>
+                <div className="w-full space-y-1">
+                  <div className="text-[10px] font-medium text-[color:var(--mochi-text-sub)] truncate w-full">
+                    {friend.currentGameTitle || p.friendInGame}
+                    {typeof friend.currentShard === 'number' ? ` #${friend.currentShard}` : ''}
+                  </div>
+                  <span className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 text-[10px] font-bold max-w-full truncate">
+                    <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{p.homeJoinFriend}</span>
+                  </span>
+                </div>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[10px] text-[color:var(--mochi-text-muted)] truncate w-full justify-center">
                   {isStudio && <Hammer className="w-2.5 h-2.5 text-sky-400 shrink-0" aria-hidden="true" />}

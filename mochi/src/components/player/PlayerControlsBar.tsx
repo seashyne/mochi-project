@@ -45,6 +45,12 @@ export interface PlayerControlsBarProps {
   allowShiftLock?: boolean;
   classicChatEnabled?: boolean;
   voiceChatEnabled?: boolean;
+  gameId?: string;
+  roomId?: string;
+  shard?: number | null;
+  inviteUrl?: string | null;
+  isEmoteWheelOpen?: boolean;
+  onToggleEmoteWheel?: () => void;
 }
 
 const KEYBIND_HINTS: { keyLabel: string; action: string }[] = [
@@ -84,7 +90,13 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
   playerCount,
   allowShiftLock = true,
   classicChatEnabled = true,
-  voiceChatEnabled = true
+  voiceChatEnabled = true,
+  gameId,
+  roomId,
+  shard,
+  inviteUrl,
+  isEmoteWheelOpen,
+  onToggleEmoteWheel
 }) => {
   if (variant === 'floating') {
     return (
@@ -107,6 +119,12 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
         allowShiftLock={allowShiftLock}
         classicChatEnabled={classicChatEnabled}
         voiceChatEnabled={voiceChatEnabled}
+        gameId={gameId}
+        roomId={roomId}
+        shard={shard}
+        inviteUrl={inviteUrl}
+        isEmoteWheelOpen={isEmoteWheelOpen}
+        onToggleEmoteWheel={onToggleEmoteWheel}
         pauseLabel={pauseLabel}
         resumeLabel={resumeLabel}
         resetLabel={resetLabel}

@@ -1,7 +1,7 @@
 // Tonnam Beta floating in-game HUD overlay:
 // Game-launcher glass capsules with real SVG icons, keycap hints, live pulse, and GPU motion.
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Crosshair,
   Maximize2,
@@ -10,11 +10,14 @@ import {
   Minimize2,
   MessageSquare,
   SlidersHorizontal,
+  Smile,
+  UserPlus,
   Users
 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import type { CameraLockMode } from '../../store/useGameSettingsStore';
 import { BrandIcon } from '../common/CoinIcon';
+import { InGamePartyInvitePopover } from './InGamePartyInvitePopover';
 
 export interface FloatingPlayerHudProps {
   title: string;
@@ -46,6 +49,12 @@ export interface FloatingPlayerHudProps {
   allowShiftLock?: boolean;
   classicChatEnabled?: boolean;
   voiceChatEnabled?: boolean;
+  gameId?: string;
+  roomId?: string;
+  shard?: number | null;
+  inviteUrl?: string | null;
+  isEmoteWheelOpen?: boolean;
+  onToggleEmoteWheel?: () => void;
 }
 
 export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
@@ -66,9 +75,16 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
   onToggleShiftLock,
   allowShiftLock = true,
   classicChatEnabled = true,
-  voiceChatEnabled = true
+  voiceChatEnabled = true,
+  gameId,
+  roomId,
+  shard = null,
+  inviteUrl = null,
+  isEmoteWheelOpen = false,
+  onToggleEmoteWheel
 }) => {
   const { t } = useI18n();
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
   return (
     <div className="mochi-player-topbar mochi-hud-enter-top absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 pointer-events-none">
@@ -168,10 +184,48 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             <Crosshair className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
+
+        {onToggleEmoteWheel && (
+          <button
+            type="button"
+            data-testid="hud-emote-btn"
+            onClick={onToggleEmoteWheel}
+            aria-pressed={isEmoteWheelOpen}
+            aria-label="Emotes (B)"
+            title="Emotes (B)"
+            className={`mochi-hud-btn mochi-pressable mochi-hud-hover px-2.5 text-xs font-bold ${
+              isEmoteWheelOpen
+                ? 'mochi-hud-active-pill mochi-hud-accent-text'
+                : 'mochi-hud-text mochi-hud-text-sub'
+            }`}
+          >
+            <Smile className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      {/* Top-Right: Live Players Roster (Tab) + Fullscreen */}
+      {/* Top-Right: 1-Click Party Invite + Live Players Roster (Tab) + Fullscreen */}
       <div className="mochi-hud-pill inline-flex items-center gap-1.5 p-1.5 rounded-2xl pointer-events-auto shrink-0">
+        {(gameId || shard !== null || inviteUrl) && (
+          <button
+            type="button"
+            data-testid="hud-invite-party-btn"
+            aria-expanded={isInviteOpen}
+            onClick={() => setIsInviteOpen((prev) => !prev)}
+            title="Invite friends & Party Code"
+            className={`mochi-hud-btn mochi-pressable px-2.5 text-xs font-bold ${
+              isInviteOpen
+                ? 'mochi-hud-accent-btn shadow-md'
+                : 'mochi-hud-text mochi-hud-hover'
+            }`}
+          >
+            <UserPlus className={`w-4 h-4 ${isInviteOpen ? 'text-current' : 'mochi-hud-accent-text'}`} aria-hidden="true" />
+            <span className="mochi-hud-label-wide">Invite</span>
+            {typeof shard === 'number' && (
+              <span className={`hidden sm:inline font-mono text-[10px] ${isInviteOpen ? 'opacity-85' : 'mochi-hud-text-sub'}`}>#{shard}</span>
+            )}
+          </button>
+        )}
         {onToggleTabRoster && (
           <button
             type="button"
@@ -209,6 +263,16 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
           )}
         </button>
       </div>
+
+      <InGamePartyInvitePopover
+        open={isInviteOpen}
+        gameId={gameId}
+        roomId={roomId}
+        shard={shard}
+        inviteUrl={inviteUrl}
+        playerCount={playerCount}
+        onClose={() => setIsInviteOpen(false)}
+      />
     </div>
   );
 };

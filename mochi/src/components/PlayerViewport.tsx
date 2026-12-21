@@ -168,6 +168,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
           onToggleMutePeer={roster.toggleMutePeer}
           onOpenReportPeer={(peer) => { setInitialReportTarget({ type: 'player', userId: peer.id, username: peer.username }); openSettings(); }}
           onUpdateSettings={updateSettings} onSetQualityLevel={setQualityLevel} onResetDefaults={resetDefaults}
+          isEmoteWheelOpen={m30.isEmoteWheelOpen} onToggleEmoteWheel={m30.toggleEmoteWheel}
         />
         <PlayerStageModals
           product={m30.promptProduct} buying={m30.buying} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase}
