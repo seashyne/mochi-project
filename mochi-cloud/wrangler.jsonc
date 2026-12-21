@@ -20,7 +20,8 @@
     "EMAIL_FROM_NAME": "Mochi Platform",
     "ESCROW_HOLD_DAYS": "14",
     "DEVEX_KYC_REQUIRED": "true",
-    "USD_TO_THB_RATE": "35.00"
+    "USD_TO_THB_RATE": "35.00",
+    "DEDICATED_SERVER_REGIONS": "{\"sg\":\"https://mochi-game-server-sg.fly.dev\",\"th\":\"https://mochi-game-server-sg.fly.dev\",\"sin\":\"https://mochi-game-server-sg.fly.dev\"}"
   },
   "triggers": {
     "crons": ["0 */6 * * *"]
