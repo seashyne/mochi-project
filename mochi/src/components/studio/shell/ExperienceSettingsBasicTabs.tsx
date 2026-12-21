@@ -107,12 +107,7 @@ export const ExpBasicInfoTab: React.FC<ExpBasicInfoProps> = ({
           <div className="text-[11px] text-studio-muted">{studioT.expSettingsVersioningHint}</div>
         </div>
         {onOpenPublish && (
-          <button
-            type="button"
-            data-testid="exp-settings-open-publish-btn"
-            onClick={onOpenPublish}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-accent/15 hover:bg-studio-accent/25 border border-studio-accent/40 text-xs font-semibold text-studio-accent shrink-0 transition-studio-transform duration-fast ease-studio-out"
-          >
+          <button type="button" data-testid="exp-settings-open-publish-btn" onClick={onOpenPublish} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-accent/15 hover:bg-studio-accent/25 border border-studio-accent/40 text-xs font-semibold text-studio-accent shrink-0 transition-studio-transform duration-fast ease-studio-out">
             <Rocket className="w-3.5 h-3.5" />
             <span>{studioT.expSettingsOpenPublishBtn}</span>
           </button>
@@ -272,25 +267,33 @@ export const ExpSecurityTab: React.FC<{
 export const ExpMonetizationTab: React.FC<{
   settings: ExperienceSettings;
   onChange: (patch: Partial<ExperienceSettings>) => void;
-}> = ({ settings, onChange }) => (
+  onOpenMonetizationManager?: () => void;
+}> = ({ settings, onChange, onOpenMonetizationManager }) => (
   <div className="space-y-4">
     <section className="p-3.5 rounded-xl bg-studio-surface/70 border border-studio-border/60 space-y-3">
       <SwitchItem label="Paid Access" hint="Require a one-time Mochi Coin unlock before entering" checked={settings.paidAccessEnabled} onChange={(paidAccessEnabled) => onChange({ paidAccessEnabled })} />
       {settings.paidAccessEnabled && (
         <label className="block space-y-1 pt-2 border-t border-studio-border/40">
           <span className="text-[11px] font-medium text-studio-muted">Access Price (Mochi Coins)</span>
-          <input
-            type="number" min="0" max="100000" step="5" value={settings.paidAccessPrice}
-            onChange={(e) => onChange({ paidAccessPrice: Number(e.target.value) })}
-            className={`${fieldClass} max-w-[180px] tabular-nums`}
-          />
+          <input type="number" min="0" max="100000" step="5" value={settings.paidAccessPrice} onChange={(e) => onChange({ paidAccessPrice: Number(e.target.value) })} className={`${fieldClass} max-w-[180px] tabular-nums`} />
         </label>
       )}
     </section>
-
     <section className="p-3.5 rounded-xl bg-studio-surface/70 border border-studio-border/60 divide-y divide-studio-border/40">
       <SwitchItem label="Enable Game Passes" hint="Allow permanent VIP perks, tools, and unlocks in this experience" checked={settings.allowGamePasses} onChange={(allowGamePasses) => onChange({ allowGamePasses })} />
       <SwitchItem label="Enable Developer Products" hint="Allow consumable currency packs, revives, and boosts" checked={settings.allowDeveloperProducts} onChange={(allowDeveloperProducts) => onChange({ allowDeveloperProducts })} />
     </section>
+    {onOpenMonetizationManager && (
+      <section className="p-3.5 rounded-xl bg-studio-surface/70 border border-studio-accent/35 flex items-center justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-studio-text">GamePasses, Products &amp; Revenue (85% Share)</div>
+          <div className="text-[11px] text-studio-muted">Create passes, edit pricing, copy Luau scripts, and track live payouts</div>
+        </div>
+        <button type="button" data-testid="exp-settings-open-monetization-btn" onClick={onOpenMonetizationManager} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-accent/15 hover:bg-studio-accent/25 border border-studio-accent/40 text-xs font-semibold text-studio-accent shrink-0">
+          <Rocket className="w-3.5 h-3.5" />
+          <span>Manage Items &amp; Analytics</span>
+        </button>
+      </section>
+    )}
   </div>
 );

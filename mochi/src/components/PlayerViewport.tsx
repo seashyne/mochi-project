@@ -171,7 +171,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
           isEmoteWheelOpen={m30.isEmoteWheelOpen} onToggleEmoteWheel={m30.toggleEmoteWheel}
         />
         <PlayerStageModals
-          product={m30.promptProduct} buying={m30.buying} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase}
+          product={m30.promptProduct} buying={m30.buying} error={m30.purchaseError} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase}
           isEmoteWheelOpen={m30.isEmoteWheelOpen} activeEmoteId={m30.activeEmoteId}
           customEmotes={m30.emoteCatalog.map(({ id, label }) => ({ id, label }))}
           onTriggerEmote={m30.triggerEmote} onCloseEmoteWheel={m30.closeEmoteWheel}

@@ -56,11 +56,13 @@ export const StudioHubTopBar: React.FC<StudioHubTopBarProps> = ({
       ? 'Starter Templates'
       : activeSection === 'projects'
         ? 'Project Files'
-        : activeSection === 'community'
-          ? 'Community Groups'
-          : activeSection === 'account'
-            ? 'Account & Settings'
-            : 'Experience Hub';
+        : activeSection === 'analytics'
+          ? 'Creator Analytics & Monetization'
+          : activeSection === 'community'
+            ? 'Community Groups'
+            : activeSection === 'account'
+              ? 'Account & Settings'
+              : 'Experience Hub';
 
   return (
     <div className="h-14 px-6 border-b border-studio-border bg-studio-ribbon/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">

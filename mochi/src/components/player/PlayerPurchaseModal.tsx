@@ -37,6 +37,7 @@ export const PlayerStageModals: React.FC<
 export interface PlayerPurchaseModalProps {
   product: GameProduct | null;
   buying: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -44,6 +45,7 @@ export interface PlayerPurchaseModalProps {
 export const PlayerPurchaseModal: React.FC<PlayerPurchaseModalProps> = ({
   product,
   buying,
+  error,
   onConfirm,
   onCancel
 }) => {
@@ -64,9 +66,15 @@ export const PlayerPurchaseModal: React.FC<PlayerPurchaseModalProps> = ({
         </div>
 
         <div className="space-y-1">
-          <p className="font-bold text-sm mochi-hud-text">{product.name}</p>
+          <div className="flex items-center gap-2">
+            <p className="font-bold text-sm mochi-hud-text">{product.name}</p>
+            <span className="px-2 py-0.5 rounded-full bg-[color:var(--player-hover)] text-[10px] font-bold uppercase mochi-hud-text-sub">
+              {product.productType === 'gamepass' ? 'GamePass' : 'DevProduct'}
+            </span>
+          </div>
           {product.description && <p className="text-xs mochi-hud-text-sub">{product.description}</p>}
           <p className="font-mono text-sm font-bold text-amber-300 pt-1">{product.priceCoins} MC</p>
+          {error && <p className="text-xs font-semibold text-rose-400 pt-1">{error}</p>}
         </div>
 
         <div className="flex justify-end gap-2">

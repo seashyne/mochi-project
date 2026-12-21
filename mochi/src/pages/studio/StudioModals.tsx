@@ -36,6 +36,7 @@ export interface StudioModalsProps {
   onExportFile: () => void;
   onOpenProject?: (projectId: string) => void;
   onOpenPublish?: () => void;
+  onOpenAnalytics?: () => void;
 }
 
 export const StudioModals: React.FC<StudioModalsProps> = ({
@@ -44,7 +45,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
   isExperienceSettingsOpen, onCloseExperienceSettings,
   experienceSettings, onUpdateExperienceSettings, onResetExperienceSettings,
   onUpdateMeta, onSaveNow, onSaveSnapshot, onSaveAsCopy, onRestoreArchive,
-  onImportFile, onExportFile, onOpenProject, onOpenPublish
+  onImportFile, onExportFile, onOpenProject, onOpenPublish, onOpenAnalytics
 }) => (
   <>
     <StudioTeamControls team={team} />
@@ -82,6 +83,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
       onReset={onResetExperienceSettings}
       onSaveNow={onSaveNow}
       onOpenPublish={onOpenPublish}
+      onOpenAnalytics={onOpenAnalytics}
     />
   </>
 );

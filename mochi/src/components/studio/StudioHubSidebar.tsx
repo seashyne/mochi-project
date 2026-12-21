@@ -2,7 +2,7 @@
 // Includes Workspace/Group Switcher, spacious navigation, startup workspace mode, and interactive footer.
 
 import React from 'react';
-import { Plus, Settings, Users } from 'lucide-react';
+import { BarChart3, Plus, Settings, Users } from 'lucide-react';
 import { isTauri } from '../../native/tauriBridge';
 import { useI18n } from '../../i18n/context';
 import { useStudioPreferences } from '../../store/useStudioPreferences';
@@ -20,7 +20,7 @@ import {
 } from './icons';
 import type { ProjectSourceFilter } from './useStudioHubProjects';
 
-export type StudioHubSection = 'workspace' | 'templates' | 'projects' | 'community' | 'account';
+export type StudioHubSection = 'workspace' | 'templates' | 'projects' | 'analytics' | 'community' | 'account';
 
 export interface StudioHubSidebarProps {
   activeSection: StudioHubSection;
@@ -143,6 +143,9 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
           </button>
           <button type="button" onClick={() => onSection('templates')} className={navBtn(activeSection === 'templates')}>
             <span className="flex items-center gap-2.5"><IconParticle className="w-4 h-4" /><span>Starter Templates</span></span>
+          </button>
+          <button type="button" data-testid="hub-nav-analytics" onClick={() => onSection('analytics')} className={navBtn(activeSection === 'analytics')}>
+            <span className="flex items-center gap-2.5"><BarChart3 className="w-4 h-4" aria-hidden="true" /><span>{t.creatorPortal.monetizationTitle}</span></span>
           </button>
           <button type="button" data-testid="hub-nav-community" onClick={() => onSection('community')} className={navBtn(activeSection === 'community')}>
             <span className="flex items-center gap-2.5"><Users className="w-4 h-4" aria-hidden="true" /><span>{t.team.communityNavLabel}</span></span>

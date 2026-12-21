@@ -75,6 +75,7 @@ export interface StudioPublishView {
   onRestoreArchive?: (archive: Omit<StudioArchivePayload, 'format'>) => void;
   onExportMochi?: () => void;
   onImportMochi?: () => void;
+  onOpenPublish?: () => void;
   onClosePublish?: () => void;
 }
 
@@ -157,7 +158,15 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
       />
     );
   } else if (view === 'analytics') {
-    overlay = <StudioAnalyticsPanel gameId={publish.slug} token={publish.token ?? null} />;
+    overlay = (
+      <StudioAnalyticsPanel
+        gameId={publish.gameId}
+        gameSlug={publish.slug}
+        gameTitle={publish.title}
+        token={publish.token ?? null}
+        onOpenPublish={publish.onOpenPublish}
+      />
+    );
   }
 
   return (

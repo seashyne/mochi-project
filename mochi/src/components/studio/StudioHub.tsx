@@ -14,6 +14,7 @@ import { StudioHubTemplates } from './StudioHubTemplates';
 import { StudioHubRecentList } from './StudioHubRecentList';
 import { StudioHubCommunitySection } from './StudioHubCommunitySection';
 import { StudioHubAccountSection } from './StudioHubAccountSection';
+import { StudioAnalyticsPanel } from './StudioAnalyticsPanel';
 import { StudioHubSidebar, type StudioHubSection } from './StudioHubSidebar';
 import type { StudioWorkspaceMode } from './StudioHubWorkspaceSwitcher';
 import { StudioHubTopBar } from './StudioHubTopBar';
@@ -167,7 +168,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   const needsFirstGroup = workspaceMode === 'group' && !activeGroup;
   const showTemplates = !needsFirstGroup && (activeSection === 'workspace' || activeSection === 'templates');
   const showProjects = !needsFirstGroup && (activeSection === 'workspace' || activeSection === 'projects');
-  const showCommunity = activeSection === 'community' || (needsFirstGroup && activeSection !== 'account');
+  const showCommunity = activeSection === 'community' || (needsFirstGroup && activeSection !== 'account' && activeSection !== 'analytics');
   const displayNotice = groupNotice || notice;
 
   return (
@@ -202,20 +203,21 @@ export const StudioHub: React.FC<StudioHubProps> = ({
 
         <div aria-hidden="true" className="h-px w-full shrink-0 bg-studio-ribbon" />
 
-        <main className="flex-1 overflow-y-auto studio-scroll p-6 space-y-7">
+        <main className={`flex-1 overflow-y-auto studio-scroll ${activeSection === 'analytics' ? 'flex flex-col' : 'p-6 space-y-7'}`}>
           {displayNotice && (
             <div className="px-3.5 py-2.5 rounded-xl bg-studio-panel border border-studio-accent/40 text-xs font-medium text-studio-accent">
               {displayNotice}
             </div>
           )}
 
+          {activeSection === 'analytics' && (
+            <StudioAnalyticsPanel token={token} onRequireAuth={onRequireAuth} />
+          )}
+
           {showCommunity && (
             <StudioHubCommunitySection
               activeGroupId={activeGroupId}
-              onSelectActiveGroup={(gid) => {
-                handleSelectGroup(gid);
-                if (gid) setActiveSection('workspace');
-              }}
+              onSelectActiveGroup={(gid) => { handleSelectGroup(gid); if (gid) setActiveSection('workspace'); }}
               onOpenMap={onOpenMap}
               onRequireAuth={onRequireAuth}
             />
@@ -223,12 +225,9 @@ export const StudioHub: React.FC<StudioHubProps> = ({
 
           {activeSection === 'account' && (
             <StudioHubAccountSection
-              theme={theme}
-              presetName={activeThemeName}
-              onToggleTheme={handleToggleStudioTheme}
+              theme={theme} presetName={activeThemeName} onToggleTheme={handleToggleStudioTheme}
               onOpenAuthMode={onOpenAuthMode ?? (() => onRequireAuth?.())}
-              onSignOut={onSignOut ?? logout}
-              onBackToPortal={onBackToPortal}
+              onSignOut={onSignOut ?? logout} onBackToPortal={onBackToPortal}
             />
           )}
 

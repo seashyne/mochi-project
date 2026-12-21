@@ -208,7 +208,8 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onDescriptionChange: versioning.setDescription, onChangelogChange: versioning.setChangelog, onSubmit: persistence.submitPublish, onCaptureThumbnail: () => sceneEngine.captureThumbnail(),
         onSaveDraftNow: () => persistence.saveDraft(), onSaveSnapshot: (label) => persistence.saveSnapshot(label),
         onRestoreArchive: (arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); },
-        onExportMochi: handleExportProject, onImportMochi: handleImportProject, onClosePublish: () => setRibbonTab('home')
+        onExportMochi: handleExportProject, onImportMochi: handleImportProject,
+        onOpenPublish: () => setRibbonTab('publish'), onClosePublish: () => setRibbonTab('home')
       }}
       play={isPlaying ? {
         objects, title: versioning.title, environment, experienceSettings, scriptCode,
@@ -265,6 +266,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         onRestoreArchive={(arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); }}
         onImportFile={handleImportProject} onExportFile={handleExportProject} onOpenProject={onOpenProject}
         onOpenPublish={() => setRibbonTab('publish')}
+        onOpenAnalytics={() => setRibbonTab('analytics')}
       />
       {viewportMenu.menuNode}
     </>

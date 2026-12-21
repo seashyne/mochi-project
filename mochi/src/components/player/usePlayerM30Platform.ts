@@ -26,6 +26,7 @@ export function usePlayerM30Platform(opts: {
   const teleportDataRef = useRef<unknown>(readPendingTeleportData());
   const [promptProduct, setPromptProduct] = useState<GameProduct | null>(null);
   const [buying, setBuying] = useState(false);
+  const [purchaseError, setPurchaseError] = useState<string | null>(null);
   const [isEmoteWheelOpen, setIsEmoteWheelOpen] = useState(false);
   const [activeEmoteId, setActiveEmoteId] = useState<string | null>(null);
   const [emoteCatalog, setEmoteCatalog] = useState<PlayerEmote[]>([]);
@@ -136,19 +137,23 @@ export function usePlayerM30Platform(opts: {
   const confirmPurchase = async () => {
     if (!promptProduct || !token) return;
     setBuying(true);
+    setPurchaseError(null);
     try {
       const res = await billingApi.buyProduct(promptProduct.id, token);
       ownedPassIdsRef.current = new Set(res.ownedPassIds);
       useAuthStore.getState().updateUser({ coins: res.balance });
       runtimeRef.current?.state.notify(`${promptProduct.name} unlocked`, 3);
       setPromptProduct(null);
-    } catch { /* keep prompt open */ } finally {
+    } catch (err) {
+      setPurchaseError(err instanceof Error ? err.message : 'Purchase failed');
+    } finally {
       setBuying(false);
     }
   };
 
   return {
-    promptProduct, buying, confirmPurchase, cancelPurchase: () => setPromptProduct(null),
+    promptProduct, buying, purchaseError, confirmPurchase,
+    cancelPurchase: () => { setPromptProduct(null); setPurchaseError(null); },
     isEmoteWheelOpen, activeEmoteId, emoteCatalog, emoteRef,
     toggleEmoteWheel: () => setIsEmoteWheelOpen((prev) => !prev),
     closeEmoteWheel: () => setIsEmoteWheelOpen(false),

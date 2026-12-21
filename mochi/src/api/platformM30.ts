@@ -46,6 +46,68 @@ export interface CreatorRevenueSummary {
   byGame: Array<{ gameId: string; salesCount: number; grossCoins: number; creatorPayout: number }>;
 }
 
+export interface CreatorGameAnalytics {
+  gameId: string;
+  slug: string;
+  title: string;
+  status: string;
+  playCount: number;
+  productCount: number;
+  salesCount: number;
+  grossCoins: number;
+  creatorPayout: number;
+  sessions: number;
+  avgFps: number;
+  avgSessionSeconds: number;
+  crashes: number;
+}
+
+export interface CreatorDailyPoint {
+  date: string;
+  grossCoins: number;
+  creatorPayout: number;
+  salesCount: number;
+}
+
+export interface CreatorRecentSale {
+  id: string;
+  productId: string;
+  productName: string;
+  gameId: string;
+  gameTitle: string;
+  productType: GameProductType;
+  priceCoins: number;
+  creatorPayout: number;
+  platformFee: number;
+  createdAt: string;
+}
+
+export interface CreatorAnalyticsDashboard {
+  creatorSharePercent: number;
+  wallet: {
+    balance: number;
+    earnedBalance: number;
+    earnedPending: number;
+  };
+  totals: {
+    publishedGames: number;
+    totalPlays: number;
+    totalSessions: number;
+    avgFps: number;
+    avgSessionSeconds: number;
+    totalCrashes: number;
+    totalGrossCoins: number;
+    totalCreatorPayout: number;
+    totalPlatformFee: number;
+    totalSales: number;
+    gamePassSales: number;
+    devProductSales: number;
+  };
+  dailySeries: CreatorDailyPoint[];
+  games: CreatorGameAnalytics[];
+  recentSales: CreatorRecentSale[];
+}
+
 export interface OrderedDataEntry {
   key: string;
   value: number;
@@ -109,9 +171,35 @@ export const billingApi = {
     );
   },
 
+  manageProducts(gameId: string, token: string) {
+    return defaultApiClient.get<{ success: boolean; gameId: string; products: GameProduct[] }>(
+      `/api/v1/billing/games/${encodeURIComponent(gameId)}/products/manage`,
+      authHeaders(token)
+    );
+  },
+
+  updateProduct(
+    productId: string,
+    token: string,
+    patch: { name?: string; description?: string; priceCoins?: number; icon?: string; active?: boolean }
+  ) {
+    return defaultApiClient.patch<{ success: boolean; product: GameProduct }>(
+      `/api/v1/billing/products/${encodeURIComponent(productId)}`,
+      patch,
+      authHeaders(token)
+    );
+  },
+
   getCreatorRevenue(token: string) {
     return defaultApiClient.get<{ success: boolean; summary: CreatorRevenueSummary }>(
       '/api/v1/billing/creator/revenue',
+      authHeaders(token)
+    );
+  },
+
+  getCreatorAnalytics(token: string, days = 14) {
+    return defaultApiClient.get<{ success: boolean; analytics: CreatorAnalyticsDashboard }>(
+      `/api/v1/billing/creator/analytics?days=${encodeURIComponent(String(days))}`,
       authHeaders(token)
     );
   }

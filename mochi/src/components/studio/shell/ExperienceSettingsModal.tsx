@@ -37,6 +37,7 @@ export interface ExperienceSettingsModalProps {
   onReset: () => void;
   onSaveNow?: () => Promise<void>;
   onOpenPublish?: () => void;
+  onOpenAnalytics?: () => void;
 }
 
 const NAV_ITEMS: { id: ExperienceSettingsTab; label: string; desc: string; icon: React.ReactNode }[] = [
@@ -50,7 +51,7 @@ const NAV_ITEMS: { id: ExperienceSettingsTab; label: string; desc: string; icon:
 
 export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = ({
   open, onClose, title, slug, versionNumber, description,
-  settings, onUpdateMeta, onChange, onReset, onSaveNow, onOpenPublish
+  settings, onUpdateMeta, onChange, onReset, onSaveNow, onOpenPublish, onOpenAnalytics
 }) => {
   const studioT = useOptionalI18n()?.t.studio ?? enStudio;
   const titleId = useId();
@@ -188,7 +189,13 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             {tab === 'world' && <ExpWorldPhysicsTab settings={settings} onChange={onChange} />}
             {tab === 'avatar' && <ExpAvatarCameraTab settings={settings} onChange={onChange} />}
             {tab === 'security' && <ExpSecurityTab settings={settings} onChange={onChange} />}
-            {tab === 'monetization' && <ExpMonetizationTab settings={settings} onChange={onChange} />}
+            {tab === 'monetization' && (
+              <ExpMonetizationTab
+                settings={settings}
+                onChange={onChange}
+                onOpenMonetizationManager={onOpenAnalytics ? () => { onClose(); onOpenAnalytics(); } : undefined}
+              />
+            )}
           </div>
         </div>
 

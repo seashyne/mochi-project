@@ -23,6 +23,7 @@ import { applySpawnPoint, createPlayerSession } from '../../engine/runtime/playe
 import { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
 import type { GameSettingsValues } from '../../store/useGameSettingsStore';
 import { gamesApi } from '../../api/games';
+import { createSessionTelemetryTracker } from '../../api/telemetry';
 import { RealtimeRoomClient, readAccessCodeParam, readShardParam } from '../../api/rooms';
 import type { GameSummary } from '../../api/types';
 import type { GameLaunchPhase } from './GameLaunchOverlay';
@@ -207,6 +208,7 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     }).catch(() => {});
     engine.start();
     if (activeGame?.id) gamesApi.recordPlay(activeGame.id, token).catch(() => {});
+    const telemetry = createSessionTelemetryTracker(activeGame?.id ?? activeGame?.slug, userId);
 
     let lastHudUpdate = 0;
 
@@ -229,19 +231,24 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
         worldHandle?.syncRuntime(runtime);
         onInputSummary(summarizeInput(state, controller.getGrounded(), inputLabels));
         onPerfStats(buildPerfSnapshot(engine, currentFps, currentFrameMs, profileRef.current));
+        telemetry.recordFps(currentFps);
       }
     });
 
     const stopResize = observeViewportResize(stageContainer.current, canvasEl, engine);
     const handleFullscreenChange = () => onFullscreenChange(Boolean(document.fullscreenElement));
+    const handlePageHide = () => telemetry.flushSessionEnd();
     document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       cancelled = true;
+      telemetry.flushSessionEnd();
       window.clearTimeout(fallbackTimer);
       if (readyTimer !== null) window.clearTimeout(readyTimer);
       stopResize();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      window.removeEventListener('pagehide', handlePageHide);
       unsubscribeFps(); unsubscribeBeforePhysics(); input.detach(); multiplayer.detach();
       runtime?.dispose(); runtimeRef.current = null; controllerRef.current = null; followCameraRef.current = null; respawnRef.current = null;
       onHudState(null); roomClient.disconnect(); worldHandle?.dispose();

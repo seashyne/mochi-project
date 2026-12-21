@@ -11,6 +11,8 @@ import {
   listGameProducts,
   purchaseGameProduct
 } from '../services/billingDb';
+import { getCreatorAnalyticsDashboard } from '../services/creatorAnalyticsDb';
+import { listCreatorGameProducts, updateGameProduct } from '../services/creatorProductsDb';
 import { resolveEscrowDays } from '../services/economyEscrow';
 import type { AppVariables, MochiEnv } from '../types/env';
 
@@ -82,9 +84,50 @@ billingRouter.get('/games/:id/passes/:productId/owns', authMiddleware, async (c)
   return c.json({ success: true, owns: ownedPassIds.includes(productId) }, 200);
 });
 
+billingRouter.get('/games/:id/products/manage', authMiddleware, async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const idOrSlug = c.req.param('id') || '';
+  const result = await listCreatorGameProducts(c.env.DB, idOrSlug, user.id, user.role);
+  if (!result.products) {
+    return c.json({ error: result.error || 'Unable to load products' }, result.status ?? 404);
+  }
+  return c.json({ success: true, gameId: result.gameId, products: result.products }, 200);
+});
+
+billingRouter.patch('/products/:productId', authMiddleware, async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const productId = c.req.param('productId') || '';
+  const body = (await c.req.json().catch(() => ({}))) as {
+    name?: string;
+    description?: string;
+    priceCoins?: number;
+    icon?: string;
+    active?: boolean;
+  };
+  const result = await updateGameProduct(c.env.DB, productId, user.id, user.role, body);
+  if (!result.product) {
+    return c.json({ error: result.error || 'Unable to update product' }, result.status ?? 400);
+  }
+  return c.json({ success: true, product: result.product }, 200);
+});
+
 billingRouter.get('/creator/revenue', authMiddleware, async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
   const summary = await getCreatorRevenueSummary(c.env.DB, user.id);
   return c.json({ success: true, summary }, 200);
+});
+
+billingRouter.get('/creator/analytics', authMiddleware, async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const daysParam = Number(c.req.query('days') ?? 14);
+  const analytics = await getCreatorAnalyticsDashboard(
+    c.env.DB,
+    user.id,
+    Number.isFinite(daysParam) ? daysParam : 14
+  );
+  return c.json({ success: true, analytics }, 200);
 });
