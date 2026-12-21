@@ -67,6 +67,8 @@ describe('M4-3 Publish Page, Experience Settings & Compliance UI', () => {
     expect(text).toContain('Added lava bridge');
     expect(text).toContain('+patch (1.2.1)');
     expect(text).toContain('Publish Update to Live Game');
+    expect(html.match(/<button[^>]*type="submit"/g)).toHaveLength(1);
+    expect(html).toContain('form="studio-publish-form"');
     expect(text).toContain('Export .mochi');
     expect(text).toContain('Import .mochi');
 

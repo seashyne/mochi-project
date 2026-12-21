@@ -1,5 +1,6 @@
 // Japanese copy for the portal social, economy, and settings pages
 
+import { jaMessages } from './jaMessages';
 import { PagesTranslations } from '../types';
 import { jaPlayerMenu } from './jaPlayerMenu';
 
@@ -19,16 +20,7 @@ export const jaPages: PagesTranslations = {
   friendStudio: 'スタジオ内',
   friendOffline: 'オフライン',
   messageFriend: 'メッセージ',
-  messagesTitle: 'メッセージ',
-  messagesSubtitle: 'フレンドやチームとの会話',
-  messagesEmpty: 'まだ会話がありません。フレンドと始めましょう。',
-  newThread: '新しい会話',
-  threadNamePlaceholder: 'フレンド名または話題',
-  startChat: 'チャット開始',
-  conversationEmpty: 'まだメッセージがありません。最初の一通を送りましょう。',
-  messagePlaceholder: 'メッセージを入力...',
-  sendMessage: '送信',
-  you: 'あなた',
+  ...jaMessages,
   inventoryTitle: 'インベントリ',
   inventorySubtitle: '所有しているコスメアイテム',
   inventoryEmpty: 'インベントリは空です',

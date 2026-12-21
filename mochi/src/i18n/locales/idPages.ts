@@ -1,5 +1,6 @@
 // Indonesian copy for the portal social, economy, and settings pages
 
+import { idMessages } from './idMessages';
 import { PagesTranslations } from '../types';
 import { idPlayerMenu } from './idPlayerMenu';
 
@@ -19,16 +20,7 @@ export const idPages: PagesTranslations = {
   friendStudio: 'Di studio',
   friendOffline: 'Offline',
   messageFriend: 'Pesan',
-  messagesTitle: 'Pesan',
-  messagesSubtitle: 'Percakapan kamu dengan teman dan tim',
-  messagesEmpty: 'Belum ada percakapan. Mulai satu dengan teman.',
-  newThread: 'Percakapan baru',
-  threadNamePlaceholder: 'Nama teman atau topik',
-  startChat: 'Mulai obrolan',
-  conversationEmpty: 'Belum ada pesan. Kirim yang pertama.',
-  messagePlaceholder: 'Tulis pesan...',
-  sendMessage: 'Kirim',
-  you: 'Kamu',
+  ...idMessages,
   inventoryTitle: 'Inventaris',
   inventorySubtitle: 'Item kosmetik yang kamu miliki',
   inventoryEmpty: 'Inventaris kamu kosong',

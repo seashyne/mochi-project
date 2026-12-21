@@ -4,7 +4,7 @@
 import { sampleCanvasPixels, setCodeMirrorContent } from './e2e_studio_prod_helpers.mjs';
 
 async function leavePublishView(page, publishSurface) {
-  const backBtn = publishSurface.locator('button:has-text("Back to Studio")');
+  const backBtn = publishSurface.locator('[data-testid="studio-publish-back"]');
   if (await backBtn.isVisible().catch(() => false)) await backBtn.click();
   else await page.locator('[data-testid="studio-ribbon-tab-home"]').click();
   await page.waitForTimeout(250);
@@ -140,7 +140,7 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
     'print("E2E_LUA_OK:" .. tostring(found ~= nil))'
   ].join('\n');
   await setCodeMirrorContent(page, luaSource);
-  await page.locator('button:has-text("Run & Test Script")').click();
+  await page.locator('button[title="Run & Test Script"]').click();
   await page.locator('text=E2E_LUA_OK:true').first().waitFor({ state: 'visible', timeout: 8000 });
 
   // Publish release containing the new ServerScriptService script (v1.0.2).

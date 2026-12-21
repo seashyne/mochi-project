@@ -17,8 +17,10 @@ export const StudioRevenueChart: React.FC<{
   sharePercent: number;
 }> = ({ series, sharePercent }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = series.find(point => point.date === picked);
   const maxVal = Math.max(10, ...series.map((d) => d.grossCoins));
-  const active = hoverIdx !== null ? series[hoverIdx] : series[series.length - 1];
+  const active = hoverIdx !== null ? series[hoverIdx] : selected ?? series[series.length - 1];
 
   return (
     <div className="p-4 rounded-xl bg-studio-panel border border-studio-border space-y-3">
@@ -39,20 +41,26 @@ export const StudioRevenueChart: React.FC<{
         )}
       </div>
 
-      <div className="h-36 flex items-end gap-1.5 pt-2" role="img" aria-label="14 day creator revenue chart">
+      <div className="studio-revenue flex items-end gap-1.5 pt-2 overflow-x-auto" role="group" aria-label="14 day creator revenue chart">
         {series.map((point, idx) => {
           const pct = Math.max(4, Math.round((point.grossCoins / maxVal) * 100));
           const netPct = Math.max(point.creatorPayout > 0 ? 4 : 0, Math.round((point.creatorPayout / maxVal) * 100));
           const isHover = hoverIdx === idx;
           return (
-            <div
+            <button
+              type="button"
               key={point.date}
+              aria-label={`${point.date} · ${point.grossCoins} MC / ${point.creatorPayout} MC`}
+              aria-pressed={active?.date === point.date}
+              onClick={() => setPicked(point.date)}
+              onFocus={() => setHoverIdx(idx)}
+              onBlur={() => setHoverIdx(null)}
               onMouseEnter={() => setHoverIdx(idx)}
               onMouseLeave={() => setHoverIdx(null)}
-              className="flex-1 h-full flex flex-col justify-end items-center gap-1 cursor-pointer"
+              className="flex-1 min-w-9 h-36 flex flex-col justify-end items-center gap-1 cursor-pointer"
             >
-              <div className="w-full h-28 rounded-t-md bg-studio-bg/70 relative overflow-hidden flex items-end">
-                <div
+              <span className="w-full h-28 rounded-t-md bg-studio-bg/70 relative overflow-hidden flex items-end">
+                <span
                   style={{ height: `${point.grossCoins > 0 ? pct : 3}%` }}
                   className={`w-full rounded-t-md studio-revenue-bar ${
                     point.grossCoins > 0
@@ -61,16 +69,16 @@ export const StudioRevenueChart: React.FC<{
                   }`}
                 />
                 {netPct > 0 && (
-                  <div
+                  <span
                     style={{ height: `${netPct}%` }}
                     className="absolute inset-x-0 bottom-0 bg-studio-accent rounded-t-md pointer-events-none"
                   />
                 )}
-              </div>
+              </span>
               <span className="h-3.5 leading-[14px] text-[9px] font-mono text-studio-muted">
                 {idx % 2 === 0 || idx === series.length - 1 ? point.date.slice(5) : '\u00A0'}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

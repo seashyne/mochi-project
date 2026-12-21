@@ -54,6 +54,7 @@ export const idStudio: StudioTranslations = {
   propsSelectionEditing: 'mengedit',
   propsSelectionPrimary: 'bagian utama',
   propsSelectionSyncHint: 'Appearance & Behavior disinkronkan ke semua bagian',
+  earnedCoins: 'Pendapatan MC',
   objectPalette: 'Palet Objek 3D',
   componentCount: '{count} Komponen',
   authGateTitle: 'Masuk untuk menggunakan Mochi Studio',

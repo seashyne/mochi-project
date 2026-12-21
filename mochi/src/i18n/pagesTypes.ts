@@ -24,6 +24,7 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   startChat: string;
   conversationEmpty: string;
   messagePlaceholder: string;
+  sendFailed: string;
   sendMessage: string;
   you: string;
   inventoryTitle: string;

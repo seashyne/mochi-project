@@ -237,7 +237,7 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
                     </div>
                   </div>
 
-                  <StudioPublishForm
+                  <StudioPublishForm externalSubmit
                     title={title} slug={slug} versionNumber={effectiveGameVersion}
                     description={description} changelog={changelog}
                     isRepublish={Boolean(effectiveGameId)}

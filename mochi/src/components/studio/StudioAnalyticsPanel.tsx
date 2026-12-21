@@ -6,6 +6,8 @@ import {
   Activity, AlertTriangle, BarChart3, Clock, Coins, CreditCard,
   Package, RefreshCw, Users
 } from 'lucide-react';
+import { useOptionalI18n } from '@/i18n/context';
+import { enStudio } from '@/i18n/locales/enStudio';
 import { billingApi, type CreatorAnalyticsDashboard } from '../../api/platformM30';
 import { fetchGameTelemetrySummary, type GameTelemetrySummary } from '../../api/telemetry';
 import { paymentsApi, type PayoutRequest } from '../../api/payments';
@@ -28,6 +30,7 @@ export interface StudioAnalyticsPanelProps {
 export const StudioAnalyticsPanel: React.FC<StudioAnalyticsPanelProps> = ({
   gameId, gameSlug, gameTitle, token, initialTab = 'overview', onOpenPublish, onRequireAuth
 }) => {
+  const copy = useOptionalI18n()?.t.studio ?? enStudio;
   const [tab, setTab] = useState<StudioAnalyticsTab>(initialTab);
   const [analytics, setAnalytics] = useState<CreatorAnalyticsDashboard | null>(null);
   const [singleTelemetry, setSingleTelemetry] = useState<GameTelemetrySummary | null>(null);
@@ -87,7 +90,7 @@ export const StudioAnalyticsPanel: React.FC<StudioAnalyticsPanelProps> = ({
   ];
 
   return (
-    <div data-testid="studio-analytics-panel" className="flex-1 overflow-y-auto studio-scroll p-6 bg-studio-bg text-studio-text space-y-5">
+    <div data-testid="studio-analytics-panel" className="studio-analytics min-w-0 flex-1 overflow-y-auto studio-scroll p-6 bg-studio-bg text-studio-text space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-studio-border pb-3.5">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-studio-accent/15 border border-studio-accent/35 text-studio-accent flex items-center justify-center shrink-0">
@@ -145,9 +148,9 @@ export const StudioAnalyticsPanel: React.FC<StudioAnalyticsPanelProps> = ({
 
       {tab === 'overview' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="studio-metrics grid gap-3">
             <div className="p-3.5 rounded-xl bg-studio-panel border border-studio-border space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] text-studio-muted"><Coins className="w-3.5 h-3.5 text-studio-accent" /> Net Earned ({sharePct}%)</div>
+              <div className="flex items-center gap-1.5 text-[11px] text-studio-muted"><Coins className="w-3.5 h-3.5 text-studio-accent" /> {copy.earnedCoins} ({sharePct}%)</div>
               <p className="text-lg font-extrabold font-mono text-studio-accent">{(totals?.totalCreatorPayout ?? 0).toLocaleString()} MC</p>
               <p className="text-[10px] text-studio-muted">{totals?.totalSales ?? 0} total sales</p>
             </div>

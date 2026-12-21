@@ -54,6 +54,7 @@ export const jaStudio: StudioTranslations = {
   propsSelectionEditing: '編集中',
   propsSelectionPrimary: 'メインのパーツ',
   propsSelectionSyncHint: '外観と動作はすべての選択パーツに適用されます',
+  earnedCoins: '獲得 MC',
   objectPalette: '3D オブジェクト',
   componentCount: '全{count}件',
   authGateTitle: 'Mochi Studio を利用するにはログインしてください',

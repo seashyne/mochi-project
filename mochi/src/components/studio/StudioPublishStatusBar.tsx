@@ -31,6 +31,7 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
       {onClose && (
         <button
           type="button"
+          data-testid="studio-publish-back"
           onClick={onClose}
           className="px-3.5 py-2 rounded-xl bg-studio-card hover:bg-studio-accent/15 border border-studio-border/70 text-xs font-semibold text-studio-text inline-flex items-center gap-2 shrink-0 transition-studio-transform duration-fast ease-studio-out"
         >

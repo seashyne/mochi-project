@@ -54,6 +54,7 @@ export const enStudio: StudioTranslations = {
   propsSelectionEditing: 'editing',
   propsSelectionPrimary: 'the primary part',
   propsSelectionSyncHint: 'Appearance & Behavior sync to all',
+  earnedCoins: 'Earned MC',
   objectPalette: '3D Object Palette',
   componentCount: '{count} Components',
   authGateTitle: 'Sign in to use Mochi Studio',

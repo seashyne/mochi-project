@@ -1,5 +1,6 @@
 // Thai copy for the portal social, economy, and settings pages
 
+import { thMessages } from './thMessages';
 import { PagesTranslations } from '../types';
 import { thPlayerMenu } from './thPlayerMenu';
 
@@ -19,16 +20,7 @@ export const thPages: PagesTranslations = {
   friendStudio: 'อยู่ในสตูดิโอ',
   friendOffline: 'ออฟไลน์',
   messageFriend: 'ส่งข้อความ',
-  messagesTitle: 'ข้อความ',
-  messagesSubtitle: 'บทสนทนาของคุณกับเพื่อนและทีมงาน',
-  messagesEmpty: 'ยังไม่มีบทสนทนา เริ่มคุยกับเพื่อนได้เลย',
-  newThread: 'บทสนทนาใหม่',
-  threadNamePlaceholder: 'ชื่อเพื่อนหรือหัวข้อ',
-  startChat: 'เริ่มแชท',
-  conversationEmpty: 'ยังไม่มีข้อความ ส่งข้อความแรกได้เลย',
-  messagePlaceholder: 'พิมพ์ข้อความ...',
-  sendMessage: 'ส่ง',
-  you: 'คุณ',
+  ...thMessages,
   inventoryTitle: 'คลังไอเทม',
   inventorySubtitle: 'ไอเทมตกแต่งที่คุณเป็นเจ้าของ',
   inventoryEmpty: 'ยังไม่มีไอเทมในคลัง',

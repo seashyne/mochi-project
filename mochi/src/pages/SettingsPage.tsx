@@ -73,7 +73,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start">
-        <aside className="mochi-card-soft p-2">
+        <aside className="mochi-settings-nav mochi-card-soft p-2">
           <nav
             aria-label={p.settingsTitle}
             className="flex flex-nowrap overflow-x-auto gap-1.5 lg:flex-col lg:overflow-visible"

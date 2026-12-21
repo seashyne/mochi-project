@@ -54,6 +54,7 @@ export const thStudio: StudioTranslations = {
   propsSelectionEditing: 'กำลังแก้ไข',
   propsSelectionPrimary: 'ชิ้นหลัก',
   propsSelectionSyncHint: 'หน้าตาและพฤติกรรมจะถูกใช้กับทุกชิ้น',
+  earnedCoins: 'รายได้ MC',
   objectPalette: 'วัตถุ 3 มิติ',
   componentCount: '{count} รายการ',
   authGateTitle: 'เข้าสู่ระบบเพื่อใช้ Mochi Studio',

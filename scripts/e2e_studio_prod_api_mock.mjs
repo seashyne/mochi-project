@@ -9,6 +9,8 @@ import { createTinyPngBuffer } from './e2e_studio_prod_helpers.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WASMOON_GLUE_PATH = path.join(ROOT, 'node_modules', 'wasmoon', 'dist', 'glue.wasm');
 
+const MATERIAL_INDEX = 'https://assets.tonnam.online/catalog/v1/materials/index.json';
+
 function parseManifest(raw) {
   if (typeof raw !== 'string') return raw && typeof raw === 'object' ? raw : {};
   try { return JSON.parse(raw); } catch { return {}; }
@@ -17,6 +19,7 @@ function parseManifest(raw) {
 function isLocalOrMockedUrl(rawUrl) {
   try {
     const u = new URL(rawUrl);
+    if (rawUrl === MATERIAL_INDEX) return true;
     if (u.hostname === '127.0.0.1' || u.hostname === 'localhost') return true;
     if (u.pathname.startsWith('/api/v1/')) return true;
     if (/^(assets-game|access-game)\./i.test(u.hostname)) return true;
@@ -49,6 +52,11 @@ export async function installProdApiInterceptor(context) {
       state.externalLeaks.push(`${req.method()} ${url}`);
     }
   });
+
+  // Match only the material picker index. Other unmocked remote URLs still fail the run.
+  await context.route(MATERIAL_INDEX, route => route.fulfill({
+    status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, json: { items: [] }
+  }));
 
   await context.routeWebSocket('**/api/v1/rooms/*/ws*', (ws) => {
     state.wsConnections.push(ws.url());

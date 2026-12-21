@@ -210,7 +210,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
       )}
 
       {/* Search, Filters & Sort */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="flex flex-col md:flex-row flex-wrap md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {filterTabs.map((tab) => (
             <button
@@ -252,7 +252,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
       </div>
 
       {/* Theme Preview Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="mochi-themes-grid grid gap-4">
         {filteredPresets.map((preset) => (
           <ThemePreviewCard
             key={preset.id}

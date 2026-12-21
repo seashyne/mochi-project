@@ -1,5 +1,6 @@
 // English copy for the portal social, economy, and settings pages
 
+import { enMessages } from './enMessages';
 import { PagesTranslations } from '../types';
 import { enPlayerMenu } from './enPlayerMenu';
 
@@ -19,16 +20,7 @@ export const enPages: PagesTranslations = {
   friendStudio: 'In studio',
   friendOffline: 'Offline',
   messageFriend: 'Message',
-  messagesTitle: 'Messages',
-  messagesSubtitle: 'Your conversations with friends and the team',
-  messagesEmpty: 'No conversations yet. Start one with a friend.',
-  newThread: 'New conversation',
-  threadNamePlaceholder: 'Friend name or topic',
-  startChat: 'Start chat',
-  conversationEmpty: 'No messages yet. Send the first one.',
-  messagePlaceholder: 'Type a message...',
-  sendMessage: 'Send',
-  you: 'You',
+  ...enMessages,
   inventoryTitle: 'Inventory',
   inventorySubtitle: 'Cosmetic items you own',
   inventoryEmpty: 'Your inventory is empty',

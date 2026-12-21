@@ -61,6 +61,7 @@ export interface StudioTranslations extends StudioPublishTranslations {
   /** Hint that shared rows in the selection notice write to every selected part. */
   propsSelectionSyncHint: string;
   /** Title on the Studio sign-in gate shown to an unauthenticated visitor. */
+  earnedCoins: string;
   objectPalette: string;
   componentCount: string;
   authGateTitle: string;

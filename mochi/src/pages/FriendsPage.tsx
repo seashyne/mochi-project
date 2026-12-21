@@ -141,7 +141,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
       ) : visibleFriends.length === 0 ? (
         <PageEmpty icon={Users} title={p.friendsEmpty} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <div className="mochi-friends-grid grid gap-3.5">
           {visibleFriends.map((friend) => {
             const profileTarget = friend.username || String(friend.numericId || friend.id);
             return (
@@ -183,7 +183,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                     </div>
                   </div>
                 </button>
-                <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[color:var(--mochi-border)]">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-[color:var(--mochi-border)]">
                   {onFollowFriend && friend.presence === 'in_game' && friend.currentGameId && (
                     <button
                       type="button"

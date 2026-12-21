@@ -19,6 +19,7 @@ export interface StudioPublishFormProps {
   objects?: StudioObject[];
   publishNotice: string | null;
   isPublishing?: boolean;
+  externalSubmit?: boolean;
   publishProgress?: string | null;
   onTitleChange: (val: string) => void;
   onSlugChange: (val: string) => void;
@@ -42,6 +43,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
   objects,
   publishNotice,
   isPublishing = false,
+  externalSubmit = false,
   publishProgress,
   onTitleChange,
   onSlugChange,
@@ -82,7 +84,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
   };
 
   return (
-    <div className="bg-studio-panel border border-studio-border/55 rounded-2xl p-6 space-y-5 transition-studio-transform duration-fast ease-studio-out">
+    <div className="studio-publish-form bg-studio-panel border border-studio-border/55 rounded-2xl p-6 space-y-5 transition-studio-transform duration-fast ease-studio-out">
       <div className="flex items-center gap-x-2.5 border-b border-studio-border/50 pb-3.5">
         <UploadCloud className="w-4 h-4 text-studio-accent" />
         <h2 className="text-sm font-bold text-studio-text">{studioT.publishTitle}</h2>
@@ -197,7 +199,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
           </div>
         )}
 
-        <button
+        {!externalSubmit && (<button
           type="submit"
           disabled={isPublishing}
           className="w-full py-3 rounded-xl bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-sm font-bold transition-studio-transform duration-fast ease-studio-out shadow-sm disabled:opacity-60 disabled:cursor-wait"
@@ -207,7 +209,7 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
             : isRepublish
               ? studioT.publishUpdateBtn
               : studioT.publishCreateBtn}
-        </button>
+        </button>)}
 
         {(onExportMochi || onImportMochi || onImportMochiClick) && (
           <div className="pt-3 border-t border-studio-border flex items-center gap-2">
