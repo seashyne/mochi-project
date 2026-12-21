@@ -4,6 +4,7 @@ import { jaStudioPublish } from './jaStudioPublish';
 export const jaStudio: StudioTranslations = {
   ...jaStudioPublish,
   typeMismatch: '{expected} が必要ですが、{actual} が指定されています',
+  convertLuauLiteral: '{type} に変換',
   editorTitle: 'サンドボックスゲームスクリプトエディタ（ブランド非依存API）',
   editorGlobals: 'グローバル: script, world, players, physics, ui, storage',
   editorBadge: 'サンドボックススクリプト',

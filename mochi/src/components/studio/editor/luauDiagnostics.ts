@@ -1,49 +1,13 @@
 import type { Diagnostic } from '@codemirror/lint';
 import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { usesLuau } from '@/engine/runtime/luauMode';
-import type { AnalysisDiagnostic, AnalysisPosition, AutocompleteEntry } from '@luau-rs/luau/analysis';
+import { queryLuau } from './luauWorkerClient';
 import { luauTypeWarnings } from './luauTypeWarnings';
 
-let worker: Worker | undefined;
-let sequence = 0;
-type Response = AnalysisDiagnostic[] | AutocompleteEntry[];
-const pending = new Map<number, (result: Response) => void>();
-
-function resetWorker() {
-  worker?.terminate();
-  worker = undefined;
-  for (const finish of pending.values()) finish([]);
-  pending.clear();
-}
-
-function analyze(code: string): Promise<AnalysisDiagnostic[]>;
-function analyze(code: string, position: AnalysisPosition): Promise<AutocompleteEntry[]>;
-async function analyze(code: string, position?: AnalysisPosition): Promise<Response> {
-  if (typeof Worker === 'undefined') {
-    const analysis = await import('./luauAnalysis');
-    return position ? analysis.completeLuau(code, position) : analysis.analyzeLuau(code);
-  }
-  if (!worker) {
-    worker = new Worker(new URL('./luauAnalysis.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => pending.get(data.id)?.(data.result);
-    worker.onerror = resetWorker;
-  }
-  const id = ++sequence;
-  return new Promise(resolve => {
-    const timeout = setTimeout(resetWorker, 10000);
-    pending.set(id, result => {
-      clearTimeout(timeout);
-      pending.delete(id);
-      resolve(result);
-    });
-    worker!.postMessage({ id, code, position });
-  });
-}
-
-export async function luauDiagnostics(code: string, message: string): Promise<Diagnostic[]> {
+export async function luauDiagnostics(code: string, message: string, fixLabel?: string): Promise<Diagnostic[]> {
   if (!code.trim() || /^\s*--!nocheck\b/.test(code)) return [];
-  const diagnostics = luauTypeWarnings(code, message);
-  const issues = await analyze(code).catch(() => []);
+  const diagnostics = luauTypeWarnings(code, message, fixLabel);
+  const issues = (await queryLuau({ kind: 'diagnostics', code }).catch(() => undefined)) ?? [];
   const lines = [0];
   for (let i = 0; i < code.length; i++) if (code[i] === '\n') lines.push(i + 1);
   const offset = ({ line, column }: { line: number; column: number }) =>
@@ -71,7 +35,7 @@ export async function luauCompletionSource(context: CompletionContext): Promise<
   if (!usesLuau(code)) return null;
   const line = doc.lineAt(context.pos);
   const position = { line: line.number - 1, column: context.pos - line.from };
-  const entries = await analyze(code, position).catch(() => []);
+  const entries = (await queryLuau({ kind: 'complete', code, position }).catch(() => undefined)) ?? [];
   if (context.aborted || !entries.length) return null;
   return {
     from: token?.from ?? context.pos,

@@ -17,12 +17,12 @@ import {
   bracketMatching,
   foldGutter,
   foldKeymap,
-  indentOnInput,
-  StreamLanguage
+  indentOnInput
 } from '@codemirror/language';
-import { lua } from '@codemirror/legacy-modes/mode/lua';
+import { luauLanguage } from './luauLanguage';
+import { luauHover } from './luauHover';
 import { closeBrackets, completionKeymap } from '@codemirror/autocomplete';
-import { lintKeymap } from '@codemirror/lint';
+import { lintKeymap, previousDiagnostic } from '@codemirror/lint';
 
 import { studioThemeExtension } from './cmStudioTheme';
 import { useOptionalI18n } from '@/i18n/context';
@@ -77,9 +77,11 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   const isSyncingExternalRef = useRef(false);
   const [mounted, setMounted] = useState(false);
 
-  const typeMessage = useOptionalI18n()?.t.studio.typeMismatch;
+  const studioCopy = useOptionalI18n()?.t.studio;
+  const typeMessage = studioCopy?.typeMismatch;
+  const fixLabel = studioCopy?.convertLuauLiteral;
   const lintCompartment = useMemo(() => new Compartment(), []);
-  const lintExtension = useMemo(() => createLuaLinter((err) => onSyntaxErrorRef.current?.(err), typeMessage), [typeMessage]);
+  const lintExtension = useMemo(() => createLuaLinter((err) => onSyntaxErrorRef.current?.(err), typeMessage, fixLabel), [typeMessage, fixLabel]);
   const readOnlyCompartment = useMemo(() => new Compartment(), []);
   const lines = useMemo(() => (code || '').split('\n'), [code]);
 
@@ -105,7 +107,8 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
         bracketMatching(),
         closeBrackets(),
         highlightActiveLine(),
-        StreamLanguage.define(lua),
+        luauLanguage,
+        luauHover,
         studioThemeExtension,
         lintCompartment.of(lintExtension),
         luaCompletionsExtension,
@@ -126,6 +129,7 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
           ...foldKeymap,
           ...completionKeymap,
           ...lintKeymap,
+          { key: 'Shift-F8', run: previousDiagnostic },
           indentWithTab
         ])
       ]

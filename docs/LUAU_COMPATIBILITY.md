@@ -19,6 +19,12 @@ compile in the calling VM. A runtime error never retries code in another VM.
 
 ## Studio editor
 
+Studio 0.2.30 highlights Luau types, numeric literals, and nested interpolation.
+Hover over a symbol to see its inferred type. Use F8 and Shift-F8 to navigate
+diagnostics. A literal mismatch can offer an explicit conversion to number or
+boolean when the editor can determine a valid replacement. Review the change
+in the editor before running or publishing.
+
 The editor compiles without executing code. A worker runs the Luau analyzer in
 nonstrict mode by default. Use `--!strict` for inferred argument and return type
 checks, or `--!nocheck` to disable type warnings. Syntax checks remain active.

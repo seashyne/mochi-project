@@ -32,7 +32,8 @@ export function jumpToLine(view: EditorView, line: number, col = 1): void {
 
 export function createLuaLinter(
   onSyntaxErrorChange?: (error: LuaSyntaxError | null) => void,
-  typeMessage = enStudio.typeMismatch
+  typeMessage = enStudio.typeMismatch,
+  fixLabel = enStudio.convertLuauLiteral
 ): Extension {
   const lintSource = async (view: EditorView): Promise<Diagnostic[]> => {
     const doc = view.state.doc;
@@ -45,7 +46,7 @@ export function createLuaLinter(
     }
 
     if (!err) {
-      const warnings = usesLuau(code) ? await luauDiagnostics(code, typeMessage) : luauTypeWarnings(code, typeMessage);
+      const warnings = usesLuau(code) ? await luauDiagnostics(code, typeMessage, view.state.readOnly ? undefined : fixLabel) : luauTypeWarnings(code, typeMessage);
       return doc === view.state.doc ? warnings : [];
     }
 

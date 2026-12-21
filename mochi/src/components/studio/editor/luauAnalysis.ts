@@ -19,14 +19,25 @@ const analysis = Analysis.create({
   }]
 });
 
-export async function analyzeLuau(code: string) {
+let activeSource: string | undefined;
+
+async function withSource<T>(code: string, run: (session: Analysis) => T) {
   const session = await analysis;
-  session.setModule('Script', code, 'script');
-  return session.check('Script').diagnostics;
+  if (activeSource !== code) {
+    session.setModule('Script', code, 'script');
+    activeSource = code;
+  }
+  return run(session);
+}
+
+export async function analyzeLuau(code: string) {
+  return withSource(code, session => session.check('Script').diagnostics);
 }
 
 export async function completeLuau(code: string, position: { line: number; column: number }) {
-  const session = await analysis;
-  session.setModule('Script', code, 'script');
-  return session.autocomplete('Script', position).entries;
+  return withSource(code, session => session.autocomplete('Script', position).entries);
+}
+
+export async function inspectLuau(code: string, position: { line: number; column: number }) {
+  return withSource(code, session => session.inspectAt('Script', position));
 }

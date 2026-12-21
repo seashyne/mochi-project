@@ -83,6 +83,16 @@ export const studioTheme = EditorView.theme({
     borderTopColor: 'rgb(var(--studio-panel-rgb))',
     borderBottomColor: 'rgb(var(--studio-panel-rgb))'
   },
+  '.cm-luau-type': {
+    display: 'block',
+    maxWidth: 'min(540px, 80vw)',
+    padding: '7px 10px',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
+    color: 'rgb(var(--studio-info-rgb))',
+    fontFamily: 'var(--studio-font-mono, monospace)',
+    fontSize: '12px'
+  },
   '.cm-tooltip-autocomplete': {
     '& > ul': {
       fontFamily: 'var(--studio-font-mono, monospace)',

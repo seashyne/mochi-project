@@ -4,6 +4,7 @@ import { idStudioPublish } from './idStudioPublish';
 export const idStudio: StudioTranslations = {
   ...idStudioPublish,
   typeMismatch: 'Diharapkan {expected}, tetapi ditemukan {actual}',
+  convertLuauLiteral: 'Ubah ke {type}',
   editorTitle: 'Editor Skrip Game di Sandbox (API Netral Merek)',
   editorGlobals: 'Global: script, world, players, physics, ui, storage',
   editorBadge: 'Skrip Sandbox',

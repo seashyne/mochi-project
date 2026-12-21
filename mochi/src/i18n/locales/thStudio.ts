@@ -4,6 +4,7 @@ import { thStudioPublish } from './thStudioPublish';
 export const thStudio: StudioTranslations = {
   ...thStudioPublish,
   typeMismatch: 'ต้องการชนิด {expected} แต่ได้รับ {actual}',
+  convertLuauLiteral: 'แปลงเป็น {type}',
   editorTitle: 'ตัวแก้ไขสคริปต์เกมในแซนด์บ็อกซ์ (API ไร้แบรนด์ผูกขาด)',
   editorGlobals: 'ตัวแปรสากล: script, world, players, physics, ui, storage',
   editorBadge: 'สคริปต์แซนด์บ็อกซ์',

@@ -1,6 +1,6 @@
 // Conservative Studio diagnostics. Reuse the runtime annotation parser, but
 // keep original token offsets for CodeMirror and never execute user code.
-import type { Diagnostic } from '@codemirror/lint';
+import type { Action, Diagnostic } from '@codemirror/lint';
 import { eraseLuauTypes, tokenizeLuau, type LuauToken } from '@/luau';
 import { scanExpressionEnd, scanIfExprEnd } from '@/engine/runtime/luauExprScanner';
 
@@ -19,7 +19,27 @@ function scope(kind: string): Scope {
   return { kind, locals: new Map(), aliases: new Map() };
 }
 
-export function luauTypeWarnings(code: string, message: string): Diagnostic[] {
+function literalFix(source: string, target: string, label?: string): Action[] | undefined {
+  const literal = /^(["'])([^"'\\]*)\1$/.exec(source)?.[2];
+  if (!label || literal === undefined) return undefined;
+  let replacement: string;
+  if (target === 'number' && /^-?\d+(?:\.\d+)?$/.test(literal) && Number.isFinite(Number(literal))) {
+    const value = Number(literal);
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER) return undefined;
+    replacement = Object.is(value, -0) ? '-0' : String(value);
+  } else if (target === 'boolean' && /^(true|false)$/.test(literal)) {
+    replacement = literal;
+  } else return undefined;
+  return [{
+    name: label.replace('{type}', target),
+    apply(view, from, to) {
+      if (view.state.readOnly || view.state.sliceDoc(from, to) !== source) return;
+      view.dispatch({ changes: { from, to, insert: replacement }, userEvent: 'input.complete' });
+    }
+  }];
+}
+
+export function luauTypeWarnings(code: string, message: string, fixLabel?: string): Diagnostic[] {
   if (!code.includes(':') || /^\s*--!nocheck\b/.test(code)) return [];
   const raw = tokenizeLuau(code);
   const offsets = new Map<LuauToken, number>();
@@ -94,6 +114,8 @@ export function luauTypeWarnings(code: string, message: string): Diagnostic[] {
       to: offsets.get(tokens[end])! + tokens[end].text.length,
       severity: 'warning',
       source: 'Luau',
+      actions: start === end && actual === 'string' && types.length === 1
+        ? literalFix(at(start), types[0], fixLabel) : undefined,
       message: message.replace('{expected}', expected).replace('{actual}', actual)
     });
     return end;
