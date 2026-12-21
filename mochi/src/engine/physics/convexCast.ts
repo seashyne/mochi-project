@@ -85,6 +85,20 @@ export function castTs(a: RigidBody, b: RigidBody, dt: number): Impact | null {
       simplex.push(w);
       v = reduce(simplex);
     }
+    // The closest simplex point can reach the origin before the last
+    // support plane converges. Retest face normals at a flush start.
+    if (time === 0 && gap <= 1e-7) {
+      for (const [body, basis] of [[a, ma], [b, mb]] as const) {
+        if (body.shape.type === 'sphere') continue;
+        for (let i = 0; i < 3; i++) {
+          const dir = { x: basis[i], y: basis[i + 3], z: basis[i + 6] };
+          const n = dot(centre, dir) < 0 ? scale(dir, -1) : dir;
+          const w = sub(add(centre, support(b, mb, scale(n, -1))), support(a, ma, n));
+          const plane = dot(w, n);
+          if (plane > gap) { gap = plane; normal = n; }
+        }
+      }
+    }
     if (gap <= 1e-7) {
       if (time === 0 && gap < -1e-8) return null;
       if (time > 0 && gap <= 0) normal = last;

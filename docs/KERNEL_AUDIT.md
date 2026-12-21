@@ -157,5 +157,21 @@ Rotating contacts use local surface speeds and scalar inverse inertia.
 A stationary pivot hitting fixed scenery without bounce loses only its
 blocked rotation. The event response stays inline in TypeScript, with
 convex casts in WASM. Platform carry uses PhysicsWorld.moveSwept against
-a snapshot and queues touch events for the next step. Direct teleports
-and constraint projection remain outside the sweep.
+a snapshot and queues touch events for the next step.
+
+## Joint corrections and flush starts
+
+After each joint solve, CCD checks the net change from the integrated pose
+to the solver's target. The TypeScript coordinator reuses the existing
+continuous solver on temporary poses with zero friction and restitution.
+It copies back positions only, preserving joint damping, tick interpolation
+and actual momentum. Trigger crossings join the current tick. Auto mode
+skips the extra sweep if every correction stays below the normal threshold.
+Direct teleports and intermediate solver iterations do not trace a path.
+
+The convex cast rechecks face normals at a near-zero starting gap so a
+second pull against the same plate still detects contact. Reproduce with
+`cd mochi && npx vitest run tests/physics_face_contact.test.ts --reporter=verbose`.
+For 10,000 off-centre sphere casts starting flush against a thin box, the
+median of five samples after 500 warmups was 15.48 ms in TypeScript and
+6.31 ms through WASM including packing. These figures cover the cast only.

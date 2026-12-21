@@ -143,9 +143,32 @@ pub fn cast(pair: &[f64]) -> [f64; 4] {
             count += 1;
             v = reduce(&mut p, &mut count);
         }
+        // A simplex can reach the origin before its last support plane
+        // converges. Recover the exact face normal for a flush start, even
+        // far from the centre of a thin plate. Keep any better edge plane.
+        if t == 0. && gap <= 1e-7 {
+            for (shape, basis) in [(a, ma), (b, mb)] {
+                if shape[0] == 0. {
+                    continue;
+                }
+                for dir in basis {
+                    let n = if dot(centre, dir) < 0. {
+                        mul(dir, -1.)
+                    } else {
+                        dir
+                    };
+                    let w = sub(add(centre, support(b, mb, mul(n, -1.))), support(a, ma, n));
+                    let plane = dot(w, n);
+                    if plane > gap {
+                        gap = plane;
+                        axis = n;
+                    }
+                }
+            }
+        }
         if gap <= 1e-7 {
             if t == 0. && gap < -1e-8 {
-                // Resolve initially touching or overlapping pairs in the world.
+                // The world handles existing penetration separately.
                 return miss;
             }
             if t > 0. && gap <= 0. {
@@ -179,4 +202,17 @@ fn opposing_spheres() {
     pair[7] = 8.;
     pair[23] = -8.;
     assert_eq!(cast(&pair), [0.5, 1., 0., 0.]);
+}
+
+#[test]
+fn flush_start_off_centre() {
+    let mut pair = [0.; 32];
+    pair[1] = 0.1;
+    pair[4] = 1.895;
+    pair[5] = 3.;
+    pair[7] = 7.105;
+    pair[16..21].copy_from_slice(&[1., 0.005, 5., 1., 2.]);
+    assert_eq!(cast(&pair), [0., 1., 0., 0.]);
+    pair[7] = -1.;
+    assert_eq!(cast(&pair)[0], -1.);
 }

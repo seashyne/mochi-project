@@ -3,6 +3,7 @@ import { advanceContinuous, type CcdMode } from './continuous';
 
 import { CollisionManifold, PhysicsVec3, RaycastHit, TriggerEvent } from './types';
 import { sweptMove } from './sweptMove';
+import { solveJointMotion } from './constraintMotion';
 import { computeSubSteps } from './substeps';
 import { RigidBody } from './body';
 import { ColliderUtils } from './collider';
@@ -140,7 +141,8 @@ export class PhysicsWorld {
 
     for (const body of bodiesList) body.integrateVelocity(dt, this.gravity, last);
     advanceContinuous(bodiesList, dt, first, overlaps, this.allowPlayerCollisions, this.restitutionThreshold, this.ccdMode);
-    this.constraintSolver.solve(this.bodies, dt, this.constraintIterations);
+    solveJointMotion(this.constraintSolver, this.bodies, dt, this.constraintIterations,
+      this.ccdMode, this.allowPlayerCollisions, overlaps);
 
     const manifolds: CollisionManifold[] = [];
     const visitPair = (a: RigidBody, b: RigidBody) => {

@@ -13,9 +13,13 @@ interface Contact extends Impact { a: RigidBody; b: RigidBody }
 
 export type CcdMode = 'auto' | 'always' | 'off';
 
+export function needsContinuousCheck(body: RigidBody, travel: number) {
+  return travel >= 0.25 * innerRadius(body.shape);
+}
+
 function fast(body: RigidBody, dt: number) {
   return body.type !== 'static' &&
-    (V.length(body.velocity) + angularBound(body)) * dt >= 0.25 * innerRadius(body.shape);
+    needsContinuousCheck(body, (V.length(body.velocity) + angularBound(body)) * dt);
 }
 
 function sweep(body: RigidBody, dt: number): Sweep {
@@ -43,15 +47,21 @@ function sweep(body: RigidBody, dt: number): Sweep {
 function earliest(bodies: RigidBody[], dt: number, overlaps: Set<string>, players: boolean, mode: CcdMode): Contact[] {
   if (mode === 'auto' && !bodies.some(body => fast(body, dt))) return [];
   const sweeps = bodies.map(body => sweep(body, dt)).sort((a, b) => a.min.x - b.min.x);
+  // Only moving endpoints can hit stationary scenery. Keep the same ordering
+  // while skipping stationary pairs, even when many plates share an X range.
+  const movers = sweeps.filter(item => item.moving);
+  let nextMover = 0;
   const hits: Contact[] = [];
   const triggers: [number, string][] = [];
   let first = 1;
   for (let i = 0; i < sweeps.length; i++) {
     const left = sweeps[i], a = left.body;
-    for (let j = i + 1; j < sweeps.length; j++) {
-      const right = sweeps[j], b = right.body;
+    if (left.moving) nextMover++;
+    const candidates = left.moving ? sweeps : movers;
+    for (let j = left.moving ? i + 1 : nextMover; j < candidates.length; j++) {
+      const right = candidates[j], b = right.body;
       if (right.min.x > left.max.x) break;
-      if ((!left.moving && !right.moving) || left.max.y < right.min.y || left.min.y > right.max.y ||
+      if (left.max.y < right.min.y || left.min.y > right.max.y ||
           left.max.z < right.min.z || left.min.z > right.max.z) continue;
       if (mode === 'auto' && !fast(a, dt) && !fast(b, dt)) continue;
       if (!players && a.userData.isPlayer === true && b.userData.isPlayer === true) continue;
