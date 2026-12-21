@@ -33,12 +33,12 @@ export interface WorldLoadResult {
 }
 
 export const DEFAULT_STARTER_OBJECTS: StudioObject[] = [
-  { id: 'starter_spawn', name: 'Spawn Point', type: 'spawn', position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 4, y: 0.2, z: 4 }, color: '#00a2ff' },
-  { id: 'starter_platform_1', name: 'Starter Platform 1', type: 'platform', position: { x: 0, y: 1.0, z: 6 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 4, y: 0.5, z: 4 }, color: '#6366f1' },
-  { id: 'starter_jump_pad', name: 'Boost Pad', type: 'jump_pad', position: { x: 0, y: 1.3, z: 6 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 2, y: 0.2, z: 2 }, color: '#10b981' },
-  { id: 'starter_platform_2', name: 'Elevated Platform', type: 'platform', position: { x: 0, y: 3.5, z: 14 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 5, y: 0.5, z: 5 }, color: '#38bdf8' },
-  { id: 'starter_coin', name: 'Bonus Coin', type: 'coin', position: { x: 0, y: 4.5, z: 14 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 0.2, z: 1 }, color: '#fbbf24' },
-  { id: 'starter_hazard', name: 'Lava Hazard', type: 'hazard', position: { x: 0, y: -0.5, z: 10 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 16, y: 0.4, z: 20 }, color: '#ef4444' }
+  { id: 'starter_spawn', name: 'Spawn Point', type: 'spawn', position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 4, y: 0.2, z: 4 }, color: '#0284c7', material: 'metal', reflectance: 0.25 },
+  { id: 'starter_platform_1', name: 'Starter Platform 1', type: 'platform', position: { x: 0, y: 1.0, z: 6 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 4, y: 0.5, z: 4 }, color: '#6366f1', material: 'concrete' },
+  { id: 'starter_jump_pad', name: 'Boost Pad', type: 'jump_pad', position: { x: 0, y: 1.3, z: 6 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 2, y: 0.2, z: 2 }, color: '#10b981', material: 'neon' },
+  { id: 'starter_platform_2', name: 'Elevated Platform', type: 'platform', position: { x: 0, y: 3.5, z: 14 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 5, y: 0.5, z: 5 }, color: '#38bdf8', material: 'metal', reflectance: 0.18 },
+  { id: 'starter_coin', name: 'Bonus Coin', type: 'coin', position: { x: 0, y: 4.5, z: 14 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 0.2, z: 1 }, color: '#fbbf24', material: 'metal', reflectance: 0.45 },
+  { id: 'starter_hazard', name: 'Lava Hazard', type: 'hazard', position: { x: 0, y: -0.5, z: 10 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 16, y: 0.4, z: 20 }, color: '#f97316', material: 'neon' }
 ];
 
 

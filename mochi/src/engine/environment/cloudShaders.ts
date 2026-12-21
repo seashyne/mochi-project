@@ -49,23 +49,23 @@ export const CLOUD_FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     vec3 dir = normalize(vDir);
-    if (dir.y < 0.01) discard;
-    vec2 uv = dir.xz / (dir.y + 0.22) * 1.15;
+    if (dir.y < -0.02) discard;
+    vec2 uv = dir.xz / (max(dir.y, 0.0) + 0.24) * 1.15;
     vec2 drift = vec2(uTime * 0.018, uTime * 0.007);
     float base = fbm(uv + drift);
     float detail = fbm(uv * 2.1 - drift * 1.4);
-    float density = mix(base, detail, 0.35);
+    float density = mix(base, detail, 0.36);
 
-    float thresh = mix(0.82, 0.22, clamp(uCloudCover, 0.0, 1.0));
-    float cloud = smoothstep(thresh, thresh + 0.34, density);
-    float horizonFade = smoothstep(0.02, 0.24, dir.y);
-    float alpha = cloud * horizonFade * mix(0.0, 0.88, clamp(uCloudCover * 1.35, 0.0, 1.0));
+    float thresh = mix(0.80, 0.22, clamp(uCloudCover, 0.0, 1.0));
+    float cloud = smoothstep(thresh, thresh + 0.32, density);
+    float horizonFade = smoothstep(-0.01, 0.16, dir.y);
+    float alpha = cloud * horizonFade * mix(0.0, 0.90, clamp(uCloudCover * 1.35, 0.0, 1.0));
     if (alpha < 0.005) discard;
 
     float sunAlign = max(dot(dir, normalize(uSunDir)), 0.0);
-    float silverLining = pow(sunAlign, 6.0) * (1.0 - cloud * 0.55) * 0.22;
-    float shade = smoothstep(thresh, thresh + 0.45, density);
-    vec3 col = mix(uCloudShadow, uCloudColor, clamp(0.35 + shade * 0.65, 0.0, 1.0));
+    float silverLining = pow(sunAlign, 5.0) * (1.0 - cloud * 0.52) * 0.32;
+    float shade = smoothstep(thresh, thresh + 0.42, density);
+    vec3 col = mix(uCloudShadow, uCloudColor, clamp(0.38 + shade * 0.62, 0.0, 1.0));
     col += uSunTint * silverLining;
     col = clamp(col, 0.0, 0.95);
     gl_FragColor = vec4(col, alpha);

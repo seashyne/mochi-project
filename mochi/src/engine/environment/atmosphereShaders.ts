@@ -27,13 +27,17 @@ export const ATMO_FRAGMENT_SHADER = /* glsl */ `
     vec3 dir = normalize(vDir);
     float y = dir.y;
     vec3 sky = y >= 0.0
-      ? mix(uHorizonColor, uZenithColor, pow(clamp(y, 0.0, 1.0), 0.55))
-      : mix(uHorizonColor, uGroundColor, pow(clamp(-y, 0.0, 1.0), 0.45));
+      ? mix(uHorizonColor, uZenithColor, pow(clamp(y, 0.0, 1.0), 0.52))
+      : mix(uHorizonColor, uGroundColor, pow(clamp(-y, 0.0, 1.0), 0.62));
+
+    // Luminous aerial mist right along the horizon so third-person vistas feel deep and airy.
+    float horizonHalo = exp(-pow((y + 0.02) / 0.16, 2.0));
+    sky = mix(sky, uHorizonColor * 1.04, horizonHalo * 0.28);
 
     float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-    float horizonBand = 1.0 - smoothstep(0.0, 0.45, abs(y));
-    float mie = pow(sunDot, 10.0) * 0.55 + pow(sunDot, 3.0) * horizonBand * 0.35;
-    sky = clamp(sky + uMieColor * mie * uMieStrength, 0.0, 0.95);
+    float horizonBand = 1.0 - smoothstep(0.0, 0.48, abs(y));
+    float mie = pow(sunDot, 10.0) * 0.6 + pow(sunDot, 3.0) * horizonBand * 0.38;
+    sky = clamp(sky + uMieColor * mie * uMieStrength, 0.0, 0.96);
 
     // Blend horizon & lower sky toward active scene fog so distant terrain dissolves cleanly.
     if (uFogMix > 0.001) {

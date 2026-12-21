@@ -97,16 +97,20 @@ function buildObjectMeshRaw(obj: StudioObject): THREE.Object3D {
       const geom = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 24);
       const mesh = new THREE.Mesh(geom, materialFor(obj));
       mesh.rotation.z = Math.PI / 2;
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
       return mesh;
     }
     case 'jump_pad': {
       const group = new THREE.Group();
       const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.6, 0.7, 0.2, 16),
+        new THREE.CylinderGeometry(0.6, 0.7, 0.2, 20),
         materialFor(obj)
       );
+      base.castShadow = castsShadow;
+      base.receiveShadow = true;
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.2, 0.5, 16),
+        new THREE.RingGeometry(0.24, 0.52, 24),
         new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
@@ -117,11 +121,25 @@ function buildObjectMeshRaw(obj: StudioObject): THREE.Object3D {
     }
     case 'hazard': {
       const geom = new THREE.BoxGeometry(1, 1, 1);
-      return new THREE.Mesh(geom, materialFor(obj));
+      const mesh = new THREE.Mesh(geom, materialFor(obj));
+      mesh.castShadow = castsShadow;
+      mesh.receiveShadow = true;
+      return mesh;
     }
     case 'spawn': {
-      const geom = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
-      return new THREE.Mesh(geom, materialFor(obj));
+      const group = new THREE.Group();
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.52, 1, 32), materialFor(obj));
+      pad.castShadow = castsShadow;
+      pad.receiveShadow = true;
+      const rim = new THREE.Mesh(
+        new THREE.RingGeometry(0.36, 0.45, 32),
+        new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      rim.rotation.x = -Math.PI / 2;
+      rim.position.y = 0.505;
+      group.add(pad);
+      group.add(rim);
+      return group;
     }
     case 'light':
       return buildLightObject(obj.light, false);

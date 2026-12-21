@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { AccessoryKind, ResolvedAccessories } from '../../api/types';
 import { AccessoryInstance, createAccessoryGroup } from './avatarAccessories';
+import { applyHumanoidPose, createAvatarContactShadow } from './avatarLocomotion';
 import { TEXTURE_RENDER_STYLE } from './clothingTemplate';
 
 export type HumanoidPart = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
@@ -75,11 +76,18 @@ export function buildHumanoidAvatar(
   const headGeom = new THREE.BoxGeometry(0.55, 0.55, 0.55);
   const headMesh = new THREE.Mesh(headGeom, materials.head);
   headMesh.castShadow = true;
+  headMesh.receiveShadow = true;
   headGroup.add(headMesh);
 
-  // Glowing Cyber Visor
+  // Glowing Cyber Visor (catches subtle bloom and reflections)
   const visorGeom = new THREE.BoxGeometry(0.58, 0.16, 0.2);
-  const visorMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+  const visorMat = new THREE.MeshStandardMaterial({
+    color: 0x00e5ff,
+    emissive: 0x00d8ff,
+    emissiveIntensity: 0.75,
+    roughness: 0.15,
+    metalness: 0.35
+  });
   const visorMesh = new THREE.Mesh(visorGeom, visorMat);
   visorMesh.position.set(0, 0.05, 0.22);
   headGroup.add(visorMesh);
@@ -92,6 +100,7 @@ export function buildHumanoidAvatar(
   const torsoGeom = new THREE.BoxGeometry(0.85, 0.95, 0.5);
   const torsoMesh = new THREE.Mesh(torsoGeom, materials.torso);
   torsoMesh.castShadow = true;
+  torsoMesh.receiveShadow = true;
   torsoGroup.add(torsoMesh);
 
   // 3. Left Arm Group (pivot cleanly attached at torso shoulder)
@@ -135,6 +144,10 @@ export function buildHumanoidAvatar(
   rightLegMesh.position.set(0, -0.45, 0);
   rightLegMesh.castShadow = true;
   rightLegGroup.add(rightLegMesh);
+
+  // Soft ground contact shadow disc beneath feet
+  const contactShadow = createAvatarContactShadow();
+  root.add(contactShadow.mesh);
 
   // Attach all anatomical parts to root group
   root.add(headGroup);
@@ -232,6 +245,7 @@ export function buildHumanoidAvatar(
     },
     dispose: () => {
       Object.values(equipped).forEach((list) => list?.forEach((acc) => acc.dispose()));
+      contactShadow.dispose();
       headGeom.dispose();
       visorGeom.dispose();
       visorMat.dispose();
@@ -246,46 +260,34 @@ export function buildHumanoidAvatar(
   return instance;
 }
 
+const idleClockMap = new WeakMap<HumanoidAvatarInstance, number>();
+
 export function stepAnimation(
   avatar: HumanoidAvatarInstance,
   timeSeconds: number,
   state: AvatarAnimationState
 ): void {
-  avatar.state = state;
-  if (state === 'walk') {
-    const angle = Math.sin(timeSeconds * 8) * 0.6;
-    avatar.parts.leftArm.rotation.x = -angle;
-    avatar.parts.rightArm.rotation.x = angle;
-    avatar.parts.leftLeg.rotation.x = angle;
-    avatar.parts.rightLeg.rotation.x = -angle;
-  } else if (state === 'jump') {
-    avatar.parts.leftArm.rotation.x = -Math.PI * 0.7;
-    avatar.parts.rightArm.rotation.x = -Math.PI * 0.7;
-    avatar.parts.leftLeg.rotation.x = 0.3;
-    avatar.parts.rightLeg.rotation.x = 0.3;
-  } else {
-    avatar.parts.leftArm.rotation.x = 0;
-    avatar.parts.rightArm.rotation.x = 0;
-    avatar.parts.leftLeg.rotation.x = 0;
-    avatar.parts.rightLeg.rotation.x = 0;
-  }
+  applyHumanoidPose(avatar, timeSeconds, state, 0);
 }
 
 export function stepWalkCycle(avatar: HumanoidAvatarInstance, speed: number, dt: number): void {
-  if (speed > 0.05) {
-    avatar.walkPhase += dt * Math.max(1, speed) * 1.5;
-    stepAnimation(avatar, avatar.walkPhase, 'walk');
-  } else if (avatar.state !== 'idle') {
+  const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0.016;
+  if (Number.isFinite(speed) && speed > 0.05) {
+    avatar.walkPhase += safeDt * Math.max(1, speed) * 1.5;
+    applyHumanoidPose(avatar, avatar.walkPhase, 'walk', speed);
+  } else {
     avatar.walkPhase = 0;
-    stepAnimation(avatar, 0, 'idle');
+    const nextIdle = (idleClockMap.get(avatar) ?? 0) + safeDt;
+    idleClockMap.set(avatar, nextIdle);
+    applyHumanoidPose(avatar, nextIdle, 'idle', 0);
   }
 }
 
 export function setJumpPose(avatar: HumanoidAvatarInstance, isJumping: boolean): void {
   if (isJumping) {
-    stepAnimation(avatar, 0, 'jump');
+    applyHumanoidPose(avatar, 0, 'jump', 0);
   } else if (avatar.state === 'jump') {
     avatar.walkPhase = 0;
-    stepAnimation(avatar, 0, 'idle');
+    applyHumanoidPose(avatar, idleClockMap.get(avatar) ?? 0, 'idle', 0);
   }
 }
