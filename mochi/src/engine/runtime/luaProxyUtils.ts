@@ -18,3 +18,7 @@ export function lastFunction(args: unknown[]): ((...params: unknown[]) => void) 
   }
   return undefined;
 }
+
+// Host-backed dynamic fields (e.g. leaderstats) are intentionally absent from
+// own property descriptors. Only explicitly registered proxies allow such access.
+export const dynamicLuaFields = new WeakSet<object>();

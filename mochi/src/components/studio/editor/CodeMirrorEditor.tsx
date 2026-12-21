@@ -1,4 +1,4 @@
-// React CodeMirror 6 Editor for Mochi Studio Lua 5.4 Scripting
+// React CodeMirror 6 Editor for Mochi Studio Luau Scripting
 
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import {

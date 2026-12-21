@@ -1,9 +1,11 @@
-// CodeMirror 6 Lint Extension and Navigation for Lua 5.4
+// CodeMirror 6 Lint Extension and Navigation for Luau and Lua 5.4
 
 import { linter, Diagnostic, lintGutter } from '@codemirror/lint';
 import { EditorView } from '@codemirror/view';
 import { Extension } from '@codemirror/state';
 import { enStudio } from '@/i18n/locales/enStudio';
+import { usesLuau } from '@/engine/runtime/luauMode';
+import { luauDiagnostics } from './luauDiagnostics';
 import { luauTypeWarnings } from './luauTypeWarnings';
 import { checkLuaSyntax, LuaSyntaxError } from './luaSyntaxChecker';
 
@@ -42,7 +44,10 @@ export function createLuaLinter(
       onSyntaxErrorChange(err);
     }
 
-    if (!err) return luauTypeWarnings(code, typeMessage);
+    if (!err) {
+      const warnings = usesLuau(code) ? await luauDiagnostics(code, typeMessage) : luauTypeWarnings(code, typeMessage);
+      return doc === view.state.doc ? warnings : [];
+    }
 
     const totalLines = view.state.doc.lines;
     const errorLine = Math.max(1, Math.min(err.line, totalLines));
@@ -81,7 +86,7 @@ export function createLuaLinter(
       to,
       severity: 'error',
       message: `${err.message}${tip}`,
-      source: 'Lua 5.4'
+      source: usesLuau(code) ? 'Luau' : 'Lua 5.4'
     };
 
     return [diag];

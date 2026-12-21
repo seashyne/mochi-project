@@ -1,39 +1,47 @@
-# Luau compatibility in Mochi 0.2.28
+# Luau in Mochi 0.2.29
 
-Studio syntax checks, Script tab runs, Playtest, published Player scripts and
-ModuleScripts share a Luau preprocessing step before Lua 5.4 compilation.
-Room scripts use the same type erasure before the Cloud subset parser.
-
-## Types
-
-Common local, loop, parameter and return annotations, generic functions,
-type aliases (including exported aliases), table types, optional types,
-unions, intersections, callable types and casts are erased before execution.
-This preserves source lines for diagnostics. The runtime does not enforce annotations.
-Type functions and the full Luau grammar are outside this subset.
+Studio, Playtest, published Player scripts and Cloud rooms use the Luau compiler
+and VM from `@luau-rs/luau` 0.739.0 by default. Save and publish retain source.
+The VM compiles that source directly, including type annotations, generics,
+interpolation, generalized iteration, binary literals and compound assignments.
 
 ```lua
-type Stats = { health: number }
-local stats: Stats = { health = 100 }
-local function damage(value: number): number
-    stats.health -= value
-    return stats.health
-end
-print(damage(15))
+--!strict
+local function bits<T>(value: T): T return value end
+local data = buffer.create(4)
+buffer.writeu32(data, 0, bits(0b1010))
+print(`{_VERSION} {bit32.bor(buffer.readu32(data, 0), 1)}`)
 ```
 
-## Studio editor warnings
+This prints `Luau 11`. Type annotations do not enforce values at runtime.
+Each client script gets its own sandbox and module cache. Client ModuleScripts
+compile in the calling VM. A runtime error never retries code in another VM.
 
-The editor underlines clear mismatches on annotated locals, assignments to
-typed locals or parameters, and single return values. It recognizes literal
-values, simple aliases, optional and union types, and common constructors such
-as Vector3.new. It skips unknown expressions. This is a limited check without
-general inference, function call validation or type checking across modules.
+## Studio editor
 
-For example, `local health: number = "100"` highlights the string. Change it
-to `local health: number = 100` to clear the warning. Warnings do not prevent
-running or publishing. Use `--!nocheck` at the start to suppress type warnings.
-Syntax diagnostics still apply.
+The editor compiles without executing code. A worker runs the Luau analyzer in
+nonstrict mode by default. Use `--!strict` for inferred argument and return type
+checks, or `--!nocheck` to disable type warnings. Syntax checks remain active.
+Completions combine inferred table members and standard library functions with
+the existing Mochi catalog. Simple annotated mismatches keep localized hints.
+Analyzer diagnostics are advisory. Analysis covers the active document only.
+Dynamic engine types such as BasePart are declared as any.
+
+## Host boundaries
+
+Mochi provides game objects and services separately from the language. API
+coverage varies by host. Player scripts have a 32 MiB VM allocation budget
+and a 500 ms interrupt watchdog per synchronous entry. Room scripts run in a
+16 MiB sandbox with the room's execution and call depth limits, remote event
+allowlist, and simulation clock. Room code has no client scene, filesystem,
+OS library or arbitrary module loading. Use task.delay, task.defer or
+RunService.Heartbeat on the server. Room task.wait cannot suspend execution.
+
+To keep a legacy script, put `--!lua54` on its first line. This selects the
+Lua 5.4 compatibility path on the client and the previous restricted interpreter
+for a server bundle. A room shares one VM across its enabled scripts. Avoid
+mixing modes in a single room. Existing client scripts with goto and labels
+also use the legacy path unless a Luau directive is present.
 
 ## Waiting for objects
 

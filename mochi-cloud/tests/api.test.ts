@@ -36,9 +36,9 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
       const json = (await res.json()) as Record<string, unknown>;
       expect(json.status).toBe('ok');
       expect(json.service).toBe('mochi-cloud');
-      expect(json.apps).toMatchObject({ web: '26.2.26', cloud: '26.2.15-cloud' });
-      expect(json.version).toBe('26.2.26');
-      expect(json.semver).toBe('0.2.28');
+      expect(json.apps).toMatchObject({ web: '26.2.27', cloud: '26.2.16-cloud' });
+      expect(json.version).toBe('26.2.27');
+      expect(json.semver).toBe('0.2.29');
       expect(typeof json.timestamp).toBe('string');
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.headers.get('X-Frame-Options')).toBe('DENY');
@@ -50,8 +50,8 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
       const res = await app.request('/', { method: 'GET' }, env);
       expect(res.status).toBe(200);
       const json = (await res.json()) as Record<string, unknown>;
-      expect(json.version).toBe('26.2.26');
-      expect(json.semver).toBe('0.2.28');
+      expect(json.version).toBe('26.2.27');
+      expect(json.semver).toBe('0.2.29');
     });
   });
 

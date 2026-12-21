@@ -126,7 +126,7 @@ export function buildServiceHostGlobals(
     return proxy;
   };
 
-  const resolveModule = (target: unknown): { id: string; name: string; code: string } | undefined => {
+  const resolveModule = (target: unknown): { id: string; name: string; code: string; source: string } | undefined => {
     let modNode: LiveNode | undefined;
     if (typeof target === 'string') {
       const needle = target.trim().toLowerCase();
@@ -142,7 +142,8 @@ export function buildServiceHostGlobals(
     return {
       id: modNode.id,
       name: modNode.name,
-      code: preprocessLuau(modNode.def.luaScript ?? '')
+      source: modNode.def.luaScript ?? '',
+      get code() { return preprocessLuau(modNode.def.luaScript ?? ''); }
     };
   };
 

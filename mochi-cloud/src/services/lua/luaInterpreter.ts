@@ -279,6 +279,7 @@ export class LuaInterpreter implements EvaluatorHost {
       throw new LuaRuntimeError('call depth limit exceeded');
     }
     try {
+      if (fn.invokeVm) return fn.invokeVm(args);
       const scope = new Environment(fn.env);
       fn.params.forEach((param, index) => scope.declare(param, args[index] ?? null));
       try {

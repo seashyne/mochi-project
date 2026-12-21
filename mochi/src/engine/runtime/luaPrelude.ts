@@ -15,12 +15,12 @@ import { ROTATION_PRELUDE } from './luaPreludeRotation';
 import { SEQUENCES_PRELUDE } from './luaPreludeSequences';
 import { MATERIAL_ENUM } from './luaMaterialEnum';
 import { STDLIB_PRELUDE } from './luaStdlibPrelude';
-import { SCHEDULER_EPILOGUE, SCHEDULER_PRELUDE } from './luaPreludeScheduler';
+import { SCHEDULER_STEP, SCHEDULER_PRELUDE } from './luaPreludeScheduler';
 import { preprocessLuau } from './luauPreprocessor';
 
 export const PRELUDE_MARKER = '-- __mochi_prelude_end';
 
-const EPILOGUE = SCHEDULER_EPILOGUE;
+const EPILOGUE = `\nend)${SCHEDULER_STEP}`;
 
 export interface ComposedScript {
   chunk: string;
@@ -32,14 +32,16 @@ export interface ComposedScript {
  * Wraps user code in a coroutine. `lineOffset` is how many lines precede it, which
  * is what turns a reported line number back into a line of the creator's script.
  */
-export function composeScript(code: string, state: EnvironmentState = STARTER_ENVIRONMENT): ComposedScript {
+export function composeScript(code: string, state: EnvironmentState = STARTER_ENVIRONMENT, native = false): ComposedScript {
   const PRELUDE = `${SCHEDULER_PRELUDE}
 -- Session time and the wall clock. tick() is the session clock the engine already
 -- exposes, so a paused game does not advance it; os.time() is the real epoch, which
 -- is what a script wants for a timestamp.
 tick = function() return world.getTime() end
-os = os or {}
-os.time = function() return __mochi_wall_clock() end
+if _VERSION ~= "Luau" then
+  os = os or {}
+  os.time = function() return __mochi_wall_clock() end
+end
 ${getServicesPrelude(state)}
 
 ${REACT_PRELUDE}
@@ -222,9 +224,13 @@ ${MATERIAL_ENUM}
 ${STDLIB_PRELUDE}
 
 ${PRELUDE_MARKER}
-__mochi_thread = coroutine.create(function()
+`;
+  if (native) {
+    return { chunk: `${PRELUDE}__mochi_thread = coroutine.create(__mochi_entry)${SCHEDULER_STEP}`, lineOffset: 0 };
+  }
+  const prefix = `${PRELUDE}__mochi_thread = coroutine.create(function()
 `;
   const transformed = preprocessLuau(code);
-  const chunk = `${PRELUDE}${transformed}${EPILOGUE}`;
-  return { chunk, lineOffset: PRELUDE.split('\n').length - 1 };
+  const chunk = `${prefix}${transformed}${EPILOGUE}`;
+  return { chunk, lineOffset: prefix.split('\n').length - 1 };
 }

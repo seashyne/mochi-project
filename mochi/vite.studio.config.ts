@@ -7,6 +7,8 @@ import { serviceWorkerStamp, themeBoot } from './vite.plugins.ts';
 // dev server and the SPA fallback resolve to the Studio document, while the
 // shared engine, API client and auth store are read from ../src.
 export default defineConfig({
+  optimizeDeps: { exclude: ['@luau-rs/luau'] },
+  worker: { format: 'es' },
   root: path.resolve(import.meta.dirname, 'apps/studio'),
   envDir: import.meta.dirname,
   publicDir: path.resolve(import.meta.dirname, 'public'),

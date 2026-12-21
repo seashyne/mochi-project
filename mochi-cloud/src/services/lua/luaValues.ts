@@ -13,6 +13,7 @@ export type LuaValue =
   | NativeFunctionValue;
 
 export interface LuaFunctionValue {
+  invokeVm?: (args: LuaValue[]) => MultiValue;
   kind: 'lua';
   params: string[];
   body: LuaStmt[];
@@ -72,6 +73,7 @@ export function expandTail(results: LuaResult[]): LuaValue[] {
 export class LuaTable {
   private readonly entries = new Map<string | number, LuaValue>();
   private frozen = false;
+  onWrite?: (key: string | number, value: LuaValue) => void;
 
   public get(key: string | number): LuaValue {
     const value = this.entries.get(key);
@@ -80,6 +82,7 @@ export class LuaTable {
 
   public set(key: string | number, value: LuaValue): void {
     if (this.frozen) throw new LuaRuntimeError('attempt to modify a readonly table');
+    this.onWrite?.(key, value);
     if (value === null) {
       this.entries.delete(key);
       return;

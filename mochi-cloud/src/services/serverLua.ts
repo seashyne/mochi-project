@@ -1,5 +1,6 @@
-// Server-side Lua runtime backed by a real tree-walking interpreter (no eval, no
-// WASM), with JS handler fallback, event allowlisting, and replicated state.
+// Server-side Luau with compatibility interpreter, JS handlers, event
+// allowlisting and replicated state.
+import { runRoomLuau } from './lua/luauRoom';
 
 import { createLuaSandbox, type LuaSandbox } from './lua/luaSandbox';
 import type { LuaRuntimeClock } from './lua/luaRuntimeClock';
@@ -40,6 +41,7 @@ export class ServerLuaRuntime {
   private players: Map<string, ServerPlayer> = new Map();
   private callbacks: ServerLuaCallbacks;
   private scriptCode = '';
+  private loadId = 0;
   private sandbox: LuaSandbox | null = null;
   private clock: LuaRuntimeClock | null = null;
   private playerSignals: ServerPlayerSignals | null = null;
@@ -117,7 +119,8 @@ export class ServerLuaRuntime {
 
   public async loadScript(luaCode: string): Promise<{ success: boolean; error?: string }> {
     this.scriptCode = luaCode;
-    this.sandbox = createLuaSandbox(
+    const current = ++this.loadId;
+    const sandbox = createLuaSandbox(
       {
         print: (message) => this.log('info', message),
         fireClient: (playerId, eventName, data) =>
@@ -133,9 +136,13 @@ export class ServerLuaRuntime {
       this.options
     );
 
-    const result = this.sandbox.run(luaCode);
-    this.clock = this.sandbox.clock;
-    this.playerSignals = this.sandbox.playerSignals;
+    const result = /^\s*--!lua54\b/m.test(luaCode)
+      ? sandbox.run(luaCode)
+      : await runRoomLuau(luaCode, sandbox.interpreter, this.options, () => current === this.loadId);
+    if (current !== this.loadId) return { success: false, error: 'Room script superseded' };
+    this.sandbox = result.ok ? sandbox : null;
+    this.clock = this.sandbox?.clock ?? null;
+    this.playerSignals = this.sandbox?.playerSignals ?? null;
     if (!result.ok) {
       this.log('error', `Server Lua Error: ${result.error}`);
       return { success: false, error: result.error };

@@ -59,13 +59,14 @@ end
 -- thread sleeps, on the same simulation clock as task.delay and task.wait.
 function __mochi_wait_child(obj, ...)
   local raw = type(obj) == "table" and rawget(obj, "__mochi_raw") or obj
-  if type(raw) ~= "userdata" or not raw.__mochi_waitable then
+  if not raw.__mochi_waitable then
     return obj:WaitForChild(...)
   end
   local name, timeout = ...
   local deadline = timeout ~= nil and (__mochi_now() + math.max(0, timeout)) or nil
   while true do
-    local child = raw.WaitForChild(name)
+    local find = raw.__mochi_find_direct or raw.WaitForChild
+    local child = find(name)
     if child ~= nil then return __mochi_wrap_instance(child) end
     if deadline and __mochi_now() >= deadline then return nil end
     if not coroutine.isyieldable() then return nil end
@@ -169,8 +170,10 @@ function __mochi_tick(now)
   __mochi_tasks = remaining
   for i = 1, #ready do
     local entry = ready[i]
-    if entry.args ~= nil then
-      __mochi_resume_thread(entry.thread, table.unpack(entry.args))
+    if coroutine.status(entry.thread) == "dead" then
+      -- Another ready task cancelled this thread.
+    elseif entry.args ~= nil then
+      __mochi_resume_thread(entry.thread, table.unpack(entry.args, 1, entry.args.n))
     else
       __mochi_resume_thread(entry.thread, current - entry.startedAt)
     end
@@ -215,17 +218,31 @@ function task.delay(seconds, fn, ...)
     thread = thread,
     startedAt = now,
     wakeAt = now + delay,
-    args = { ... }
+    args = table.pack(...)
   }
   return thread
+end
+
+function task.defer(fn, ...)
+  return task.delay(0, fn, ...)
+end
+
+function task.cancel(thread)
+  if type(thread) ~= "thread" then error("task.cancel expects a thread", 2) end
+  for i = #__mochi_tasks, 1, -1 do
+    if __mochi_tasks[i].thread == thread then table.remove(__mochi_tasks, i) end
+  end
+  for id, pending in pairs(__mochi_pending) do
+    if pending == thread then __mochi_pending[id] = nil end
+  end
+  coroutine.close(thread)
 end
 
 wait = task.wait
 if script ~= nil then script.wait = task.wait end
 `;
 
-export const SCHEDULER_EPILOGUE = `
-end)
+export const SCHEDULER_STEP = `
 function __mochi_step(...)
   local ok, err = __mochi_resume_thread(__mochi_thread, ...)
   if not ok then

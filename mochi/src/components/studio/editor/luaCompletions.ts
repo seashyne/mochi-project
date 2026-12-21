@@ -3,6 +3,7 @@
 import { Completion, CompletionContext, CompletionResult, autocompletion } from '@codemirror/autocomplete';
 import { Extension } from '@codemirror/state';
 import { M21_M26_GLOBALS, M21_M26_NODE_MEMBERS, M21_M26_SERVICE_MEMBERS } from './luaCompletionCatalog';
+import { luauCompletionSource } from './luauDiagnostics';
 import { getSnippetCompletions } from './luaSnippets';
 
 export const MOCHI_GLOBALS: Completion[] = [
@@ -207,5 +208,12 @@ export function mochiLuaCompletionSource(context: CompletionContext): Completion
 }
 
 export const luaCompletionsExtension: Extension = autocompletion({
-  override: [mochiLuaCompletionSource]
+  override: [async context => {
+    const catalog = mochiLuaCompletionSource(context);
+    const native = await luauCompletionSource(context);
+    if (!catalog || !native) return native ?? catalog;
+    const labels = new Set(catalog.options.map(entry => entry.label));
+    const extra = native.options.filter(entry => !labels.has(entry.label));
+    return { from: native.from, options: [...catalog.options, ...extra] };
+  }]
 });

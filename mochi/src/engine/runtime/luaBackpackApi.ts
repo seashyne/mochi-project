@@ -3,7 +3,7 @@
 
 import type { LiveNode } from './liveNode';
 import { createLuaNode, nodeFromLuaValue, type RuntimeApiDeps } from './luaNodeApi';
-import { defineAlias } from './luaProxyUtils';
+import { defineAlias, dynamicLuaFields } from './luaProxyUtils';
 
 export function attachPlayerBackpackAndSeatApi(params: {
   api: Record<string, unknown>;
@@ -128,6 +128,7 @@ export function attachPlayerBackpackAndSeatApi(params: {
       }
     }
   );
+  dynamicLuaFields.add(leaderstatsProxy);
   defineAlias(api, ['leaderstats', 'Leaderstats'], () => leaderstatsProxy, () => undefined);
 
   api.WaitForChild = (...args: unknown[]) => {

@@ -15,6 +15,9 @@ import { setActiveCFrameFactory } from './cframeBridge';
 import { parseLuaErrorLine } from './sessionConsole';
 import { formatLuaArgs } from './types';
 
+import { usesLuau } from './luauMode';
+import type { LuauVm } from './luauVm';
+
 const sharedFactory = new LuaFactory();
 
 export interface ScriptContextOptions {
@@ -29,7 +32,7 @@ export class ScriptContext {
   private readonly code: string;
   private readonly deps: RuntimeApiDeps;
   private readonly state: EnvironmentState;
-  private engine: WasmoonEngine | null = null;
+  private engine: WasmoonEngine | LuauVm | null = null;
   private stepFn: (() => unknown) | null = null;
   private tickFn: ((now: number) => unknown) | null = null;
   private resolveAwaitFn: ((reqId: string, ok: boolean, value: unknown) => unknown) | null = null;
@@ -62,7 +65,10 @@ export class ScriptContext {
     if (this.started || this.disposed) return;
     this.started = true;
     try {
-      const engine = await sharedFactory.createEngine();
+      const native = usesLuau(this.code);
+      const engine = native
+        ? await (await import('./luauVm')).createLuauVm(this.code, this.node.name)
+        : await sharedFactory.createEngine();
       if (this.disposed) {
         engine.global.close();
         return;
@@ -83,7 +89,7 @@ export class ScriptContext {
         engine.global.set(key, value);
       }
 
-      const composed = composeScript(this.code, this.state);
+      const composed = composeScript(this.code, this.state, native);
       this.lineOffset = composed.lineOffset;
       this.node.scriptLineOffset = composed.lineOffset;
       await engine.doString(composed.chunk);

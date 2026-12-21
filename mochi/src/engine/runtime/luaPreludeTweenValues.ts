@@ -57,7 +57,9 @@ local function capture(value)
         found = true
       end
     end
-  else
+  end
+  -- Luau live transform proxies expose their fields through __index.
+  if not found then
     for _, key in ipairs(VECTOR_KEYS) do
       local entry = value[key]
       if type(entry) == "number" then
