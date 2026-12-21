@@ -260,13 +260,10 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         experienceSettings={experienceSettings}
         onUpdateExperienceSettings={(patch) => setExperienceSettings((prev) => normalizeExperienceSettings({ ...prev, ...patch }))}
         onResetExperienceSettings={() => setExperienceSettings(normalizeExperienceSettings(DEFAULT_EXPERIENCE_SETTINGS))}
-        onUpdateMeta={versioning.updateMeta}
-        onSaveNow={() => persistence.saveDraft()} onSaveSnapshot={(label) => persistence.saveSnapshot(label)}
-        onSaveAsCopy={() => persistence.saveAsCopy()}
-        onRestoreArchive={(arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); }}
+        onUpdateMeta={versioning.updateMeta} onSaveNow={() => persistence.saveDraft()} onSaveSnapshot={(label) => persistence.saveSnapshot(label)}
+        onSaveAsCopy={() => persistence.saveAsCopy()} onRestoreArchive={(arch) => { applyArchive(arch); log.push('success', 'Snapshot', `Restored "${arch.title}"`); }}
         onImportFile={handleImportProject} onExportFile={handleExportProject} onOpenProject={onOpenProject}
-        onOpenPublish={() => setRibbonTab('publish')}
-        onOpenAnalytics={() => setRibbonTab('analytics')}
+        onOpenPublish={() => setRibbonTab('publish')} onOpenAnalytics={() => setRibbonTab('analytics')}
       />
       {viewportMenu.menuNode}
     </>

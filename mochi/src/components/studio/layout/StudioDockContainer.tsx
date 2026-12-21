@@ -19,6 +19,7 @@ export interface StudioDockContainerProps {
   layoutOverride?: { version: number; tree: LayoutNode } | null;
   onLayoutChange?: (tree: LayoutNode) => void;
   onClosePanel?: (panelId: StudioPanelId) => void;
+  chromelessViewport?: boolean;
   className?: string;
 }
 
@@ -30,6 +31,7 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
   layoutOverride = null,
   onLayoutChange,
   onClosePanel,
+  chromelessViewport = false,
   className
 }) => {
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -131,7 +133,8 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
       resetLayout,
       registerPaneRect,
       maximizedPaneId,
-      toggleMaximizePane
+      toggleMaximizePane,
+      chromelessViewport
     }),
     [
       displayedLayout,
@@ -145,7 +148,8 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
       resetLayout,
       registerPaneRect,
       maximizedPaneId,
-      toggleMaximizePane
+      toggleMaximizePane,
+      chromelessViewport
     ]
   );
 

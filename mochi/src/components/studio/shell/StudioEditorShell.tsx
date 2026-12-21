@@ -58,26 +58,9 @@ export interface StudioEditorShellProps {
 const ALL_TOGGLE_PANELS: StudioPanelName[] = ['toolbox', 'explorer', 'properties', 'output'];
 
 export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
-  documentName,
-  isDirty,
-  panels,
-  ribbonTab,
-  onRibbonTab,
-  ribbonActions,
-  menuActions,
-  teamAccessory,
-  onCollaborate,
-  toolboxTab,
-  onSelectToolboxTab,
-  objects = [],
-  onSelectObject,
-  onFocusObject,
-  toolbox,
-  viewport,
-  explorer,
-  properties,
-  output,
-  status
+  documentName, isDirty, panels, ribbonTab, onRibbonTab, ribbonActions, menuActions,
+  teamAccessory, onCollaborate, toolboxTab, onSelectToolboxTab, objects = [],
+  onSelectObject, onFocusObject, toolbox, viewport, explorer, properties, output, status
 }) => {
   const ribbonMode = useStudioUiTokens((s) => s.ribbonMode);
   const updateTokens = useStudioUiTokens((s) => s.updateTokens);
@@ -192,6 +175,12 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
     [menuActions, handleResetLayout, openCustomizer]
   );
 
+  const isFullscreenPublish = ribbonTab === 'publish';
+  const effectivePanels = useMemo(
+    () => (isFullscreenPublish ? { ...panels, toolbox: false, explorer: false, properties: false, output: false } : panels),
+    [isFullscreenPublish, panels]
+  );
+
   return (
     <div
       onContextMenu={(event) => {
@@ -201,18 +190,20 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
       }}
       className="studio-shell-root h-full w-full flex flex-col overflow-hidden bg-studio-bg text-studio-text select-none"
     >
-      <StudioMenuBar
-        documentName={documentName}
-        isDirty={isDirty}
-        actions={wrappedMenuActions}
-        teamAccessory={teamAccessory}
-        onCollaborate={onCollaborate}
-        activePresetId={activePresetId}
-        customLayouts={customLayouts}
-        onApplyPreset={handleApplyPreset}
-        onApplyCustomLayout={handleApplyCustomLayout}
-      />
-      {ribbonMode !== 'hidden' && (
+      {!isFullscreenPublish && (
+        <StudioMenuBar
+          documentName={documentName}
+          isDirty={isDirty}
+          actions={wrappedMenuActions}
+          teamAccessory={teamAccessory}
+          onCollaborate={onCollaborate}
+          activePresetId={activePresetId}
+          customLayouts={customLayouts}
+          onApplyPreset={handleApplyPreset}
+          onApplyCustomLayout={handleApplyCustomLayout}
+        />
+      )}
+      {!isFullscreenPublish && ribbonMode !== 'hidden' && (
         <StudioRibbon
           activeTab={ribbonTab}
           onTab={onRibbonTab}
@@ -223,7 +214,7 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
       )}
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        {toolboxTab && onSelectToolboxTab && (
+        {!isFullscreenPublish && toolboxTab && onSelectToolboxTab && (
           <StudioActivityRail
             activeTab={toolboxTab}
             toolboxOpen={panels.toolbox}
@@ -237,7 +228,8 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
 
         <StudioDockContainer
           slots={slots}
-          panels={panels}
+          panels={effectivePanels}
+          chromelessViewport={isFullscreenPublish}
           resetSignal={resetSignal}
           layoutOverride={layoutOverride}
           onLayoutChange={handleLayoutChange}
@@ -249,7 +241,7 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
         />
       </div>
 
-      <StudioStatusBar {...status} />
+      {!isFullscreenPublish && <StudioStatusBar {...status} />}
 
       {palette.open && (
         <StudioCommandPalette

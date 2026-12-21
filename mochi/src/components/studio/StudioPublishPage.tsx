@@ -15,6 +15,7 @@ import { useOptionalI18n } from '../../i18n/context';
 import { enStudio } from '../../i18n/locales/enStudio';
 import { StudioPublishForm } from './StudioPublishForm';
 import { StudioPublishMediaSection } from './StudioPublishMediaSection';
+import { StudioPublishSidebar } from './StudioPublishSidebar';
 import {
   type PublishManagerTab,
   StudioPublishHeader,
@@ -175,115 +176,113 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
       role="region"
       aria-label={studioT.publishPageTitle}
       data-testid="studio-publish-page"
-      className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full overflow-hidden bg-studio-bg"
+      className="relative z-10 flex-1 flex flex-col min-h-0 min-w-0 w-full h-full overflow-hidden bg-studio-bg"
     >
       <StudioPublishHeader
-        t={studioT} tab={tab} onTabChange={setTab}
+        t={studioT} title={title} tab={tab} onTabChange={setTab}
         saveVersion={effectiveSaveVersion} publishVersion={effectivePublishVersion}
         snapshotCount={snapshots.length} releaseCount={releases.length}
-        draftSaving={draftSaving}
+        draftSaving={draftSaving} isPublishing={isPublishing} isRepublish={Boolean(effectiveGameId)}
         onSaveDraftOnly={onSaveDraftNow ? () => void handleSaveDraftOnly() : undefined}
         onClose={onClose}
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-5">
-        <div className="w-full max-w-5xl mx-auto space-y-4">
-          {error && (
-            <div className="p-3 bg-studio-danger/10 border border-studio-danger/30 rounded-xl text-xs text-studio-danger">
-              {studioT.publishErrorPrefix} {error}
-            </div>
-          )}
-          {draftSavedNotice && (
-            <div className="p-3 bg-studio-info/10 border border-studio-info/30 rounded-xl text-xs text-studio-info">
-              {draftSavedNotice}
-            </div>
-          )}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <StudioPublishSidebar
+          t={studioT} tab={tab} onTabChange={setTab} title={title} slug={slug} coverUrl={coverUrl}
+          gameVersion={effectiveGameVersion} publishVersion={effectivePublishVersion} gameId={effectiveGameId}
+          snapshotCount={snapshots.length} releaseCount={releases.length} objects={objects}
+        />
 
-          <StudioPublishStatusBar
-            t={studioT} saveVersion={effectiveSaveVersion} gameVersion={effectiveGameVersion}
-            publishVersion={effectivePublishVersion} publishedVersionId={effectivePublishedVersionId}
-            gameId={effectiveGameId} isDirty={isDirty}
-          />
-
-          {tab === 'publish' && (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-              <div className="xl:col-span-5 space-y-4">
-                <StudioPublishMediaSection
-                  token={token} slug={slug} coverUrl={coverUrl} previewVideoUrl={previewVideoUrl}
-                  onCoverChange={(url) => { mediaTouchedRef.current.cover = true; setCoverUrl(url); }}
-                  onPreviewVideoChange={(url) => { mediaTouchedRef.current.video = true; setPreviewVideoUrl(url); }}
-                  onCaptureThumbnail={onCaptureThumbnail}
-                />
+        <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-6 py-6 lg:px-10 lg:py-8">
+          <div className="w-full max-w-6xl mx-auto space-y-6">
+            {error && (
+              <div className="p-3.5 bg-studio-danger/10 border border-studio-danger/30 rounded-2xl text-xs text-studio-danger">
+                {studioT.publishErrorPrefix} {error}
               </div>
+            )}
+            {draftSavedNotice && (
+              <div className="p-3.5 bg-studio-info/10 border border-studio-info/30 rounded-2xl text-xs text-studio-info">
+                {draftSavedNotice}
+              </div>
+            )}
 
-              <div className="xl:col-span-7 space-y-3">
-                <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-studio-panel border border-studio-border/55 flex-wrap">
-                  <span className="text-[11px] font-medium text-studio-muted">{studioT.gameVersionQuickBump}</span>
-                  <div className="flex items-center gap-1.5">
-                    {(['patch', 'minor', 'major'] as const).map((kind) => (
-                      <button
-                        key={kind}
-                        type="button"
-                        onClick={() => onVersionChange(bumpSemanticVersion(effectiveGameVersion, kind))}
-                        className="px-2 py-1 rounded-md bg-studio-bg hover:bg-studio-accent/20 border border-studio-border/60 text-[10.5px] font-mono font-semibold text-studio-text hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
-                      >
-                        +{kind} ({bumpSemanticVersion(effectiveGameVersion, kind)})
-                      </button>
-                    ))}
+            <StudioPublishStatusBar
+              t={studioT} saveVersion={effectiveSaveVersion} gameVersion={effectiveGameVersion}
+              publishVersion={effectivePublishVersion} publishedVersionId={effectivePublishedVersionId}
+              gameId={effectiveGameId} isDirty={isDirty}
+            />
+
+            {tab === 'publish' && (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div className="xl:col-span-7 space-y-4">
+                  <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-studio-panel border border-studio-border/55 flex-wrap">
+                    <span className="text-xs font-medium text-studio-muted">{studioT.gameVersionQuickBump}</span>
+                    <div className="flex items-center gap-2">
+                      {(['patch', 'minor', 'major'] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          onClick={() => onVersionChange(bumpSemanticVersion(effectiveGameVersion, kind))}
+                          className="px-2.5 py-1 rounded-lg bg-studio-bg hover:bg-studio-accent/20 border border-studio-border/60 text-xs font-mono font-semibold text-studio-text hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
+                        >
+                          +{kind} ({bumpSemanticVersion(effectiveGameVersion, kind)})
+                        </button>
+                      ))}
+                    </div>
                   </div>
+
+                  <StudioPublishForm
+                    title={title} slug={slug} versionNumber={effectiveGameVersion}
+                    description={description} changelog={changelog}
+                    isRepublish={Boolean(effectiveGameId)} publishedGameId={effectiveGameId}
+                    objects={objects} publishNotice={notice} isPublishing={isPublishing}
+                    publishProgress={progress} onTitleChange={onTitleChange} onSlugChange={onSlugChange}
+                    onVersionChange={onVersionChange} onDescChange={onDescriptionChange}
+                    onChangelogChange={onChangelogChange}
+                    onSubmit={(e) => onSubmit(e, { thumbnailUrl: mediaTouchedRef.current.cover ? coverUrl : (coverUrl ?? undefined), previewVideoUrl: mediaTouchedRef.current.video ? previewVideoUrl : (previewVideoUrl ?? undefined) })}
+                    onExportMochi={onExportMochi} onImportMochiClick={onImportMochi}
+                  />
                 </div>
 
-                <StudioPublishForm
-                  title={title}
-                  slug={slug}
-                  versionNumber={effectiveGameVersion}
-                  description={description}
-                  changelog={changelog}
-                  isRepublish={Boolean(effectiveGameId)}
-                  publishedGameId={effectiveGameId}
-                  objects={objects}
-                  publishNotice={notice}
-                  isPublishing={isPublishing}
-                  publishProgress={progress}
-                  onTitleChange={onTitleChange}
-                  onSlugChange={onSlugChange}
-                  onVersionChange={onVersionChange}
-                  onDescChange={onDescriptionChange}
-                  onChangelogChange={onChangelogChange}
-                  onSubmit={(e) => onSubmit(e, { thumbnailUrl: mediaTouchedRef.current.cover ? coverUrl : (coverUrl ?? undefined), previewVideoUrl: mediaTouchedRef.current.video ? previewVideoUrl : (previewVideoUrl ?? undefined) })}
-                  onExportMochi={onExportMochi}
-                  onImportMochiClick={onImportMochi}
-                />
+                <div className="xl:col-span-5 space-y-4">
+                  <StudioPublishMediaSection
+                    token={token} slug={slug} coverUrl={coverUrl} previewVideoUrl={previewVideoUrl}
+                    onCoverChange={(url) => { mediaTouchedRef.current.cover = true; setCoverUrl(url); }}
+                    onPreviewVideoChange={(url) => { mediaTouchedRef.current.video = true; setPreviewVideoUrl(url); }}
+                    onCaptureThumbnail={onCaptureThumbnail}
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {tab === 'save_versions' && (
-            <StudioSaveVersionsTab
-              snapshots={snapshots}
-              onCreateCheckpoint={async (label) => {
-                await onSaveSnapshot?.(label);
-                await reloadRecords();
-              }}
-              onRestoreArchive={(arch) => {
-                onRestoreArchive?.(arch);
-                onClose?.();
-              }}
-              onDeleteCheckpoint={async (snapId) => {
-                if (!projectId) return;
-                await deleteProjectSnapshot(projectId, snapId);
-                await reloadRecords();
-              }}
-            />
-          )}
+            {tab === 'save_versions' && (
+              <StudioSaveVersionsTab
+                snapshots={snapshots}
+                onCreateCheckpoint={async (label) => {
+                  await onSaveSnapshot?.(label);
+                  await reloadRecords();
+                }}
+                onRestoreArchive={(arch) => {
+                  onRestoreArchive?.(arch);
+                  onClose?.();
+                }}
+                onDeleteCheckpoint={async (snapId) => {
+                  if (!projectId) return;
+                  await deleteProjectSnapshot(projectId, snapId);
+                  await reloadRecords();
+                }}
+              />
+            )}
 
-          {tab === 'published_versions' && (
-            <StudioPublishedReleasesTab
-              releases={releases}
-              isLoading={loadingReleases}
-              onLoadReleaseIntoStudio={handleLoadRelease}
-            />
-          )}
+            {tab === 'published_versions' && (
+              <StudioPublishedReleasesTab
+                releases={releases}
+                isLoading={loadingReleases}
+                onLoadReleaseIntoStudio={handleLoadRelease}
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>

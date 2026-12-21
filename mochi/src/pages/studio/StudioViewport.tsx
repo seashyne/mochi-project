@@ -169,9 +169,19 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
     );
   }
 
+  const isPublishView = !play && view === 'publish';
+
   return (
-    <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full">
-      <div className={showBuilderCanvas ? 'flex-1 flex min-h-0 min-w-0 w-full h-full' : 'hidden'}>
+    <div className="relative flex-1 flex flex-col min-h-0 min-w-0 w-full h-full">
+      <div
+        className={
+          showBuilderCanvas
+            ? 'flex-1 flex min-h-0 min-w-0 w-full h-full'
+            : isPublishView
+              ? 'absolute inset-0 invisible pointer-events-none flex min-h-0 min-w-0 w-full h-full'
+              : 'hidden'
+        }
+      >
         {view === 'script' && splitScript && !play ? (
           <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full">{canvas}</div>
         ) : (
