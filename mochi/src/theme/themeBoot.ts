@@ -16,6 +16,7 @@ const STUDIO_TOKENS_BOOT = `
           var uiTokens = localStorage.getItem('mochi_studio_ui_tokens_v1');
           if (uiTokens) {
             var tk = JSON.parse(uiTokens);
+            if (tk.surface && tk.surface !== 'default') r.dataset.studioSurface = tk.surface;
             if (tk.density && tk.density !== 'default') r.dataset.studioDensity = tk.density;
             if (tk.fontSize && tk.fontSize !== 'md') r.dataset.studioFontSize = tk.fontSize;
             if (tk.radius && tk.radius !== 'default') r.dataset.studioRadius = tk.radius;

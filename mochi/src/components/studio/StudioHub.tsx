@@ -7,6 +7,7 @@ import { groupStudioApi } from '../../api/groupStudio';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useStudioPreferences } from '../../store/useStudioPreferences';
+import { getStudioSurfaceTheme, useStudioUiTokens } from '../../store/useStudioUiTokens';
 import { getThemePreset } from '../../theme/themeCatalog';
 import { STUDIO_TEMPLATES, StudioTemplateDefinition } from './templates/studioTemplates';
 import { StudioHubTemplates } from './StudioHubTemplates';
@@ -43,8 +44,20 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   const syncCommunityPublic = useSocialStore((s) => s.syncCommunityPublic);
   const theme = useThemeStore((s) => s.theme);
   const activePresetId = useThemeStore((s) => s.activePresetId);
-  const toggleTheme = useThemeStore((s) => s.toggleTheme);
+  const setThemePreference = useThemeStore((s) => s.setThemePreference);
   const activePreset = getThemePreset(activePresetId);
+  const surface = useStudioUiTokens((s) => s.surface);
+  const updateTokens = useStudioUiTokens((s) => s.updateTokens);
+  const activeSurfaceTheme = getStudioSurfaceTheme(surface);
+  const activeThemeName = activeSurfaceTheme?.name ?? activePreset.name;
+
+  const handleToggleStudioTheme = useCallback(() => {
+    const nextScheme = theme === 'dark' ? 'light' : 'dark';
+    setThemePreference(nextScheme);
+    if (surface !== 'default') {
+      updateTokens({ surface: nextScheme === 'light' ? 'daylight' : 'obsidian' });
+    }
+  }, [theme, surface, setThemePreference, updateTokens]);
 
   const hubViewMode = useStudioPreferences((s) => s.hubViewMode);
   const hubSortBy = useStudioPreferences((s) => s.hubSortBy);
@@ -169,8 +182,8 @@ export const StudioHub: React.FC<StudioHubProps> = ({
         counts={counts} groups={groups} workspaceMode={workspaceMode}
         activeGroupId={activeGroupId} onSelectMode={handleSelectMode} onSelectGroup={handleSelectGroup}
         isCreating={isCreating} onCreateBlank={() => void handleCreateBlankInContext()}
-        onImportMochi={() => void handleImportMochi()} theme={theme} presetName={activePreset.name}
-        onToggleTheme={toggleTheme} username={user?.username} displayName={user?.displayName}
+        onImportMochi={() => void handleImportMochi()} theme={theme} presetName={activeThemeName}
+        onToggleTheme={handleToggleStudioTheme} username={user?.username} displayName={user?.displayName}
         avatarUrl={user?.avatarUrl} onRequireAuth={onRequireAuth}
         onOpenAuthMode={onOpenAuthMode} onBackToPortal={onBackToPortal}
       />
@@ -184,7 +197,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
           hubSortBy={hubSortBy} onSortChange={(key) => updatePreferences({ hubSortBy: key })}
           hubViewMode={hubViewMode} onViewModeChange={(mode) => updatePreferences({ hubViewMode: mode })}
           hasToken={Boolean(token)} isLoadingDrafts={isLoadingDrafts}
-          onRefresh={() => void fetchDrafts()} presetName={activePreset.name} onToggleTheme={toggleTheme}
+          onRefresh={() => void fetchDrafts()} presetName={activeThemeName} onToggleTheme={handleToggleStudioTheme}
         />
 
         <div aria-hidden="true" className="h-px w-full shrink-0 bg-studio-ribbon" />
@@ -211,8 +224,8 @@ export const StudioHub: React.FC<StudioHubProps> = ({
           {activeSection === 'account' && (
             <StudioHubAccountSection
               theme={theme}
-              presetName={activePreset.name}
-              onToggleTheme={toggleTheme}
+              presetName={activeThemeName}
+              onToggleTheme={handleToggleStudioTheme}
               onOpenAuthMode={onOpenAuthMode ?? (() => onRequireAuth?.())}
               onSignOut={onSignOut ?? logout}
               onBackToPortal={onBackToPortal}

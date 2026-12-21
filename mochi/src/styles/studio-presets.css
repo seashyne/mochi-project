@@ -98,6 +98,94 @@
   --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.45);
 }
 
+/* Built-in Studio Surface Skins (available to every creator in Hub & Editor) */
+:root[data-studio-surface='obsidian'] {
+  --studio-bg-rgb: 11 13 18;
+  --studio-ribbon-rgb: 15 18 25;
+  --studio-surface-rgb: 18 22 30;
+  --studio-panel-rgb: 23 28 38;
+  --studio-card-rgb: 31 38 52;
+  --studio-border-rgb: 48 58 76;
+  --studio-muted-rgb: 154 166 188;
+  --studio-text-rgb: 243 246 252;
+  --studio-accent-rgb: 59 130 246;
+  --studio-on-accent-rgb: 255 255 255;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.42);
+}
+
+:root[data-studio-surface='midnight'] {
+  --studio-bg-rgb: 9 13 24;
+  --studio-ribbon-rgb: 13 18 33;
+  --studio-surface-rgb: 16 23 41;
+  --studio-panel-rgb: 21 30 52;
+  --studio-card-rgb: 29 41 69;
+  --studio-border-rgb: 47 64 102;
+  --studio-muted-rgb: 148 168 206;
+  --studio-text-rgb: 238 244 255;
+  --studio-accent-rgb: 99 102 241;
+  --studio-info-rgb: 96 165 250;
+  --studio-on-accent-rgb: 255 255 255;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.44);
+}
+
+:root[data-studio-surface='graphite'] {
+  --studio-bg-rgb: 18 18 20;
+  --studio-ribbon-rgb: 23 23 26;
+  --studio-surface-rgb: 27 27 31;
+  --studio-panel-rgb: 33 33 38;
+  --studio-card-rgb: 43 43 50;
+  --studio-border-rgb: 62 62 72;
+  --studio-muted-rgb: 168 168 179;
+  --studio-text-rgb: 246 246 248;
+  --studio-accent-rgb: 245 158 11;
+  --studio-on-accent-rgb: 22 16 4;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.42);
+}
+
+:root[data-studio-surface='forest'] {
+  --studio-bg-rgb: 9 17 15;
+  --studio-ribbon-rgb: 13 23 20;
+  --studio-surface-rgb: 16 29 25;
+  --studio-panel-rgb: 21 38 33;
+  --studio-card-rgb: 28 50 43;
+  --studio-border-rgb: 46 78 68;
+  --studio-muted-rgb: 148 184 172;
+  --studio-text-rgb: 236 249 244;
+  --studio-accent-rgb: 16 185 129;
+  --studio-info-rgb: 45 212 191;
+  --studio-on-accent-rgb: 6 24 18;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.42);
+}
+
+:root[data-studio-surface='daylight'] {
+  --studio-bg-rgb: 236 240 247;
+  --studio-ribbon-rgb: 245 248 252;
+  --studio-surface-rgb: 248 250 253;
+  --studio-panel-rgb: 255 255 255;
+  --studio-card-rgb: 238 243 250;
+  --studio-border-rgb: 206 215 229;
+  --studio-muted-rgb: 86 99 122;
+  --studio-text-rgb: 15 23 42;
+  --studio-accent-rgb: 37 99 235;
+  --studio-on-accent-rgb: 255 255 255;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.35);
+}
+
+:root[data-studio-surface='nordic'] {
+  --studio-bg-rgb: 228 239 249;
+  --studio-ribbon-rgb: 238 246 253;
+  --studio-surface-rgb: 243 249 254;
+  --studio-panel-rgb: 251 254 255;
+  --studio-card-rgb: 230 242 252;
+  --studio-border-rgb: 184 211 234;
+  --studio-muted-rgb: 70 104 134;
+  --studio-text-rgb: 12 34 54;
+  --studio-accent-rgb: 2 132 199;
+  --studio-info-rgb: 14 165 233;
+  --studio-on-accent-rgb: 255 255 255;
+  --studio-ring: 0 0 0 2px rgb(var(--studio-accent-rgb) / 0.35);
+}
+
 /* Strengthen subtle divider & muted-ink contrast when OS higher contrast is requested */
 @media (prefers-contrast: more) {
   :root,

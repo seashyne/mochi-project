@@ -1,13 +1,12 @@
 // Design Token customization tab inside StudioWorkspaceCustomizer:
-// Live CSS token controls for color scheme, theme packs, accent RGB token,
-// UI density, font scale, corner radius, and ribbon toolbar mode.
+// Visual Studio surface themes, accent RGB token, color scheme, owned theme
+// store packs, UI density, font scale, corner radius, and ribbon toolbar mode.
 
 import React from 'react';
 import { Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useThemeStore, type MochiThemePreference } from '@/store/useThemeStore';
 import {
-  STUDIO_ACCENT_OPTIONS,
   useStudioUiTokens,
   type StudioDensity,
   type StudioFontSize,
@@ -15,6 +14,7 @@ import {
   type StudioRibbonMode
 } from '@/store/useStudioUiTokens';
 import { THEME_PRESETS } from '@/theme/themeCatalog';
+import { StudioThemePicker } from '../StudioThemePicker';
 
 function optionClass(active: boolean): string {
   return `flex-1 studio-control border text-center font-medium transition-studio-transform duration-fast ease-studio-out ${
@@ -35,12 +35,13 @@ export const WorkspaceTokenTab: React.FC = () => {
   const density = useStudioUiTokens((s) => s.density);
   const fontSize = useStudioUiTokens((s) => s.fontSize);
   const radius = useStudioUiTokens((s) => s.radius);
-  const accent = useStudioUiTokens((s) => s.accent);
   const ribbonMode = useStudioUiTokens((s) => s.ribbonMode);
   const updateTokens = useStudioUiTokens((s) => s.updateTokens);
   const resetTokens = useStudioUiTokens((s) => s.resetTokens);
 
-  const ownedPresets = THEME_PRESETS.filter((preset) => ownedPresetIds.includes(preset.id));
+  const extraStorePacks = THEME_PRESETS.filter(
+    (preset) => ownedPresetIds.includes(preset.id) && preset.id !== 'theme_obsidian_dark' && preset.id !== 'theme_quartz_light'
+  );
 
   const schemeOptions: { id: MochiThemePreference; label: string; icon: React.ReactNode }[] = [
     { id: 'dark', label: t.pages.themeDark, icon: <Moon className="w-3.5 h-3.5" /> },
@@ -103,7 +104,12 @@ export const WorkspaceTokenTab: React.FC = () => {
             key={item.id}
             type="button"
             aria-pressed={preference === item.id}
-            onClick={() => setThemePreference(item.id)}
+            onClick={() => {
+              setThemePreference(item.id);
+              if (item.id === 'light') updateTokens({ surface: 'daylight' });
+              else if (item.id === 'dark') updateTokens({ surface: 'obsidian' });
+              else updateTokens({ surface: 'default' });
+            }}
             className={`${optionClass(preference === item.id)} flex items-center justify-center gap-1.5`}
           >
             {item.icon}
@@ -112,7 +118,39 @@ export const WorkspaceTokenTab: React.FC = () => {
         ))}
       </div>
 
-      <section className="space-y-1.5">
+      <StudioThemePicker compact accentLabel={t.pages.tokenAccentLabel} />
+
+      {extraStorePacks.length > 0 && (
+        <section className="space-y-1.5 pt-3 border-t border-studio-border">
+          <div className="text-xs font-medium text-studio-muted">{t.pages.themePresetLabel}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {extraStorePacks.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={activePresetId === preset.id}
+                onClick={() => {
+                  updateTokens({ surface: 'default' });
+                  selectPreset(preset.id);
+                }}
+                className={`flex items-center gap-2 studio-control border transition-studio-transform duration-fast ease-studio-out ${
+                  activePresetId === preset.id
+                    ? 'border-studio-accent bg-studio-accent/20 text-studio-text font-semibold'
+                    : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text'
+                }`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full shrink-0 border border-studio-border"
+                  style={{ backgroundColor: preset.palette.accent }}
+                />
+                <span className="truncate">{preset.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-1.5 pt-3 border-t border-studio-border">
         <div className="text-xs font-medium text-studio-muted">{t.pages.languageLabel}</div>
         <div className="grid grid-cols-5 gap-1.5">
           {langOptions.map((item) => (
@@ -124,56 +162,6 @@ export const WorkspaceTokenTab: React.FC = () => {
               className={optionClass(lang === item.id)}
             >
               {item.label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-1.5">
-        <div className="text-xs font-medium text-studio-muted">{t.pages.themePresetLabel}</div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-          {ownedPresets.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={activePresetId === preset.id}
-              onClick={() => selectPreset(preset.id)}
-              className={`flex items-center gap-2 studio-control border transition-studio-transform duration-fast ease-studio-out ${
-                activePresetId === preset.id
-                  ? 'border-studio-accent bg-studio-accent/20 text-studio-text font-semibold'
-                  : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text'
-              }`}
-            >
-              <span
-                className="w-3 h-3 rounded-full shrink-0 border border-studio-border"
-                style={{ backgroundColor: preset.palette.accent }}
-              />
-              <span className="truncate">{preset.name}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-1.5 pt-3 border-t border-studio-border">
-        <div className="text-xs font-medium text-studio-muted">{t.pages.tokenAccentLabel}</div>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-          {STUDIO_ACCENT_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={accent === opt.id}
-              onClick={() => updateTokens({ accent: opt.id })}
-              className={`flex flex-col items-center gap-1 py-1.5 px-1 rounded-[var(--studio-radius-control)] border text-[11px] transition-studio-transform duration-fast ease-studio-out ${
-                accent === opt.id
-                  ? 'border-studio-accent bg-studio-accent/20 text-studio-text font-semibold'
-                  : 'border-studio-border bg-studio-bg text-studio-muted hover:text-studio-text'
-              }`}
-            >
-              <span
-                className="w-4 h-4 rounded-full border border-studio-border"
-                style={{ backgroundColor: `rgb(${opt.swatchRgb})` }}
-              />
-              <span className="truncate max-w-full">{opt.label}</span>
             </button>
           ))}
         </div>
