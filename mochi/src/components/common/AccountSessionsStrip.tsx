@@ -8,12 +8,14 @@ import { UserAvatar } from './UserAvatar';
 
 export interface AccountSessionsStripProps {
   compact?: boolean;
+  bare?: boolean;
   tone?: 'portal' | 'studio';
   onStatusMessage?: (msg: string) => void;
 }
 
 export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
   compact = false,
+  bare = false,
   tone = 'portal',
   onStatusMessage
 }) => {
@@ -45,15 +47,17 @@ export const AccountSessionsStrip: React.FC<AccountSessionsStripProps> = ({
   }
 
   return (
-    <div data-testid="account-sessions-strip" className={`rounded-xl p-2.5 ${boxClass}`}>
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] font-semibold tracking-tight">
-          {isStudio ? t.team.activeDevicesHeader : t.pages.activeDevicesTitle}
-        </span>
-        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${isStudio ? 'bg-studio-bg text-studio-muted' : 'bg-[var(--mochi-card)] text-[color:var(--mochi-text-sub)]'}`}>
-          {sessions.length}
-        </span>
-      </div>
+    <div data-testid="account-sessions-strip" className={bare ? '' : `rounded-xl p-2.5 ${boxClass}`}>
+      {!bare && (
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span className="text-[11px] font-semibold tracking-tight">
+            {isStudio ? t.team.activeDevicesHeader : t.pages.activeDevicesTitle}
+          </span>
+          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${isStudio ? 'bg-studio-bg text-studio-muted' : 'bg-[var(--mochi-card)] text-[color:var(--mochi-text-sub)]'}`}>
+            {sessions.length}
+          </span>
+        </div>
+      )}
       <div className={compact ? 'space-y-1.5 max-h-40 overflow-y-auto' : 'space-y-2'}>
         {sessions.slice(0, compact ? 4 : 12).map((session) => {
           const SurfaceIcon =

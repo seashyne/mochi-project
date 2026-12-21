@@ -9,7 +9,7 @@ import { useStudioPreferences } from '../../store/useStudioPreferences';
 import type { SocialGroup } from '../../store/socialTypes';
 import { WORKSPACE_PRESETS, type WorkspacePresetId } from './layout/layoutPresets';
 import { MochiBrandMark } from '../common/MochiBrandMark';
-import { StudioHubWorkspaceSwitcher } from './StudioHubWorkspaceSwitcher';
+import { StudioHubWorkspaceSwitcher, type StudioWorkspaceMode } from './StudioHubWorkspaceSwitcher';
 import { StudioHubSidebarFooter } from './StudioHubSidebarFooter';
 import {
   IconFolder,
@@ -29,7 +29,9 @@ export interface StudioHubSidebarProps {
   onProjectFilter: (filter: ProjectSourceFilter) => void;
   counts: { all: number; local: number; cloud: number; shared: number };
   groups: SocialGroup[];
+  workspaceMode: StudioWorkspaceMode;
   activeGroupId: string | null;
+  onSelectMode: (mode: StudioWorkspaceMode) => void;
   onSelectGroup: (groupId: string | null) => void;
   isCreating: boolean;
   onCreateBlank: () => void;
@@ -46,7 +48,7 @@ export interface StudioHubSidebarProps {
 }
 
 export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
-  activeSection, onSection, projectFilter, onProjectFilter, counts, groups, activeGroupId, onSelectGroup,
+  activeSection, onSection, projectFilter, onProjectFilter, counts, groups, workspaceMode, activeGroupId, onSelectMode, onSelectGroup,
   isCreating, onCreateBlank, onImportMochi, theme, presetName, onToggleTheme,
   username, displayName, avatarUrl, onRequireAuth, onOpenAuthMode, onBackToPortal
 }) => {
@@ -65,7 +67,7 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
   return (
     <aside
       data-testid="studio-hub-sidebar"
-      className="w-64 shrink-0 bg-studio-ribbon border-e border-studio-border/75 flex flex-col justify-between p-3.5 select-none overflow-y-auto studio-scroll"
+      className="w-72 shrink-0 bg-studio-ribbon border-e border-studio-border/80 flex flex-col justify-between p-4 select-none overflow-y-auto studio-scroll"
     >
       <div className="space-y-4">
         <div className="flex items-center gap-3 px-1 pt-0.5">
@@ -73,7 +75,7 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-base font-bold text-studio-text tracking-tight truncate">Mochi Studio</h1>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-studio-accent/15 text-studio-accent">26</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-studio-accent/18 text-studio-accent">26</span>
             </div>
             <p className="text-xs text-studio-muted truncate">{native ? 'Desktop Studio' : '3D Game Creator'}</p>
           </div>
@@ -84,7 +86,12 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
           displayName={displayName}
           avatarUrl={avatarUrl}
           groups={groups}
+          workspaceMode={workspaceMode}
           activeGroupId={activeGroupId}
+          onSelectMode={(mode) => {
+            onSelectMode(mode);
+            if (mode === 'personal' && activeSection === 'account') onSection('workspace');
+          }}
           onSelectGroup={(gid) => {
             onSelectGroup(gid);
             if (activeSection === 'account') onSection('workspace');
@@ -102,7 +109,13 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
             className="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent flex items-center justify-center gap-2 transition-studio-transform duration-fast ease-studio-out disabled:opacity-50 shadow-sm"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>{isCreating ? 'Creating...' : 'New Blank Project'}</span>
+            <span>
+              {isCreating
+                ? 'Creating...'
+                : workspaceMode === 'group' && activeGroupId
+                  ? t.team.communityNewGameBtn
+                  : 'New Blank Project'}
+            </span>
           </button>
           <button
             type="button"

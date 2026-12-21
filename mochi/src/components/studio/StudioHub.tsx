@@ -14,6 +14,7 @@ import { StudioHubRecentList } from './StudioHubRecentList';
 import { StudioHubCommunitySection } from './StudioHubCommunitySection';
 import { StudioHubAccountSection } from './StudioHubAccountSection';
 import { StudioHubSidebar, type StudioHubSection } from './StudioHubSidebar';
+import type { StudioWorkspaceMode } from './StudioHubWorkspaceSwitcher';
 import { StudioHubTopBar } from './StudioHubTopBar';
 import { useSocialStore } from '../../store/useSocialStore';
 import { useStudioHubProjects, type ProjectSourceFilter } from './useStudioHubProjects';
@@ -52,6 +53,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState<ProjectSourceFilter>('all');
   const [activeSection, setActiveSection] = useState<StudioHubSection>('workspace');
+  const [workspaceMode, setWorkspaceMode] = useState<StudioWorkspaceMode>('personal');
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [groupNotice, setGroupNotice] = useState<string | null>(null);
 
@@ -60,9 +62,24 @@ export const StudioHub: React.FC<StudioHubProps> = ({
   }, [token, syncCommunityPublic]);
 
   const activeGroup = useMemo(
-    () => (activeGroupId ? groups.find((g) => g.id === activeGroupId) ?? null : null),
-    [groups, activeGroupId]
+    () => (workspaceMode === 'group' && activeGroupId ? groups.find((g) => g.id === activeGroupId) ?? null : null),
+    [groups, activeGroupId, workspaceMode]
   );
+
+  const handleSelectMode = useCallback((mode: StudioWorkspaceMode) => {
+    setWorkspaceMode(mode);
+    if (mode === 'personal') {
+      setActiveGroupId(null);
+      if (activeSection === 'community') setActiveSection('workspace');
+    } else if (!activeGroupId && groups.length > 0) {
+      setActiveGroupId(groups[0].id);
+    }
+  }, [activeGroupId, groups, activeSection]);
+
+  const handleSelectGroup = useCallback((gid: string | null) => {
+    setActiveGroupId(gid);
+    setWorkspaceMode(gid ? 'group' : 'personal');
+  }, []);
 
   const {
     drafts, isLoadingDrafts, draftsError, isCreating, notice,
@@ -109,7 +126,11 @@ export const StudioHub: React.FC<StudioHubProps> = ({
 
   const filteredDrafts = useMemo(() => {
     const list = drafts.filter((d) => {
-      if (activeGroupId && d.groupId !== activeGroupId) return false;
+      if (workspaceMode === 'group' && activeGroupId) {
+        if (d.groupId !== activeGroupId) return false;
+      } else if (workspaceMode === 'personal' && d.groupId) {
+        return false;
+      }
       if (projectFilter === 'local' && d.storageSource !== 'local' && d.storageSource !== 'synced') return false;
       if (projectFilter === 'cloud' && d.storageSource !== 'cloud' && d.storageSource !== 'synced') return false;
       if (projectFilter === 'shared' && (!d.accessRole || d.accessRole === 'owner')) return false;
@@ -130,9 +151,10 @@ export const StudioHub: React.FC<StudioHubProps> = ({
     return list;
   }, [drafts, activeGroupId, projectFilter, searchQuery, hubSortBy]);
 
-  const showTemplates = activeSection === 'workspace' || activeSection === 'templates';
-  const showProjects = activeSection === 'workspace' || activeSection === 'projects';
-  const showCommunity = activeSection === 'community';
+  const needsFirstGroup = workspaceMode === 'group' && !activeGroup;
+  const showTemplates = !needsFirstGroup && (activeSection === 'workspace' || activeSection === 'templates');
+  const showProjects = !needsFirstGroup && (activeSection === 'workspace' || activeSection === 'projects');
+  const showCommunity = activeSection === 'community' || (needsFirstGroup && activeSection !== 'account');
   const displayNotice = groupNotice || notice;
 
   return (
@@ -142,47 +164,27 @@ export const StudioHub: React.FC<StudioHubProps> = ({
       className="h-full min-h-screen w-full bg-studio-bg text-studio-text border border-studio-border/40 flex overflow-hidden font-sans"
     >
       <StudioHubSidebar
-        activeSection={activeSection}
-        onSection={setActiveSection}
-        projectFilter={projectFilter}
-        onProjectFilter={setProjectFilter}
-        counts={counts}
-        groups={groups}
-        activeGroupId={activeGroupId}
-        onSelectGroup={setActiveGroupId}
-        isCreating={isCreating}
-        onCreateBlank={() => void handleCreateBlankInContext()}
-        onImportMochi={() => void handleImportMochi()}
-        theme={theme}
-        presetName={activePreset.name}
-        onToggleTheme={toggleTheme}
-        username={user?.username}
-        displayName={user?.displayName}
-        avatarUrl={user?.avatarUrl}
-        onRequireAuth={onRequireAuth}
-        onOpenAuthMode={onOpenAuthMode}
-        onBackToPortal={onBackToPortal}
+        activeSection={activeSection} onSection={setActiveSection}
+        projectFilter={projectFilter} onProjectFilter={setProjectFilter}
+        counts={counts} groups={groups} workspaceMode={workspaceMode}
+        activeGroupId={activeGroupId} onSelectMode={handleSelectMode} onSelectGroup={handleSelectGroup}
+        isCreating={isCreating} onCreateBlank={() => void handleCreateBlankInContext()}
+        onImportMochi={() => void handleImportMochi()} theme={theme} presetName={activePreset.name}
+        onToggleTheme={toggleTheme} username={user?.username} displayName={user?.displayName}
+        avatarUrl={user?.avatarUrl} onRequireAuth={onRequireAuth}
+        onOpenAuthMode={onOpenAuthMode} onBackToPortal={onBackToPortal}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-studio-bg">
         <StudioHubTopBar
-          activeSection={activeSection}
-          activeGroupName={activeGroup?.name ?? null}
-          onClearGroup={() => setActiveGroupId(null)}
-          count={filteredDrafts.length}
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
-          projectFilter={projectFilter}
-          onProjectFilter={setProjectFilter}
-          hubSortBy={hubSortBy}
-          onSortChange={(key) => updatePreferences({ hubSortBy: key })}
-          hubViewMode={hubViewMode}
-          onViewModeChange={(mode) => updatePreferences({ hubViewMode: mode })}
-          hasToken={Boolean(token)}
-          isLoadingDrafts={isLoadingDrafts}
-          onRefresh={() => void fetchDrafts()}
-          presetName={activePreset.name}
-          onToggleTheme={toggleTheme}
+          activeSection={activeSection} workspaceMode={workspaceMode}
+          activeGroupName={activeGroup?.name ?? null} onClearGroup={() => handleSelectMode('personal')}
+          count={filteredDrafts.length} searchQuery={searchQuery} onSearchQueryChange={setSearchQuery}
+          projectFilter={projectFilter} onProjectFilter={setProjectFilter}
+          hubSortBy={hubSortBy} onSortChange={(key) => updatePreferences({ hubSortBy: key })}
+          hubViewMode={hubViewMode} onViewModeChange={(mode) => updatePreferences({ hubViewMode: mode })}
+          hasToken={Boolean(token)} isLoadingDrafts={isLoadingDrafts}
+          onRefresh={() => void fetchDrafts()} presetName={activePreset.name} onToggleTheme={toggleTheme}
         />
 
         <div aria-hidden="true" className="h-px w-full shrink-0 bg-studio-ribbon" />
@@ -197,7 +199,10 @@ export const StudioHub: React.FC<StudioHubProps> = ({
           {showCommunity && (
             <StudioHubCommunitySection
               activeGroupId={activeGroupId}
-              onSelectActiveGroup={setActiveGroupId}
+              onSelectActiveGroup={(gid) => {
+                handleSelectGroup(gid);
+                if (gid) setActiveSection('workspace');
+              }}
               onOpenMap={onOpenMap}
               onRequireAuth={onRequireAuth}
             />
