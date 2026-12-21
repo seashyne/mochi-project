@@ -41,6 +41,38 @@ export interface ServerPlatformHost {
   ) => Array<{ version: number; createdAt: string; deleted: boolean }>;
   publishMessage?: (topic: string, payload: unknown) => void;
   teleportPlayer?: (playerId: string, targetGameId: string, opts: { accessCode?: string; data?: unknown }) => void;
+  raycast?: (
+    origin: { x: number; y: number; z: number },
+    direction: { x: number; y: number; z: number },
+    maxDistance?: number,
+    ignoreIds?: ReadonlySet<string>
+  ) => {
+    objectId: string;
+    objectName: string;
+    distance: number;
+    position: { x: number; y: number; z: number };
+    normal: { x: number; y: number; z: number };
+  } | null;
+  queryRadius?: (
+    center: { x: number; y: number; z: number },
+    radius: number
+  ) => Array<{
+    id: string;
+    name: string;
+    position: { x: number; y: number; z: number };
+    size: { x: number; y: number; z: number };
+  }>;
+  getColliderCount?: () => number;
+}
+
+function toVec3Arg(val: LuaValue | undefined): { x: number; y: number; z: number } | null {
+  const js = toJS(val ?? null);
+  if (!js || typeof js !== 'object') return null;
+  const obj = js as Record<string, unknown>;
+  const x = Number(obj.x ?? obj.X ?? (Array.isArray(js) ? js[0] : NaN));
+  const y = Number(obj.y ?? obj.Y ?? (Array.isArray(js) ? js[1] : NaN));
+  const z = Number(obj.z ?? obj.Z ?? (Array.isArray(js) ? js[2] : NaN));
+  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) ? { x, y, z } : null;
 }
 
 function resolvePlayerId(arg: LuaValue | undefined): string {
@@ -151,8 +183,47 @@ export function installServerPlatformServices(
   }));
   interpreter.setGlobal('TeleportService', teleport);
 
+  const workspace = new LuaTable();
+  workspace.set('Raycast', nativeFn('Workspace.Raycast', (raw) => {
+    const args = methodArgs(workspace, raw);
+    const origin = toVec3Arg(args[0]);
+    const dir = toVec3Arg(args[1]);
+    if (!origin || !dir) return null;
+    const rawThird = args[2];
+    let maxDist = Math.hypot(dir.x, dir.y, dir.z);
+    let ignoreIds: Set<string> | undefined;
+    if (typeof rawThird === 'number' && Number.isFinite(rawThird)) {
+      maxDist = rawThird;
+    } else if (rawThird instanceof LuaTable) {
+      const jsParams = toJS(rawThird) as Record<string, unknown>;
+      if (typeof jsParams.MaxDistance === 'number') maxDist = jsParams.MaxDistance;
+      if (Array.isArray(jsParams.FilterDescendantsInstances)) {
+        ignoreIds = new Set(jsParams.FilterDescendantsInstances.map((v) => String(v)));
+      }
+    }
+    const hit = host.raycast?.(origin, dir, maxDist, ignoreIds) ?? null;
+    if (!hit) return null;
+    return LuaTable.fromJS({
+      Instance: { id: hit.objectId, Name: hit.objectName },
+      Position: hit.position,
+      Normal: hit.normal,
+      Distance: hit.distance
+    });
+  }));
+  workspace.set('GetPartsInRadius', nativeFn('Workspace.GetPartsInRadius', (raw) => {
+    const args = methodArgs(workspace, raw);
+    const center = toVec3Arg(args[0]);
+    const radius = typeof args[1] === 'number' && Number.isFinite(args[1]) ? args[1] : 5;
+    if (!center) return LuaTable.fromJS([]);
+    return LuaTable.fromJS(host.queryRadius?.(center, radius) ?? []);
+  }));
+  workspace.set('GetColliderCount', nativeFn('Workspace.GetColliderCount', () => host.getColliderCount?.() ?? 0));
+  interpreter.setGlobal('Workspace', workspace);
+  interpreter.setGlobal('workspace', workspace);
+
   installGameServiceGlobal(interpreter, {
     ...additionalServices,
+    Workspace: workspace,
     DataStoreService: dataStoreService,
     BillingService: billing,
     MarketplaceService: billing,

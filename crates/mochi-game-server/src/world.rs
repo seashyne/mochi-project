@@ -1,0 +1,219 @@
+// Authoritative 60 Hz server room simulation powered directly by mochi-kernel.
+// Runs deterministic character collision resolution, movement batch reconciliation,
+// and server-side raycasting with zero external dependencies beyond mochi-kernel.
+
+use mochi_kernel::physics_primitives::resolve_character_box_collision;
+use mochi_kernel::physics_raycast::ray_intersect_aabb_normal;
+use mochi_kernel::replication::reconcile_movement_batch;
+use std::collections::HashMap;
+
+pub const FIXED_TICK_HZ: u32 = 60;
+pub const FIXED_DT_SEC: f32 = 1.0 / (FIXED_TICK_HZ as f32);
+pub const PLAYER_RADIUS: f32 = 0.42;
+pub const PLAYER_HALF_HEIGHT: f32 = 0.90;
+
+#[derive(Clone, Debug)]
+pub struct SolidBox {
+    pub id: String,
+    pub min: [f32; 3],
+    pub max: [f32; 3],
+}
+
+#[derive(Clone, Debug)]
+pub struct PlayerBody {
+    pub id: String,
+    pub pos: [f32; 3],
+    pub vel: [f32; 3],
+    pub pending_target: Option<[f32; 3]>,
+    pub pending_dt_ms: f32,
+    pub violations: u32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RayHit {
+    pub object_id: String,
+    pub distance: f32,
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+}
+
+pub struct AuthoritativeRoom {
+    pub room_id: String,
+    pub tick: u64,
+    pub colliders: Vec<SolidBox>,
+    pub players: HashMap<String, PlayerBody>,
+    pub max_speed: f32,
+    pub max_vertical_step: f32,
+    pub max_teleport: f32,
+}
+
+impl AuthoritativeRoom {
+    pub fn new(room_id: impl Into<String>) -> Self {
+        Self {
+            room_id: room_id.into(),
+            tick: 0,
+            colliders: Vec::new(),
+            players: HashMap::new(),
+            max_speed: 18.0,
+            max_vertical_step: 40.0,
+            max_teleport: 25.0,
+        }
+    }
+
+    pub fn add_box(&mut self, id: impl Into<String>, min: [f32; 3], max: [f32; 3]) {
+        self.colliders.push(SolidBox { id: id.into(), min, max });
+    }
+
+    pub fn join_player(&mut self, id: impl Into<String>, spawn: [f32; 3]) {
+        let key = id.into();
+        self.players.insert(
+            key.clone(),
+            PlayerBody {
+                id: key,
+                pos: spawn,
+                vel: [0.0; 3],
+                pending_target: None,
+                pending_dt_ms: FIXED_DT_SEC * 1000.0,
+                violations: 0,
+            },
+        );
+    }
+
+    pub fn submit_move(&mut self, player_id: &str, reported: [f32; 3], elapsed_ms: f32) {
+        if let Some(body) = self.players.get_mut(player_id) {
+            body.pending_target = Some(reported);
+            body.pending_dt_ms = elapsed_ms.max(FIXED_DT_SEC * 1000.0);
+        }
+    }
+
+    /// Runs one authoritative 60 Hz physics + anti-cheat reconciliation tick.
+    pub fn step_tick(&mut self) -> u32 {
+        self.tick += 1;
+        let ids: Vec<String> = self
+            .players
+            .iter()
+            .filter(|(_, p)| p.pending_target.is_some())
+            .map(|(k, _)| k.clone())
+            .collect();
+        if ids.is_empty() {
+            return 0;
+        }
+
+        let count = ids.len();
+        let mut prev_buf = Vec::with_capacity(count * 3);
+        let mut rep_buf = Vec::with_capacity(count * 3);
+        let mut dt_buf = Vec::with_capacity(count);
+        for id in &ids {
+            let p = &self.players[id];
+            prev_buf.extend_from_slice(&p.pos);
+            let target = p.pending_target.unwrap_or(p.pos);
+            rep_buf.extend_from_slice(&target);
+            dt_buf.push(p.pending_dt_ms);
+        }
+
+        let limits = [self.max_speed, self.max_vertical_step, self.max_teleport, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        let mut out_pos = vec![0.0f32; count * 3];
+        let mut out_status = vec![0u8; count];
+
+        let accepted = reconcile_movement_batch(
+            prev_buf.as_ptr(),
+            rep_buf.as_ptr(),
+            dt_buf.as_ptr(),
+            count,
+            limits.as_ptr(),
+            out_pos.as_mut_ptr(),
+            out_status.as_mut_ptr(),
+        );
+
+        for (i, id) in ids.iter().enumerate() {
+            let mut next = [out_pos[i * 3], out_pos[i * 3 + 1], out_pos[i * 3 + 2]];
+            let mut blocked = out_status[i] != 0;
+
+            // Resolve swept wall penetration against every authoritative collider via mochi-kernel
+            let prev = self.players[id].pos;
+            if let Some(hit) = self.sweep_segment(prev, next) {
+                let dx = next[0] - prev[0];
+                let dy = next[1] - prev[1];
+                let dz = next[2] - prev[2];
+                let len = (dx * dx + dy * dy + dz * dz).sqrt().max(1e-5);
+                let safe = (hit.distance - 0.05).max(0.0);
+                next = [prev[0] + dx / len * safe, prev[1] + dy / len * safe, prev[2] + dz / len * safe];
+                blocked = true;
+            }
+
+            // Enforce capsule-vs-box de-penetration via mochi-kernel solver primitive
+            for col in &self.colliders {
+                let mut resolved = next;
+                let hit = resolve_character_box_collision(
+                    next[0], next[1], next[2],
+                    PLAYER_RADIUS, PLAYER_HALF_HEIGHT,
+                    col.min[0], col.min[1], col.min[2],
+                    col.max[0], col.max[1], col.max[2],
+                    resolved.as_mut_ptr(),
+                );
+                if hit != 0 {
+                    next = resolved;
+                    blocked = true;
+                }
+            }
+
+            if let Some(body) = self.players.get_mut(id) {
+                let dt_s = (body.pending_dt_ms * 0.001).max(FIXED_DT_SEC);
+                body.vel = [
+                    (next[0] - body.pos[0]) / dt_s,
+                    (next[1] - body.pos[1]) / dt_s,
+                    (next[2] - body.pos[2]) / dt_s,
+                ];
+                body.pos = next;
+                body.pending_target = None;
+                if blocked {
+                    body.violations += 1;
+                }
+            }
+        }
+        accepted
+    }
+
+    fn sweep_segment(&self, start: [f32; 3], end: [f32; 3]) -> Option<RayHit> {
+        let dx = end[0] - start[0];
+        let dy = end[1] - start[1];
+        let dz = end[2] - start[2];
+        let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+        if dist < 1e-4 {
+            return None;
+        }
+        let dir = [dx / dist, dy / dist, dz / dist];
+        self.raycast([start[0], start[1] + 0.5, start[2]], dir, dist)
+    }
+
+    /// Authoritative server raycast backed directly by mochi-kernel.
+    pub fn raycast(&self, origin: [f32; 3], dir: [f32; 3], max_dist: f32) -> Option<RayHit> {
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+        if len < 1e-6 {
+            return None;
+        }
+        let (dx, dy, dz) = (dir[0] / len, dir[1] / len, dir[2] / len);
+        let mut best: Option<RayHit> = None;
+
+        for col in &self.colliders {
+            let mut normal = [0.0f32; 3];
+            let t = ray_intersect_aabb_normal(
+                origin[0], origin[1], origin[2],
+                dx, dy, dz,
+                col.min[0], col.min[1], col.min[2],
+                col.max[0], col.max[1], col.max[2],
+                max_dist,
+                normal.as_mut_ptr(),
+            );
+            if t >= 0.0 && best.as_ref().map_or(true, |b| t < b.distance) {
+                best = Some(RayHit {
+                    object_id: col.id.clone(),
+                    distance: t,
+                    position: [origin[0] + dx * t, origin[1] + dy * t, origin[2] + dz * t],
+                    normal,
+                });
+            }
+        }
+        best
+    }
+}

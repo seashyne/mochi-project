@@ -11,5 +11,7 @@ export interface RoomStateSnapshot {
   scriptLoaded: boolean;
   scriptVersionId: string | null;
   shard: number | null;
+  colliderCount?: number;
+  authorityMode?: '3d-obb-collision';
   movementAudit?: { totalViolations: number; flaggedPlayers: number };
 }

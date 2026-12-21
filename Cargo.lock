@@ -2258,6 +2258,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mochi-game-server"
+version = "0.1.0"
+dependencies = [
+ "mochi-kernel",
+]
+
+[[package]]
 name = "mochi-kernel"
 version = "0.1.0"
 dependencies = [

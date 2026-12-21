@@ -38,7 +38,7 @@ const ALLOWED_SINGLE = new Set([
   'MPL-2.0'
 ]);
 
-const OWN_CRATES = new Set(['mochi-kernel', 'mochi-physics-wasm', 'mochi-native']);
+const OWN_CRATES = new Set(['mochi-kernel', 'mochi-game-server', 'mochi-physics-wasm', 'mochi-native']);
 
 // Checks if an SPDX expression has at least one permissive OR-branch and no mandatory copyleft.
 function isPermissiveSpdx(expr) {

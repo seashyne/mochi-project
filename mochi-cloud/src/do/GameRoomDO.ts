@@ -15,6 +15,7 @@ import { scheduleMovementAnomalyReport } from './movementAudit';
 import { attachRoomHeartbeat, type RoomHeartbeat } from './roomHeartbeat';
 import { scheduleFlushAlarm } from './roomSession';
 import type { RoomStateSnapshot } from './roomSnapshot';
+import { RoomWorldPhysics } from './roomWorldPhysics';
 
 // Cloudflare Durable Object for multiplayer game rooms with WebSocket presence
 export class GameRoomDO {
@@ -34,6 +35,7 @@ export class GameRoomDO {
   private scriptLoaded = false;
   private shard: number | null = null;
   private spawnPoints: SpawnPoint[] = [];
+  private readonly worldPhysics = new RoomWorldPhysics();
   private messageContext: RoomMessageContext;
 
   constructor(state: DurableObjectState, env: MochiEnv) {
@@ -52,7 +54,8 @@ export class GameRoomDO {
       },
       platform: createRoomPlatformHost(
         () => this.platform,
-        (pid, ev, data) => this.sendToPlayer(pid, scriptRpcEvent(ev, data))
+        (pid, ev, data) => this.sendToPlayer(pid, scriptRpcEvent(ev, data)),
+        this.worldPhysics
       )
     });
     this.messageContext = {
@@ -67,6 +70,7 @@ export class GameRoomDO {
       onMovementAnomaly: (alert) =>
         scheduleMovementAnomalyReport(this.state, this.env.DB, alert, this.gameId),
       spawnPoints: this.spawnPoints,
+      worldPhysics: this.worldPhysics,
       sendToPlayer: (playerId, event) => this.sendToPlayer(playerId, event),
       nextTick: () => ++this.tick,
       broadcast: (event) => this.broadcast(event),
@@ -109,15 +113,9 @@ export class GameRoomDO {
     const gameId = url.searchParams.get('gameId') || '';
 
     const pair = new WebSocketPair();
-    const client = pair[0];
-    const server = pair[1];
-
+    const [client, server] = [pair[0], pair[1]];
     await this.joinRoom(server, { playerId, username, binary, gameId });
-
-    return new Response(null, {
-      status: 101,
-      webSocket: client
-    });
+    return new Response(null, { status: 101, webSocket: client });
   }
 
   /**
@@ -150,6 +148,8 @@ export class GameRoomDO {
       scriptLoaded: this.scriptLoaded,
       scriptVersionId: this.scriptVersionId,
       shard: this.shard,
+      colliderCount: this.worldPhysics.size,
+      authorityMode: '3d-obb-collision',
       movementAudit: this.guards.movementAudit.summary()
     };
   }
@@ -159,7 +159,8 @@ export class GameRoomDO {
     this.gameId = gameId;
     const loaded = await prepareGameRoomState(
       this.env, this.state, this.luaRuntime, gameId, this.shard, this.spawnPoints, this.playerData,
-      (playerData, platform) => { this.playerData = playerData; this.platform = platform; }
+      (playerData, platform) => { this.playerData = playerData; this.platform = platform; },
+      this.worldPhysics
     );
     this.scriptLoaded = loaded.scriptLoaded;
     this.scriptVersionId = loaded.scriptVersionId;
@@ -177,13 +178,7 @@ export class GameRoomDO {
 
     const initial = this.spawnPoints[0];
     const presence: PlayerPresence = {
-      id: playerId,
-      username,
-      x: initial?.x ?? 0,
-      y: initial?.y ?? 0,
-      z: initial?.z ?? 0,
-      rotation: 0,
-      joinedAt: Date.now()
+      id: playerId, username, x: initial?.x ?? 0, y: initial?.y ?? 0, z: initial?.z ?? 0, rotation: 0, joinedAt: Date.now()
     };
     this.players.set(playerId, presence);
     this.guards.interest.update(playerId, presence.x ?? 0, presence.z ?? 0);

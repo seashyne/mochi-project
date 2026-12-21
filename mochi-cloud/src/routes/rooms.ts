@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { MochiEnv, AppVariables } from '../types/env';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import { DEFAULT_ROOM_CAPACITY, pickRoomShard, shardRoomId } from '../services/roomShards';
+import { resolveRoomTransport } from '../services/roomRouting';
 import { buildPrivateRoomId, findPrivateServerByCode } from '../services/teleportService';
 import { canAccessGamePlayability, findGameByIdOrSlug } from '../services/db';
 
@@ -119,13 +120,23 @@ roomsRouter.get('/:id/assign', async (c) => {
       ? requested
       : game?.maxPlayers ?? DEFAULT_ROOM_CAPACITY;
   const shard = await pickRoomShard(c.env, roomId.toLowerCase().trim(), capacity);
+  const preferDedicated = c.req.query('prefer') === 'dedicated';
+  const regionHint = c.req.query('region') || c.req.header('cf-ipcountry') || null;
+  const routing = resolveRoomTransport(c.env, {
+    roomId: shard.roomId,
+    shard: shard.shard,
+    capacity: shard.capacity,
+    preferDedicated,
+    regionHint
+  });
 
   return c.json({
     baseRoomId: roomId,
     roomId: shard.roomId,
     shard: shard.shard,
     players: shard.players,
-    capacity: shard.capacity
+    capacity: shard.capacity,
+    ...routing
   });
 });
 

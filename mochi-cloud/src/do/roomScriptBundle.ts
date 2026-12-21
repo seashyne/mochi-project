@@ -4,6 +4,7 @@
 
 import type { MochiEnv } from '../types/env';
 import type { ServerLuaRuntime } from '../services/serverLua';
+import { extractCollidersFromManifest, type RoomWorldCollider } from './roomWorldPhysics';
 
 export interface RoomScriptBundle {
   versionId: string;
@@ -184,33 +185,48 @@ export function extractSpawnPointsFromManifest(manifestJson: string): Array<{ x:
   return spawns;
 }
 
-export async function fetchRoomSpawnPoints(
+export interface RoomWorldGeometry {
+  spawns: Array<{ x: number; y: number; z: number }>;
+  colliders: RoomWorldCollider[];
+}
+
+export async function fetchRoomWorldGeometry(
   env: MochiEnv,
   storage: BundleStorage,
   gameId: string
-): Promise<Array<{ x: number; y: number; z: number }>> {
-  if (!env.DB || !gameId) return [];
+): Promise<RoomWorldGeometry> {
+  if (!env.DB || !gameId) return { spawns: [], colliders: [] };
   try {
     const versionId = await fetchCurrentVersionId(env, gameId);
-    if (!versionId) return [];
-    const key = `spawn_points:${gameId}`;
+    if (!versionId) return { spawns: [], colliders: [] };
+    const key = `world_geom:${gameId}`;
     if (storage && typeof storage.get === 'function') {
-      const cached = await storage.get<{ versionId: string; spawns: Array<{ x: number; y: number; z: number }> }>(key);
-      if (cached && cached.versionId === versionId && Array.isArray(cached.spawns)) {
-        return cached.spawns;
+      const cached = await storage.get<{ versionId: string; spawns: Array<{ x: number; y: number; z: number }>; colliders: RoomWorldCollider[] }>(key);
+      if (cached && cached.versionId === versionId && Array.isArray(cached.spawns) && Array.isArray(cached.colliders)) {
+        return { spawns: cached.spawns, colliders: cached.colliders };
       }
     }
     const row = await env.DB.prepare(
       `SELECT manifest_json FROM game_versions WHERE id = ?`
     ).bind(versionId).first<{ manifest_json: string }>();
     const spawns = row?.manifest_json ? extractSpawnPointsFromManifest(row.manifest_json) : [];
+    const colliders = row?.manifest_json ? extractCollidersFromManifest(row.manifest_json) : [];
     if (storage && typeof storage.put === 'function') {
-      await storage.put(key, { versionId, spawns });
+      await storage.put(key, { versionId, spawns, colliders });
     }
-    return spawns;
+    return { spawns, colliders };
   } catch {
-    return [];
+    return { spawns: [], colliders: [] };
   }
+}
+
+export async function fetchRoomSpawnPoints(
+  env: MochiEnv,
+  storage: BundleStorage,
+  gameId: string
+): Promise<Array<{ x: number; y: number; z: number }>> {
+  const geom = await fetchRoomWorldGeometry(env, storage, gameId);
+  return geom.spawns;
 }
 
 async function applyBundle(

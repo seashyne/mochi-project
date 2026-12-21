@@ -68,6 +68,10 @@ export interface MochiEnv {
   USD_TO_THB_RATE?: string;
   DAILY_PAYOUT_LIMIT_COINS?: string;
   ESCROW_HOLD_DAYS?: string;
+
+  // Hybrid dedicated Rust 60 Hz game server routing (optional; falls back to Edge DO)
+  DEDICATED_SERVER_URL?: string;
+  DEDICATED_SERVER_REGIONS?: string;
 }
 
 // Variables available in Hono context

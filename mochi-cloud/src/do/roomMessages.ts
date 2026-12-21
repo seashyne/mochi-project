@@ -6,7 +6,14 @@ import type { PlayerPresence, RoomEvent } from '../types/api';
 import type { ServerLuaRuntime } from '../services/serverLua';
 import type { RoomRateLimiter } from '../services/roomRateLimiter';
 import { parseTransformDelta } from './transformDelta';
-import { resolveAuthorizedRespawn, validateMovement, type SpawnPoint } from './roomMovement';
+import {
+  applyWorldPhysicsCheck,
+  resolveAuthorizedRespawn,
+  validateMovement,
+  type PlayerAirState,
+  type SpawnPoint
+} from './roomMovement';
+import { buildColliderFromObject, type RoomWorldPhysics } from './roomWorldPhysics';
 import type { OwnershipTable } from './roomOwnership';
 import type { SpawnBudget } from './worldOpValidation';
 import { validateWorldOp } from './worldOpValidation';
@@ -27,6 +34,8 @@ export interface RoomSession {
   ws: WebSocket;
   /** Last accepted movement report, for the speed check. */
   lastMoveAt?: number;
+  /** Authoritative airborne tracker for anti-fly validation. */
+  airState?: PlayerAirState;
 }
 
 export interface RoomMessageContext {
@@ -42,6 +51,8 @@ export interface RoomMessageContext {
   onMovementAnomaly?: (alert: MovementAuditAlert) => void;
   /** Authored SpawnLocation coordinates resolved for the room's published game. */
   spawnPoints?: SpawnPoint[];
+  /** Authoritative 3D OBB spatial physics index for anti-noclip & anti-fly checks. */
+  worldPhysics?: RoomWorldPhysics;
   /** Sends one event to one player, used for per-observer delivery. */
   sendToPlayer: (playerId: string, event: RoomEvent) => void;
   nextTick(): number;
@@ -68,7 +79,11 @@ export function handleRoomMessage(
       if (current && data) {
         const now = Date.now();
         const elapsed = session.lastMoveAt ? now - session.lastMoveAt : 50;
-        const verdict = validateMovement(current, data, elapsed);
+        if (!session.airState) session.airState = { airborneMs: 0, lastGroundedY: current.y ?? 0 };
+        const baseVerdict = validateMovement(current, data, elapsed);
+        const verdict = baseVerdict.accepted
+          ? applyWorldPhysicsCheck(context.worldPhysics, current, baseVerdict, elapsed, session.airState)
+          : baseVerdict;
         session.lastMoveAt = now;
         const anomaly = context.movementAudit?.record(session.playerId, session.username, verdict, now);
         if (anomaly) context.onMovementAnomaly?.(anomaly);
@@ -102,6 +117,7 @@ export function handleRoomMessage(
         const now = Date.now();
         const verdict = resolveAuthorizedRespawn(context.spawnPoints, data);
         session.lastMoveAt = now;
+        session.airState = { airborneMs: 0, lastGroundedY: verdict.y };
         current.x = verdict.x;
         current.y = verdict.y;
         current.z = verdict.z;
@@ -150,6 +166,15 @@ export function handleRoomMessage(
       const verdict = validateWorldOp(payload);
       if (!verdict.ok) break;
       if (verdict.kind === 'spawn' && !context.spawnBudget.allow(session.playerId)) break;
+      if (context.worldPhysics && payload && typeof payload === 'object') {
+        const op = payload as { kind?: string; id?: string; object?: Record<string, unknown> };
+        if (verdict.kind === 'spawn' && op.object) {
+          const col = buildColliderFromObject(op.object);
+          if (col) context.worldPhysics.upsert(col);
+        } else if (verdict.kind === 'destroy' && typeof op.id === 'string') {
+          context.worldPhysics.remove(op.id);
+        }
+      }
       context.broadcast({
         type: 'world_op',
         senderId: session.playerId,

@@ -9,9 +9,10 @@ import type { ServerPlatformHost } from '../services/lua/luaPlatformServices';
 import type { ServerLuaRuntime } from '../services/serverLua';
 import type { MochiEnv } from '../types/env';
 import type { SpawnPoint } from './roomMovement';
-import { ensureRoomScript, fetchRoomSpawnPoints } from './roomScriptBundle';
+import { ensureRoomScript, fetchRoomWorldGeometry } from './roomScriptBundle';
 import { RoomPlayerData } from './roomPlayerData';
 import { RoomDataStores } from './roomDataStores';
+import type { RoomWorldPhysics } from './roomWorldPhysics';
 
 type FlushScheduler = (task: Promise<void>) => void;
 
@@ -139,7 +140,8 @@ export class RoomPlatformBridge {
 
 export function createRoomPlatformHost(
   getBridge: () => RoomPlatformBridge | null,
-  fireClient: (playerId: string, eventName: string, data: unknown) => void
+  fireClient: (playerId: string, eventName: string, data: unknown) => void,
+  worldPhysics?: RoomWorldPhysics
 ): ServerPlatformHost {
   return {
     ownsGamePass: (pid, passId) => getBridge()?.ownsGamePass(pid, passId) ?? false,
@@ -165,7 +167,11 @@ export function createRoomPlatformHost(
       getBridge()?.dataStores.listVersions(store, scope, key, limit) ?? [],
     publishMessage: (topic, payload) => getBridge()?.publishMessage(topic, payload),
     teleportPlayer: (pid, targetGameId, opts) =>
-      fireClient(pid, '__mochi_teleport', { targetGameId, accessCode: opts.accessCode ?? null, teleportData: opts.data ?? null })
+      fireClient(pid, '__mochi_teleport', { targetGameId, accessCode: opts.accessCode ?? null, teleportData: opts.data ?? null }),
+    raycast: (origin, direction, maxDist, ignoreIds) =>
+      worldPhysics?.raycast(origin, direction, maxDist, ignoreIds) ?? null,
+    queryRadius: (center, radius) => worldPhysics?.queryRadius(center, radius) ?? [],
+    getColliderCount: () => worldPhysics?.size ?? 0
   };
 }
 
@@ -177,7 +183,8 @@ export async function prepareGameRoomState(
   shard: number | null,
   spawnPoints: SpawnPoint[],
   existingData: RoomPlayerData | null,
-  onPlatformReady?: (playerData: RoomPlayerData, platform: RoomPlatformBridge) => void
+  onPlatformReady?: (playerData: RoomPlayerData, platform: RoomPlatformBridge) => void,
+  worldPhysics?: RoomWorldPhysics
 ): Promise<{
   scriptLoaded: boolean;
   scriptVersionId: string | null;
@@ -188,12 +195,13 @@ export async function prepareGameRoomState(
   // Publish the bridge before scripts load so top-level DataStore calls reach it.
   onPlatformReady?.(playerData, platform);
   await platform.loadDataStores();
+  const geom = await fetchRoomWorldGeometry(env, state.storage, gameId);
+  spawnPoints.splice(0, spawnPoints.length, ...geom.spawns);
+  worldPhysics?.load(geom.colliders);
   const result = await ensureRoomScript(env, state.storage, luaRuntime, gameId);
   const scriptLoaded = result.status === 'loaded' || result.status === 'cached';
   if (result.status === 'error') {
     console.warn(`Server script failed to load for ${gameId}: ${result.error}`);
   }
-  const spawns = await fetchRoomSpawnPoints(env, state.storage, gameId);
-  spawnPoints.splice(0, spawnPoints.length, ...spawns);
   return { scriptLoaded, scriptVersionId: result.versionId ?? null, playerData, platform };
 }

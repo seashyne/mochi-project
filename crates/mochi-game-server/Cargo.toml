@@ -1,0 +1,10 @@
+[package]
+name = "mochi-game-server"
+version = "0.1.0"
+edition = "2021"
+authors = ["Mochi Platform"]
+license = "UNLICENSED"
+description = "Dedicated 60 Hz authoritative Rust game server powered by mochi-kernel"
+
+[dependencies]
+mochi-kernel = { path = "../mochi-kernel", features = ["parallel"] }
