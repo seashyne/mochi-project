@@ -2,6 +2,7 @@
 // Serves real RFC 6455 WebSockets (JSON + binary frames), low-latency UDP
 // datagrams, 60 Hz rigid-body physics snapshots, and HTTP /health & /rooms.
 
+mod manifest;
 mod protocol;
 mod rigidbody;
 mod session;
@@ -47,7 +48,7 @@ fn extract_room_id(path: &str) -> String {
     "lobby#0".to_string()
 }
 
-async fn handle_tcp(mut stream: TcpStream, region: String, started_at: Instant, rooms: RoomMap, buses: BusMap) {
+async fn handle_tcp(mut stream: TcpStream, region: String, api_base: String, started_at: Instant, rooms: RoomMap, buses: BusMap) {
     let mut buf = [0u8; 4096];
     let Ok(n) = stream.read(&mut buf).await else { return };
     if n == 0 {
@@ -71,10 +72,11 @@ async fn handle_tcp(mut stream: TcpStream, region: String, started_at: Instant, 
     if let Some(key) = ws_key {
         if write_ws_handshake(&mut stream, &key).await.is_ok() {
             let room_id = extract_room_id(path);
+            let game_id = parse_query_param(query, "gameId");
             let player_id = parse_query_param(query, "playerId").unwrap_or_else(|| format!("p_{}", now_ms() % 100_000));
             let username = parse_query_param(query, "username").unwrap_or_else(|| player_id.clone());
             let binary = parse_query_param(query, "binary").as_deref() == Some("1");
-            run_ws_session(stream, room_id, player_id, username, binary, rooms, buses).await;
+            run_ws_session(stream, room_id, game_id, api_base, region, player_id, username, binary, rooms, buses).await;
         }
         return;
     }
@@ -83,6 +85,7 @@ async fn handle_tcp(mut stream: TcpStream, region: String, started_at: Instant, 
         let guard = rooms.lock().expect("rooms lock");
         let total_players: usize = guard.values().map(|r| r.players.len()).sum();
         let total_bodies: usize = guard.values().map(|r| r.bodies.len()).sum();
+        let total_colliders: usize = guard.values().map(|r| r.colliders.len()).sum();
         let total_ticks: u64 = guard.values().map(|r| r.tick).sum();
         match path {
             "/health" | "/" => (
@@ -97,6 +100,7 @@ async fn handle_tcp(mut stream: TcpStream, region: String, started_at: Instant, 
                     "uptimeSec": started_at.elapsed().as_secs(),
                     "rooms": guard.len(),
                     "players": total_players,
+                    "colliders": total_colliders,
                     "dynamicBodies": total_bodies,
                     "ticks": total_ticks
                 })
@@ -105,7 +109,7 @@ async fn handle_tcp(mut stream: TcpStream, region: String, started_at: Instant, 
             "/rooms" => {
                 let items: Vec<serde_json::Value> = guard
                     .values()
-                    .map(|r| json!({ "roomId": r.room_id, "tick": r.tick, "players": r.players.len(), "bodies": r.bodies.len() }))
+                    .map(|r| json!({ "roomId": r.room_id, "gameId": r.game_id, "tick": r.tick, "players": r.players.len(), "colliders": r.colliders.len(), "bodies": r.bodies.len() }))
                     .collect();
                 ("200 OK", json!({ "rooms": items }).to_string())
             }
@@ -155,7 +159,8 @@ pub fn spawn_60hz_ticker(rooms: RoomMap, buses: BusMap) {
 async fn main() {
     let bind_addr = std::env::var("MOCHI_SERVER_BIND").unwrap_or_else(|_| "0.0.0.0:7777".to_string());
     let udp_addr = std::env::var("MOCHI_UDP_BIND").unwrap_or_else(|_| "0.0.0.0:7778".to_string());
-    let region = std::env::var("MOCHI_SERVER_REGION").unwrap_or_else(|_| "sg".to_string());
+    let region = std::env::var("MOCHI_SERVER_REGION").unwrap_or_else(|_| "sin".to_string());
+    let api_base = std::env::var("MOCHI_API_URL").unwrap_or_else(|_| "https://api.tonnam.online".to_string());
     let started_at = Instant::now();
 
     let rooms: RoomMap = Arc::new(Mutex::new(HashMap::from([(
@@ -176,8 +181,8 @@ async fn main() {
 
     loop {
         if let Ok((stream, _)) = listener.accept().await {
-            let (r, b, reg) = (Arc::clone(&rooms), Arc::clone(&buses), region.clone());
-            tokio::spawn(handle_tcp(stream, reg, started_at, r, b));
+            let (r, b, reg, api) = (Arc::clone(&rooms), Arc::clone(&buses), region.clone(), api_base.clone());
+            tokio::spawn(handle_tcp(stream, reg, api, started_at, r, b));
         }
     }
 }
@@ -222,6 +227,7 @@ mod tests {
         {
             let mut m = rooms.lock().unwrap();
             let mut r = AuthoritativeRoom::new("testroom");
+            r.manifest_loaded = true;
             r.add_box("barrier", [4.5, 0.0, -5.0], [5.5, 6.0, 5.0]);
             m.insert("testroom".into(), r);
         }
@@ -232,7 +238,7 @@ mod tests {
         let (r_srv, b_srv) = (Arc::clone(&rooms), Arc::clone(&buses));
         tokio::spawn(async move {
             let (sock, _) = listener.accept().await.unwrap();
-            handle_tcp(sock, "sg".into(), Instant::now(), r_srv, b_srv).await;
+            handle_tcp(sock, "sin".into(), "http://127.0.0.1:1".into(), Instant::now(), r_srv, b_srv).await;
         });
 
         let mut client = TcpStream::connect(addr).await.unwrap();
@@ -297,5 +303,23 @@ mod tests {
         let (pid, _tick, pos, _rot) = decode_player_state_frame(&reply[..len]).expect("valid binary frame");
         assert_eq!(pid, "bob");
         assert!(pos[0] < 5.0, "teleport must be clamped over UDP, got x={}", pos[0]);
+    }
+
+    #[test]
+    fn hydrates_published_manifest_colliders_dynamic_bodies_and_spawn() {
+        let mut room = AuthoritativeRoom::new("room_obby#0");
+        let manifest = r#"{
+          "objects": [
+            { "id": "sp1", "type": "spawn", "position": { "x": 1, "y": 2, "z": 3 }, "scale": { "x": 4, "y": 0.4, "z": 4 } },
+            { "id": "wall1", "type": "block", "position": { "x": 5, "y": 2, "z": 0 }, "scale": { "x": 1, "y": 5, "z": 8 }, "canCollide": true },
+            { "id": "crate1", "type": "block", "position": { "x": 0, "y": 4, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 }, "anchored": false },
+            { "id": "coin1", "type": "coin", "position": { "x": 2, "y": 1, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+          ]
+        }"#;
+        let stats = manifest::apply_manifest_json(&mut room, manifest);
+        assert_eq!(stats.spawns, 1);
+        assert_eq!(stats.static_colliders, 1);
+        assert_eq!(stats.dynamic_bodies, 1);
+        assert!((room.spawn_point[0] - 1.0).abs() < 1e-3);
     }
 }

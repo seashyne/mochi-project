@@ -12,6 +12,7 @@ import {
   Keyboard
 } from 'lucide-react';
 import { FloatingPlayerHud } from './FloatingPlayerHud';
+import type { RoomServerMeta } from './useRoomRoster';
 import type { CameraLockMode } from '../../store/useGameSettingsStore';
 
 export interface PlayerControlsBarProps {
@@ -49,6 +50,7 @@ export interface PlayerControlsBarProps {
   roomId?: string;
   shard?: number | null;
   inviteUrl?: string | null;
+  serverMeta?: RoomServerMeta | null;
   isEmoteWheelOpen?: boolean;
   onToggleEmoteWheel?: () => void;
 }
@@ -95,6 +97,7 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
   roomId,
   shard,
   inviteUrl,
+  serverMeta,
   isEmoteWheelOpen,
   onToggleEmoteWheel
 }) => {
@@ -123,6 +126,7 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
         roomId={roomId}
         shard={shard}
         inviteUrl={inviteUrl}
+        serverMeta={serverMeta}
         isEmoteWheelOpen={isEmoteWheelOpen}
         onToggleEmoteWheel={onToggleEmoteWheel}
         pauseLabel={pauseLabel}

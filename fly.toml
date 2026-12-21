@@ -10,6 +10,7 @@ primary_region = 'sin'
 [env]
   MOCHI_SERVER_BIND = '0.0.0.0:7777'
   MOCHI_SERVER_REGION = 'sin'
+  MOCHI_API_URL = 'https://api.tonnam.online'
 
 [http_service]
   internal_port = 7777

@@ -18,6 +18,7 @@ import { useI18n } from '../../i18n/context';
 import type { CameraLockMode } from '../../store/useGameSettingsStore';
 import { BrandIcon } from '../common/CoinIcon';
 import { InGamePartyInvitePopover } from './InGamePartyInvitePopover';
+import type { RoomServerMeta } from './useRoomRoster';
 
 export interface FloatingPlayerHudProps {
   title: string;
@@ -53,6 +54,7 @@ export interface FloatingPlayerHudProps {
   roomId?: string;
   shard?: number | null;
   inviteUrl?: string | null;
+  serverMeta?: RoomServerMeta | null;
   isEmoteWheelOpen?: boolean;
   onToggleEmoteWheel?: () => void;
 }
@@ -80,6 +82,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
   roomId,
   shard = null,
   inviteUrl = null,
+  serverMeta = null,
   isEmoteWheelOpen = false,
   onToggleEmoteWheel
 }) => {
@@ -271,6 +274,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
         shard={shard}
         inviteUrl={inviteUrl}
         playerCount={playerCount}
+        serverMeta={serverMeta}
         onClose={() => setIsInviteOpen(false)}
       />
     </div>

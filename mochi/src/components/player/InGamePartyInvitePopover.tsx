@@ -9,6 +9,7 @@ import { buildRoomInviteUrl } from '../../api/rooms';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSocialStore } from '../../store/useSocialStore';
 import { UserAvatar } from '../common/UserAvatar';
+import type { RoomServerMeta } from './useRoomRoster';
 
 export interface InGamePartyInvitePopoverProps {
   open: boolean;
@@ -17,6 +18,7 @@ export interface InGamePartyInvitePopoverProps {
   shard?: number | null;
   inviteUrl?: string | null;
   playerCount?: number;
+  serverMeta?: RoomServerMeta | null;
   onClose: () => void;
 }
 
@@ -27,6 +29,7 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
   shard = 0,
   inviteUrl,
   playerCount = 1,
+  serverMeta = null,
   onClose
 }) => {
   const token = useAuthStore((s) => s.token);
@@ -80,9 +83,23 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
           <Ticket className="w-4 h-4 mochi-hud-accent-text shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-xs font-extrabold mochi-hud-text truncate">Invite to This Room</p>
-            <p className="text-[10px] font-mono mochi-hud-text-sub">
-              Room #{resolvedShard} • {playerCount} online
-            </p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="text-[10px] font-mono mochi-hud-text-sub">
+                Room #{resolvedShard} • {playerCount} online
+              </p>
+              {serverMeta?.tickRate && (
+                <span
+                  data-testid="hud-server-node-badge"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[9px] font-mono font-bold text-emerald-500 dark:text-emerald-300"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                  <span>
+                    {serverMeta.tickRate}Hz {serverMeta.authority === 'rust-kernel-60hz' ? 'Rust' : 'Edge'}
+                    {serverMeta.region ? ` · ${serverMeta.region}` : ''}
+                  </span>
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <button

@@ -5,11 +5,19 @@ import { buildRoomInviteUrl, RealtimeRoomClient } from '../../api/rooms';
 import type { PlayerPresence, RoomEvent } from '../../api/types';
 import { useAuthStore } from '../../store/useAuthStore';
 
+export interface RoomServerMeta {
+  authority?: string;
+  tickRate?: number;
+  region?: string;
+  colliders?: number;
+}
+
 export interface RoomRosterState {
   peers: PlayerPresence[];
   selfId: string | null;
   shard: number | null;
   inviteUrl: string;
+  serverMeta: RoomServerMeta | null;
   mutedPeerIds: Set<string>;
   speakingPeerIds: Set<string>;
   toggleMutePeer: (peerId: string) => void;
@@ -48,6 +56,7 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
   const [rawPeers, setRawPeers] = useState<PlayerPresence[]>([]);
   const [selfId, setSelfId] = useState<string | null>(null);
   const [shard, setShard] = useState<number | null>(null);
+  const [serverMeta, setServerMeta] = useState<RoomServerMeta | null>(null);
   const [mutedPeerIds, setMutedPeerIds] = useState<Set<string>>(() => new Set());
   const [speakingPeerIds, setSpeakingPeerIds] = useState<Set<string>>(() => new Set());
 
@@ -55,15 +64,32 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
     setRawPeers([]);
     setSelfId(null);
     setShard(null);
+    setServerMeta(null);
     setSpeakingPeerIds(new Set());
     if (!roomClient) return;
 
     const handleEvent = (event: RoomEvent) => {
       if (event.type === 'room_state') {
-        const data = event.data as { playerId?: string; players?: PlayerPresence[]; shard?: number } | undefined;
+        const data = event.data as {
+          playerId?: string;
+          players?: PlayerPresence[];
+          shard?: number;
+          authority?: string;
+          tickRate?: number;
+          region?: string;
+          colliders?: number;
+        } | undefined;
         if (typeof data?.playerId === 'string') setSelfId(data.playerId);
         if (typeof data?.shard === 'number') setShard(data.shard);
         if (Array.isArray(data?.players)) setRawPeers(data.players);
+        if (data?.authority || typeof data?.tickRate === 'number' || data?.region) {
+          setServerMeta({
+            authority: data.authority,
+            tickRate: data.tickRate,
+            region: data.region,
+            colliders: data.colliders
+          });
+        }
       } else if (event.type === 'player_joined') {
         const peer = event.data as PlayerPresence | undefined;
         if (!peer?.id) return;
@@ -128,5 +154,5 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
 
   const inviteUrl = useMemo(() => buildRoomInviteUrl(shard), [shard]);
 
-  return { peers, selfId: selfId ?? localUser?.id ?? null, shard, inviteUrl, mutedPeerIds, speakingPeerIds, toggleMutePeer };
+  return { peers, selfId: selfId ?? localUser?.id ?? null, shard, inviteUrl, serverMeta, mutedPeerIds, speakingPeerIds, toggleMutePeer };
 }

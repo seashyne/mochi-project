@@ -72,26 +72,12 @@ export function getRoomWebSocketUrl(
 
   const cleanRoomId = encodeURIComponent(roomId);
   const searchParams = new URLSearchParams();
-  if (token) {
-    searchParams.set('token', token);
-  }
-  if (playerId) {
-    searchParams.set('playerId', playerId);
-  }
-  if (binary) {
-    searchParams.set('binary', '1');
-  }
-  // The room resolves its server script and player data from the game record.
-  if (gameId) {
-    searchParams.set('gameId', gameId);
-  }
-  // Pinning a shard lets a party land in the same room instance.
-  if (shard !== undefined) {
-    searchParams.set('shard', String(shard));
-  }
-  if (accessCode && accessCode.trim()) {
-    searchParams.set('accessCode', accessCode.trim());
-  }
+  if (token) searchParams.set('token', token);
+  if (playerId) searchParams.set('playerId', playerId);
+  if (binary) searchParams.set('binary', '1');
+  if (gameId) searchParams.set('gameId', gameId);
+  if (shard !== undefined) searchParams.set('shard', String(shard));
+  if (accessCode && accessCode.trim()) searchParams.set('accessCode', accessCode.trim());
 
   const query = searchParams.toString();
   return `${wsProto}//${host}/api/v1/rooms/${cleanRoomId}/ws${query ? `?${query}` : ''}`;
@@ -144,48 +130,42 @@ export class RealtimeRoomClient {
     return this.assignedPlan;
   }
 
-  public connect(): Promise<void> {
+  private openSocket(url: string, timeoutMs = 4000): Promise<void> {
     return new Promise((resolve, reject) => {
-      const url = this.explicitEndpoint
-        ? buildAssignedWebSocketUrl(
-            { endpoint: this.explicitEndpoint },
-            {
-              token: this.token,
-              playerId: this.playerId,
-              binary: this.binary,
-              gameId: this.gameId,
-              accessCode: this.accessCode,
-              fallbackBaseUrl: this.baseUrl
-            }
-          )
-        : getRoomWebSocketUrl(
-            this.roomId,
-            this.token,
-            this.playerId,
-            this.baseUrl,
-            this.binary,
-            this.gameId,
-            this.shard,
-            this.accessCode
-          );
+      let settled = false;
+      let sock: WebSocket;
       try {
-        this.socket = new WebSocket(url);
-        this.socket.binaryType = 'arraybuffer';
+        sock = new WebSocket(url);
+        sock.binaryType = 'arraybuffer';
       } catch (err) {
         reject(err);
         return;
       }
 
-      this.socket.onopen = () => {
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { sock.close(); } catch { /* ignore */ }
+        reject(new Error('WebSocket connect timeout'));
+      }, timeoutMs);
+
+      sock.onopen = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        this.socket = sock;
         this.startHeartbeat();
         resolve();
       };
 
-      this.socket.onerror = (err) => {
+      sock.onerror = (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         reject(err);
       };
 
-      this.socket.onmessage = (messageEvent) => {
+      sock.onmessage = (messageEvent) => {
         if (messageEvent.data instanceof ArrayBuffer) {
           const decoded = decodeRoomFrame(messageEvent.data);
           if (decoded) this.emit(decoded);
@@ -200,10 +180,62 @@ export class RealtimeRoomClient {
         }
       };
 
-      this.socket.onclose = () => {
-        this.stopHeartbeat();
+      sock.onclose = () => {
+        if (this.socket === sock) this.stopHeartbeat();
       };
     });
+  }
+
+  public async connect(): Promise<void> {
+    const fallbackUrl = getRoomWebSocketUrl(
+      this.roomId,
+      this.token,
+      this.playerId,
+      this.baseUrl,
+      this.binary,
+      this.gameId,
+      this.shard,
+      this.accessCode
+    );
+
+    if (this.explicitEndpoint) {
+      const target = buildAssignedWebSocketUrl(
+        { endpoint: this.explicitEndpoint },
+        {
+          token: this.token,
+          playerId: this.playerId,
+          binary: this.binary,
+          gameId: this.gameId,
+          accessCode: this.accessCode,
+          fallbackBaseUrl: this.baseUrl
+        }
+      );
+      return this.openSocket(target, 6000);
+    }
+
+    // Consult the control plane hybrid router when not joining a private accessCode room
+    if (!this.accessCode && typeof fetch === 'function') {
+      const plan = await resolveRoomAssignment(this.roomId, { baseUrl: this.baseUrl });
+      if (plan && plan.transport === 'dedicated-rust' && plan.endpoint) {
+        this.assignedPlan = plan;
+        const dedicatedUrl = buildAssignedWebSocketUrl(plan, {
+          token: this.token,
+          playerId: this.playerId,
+          binary: this.binary,
+          gameId: this.gameId,
+          fallbackBaseUrl: this.baseUrl
+        });
+        try {
+          await this.openSocket(dedicatedUrl, 4500);
+          return;
+        } catch {
+          // Dedicated node unreachable or cold-starting slowly -> seamless Edge DO fallback
+          this.assignedPlan = null;
+        }
+      }
+    }
+
+    return this.openSocket(fallbackUrl, 6000);
   }
 
   public subscribe(handler: RoomEventHandler): () => void {

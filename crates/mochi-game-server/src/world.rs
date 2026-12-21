@@ -49,6 +49,9 @@ pub struct TickOutcome {
 
 pub struct AuthoritativeRoom {
     pub room_id: String,
+    pub game_id: Option<String>,
+    pub manifest_loaded: bool,
+    pub spawn_point: [f32; 3],
     pub tick: u64,
     pub colliders: Vec<SolidBox>,
     pub bodies: RigidBodyPool,
@@ -62,6 +65,9 @@ impl AuthoritativeRoom {
     pub fn new(room_id: impl Into<String>) -> Self {
         Self {
             room_id: room_id.into(),
+            game_id: None,
+            manifest_loaded: false,
+            spawn_point: [0.0, 1.0, 0.0],
             tick: 0,
             colliders: Vec::new(),
             bodies: RigidBodyPool::default(),

@@ -2,6 +2,7 @@
 // Speaks the exact Mochi Realtime v1 JSON + compact binary protocol so
 // browsers and native apps connect interchangeably with GameRoomDO.
 
+use crate::manifest::{apply_manifest_json, fetch_published_manifest};
 use crate::protocol::{
     decode_player_state_frame, encode_player_state_frame, now_ms, IncomingEvent, OutgoingEvent,
 };
@@ -32,6 +33,9 @@ pub fn get_or_create_bus(buses: &BusMap, room_id: &str) -> broadcast::Sender<Out
 pub async fn run_ws_session(
     stream: TcpStream,
     room_id: String,
+    game_id: Option<String>,
+    api_base: String,
+    region: String,
     player_id: String,
     username: String,
     binary: bool,
@@ -41,12 +45,49 @@ pub async fn run_ws_session(
     let tx = get_or_create_bus(&buses, &room_id);
     let mut rx = tx.subscribe();
 
+    // Hydrate published map colliders + dynamic bodies once per room from control plane
+    let lookup_id = game_id
+        .clone()
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            let base = room_id.split('#').next().unwrap_or("");
+            base.strip_prefix("room_").map(|s| s.to_string())
+        });
+    let needs_manifest = {
+        let mut map = rooms.lock().expect("rooms lock");
+        let room = map
+            .entry(room_id.clone())
+            .or_insert_with(|| AuthoritativeRoom::new(room_id.clone()));
+        if room.manifest_loaded {
+            false
+        } else {
+            room.manifest_loaded = true;
+            room.game_id = lookup_id.clone();
+            true
+        }
+    };
+    if needs_manifest {
+        if let Some(target_id) = lookup_id.as_deref() {
+            if let Some(manifest_json) = fetch_published_manifest(&api_base, target_id).await {
+                let mut map = rooms.lock().expect("rooms lock");
+                if let Some(room) = map.get_mut(&room_id) {
+                    apply_manifest_json(room, &manifest_json);
+                }
+            }
+        }
+    }
+
     let (room_state_json, join_json) = {
         let mut map = rooms.lock().expect("rooms lock");
         let room = map
             .entry(room_id.clone())
             .or_insert_with(|| AuthoritativeRoom::new(room_id.clone()));
-        room.join_player_named(player_id.clone(), username.clone(), [0.0, 1.0, 0.0]);
+        let spawn = room.spawn_point;
+        room.join_player_named(player_id.clone(), username.clone(), spawn);
+        let shard_num: u32 = room_id
+            .rsplit_once('#')
+            .and_then(|(_, s)| s.parse::<u32>().ok())
+            .unwrap_or(0);
         let players_json: Vec<serde_json::Value> = room
             .players
             .values()
@@ -60,15 +101,19 @@ pub async fn run_ws_session(
                 "playerId": player_id,
                 "players": players_json,
                 "tick": room.tick,
+                "shard": shard_num,
+                "colliders": room.colliders.len(),
+                "dynamicBodies": room.bodies.len(),
                 "authority": "rust-kernel-60hz",
-                "tickRate": 60
+                "tickRate": 60,
+                "region": region
             }),
         };
         let join_ev = OutgoingEvent {
             event_type: "player_joined",
             sender_id: player_id.clone(),
             timestamp: now_ms(),
-            data: json!({ "id": player_id, "username": username, "x": 0.0, "y": 1.0, "z": 0.0, "rotation": 0.0, "joinedAt": now_ms() }),
+            data: json!({ "id": player_id, "username": username, "x": spawn[0], "y": spawn[1], "z": spawn[2], "rotation": 0.0, "joinedAt": now_ms() }),
         };
         (
             serde_json::to_string(&state_ev).unwrap_or_default(),

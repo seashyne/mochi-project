@@ -15,6 +15,7 @@ import { PlayerStageOverlays } from './PlayerStageOverlays';
 import { PlayerSettingsModal } from './PlayerSettingsModal';
 import { GameLaunchOverlay, type GameLaunchPhase } from './GameLaunchOverlay';
 import type { PlayerPerfSnapshot } from './PlayerPerfStatsBar';
+import type { RoomServerMeta } from './useRoomRoster';
 
 export interface PlayerViewportHudProps {
   title: string;
@@ -39,6 +40,7 @@ export interface PlayerViewportHudProps {
   selfId: string | null;
   shard: number | null;
   inviteUrl?: string | null;
+  serverMeta?: RoomServerMeta | null;
   mutedPeerIds: Set<string>;
   speakingPeerIds: Set<string>;
   activeInputSummary: string;
@@ -72,7 +74,7 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
   title, description, displayGame, roomId, loadPhase,
   isPaused, isFullscreen, isChatOpen, isSidebarOpen, isSettingsOpen, isTabRosterOpen,
   settings, perfStats, hudState, backpack, consoleSession, activeRoomClient, audioBus,
-  peers, selfId, shard, inviteUrl, mutedPeerIds, speakingPeerIds, activeInputSummary,
+  peers, selfId, shard, inviteUrl, serverMeta, mutedPeerIds, speakingPeerIds, activeInputSummary,
   initialReportTarget, pauseLabel, resumeLabel, resetLabel, experienceCapabilities, inputRef,
   onTogglePause, onRestart, onToggleFullscreen, onToggleChat, onCloseChat,
   onToggleTabRoster, onCloseTabRoster, onToggleSidebar, onOpenSettings, onCloseSettings,
@@ -90,7 +92,7 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       isMenuOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
       isTouchPadVisible={settings.showTouchPad} micMuted={settings.micMuted} cameraLockMode={settings.cameraLockMode}
       playerCount={peers.length}
-      gameId={displayGame?.id} roomId={roomId} shard={shard} inviteUrl={inviteUrl}
+      gameId={displayGame?.id} roomId={roomId} shard={shard} inviteUrl={inviteUrl} serverMeta={serverMeta}
       isEmoteWheelOpen={isEmoteWheelOpen} onToggleEmoteWheel={onToggleEmoteWheel}
       allowShiftLock={allowShiftLock} classicChatEnabled={classicChatEnabled} voiceChatEnabled={voiceChatEnabled}
       onToggleMicMute={() => onUpdateSettings({ micMuted: !settings.micMuted })}

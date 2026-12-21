@@ -154,7 +154,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
           settings={settings} perfStats={perfStats} hudState={hudState}
           backpack={runtimeRef.current?.backpack ?? null} consoleSession={consoleSession}
           activeRoomClient={activeRoomClient} audioBus={runtimeRef.current?.audio ?? null}
-          peers={roster.peers} selfId={roster.selfId} shard={roster.shard} inviteUrl={roster.inviteUrl}
+          peers={roster.peers} selfId={roster.selfId} shard={roster.shard} inviteUrl={roster.inviteUrl} serverMeta={roster.serverMeta}
           mutedPeerIds={roster.mutedPeerIds} speakingPeerIds={roster.speakingPeerIds}
           activeInputSummary={activeInputSummary} initialReportTarget={initialReportTarget}
           pauseLabel={t.player.pause} resumeLabel={t.player.resume} resetLabel={t.pages.playerRespawn}
