@@ -34,7 +34,7 @@ export function createAvatarContactShadow(): { mesh: THREE.Mesh; dispose: () => 
   const geom = new THREE.PlaneGeometry(1.45, 1.45);
   const tex = getContactShadowTexture();
   const mat = new THREE.MeshBasicMaterial({
-    map: tex ?? undefined,
+    ...(tex ? { map: tex } : {}),
     color: tex ? 0xffffff : 0x0b101b,
     transparent: true,
     opacity: tex ? 0.92 : 0.26,
