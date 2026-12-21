@@ -19,6 +19,7 @@ export interface RuntimeNavigationApi {
   stop: () => void;
   /** True while a scripted walk is in progress. */
   isMoving: () => boolean;
+  reachedGoal: () => boolean;
 }
 
 export interface RuntimeNavigation extends RuntimeNavigationApi {
@@ -77,6 +78,7 @@ export function createRuntimeNavigation(
     grid: () => ensureGrid(),
 
     isMoving: () => navigator.isActive,
+    reachedGoal: () => navigator.reachedGoal,
 
     stop: () => navigator.stop(),
 

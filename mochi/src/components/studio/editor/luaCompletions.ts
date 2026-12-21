@@ -47,6 +47,8 @@ export const LUA_BUILTINS: Completion[] = [
   { label: 'table', type: 'class', detail: 'table library', info: 'Table manipulation routines (insert, remove, sort, concat).' }
 ];
 
+const moveSwept: Completion = { label: 'moveSwept', type: 'method', detail: '(dx, dy, dz) | (Vector3) -> number' };
+
 export const MEMBER_COMPLETIONS: Record<string, Completion[]> = {
   Instance: [
     { label: 'new', type: 'method', detail: '(className, [parent], [props])', info: 'Creates a new world node or UI instance.' }
@@ -85,6 +87,7 @@ export const MEMBER_COMPLETIONS: Record<string, Completion[]> = {
     { label: 'respawn', type: 'method', detail: '()', info: 'Respawns character at active spawn point.' },
     { label: 'addScore', type: 'method', detail: '(category, amount)', info: 'Increments category score value.' },
     { label: 'getScore', type: 'method', detail: '(category) -> number', info: 'Retrieves current category score.' },
+    moveSwept,
     { label: 'moveTo', type: 'method', detail: '(x, z, [speed])', info: 'Commands character navmesh pathfinding.' },
     { label: 'health', type: 'property', detail: 'number', info: 'Current character health value.' },
     { label: 'maxHealth', type: 'property', detail: 'number', info: 'Maximum character health limit.' },
@@ -156,6 +159,7 @@ export function mochiLuaCompletionSource(context: CompletionContext): Completion
     const from = context.pos - prefix.length;
 
     if (isColon) {
+      if (target === 'player') return { from, options: [moveSwept] };
       if (['Touched', 'TouchEnded', 'Triggered'].includes(target)) {
         return { from, options: MEMBER_COMPLETIONS.touchSignal };
       }

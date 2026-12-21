@@ -6,6 +6,7 @@ import { buildHumanoidAvatar, type HumanoidAvatarInstance } from '../avatar/avat
 import { applyAppearance, type AppliedLayers } from '../avatar/assetRenderer';
 import type { AvatarAssetDescriptor } from '../../api/avatarAssetsTypes';
 import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics';
+import { createPlayerRigidBody, PLAYER_RADIUS } from './playerBody';
 import type { BackpackRuntime } from './backpackRuntime';
 import type { SeatRuntime } from './seatRuntime';
 import { RuntimePlayerHandle, RuntimeVec3 } from './types';
@@ -37,14 +38,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   ) {
     this.name = name;
     this.spawn = { ...spawn };
-    this.body = new RigidBody({
-      id: PLAYER_BODY_ID,
-      type: 'dynamic',
-      position: { x: spawn.x, y: spawn.y + 1, z: spawn.z },
-      shape: { type: 'sphere', radius: 0.5 },
-      material: { friction: 0.35, restitution: 0 },
-      userData: { isPlayer: true }
-    });
+    this.body = createPlayerRigidBody(PLAYER_BODY_ID, { ...spawn, y: spawn.y + 1 });
     physics.addBody(this.body);
     this.controller = new CharacterPhysicsController(this.body, physics);
     this.controller.setSpawnPoint({ x: spawn.x, y: spawn.y + 1, z: spawn.z });
@@ -53,7 +47,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.layers = descriptors.length > 0 ? applyAppearance(this.avatar, descriptors) : null;
     this.mesh = new THREE.Group();
     this.avatar.root.scale.setScalar(0.75);
-    this.avatar.root.position.set(0, -0.5, 0);
+    this.avatar.root.position.set(0, -PLAYER_RADIUS, 0);
     this.mesh.add(this.avatar.root);
     this.mesh.position.set(spawn.x, spawn.y + 1, spawn.z);
     scene.add(this.mesh);
@@ -83,6 +77,13 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.body.setVelocity(0, 0, 0);
     this.body.updateAABB();
     this.mesh.position.set(x, y, z);
+  }
+
+  moveSwept(dx: number, dy: number, dz: number): number {
+    const fraction = this.controller.moveSwept(dx, dy, dz);
+    const p = this.body.position;
+    this.mesh.position.set(p.x, p.y, p.z);
+    return fraction;
   }
 
   setVelocity(x: number, y: number, z: number): void {

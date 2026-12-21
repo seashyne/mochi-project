@@ -192,6 +192,11 @@ export class CharacterPhysicsController {
     return this.body.position;
   }
 
+  /** Script displacement uses the live collider without changing its velocity. */
+  public moveSwept(dx: number, dy: number, dz: number): number {
+    return this.world.moveSwept(this.body, { x: dx, y: dy, z: dz });
+  }
+
   public getFacingAngle(): number {
     return this.facingAngle;
   }

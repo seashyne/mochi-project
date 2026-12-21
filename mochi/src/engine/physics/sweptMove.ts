@@ -11,7 +11,9 @@ export function sweptMove(
   players: boolean, pending: Set<string>
 ): number {
   if (!Number.isFinite(V.lengthSq(delta))) return 0;
+  if (!delta.x && !delta.y && !delta.z) return 1;
   const mover = new RigidBody({
+    id: body.id,
     shape: body.shape, position: body.position, rotation: body.rotation, velocity: delta
   });
   const { min, max } = body.getAABB();
@@ -27,7 +29,7 @@ export function sweptMove(
     const trigger = body.isTrigger || other.isTrigger;
     if (trigger ? !body.canTouch || !other.canTouch : body.isPassThrough || other.isPassThrough) continue;
     const target = other.type === 'static' ? other : new RigidBody({
-      type: 'static', shape: other.shape, position: other.position, rotation: other.rotation
+      id: other.id, type: 'static', shape: other.shape, position: other.position, rotation: other.rotation
     });
     const initial = CollisionDetector.testCollision(mover, target);
     const hit = initial ? { time: 0, normal: initial.normal } : convexCast(mover, target, 1);

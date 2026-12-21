@@ -8,6 +8,7 @@ import { StudioObject } from '../studio/types';
 import { AudioBus } from './audioBus';
 import { GameState } from './gameState';
 import { RuntimeApiDeps, createPlayerApi } from './luaNodeApi';
+import { PLAYER_RADIUS } from './playerBody';
 import { createRuntimeNavigation } from './runtimeNavigation';
 import { createRuntimeAgents, type RuntimeAgents } from './runtimeAgents';
 import { RuntimeWorld } from './objectRegistry';
@@ -143,11 +144,11 @@ export class PlaytestRuntime {
     this.detachControls = bundle.attachControls();
     this.detachTriggers = this.physics.onTrigger(this.handleTrigger);
 
-    const navigation = createRuntimeNavigation(player, { agentRadius: 0.2 });
+    const navigation = createRuntimeNavigation(player, { agentRadius: PLAYER_RADIUS });
     navigation.setObjects(objects);
     this.navigation = navigation;
     this.agents = createRuntimeAgents((key) => world.get(key) ?? world.findByName(key) ?? null, () => navigation.grid(), {
-      staticBodies: () => [{ position: player.getPosition(), radius: 0.5 }]
+      staticBodies: () => [{ position: player.getPosition(), radius: PLAYER_RADIUS }]
     });
     this.agents.setObjects(objects);
     const io = createSessionIo();

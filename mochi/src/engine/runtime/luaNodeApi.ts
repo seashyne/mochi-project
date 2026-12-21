@@ -41,6 +41,7 @@ export interface NavigationBridge {
   moveTo: (x: number, z: number, speed?: number) => boolean;
   stop: () => void;
   isMoving: () => boolean;
+  reachedGoal?: () => boolean;
 }
 
 /** Scripted NPC movement. Keys are object ids or display names. */

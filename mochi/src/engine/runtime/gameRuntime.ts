@@ -7,6 +7,7 @@ import { StudioObject } from '../studio/types';
 import { AudioBus } from './audioBus';
 import { GameState } from './gameState';
 import { RuntimeApiDeps, createPlayerApi, type AnimationBridge } from './luaNodeApi';
+import { PLAYER_RADIUS } from './playerBody';
 import { createRuntimeNavigation, type RuntimeNavigation } from './runtimeNavigation';
 import { createRuntimeAgents, type RuntimeAgents } from './runtimeAgents';
 import { WorldOpRelay } from './worldOpRelay';
@@ -67,7 +68,7 @@ export class GameRuntime {
     this.options = options;
     this.experienceCapabilities = resolveExperienceCapabilities(options.experienceSettings);
     // Before deps: the player API hands `player.moveTo` straight to this.
-    this.navigation = createRuntimeNavigation(options.player);
+    this.navigation = createRuntimeNavigation(options.player, { agentRadius: PLAYER_RADIUS });
     this.consoleSession = options.consoleSession ?? new SessionConsole();
     this.ownsConsole = !options.consoleSession;
     this.spawnPoint = options.spawnPoint ?? { x: 0, y: 2, z: 0 };
@@ -99,7 +100,7 @@ export class GameRuntime {
     this.agents = createRuntimeAgents(
       (key) => this.world.get(key) ?? this.world.findByName(key) ?? null,
       () => this.navigation.grid(),
-      { staticBodies: () => [{ position: options.player.getPosition(), radius: 0.5 }] }
+      { staticBodies: () => [{ position: options.player.getPosition(), radius: PLAYER_RADIUS }] }
     );
     const io = createSessionIo();
     this.backpack = new BackpackRuntime(this.world);

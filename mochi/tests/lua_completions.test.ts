@@ -95,6 +95,11 @@ describe('Mochi Engine Lua Autocomplete', () => {
     expect(connectOpt?.detail).toContain('player');
   });
 
+  it.each(['player.mo', 'player:mo'])('offers swept movement for %s', code => {
+    const result = getCompletionsAt(code);
+    expect(result?.options.find(o => o.label === 'moveSwept')?.detail).toContain('Vector3');
+  });
+
   it('provides player proxy methods damage, respawn, and addScore', () => {
     const result = getCompletionsAt('player.');
     expect(result).not.toBeNull();
