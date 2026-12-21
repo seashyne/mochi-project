@@ -1,0 +1,171 @@
+/* Navigation for the web and desktop Player. The active theme supplies the ink and accent. */
+.mochi-theme-topbar {
+  background: var(--mochi-panel);
+  gap: clamp(.5rem, 2vw, 2rem);
+  padding-inline: clamp(.75rem, 1.65vw, 2rem);
+  border-color: var(--mochi-border);
+}
+
+.mochi-theme-topbar .mochi-wordmark { font-size: 1.15rem; letter-spacing: .055em; }
+.mochi-theme-topbar > div:last-child > button { min-height: 2.55rem; border-radius: .85rem; }
+.mochi-theme-topbar > div:last-child > button[aria-controls] { background: transparent; border-color: transparent; }
+.mochi-theme-topbar > div:last-child > button:hover { background: var(--mochi-tint); }
+
+.portal-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  max-width: 33rem;
+  gap: .5rem;
+}
+
+.portal-search label {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  border-radius: .9rem;
+  background: var(--mochi-bg);
+  border: 1px solid var(--mochi-border);
+  padding-inline: .9rem .65rem;
+  color: var(--mochi-text-muted);
+}
+
+.portal-search label:focus-within {
+  box-shadow: var(--player-focus-ring);
+  border-color: var(--mochi-blue);
+}
+
+.portal-search input {
+  flex: 1;
+  outline: none;
+  background: none;
+  min-width: 0;
+  color: var(--mochi-text);
+  font-size: .875rem;
+}
+.portal-search input::placeholder { color: var(--mochi-text-muted); }
+.portal-search kbd {
+  border: 1px solid var(--mochi-border-light);
+  background: var(--mochi-panel);
+  padding: .1rem .44rem;
+  font-size: .75rem;
+  border-radius: .4rem;
+}
+
+.mochi-sidebar-portal {
+  padding-block: 1.35rem;
+  background: var(--mochi-panel);
+  border: none;
+  border-inline-end: 1px solid var(--mochi-border);
+}
+
+.mochi-sidebar-portal:not(.mochi-sidebar-portal-collapsed) {
+  padding-inline: 1rem;
+}
+
+.mochi-sidebar-portal :is(nav, .portal-settings) button {
+  font-size: .925rem;
+  min-height: 2.85rem;
+  border-radius: .88rem;
+  font-weight: 600;
+}
+
+.mochi-sidebar-portal :is(nav, .portal-settings) button svg { width: 1.28rem; height: 1.28rem; }
+.mochi-sidebar-portal :is(nav, .portal-settings) button:hover { background-color: var(--mochi-tint); }
+.mochi-sidebar-portal :is(nav, .portal-settings) button[aria-current='page'] {
+  background: var(--mochi-btn-gradient);
+  color: var(--mochi-on-accent);
+  box-shadow: 0 5px 12px -7px var(--mochi-keyline);
+}
+.mochi-sidebar-portal [aria-current='page'] > span[aria-hidden] { display: none; }
+.mochi-sidebar-portal :is(nav, .portal-settings) button[aria-current='page'] svg { color: inherit; }
+.mochi-sidebar-portal nav > button[data-section='avatar'],
+.mochi-sidebar-portal nav > button[data-section='shop'] { margin-top: 1.1rem; }
+.mochi-sidebar-portal nav :is([data-section='avatar'], [data-section='shop'])::before {
+  content: '';
+  position: absolute;
+  inset: -.55rem .75rem auto;
+  border-top: 1px solid var(--mochi-border);
+}
+.mochi-sidebar-portal :is(.portal-settings, nav > div) {
+  margin-top: 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--mochi-border);
+}
+
+.portal-dock { display: none; }
+@media (max-width: 767px) {
+  .portal-dock {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    background: var(--mochi-panel);
+    border-top: 1px solid var(--mochi-border);
+    padding: .35rem .45rem max(.35rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px color-mix(in oklab, var(--mochi-text) 4%, transparent);
+  }
+  .portal-dock ~ main { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  .portal-dock button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .15rem;
+    height: 3.35rem;
+    font-size: .69rem;
+    border-radius: .9rem;
+    color: var(--mochi-text-sub);
+    font-weight: 600;
+  }
+  .portal-dock button[aria-current] {
+    background: var(--mochi-tint);
+    color: var(--mochi-blue-hover);
+    font-weight: 800;
+  }
+  .portal-dock button span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .portal-dock b {
+    position: absolute;
+    top: 0;
+    inset-inline-start: 58%;
+    padding-inline: .3rem;
+    color: var(--mochi-on-accent);
+    background: var(--mochi-btn-gradient);
+    border-radius: 1rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .mochi-theme-topbar { height: 3.65rem; gap: .25rem; padding-inline: .5rem; }
+  .mochi-theme-topbar > div { gap: .22rem; }
+  .mochi-theme-topbar > div:last-child > button:first-child span.tabular-nums {
+    max-width: 20vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .portal-search-trigger, .portal-search button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    margin-inline-start: auto;
+  }
+  .portal-search { display: none; }
+  .portal-search[data-open='true'] {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    max-width: none;
+    padding: .5rem;
+    background: var(--mochi-panel);
+  }
+  .portal-search input { font-size: 1rem; }
+  .portal-search kbd { display: none; }
+}

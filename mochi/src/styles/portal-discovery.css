@@ -1,0 +1,221 @@
+/* Home, catalog and public game profiles */
+.mochi-game-lobby, .mochi-page {
+  max-width: 91rem;
+  padding-inline: clamp(1rem, 2.5vw, 2.75rem);
+  background-image: none;
+}
+
+.mochi-game-lobby { container: lobby / inline-size; }
+.portal-highlights, .portal-social { display: grid; min-width: 0; gap: 1rem; }
+.portal-highlights { grid-template-columns: minmax(0,1fr); }
+.portal-social { grid-template-columns: repeat(auto-fit, minmax(min(100%,18rem),1fr)); }
+
+.portal-spotlight {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.55rem;
+  display: flex;
+  align-items: end;
+  min-height: 21rem;
+  background: #141530;
+  color: white;
+  box-shadow: var(--mochi-depth);
+}
+
+.portal-spotlight::before {
+  content: '';
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+  background: linear-gradient(95deg,#090b24eb, #0c0f2855 64%, transparent), linear-gradient(0deg,#090b26ad,transparent 76%);
+}
+
+.portal-pager {
+  position: absolute;
+  top: 1rem;
+  inset-inline-end: 1rem;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #0d0e25ad;
+  backdrop-filter: blur(14px);
+  border: 1px solid #ffffff3d;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.portal-pager button { height: 2.5rem; width: 2.5rem; border-radius: 50%; display: grid; place-items: center; }
+.portal-pager button:hover { background: #ffffff21; }
+.portal-spotlight-body { min-width: 0; padding: 5rem clamp(1.5rem,3vw,3rem) 2rem; }
+.portal-spotlight-body h1 { font-size: clamp(2rem,4.25cqw,3.6rem); overflow-wrap: anywhere; }
+.portal-spotlight-body p { max-width: 29rem; color: #f2f5ff; }
+.portal-spotlight-body .mochi-playing { color: #a4fada; }
+.portal-spotlight-body :focus-visible, .portal-pager button:focus-visible { outline: 2px solid white; }
+.portal-play-actions { padding-top: .6rem; display: flex; flex-wrap: wrap; gap: .55rem; }
+.portal-play-actions button { min-height: 2.85rem; border-radius: .9rem; justify-content: center; }
+.portal-play-actions button:not(:first-child) { color: white; background: #17193285; border-color: #ffffff47; }
+.portal-play-actions button:not(:first-child):hover { background: #454671ab; }
+.portal-play-actions button:first-child { min-width: 8rem; }
+.portal-social > * {
+  background: var(--mochi-panel);
+  border: 1px solid var(--mochi-border);
+  box-shadow: var(--mochi-depth);
+  padding: 1.15rem;
+  border-radius: 1.35rem;
+  min-width: 0;
+  align-content: center;
+}
+.portal-social > :last-child:not(:first-child) { background: linear-gradient(125deg,var(--mochi-tint),transparent),var(--mochi-panel); }
+.portal-social input { background: var(--mochi-panel); }
+.portal-social input, .portal-social button { min-height: 2.65rem; }
+.portal-social p { color: var(--mochi-text-sub); font-size: .785rem; }
+.portal-friends h2, .portal-social .text-xs.font-extrabold:not(button) { font-size: .98rem; }
+.portal-contacts { gap: .5rem; scrollbar-width: thin; }
+.portal-contacts button { width: 4.85rem; padding: .4rem .12rem; border-color: transparent; background: transparent; }
+.portal-contacts button:hover { background: var(--mochi-tint); }
+.portal-friends[data-empty='true'] .portal-contacts { padding: 0; }
+.portal-friends[data-empty='true'] .portal-contacts button {
+  width: 100%;
+  flex-direction: row;
+  border: 1px dashed var(--mochi-keyline);
+  background: var(--mochi-tint);
+  padding: .75rem;
+}
+.portal-friends[data-empty='true'] .portal-contacts button:hover { border-style: solid; }
+.portal-friends[data-empty='true'] .portal-contacts button span {
+  width: auto;
+  height: auto;
+  padding: .25rem;
+  font-size: .88rem;
+  border: none;
+  color: var(--mochi-blue-hover);
+  background: none;
+}
+
+@container lobby (min-width: 55rem) {
+  .portal-highlights:has(.portal-spotlight) { grid-template-columns: minmax(0,1fr) minmax(19rem,29%); gap: 1.3rem; }
+  .portal-highlights:has(.portal-spotlight) .portal-social { grid-template-columns: minmax(0,1fr); }
+}
+
+.portal-cover { overflow: hidden; position: relative; }
+.portal-cover.absolute { position: absolute; }
+.portal-cover svg { position: absolute; inset: 0; height: 100%; width: 100%; }
+.portal-spotlight .portal-cover svg { width: 80%; left: 30%; }
+.mochi-game-card-scrim { background: linear-gradient(180deg, #0c0c210d, transparent 70%); }
+.mochi-game-card-body, .landing-game-meta { background-image: none; }
+.portal-grid-heading { margin-block: .5rem -.35rem; }
+.portal-grid-heading h2 { font-size: clamp(1.2rem,2vw,1.55rem); }
+.portal-chips {
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: .2rem;
+}
+.portal-chips button { flex: none; min-height: 2.35rem; border-radius: .8rem; font-size: .825rem; }
+.portal-chips button[aria-pressed='true'] {
+  background: var(--mochi-text);
+  color: var(--mochi-bg);
+  box-shadow: none;
+}
+.portal-chips button[aria-pressed='false'] {
+  background: var(--mochi-panel);
+  border-color: var(--mochi-border);
+  color: var(--mochi-text-sub);
+}
+.portal-chips button[aria-pressed='false']:hover { border-color: var(--mochi-keyline); }
+
+.portal-catalog-search { width: min(100%,30rem); }
+.portal-catalog-search :is(input,select) { height: 2.8rem; background-color: var(--mochi-panel); font-size: .86rem; }
+.portal-catalog-search select { min-width: 0; max-width: 39vw; }
+.portal-catalog-search input { padding-inline-start: 2.45rem; }
+.portal-catalog-search svg { color: var(--mochi-text-sub); }
+
+.mochi-lobby-grid, .mochi-discover-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%,14.5rem),1fr));
+  gap: 1.2rem;
+}
+.mochi-game-card .mochi-game-card-body { justify-content: space-between; }
+.mochi-game-card h3 { font-size: 1.06rem; font-weight: 800; }
+.mochi-game-card-footer button { min-height: 2.5rem; }
+.mochi-game-card-footer .mochi-playing svg, .mochi-live-link .mochi-playing svg { color: var(--mochi-blue); }
+.mochi-profile-stage { border-radius: 1.6rem; box-shadow: var(--mochi-depth); }
+.mochi-profile-stats { border-radius: 1.2rem; box-shadow: var(--mochi-depth); }
+.mochi-profile-stats dt svg { color: var(--mochi-blue); }
+
+@media (max-width: 639px) {
+  .mochi-page, .mochi-game-lobby { padding-inline: 1rem; }
+  .portal-spotlight { min-height: 18rem; border-radius: 1.2rem; }
+  .portal-spotlight-body { padding: 4.6rem 1rem 1rem; }
+  .portal-spotlight-body p { font-size: .83rem; }
+  .portal-pager { inset-block-start: .7rem; inset-inline-end: .7rem; }
+  .portal-spotlight .portal-cover svg { width: 100%; top: -15%; left: 16%; }
+  .portal-play-actions { gap: .4rem; }
+  .portal-play-actions button, .portal-play-actions button:first-child { min-width: 0; padding-inline: .65rem; flex: 1 0 auto; }
+  .portal-social { gap: .65rem; }
+  .portal-social > * { border-radius: 1.1rem; padding: .875rem; }
+  .portal-friends[data-empty='true'] { display: flex; align-items: center; justify-content: space-between; }
+  .portal-friends[data-empty='true'] > div:first-child > button { display: none; }
+  .portal-friends[data-empty='true'] .portal-contacts { margin: 0; }
+  .portal-friends[data-empty='true'] .portal-contacts button { padding: .25rem; gap: .1rem; }
+  .portal-grid-heading { gap: .45rem; }
+  .portal-catalog-search input { font-size: 1rem; }
+  .portal-chips { scrollbar-width: none; }
+  .portal-chips button { min-height: 2.65rem; }
+}
+
+@media (min-width: 355px) and (max-width: 639px) {
+  .mochi-lobby-grid, .mochi-discover-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+  .mochi-game-card .mochi-game-card-body { padding: .7rem; gap: .5rem; }
+  .mochi-game-card h3 { font-size: .95rem; }
+  .mochi-game-desc { display: none; }
+  .mochi-game-card-footer { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .mochi-game-card-footer button { justify-content: center; min-height: 2.75rem; }
+}
+
+/* Original render from the starter rig. Reserved for portal onboarding. */
+.portal-explorer {
+  position: absolute;
+  height: 90%;
+  width: 45%;
+  right: 3%;
+  bottom: 2%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(.7rem 1.1rem .95rem rgb(10 15 56 / 34%));
+}
+.portal-starter {
+  background: radial-gradient(circle at 77% 32%, #77aaff, #4949cb 41%, #171646 94%);
+  align-items: center;
+}
+.portal-starter .portal-spotlight-body { position: relative; width: 57%; padding-block: 2rem; }
+.portal-starter p { margin-block: .75rem 1.4rem; text-wrap: pretty; }
+.portal-starter button.mochi-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  border-radius: .85rem;
+  background: white;
+  color: #272459;
+  padding: .7rem 1.15rem;
+  font-weight: 700;
+}
+.landing-shell .landing-hero { min-height: clamp(25rem,42vw,37rem); align-items: center; }
+.landing-hero .landing-hero-scrim {
+  background: radial-gradient(ellipse at 77% 25%, #6364e785, transparent 58%), linear-gradient(105deg,#11103afc 5%,#191444d9 42%,#35469e75 95%);
+}
+.landing-hero .landing-hero-body { padding: clamp(2rem,5vw,5rem); margin: 0; }
+.landing-hero .landing-title, .landing-hero .landing-sub { max-width: 55%; }
+.landing-hero .landing-title { font-size: clamp(2rem,4vw,4.6rem); line-height: 1.2; }
+.landing-hero .landing-badge { color: #e4ebff; border-color: #cbd6ff52; }
+@media (max-width: 639px) {
+  .landing-shell .landing-hero { min-height: 0; align-items: end; }
+  .landing-hero .portal-explorer { top: .6rem; right: 10%; width: 80%; height: 14rem; }
+  .landing-hero .landing-hero-body { padding: 15rem 1.3rem 1.5rem; }
+  .landing-hero .landing-title, .landing-hero .landing-sub { max-width: none; }
+  .landing-hero .landing-actions { margin-top: 1.3rem; }
+  .portal-starter .portal-explorer { width: 48%; right: 0; }
+  .portal-starter .portal-spotlight-body { padding-inline-end: 0; }
+  .portal-starter .portal-spotlight-body h1 { font-size: 1.55rem; }
+}

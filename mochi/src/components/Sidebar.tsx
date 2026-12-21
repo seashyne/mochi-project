@@ -3,7 +3,7 @@
 // zero duplicated Sign Out) with collapsible More disclosure and mobile backdrop.
 
 import React, { Suspense, useEffect, useState } from 'react';
-import { ChevronDown, MoreHorizontal, User, Shirt, Shield, LogOut } from 'lucide-react';
+import { ChevronDown, MoreHorizontal, User, Shirt, Shield, LogOut, Settings, X } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { UserProfile } from '../api/types';
 import { canAccessAdminPortal } from '../api/admin';
@@ -65,7 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [activeInMore]);
 
   useEffect(() => {
-    if (!overlay || !isOpen || isAvatarEditorOpen || !onClose) return undefined;
+    if ((!overlay && !isMobileNavViewport()) || !isOpen || isAvatarEditorOpen || !onClose) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -77,25 +77,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const groups = buildSidebarGroups(t, { friends: friends.length, unreadThreads });
 
   if (!isOpen) {
-    if (!collapsible || overlay || isMobileNavViewport()) return null;
+    if (!collapsible || overlay) return null;
     return (
-      <SidebarCollapsedRail
-        label={t.pages.playerMenu}
-        items={coreItems}
-        moreItems={moreItems}
-        settingsLabel={t.nav.settings}
-        activeSection={activeSection}
-        onSelectSection={onSelectSection}
-      />
+      <>
+        <nav className="portal-dock" aria-label={t.pages.playerMenu}>
+          {coreItems.filter(item => !['shop', 'studio'].includes(item.id)).map(item => (
+            <button key={item.id} type="button" onClick={() => onSelectSection(item.id)}
+              aria-current={activeSection === item.id ? 'page' : undefined}>
+              <item.Icon size={22} aria-hidden="true" />
+              <span>{item.label}</span>
+              {item.id === 'messages' && unreadThreads > 0 && <b>{unreadThreads}</b>}
+            </button>
+          ))}
+        </nav>
+        <SidebarCollapsedRail
+          label={t.pages.playerMenu}
+          items={coreItems}
+          moreItems={moreItems}
+          settingsLabel={t.nav.settings}
+          activeSection={activeSection}
+          onSelectSection={onSelectSection}
+        />
+      </>
     );
   }
 
   const itemClass = (id: string, highlight?: 'plus' | 'studio') => {
     const active = activeSection === id;
     if (overlay) {
-      if (active) return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold bg-white/15 text-white border border-white/20 transition-colors';
-      if (highlight === 'plus') return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium text-amber-300 hover:bg-amber-400/15 border border-transparent transition-colors';
-      return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium text-[color:var(--player-hud-text-muted,rgba(242,243,245,0.75))] hover:text-white hover:bg-white/10 border border-transparent transition-colors';
+      if (active) return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold mochi-hud-text bg-[color:var(--player-active)] border border-[color:var(--player-hud-border)] transition-colors';
+      if (highlight === 'plus') return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-400/15 border border-transparent transition-colors';
+      return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium mochi-hud-text-sub hover:mochi-hud-text mochi-hud-hover border border-transparent transition-colors';
     }
     if (active) return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold bg-[var(--mochi-card)] text-[color:var(--mochi-text)] transition-colors';
     if (highlight === 'plus') return 'group relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 transition-colors';
@@ -107,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (active) return overlay ? 'w-[18px] h-[18px] shrink-0 text-[var(--mochi-hud-accent)]' : 'w-[18px] h-[18px] shrink-0 text-[color:var(--mochi-blue-hover,var(--mochi-blue))]';
     if (highlight === 'plus') return overlay ? 'w-[18px] h-[18px] shrink-0 text-amber-300' : 'w-[18px] h-[18px] shrink-0 text-amber-500 dark:text-amber-300';
     return overlay
-      ? 'w-[18px] h-[18px] shrink-0 text-white/65 group-hover:text-white transition-colors'
+      ? 'w-[18px] h-[18px] shrink-0 mochi-hud-text-sub group-hover:mochi-hud-accent-text transition-colors'
       : 'w-[18px] h-[18px] shrink-0 text-[color:var(--mochi-text-muted)] group-hover:text-[color:var(--mochi-text)] transition-colors';
   };
 
@@ -121,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ? 'bg-white/15 mochi-hud-accent-text'
               : 'mochi-btn-primary'
             : overlay
-              ? 'bg-white/10 text-white'
+              ? 'bg-[color:var(--player-hover)] mochi-hud-text'
               : 'bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] text-[color:var(--mochi-text-sub)]'
         }`}
       >
@@ -135,7 +147,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       key={section.id}
       type="button"
       aria-current={activeSection === section.id ? 'page' : undefined}
-      onClick={onClick ?? (() => onSelectSection(section.id))}
+      onClick={() => {
+        if (onClick) onClick();
+        else onSelectSection(section.id);
+        if (!overlay && isMobileNavViewport()) onClose?.();
+      }}
+      data-section={section.id}
       className={itemClass(section.id, section.highlight)}
     >
       {activeSection === section.id && (
@@ -167,6 +184,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       />
       <aside className={asideClass}>
         <div className="space-y-3">
+          {!overlay && <button type="button" onClick={onClose} aria-label={t.pages.close}
+            className="md:hidden ms-auto p-3 flex"><X size={20} /></button>}
           {overlay && (
             <SidebarHeader
               user={user}
@@ -212,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <nav className="space-y-4" aria-label={t.pages.playerMenu}>
               {groups.map((group) => (
                 <div key={group.id} className="space-y-0.5">
-                  <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white/45">
+                  <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] mochi-hud-text-sub">
                     {group.title}
                   </div>
                   {group.id === 'economy' && (
@@ -248,12 +267,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
+        {!overlay && <div className="portal-settings">{renderNavItem({ id: 'settings', label: t.nav.settings, Icon: Settings })}</div>}
         {overlay && (
           <div className="pt-2.5 mt-3 border-t border-white/15">
             <button
               type="button"
               onClick={onLogout}
-              className="w-full flex items-center gap-x-3 px-3 py-2 rounded-xl text-[13px] font-semibold text-rose-300 hover:bg-rose-500/20 transition-colors"
+              className="w-full flex items-center gap-x-3 px-3 py-2 rounded-xl text-[13px] font-semibold text-rose-800 dark:text-rose-300 hover:bg-rose-500/20 transition-colors"
             >
               <LogOut className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
               <span>{t.nav.signOut}</span>

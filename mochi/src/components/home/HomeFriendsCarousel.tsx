@@ -27,7 +27,7 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
   const onlineCount = friends.filter((f) => f.presence !== 'offline').length;
 
   return (
-    <section aria-label={p.homeFriendsOnlineTitle} className="space-y-2.5">
+    <section aria-label={p.homeFriendsOnlineTitle} className="portal-friends space-y-2.5" data-empty={!sorted.length}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-extrabold text-[color:var(--mochi-text)]">
@@ -48,7 +48,7 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
         )}
       </div>
 
-      <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 scrollbar-none">
+      <div className="portal-contacts flex items-stretch gap-3 overflow-x-auto pb-1.5">
         {onOpenFriends && (
           <button
             type="button"

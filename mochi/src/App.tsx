@@ -212,7 +212,7 @@ export const App: React.FC = () => {
     : `${isAppShell ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen min-h-[100dvh]'} bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] flex flex-col font-sans transition-colors`;
 
   return (
-    <div className={shellClass}>
+    <div className={shellClass} data-player-route={activeTab}>
       <NativeWindowBar appMode="player" subtitle={isPlayerMode ? currentPlayGame?.title : activeTab.toUpperCase()} />
       {!isPlayerMode && (
         <MochiNavbar
@@ -256,7 +256,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className={isPlayerMode ? 'flex-1 flex flex-col min-w-0 h-full overflow-hidden relative' : isAppShell ? 'flex-1 flex flex-col min-w-0 h-full overflow-y-auto' : 'flex-1 flex flex-col min-w-0'}>
+        <main key={activeTab} className={isPlayerMode ? 'flex-1 flex flex-col min-w-0 h-full overflow-hidden relative' : isAppShell ? 'flex-1 flex flex-col min-w-0 h-full overflow-y-auto' : 'flex-1 flex flex-col min-w-0'}>
           <AppContent
             activeTab={activeTab}
             user={user}

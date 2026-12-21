@@ -156,7 +156,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             title={micMuted ? t.pages.voiceMicMuted : t.pages.voiceMicOn}
             className={`mochi-hud-btn mochi-pressable mochi-hud-hover px-2.5 text-xs font-bold ${
               !micMuted
-                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
+                ? 'mochi-hud-accent-text'
                 : 'mochi-hud-text mochi-hud-text-sub'
             }`}
           >
@@ -194,8 +194,8 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             data-testid="hud-emote-btn"
             onClick={onToggleEmoteWheel}
             aria-pressed={isEmoteWheelOpen}
-            aria-label="Emotes (B)"
-            title="Emotes (B)"
+            aria-label={`${t.clothing.emotesTitle} (B)`}
+            title={`${t.clothing.emotesTitle} (B)`}
             className={`mochi-hud-btn mochi-pressable mochi-hud-hover px-2.5 text-xs font-bold ${
               isEmoteWheelOpen
                 ? 'mochi-hud-active-pill mochi-hud-accent-text'
@@ -215,7 +215,8 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             data-testid="hud-invite-party-btn"
             aria-expanded={isInviteOpen}
             onClick={() => setIsInviteOpen((prev) => !prev)}
-            title="Invite friends & Party Code"
+            aria-label={t.pages.hudInviteTitle}
+            title={t.pages.hudInviteTitle}
             className={`mochi-hud-btn mochi-pressable px-2.5 text-xs font-bold ${
               isInviteOpen
                 ? 'mochi-hud-accent-btn shadow-md'
@@ -223,7 +224,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
             }`}
           >
             <UserPlus className={`w-4 h-4 ${isInviteOpen ? 'text-current' : 'mochi-hud-accent-text'}`} aria-hidden="true" />
-            <span className="mochi-hud-label-wide">Invite</span>
+            <span className="mochi-hud-label-wide">{t.pages.hudInvite}</span>
             {typeof shard === 'number' && (
               <span className={`hidden sm:inline font-mono text-[10px] ${isInviteOpen ? 'opacity-85' : 'mochi-hud-text-sub'}`}>#{shard}</span>
             )}
@@ -268,6 +269,7 @@ export const FloatingPlayerHud: React.FC<FloatingPlayerHudProps> = ({
       </div>
 
       <InGamePartyInvitePopover
+        key={`${gameId}/${roomId}/${shard}`}
         open={isInviteOpen}
         gameId={gameId}
         roomId={roomId}

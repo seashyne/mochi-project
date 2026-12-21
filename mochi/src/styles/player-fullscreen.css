@@ -158,3 +158,44 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
+
+/* Keep all nine optional controls usable without obscuring the centre of play. */
+.mochi-player-topbar > .mochi-hud-pill:not(.absolute) {
+  min-width: 0;
+  padding: .32rem;
+  gap: .2rem;
+  border-radius: 1.12rem;
+  box-shadow: var(--player-shadow-float);
+}
+.mochi-player-topbar .mochi-hud-btn {
+  flex-shrink: 0;
+  min-height: max(var(--player-target-size), 2.4rem);
+  min-width: max(var(--player-target-size), 2.4rem);
+  border-radius: .8rem;
+}
+.mochi-player-topbar .mochi-hud-btn > svg { width: 1.15rem; height: 1.15rem; }
+.mochi-player-topbar .mochi-hud-btn[aria-expanded='true']:not(.mochi-hud-accent-btn) {
+  background: var(--player-active);
+}
+.mochi-player-topbar > .mochi-hud-pill.absolute {
+  top: calc(100% + .5rem);
+  max-height: calc(100dvh - 9rem - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--player-dialog-surface);
+}
+.mochi-player-topbar > .mochi-hud-pill.absolute button { min-height: 2.4rem; }
+@container player-stage (inline-size < 64rem) {
+  .mochi-player-topbar .mochi-hud-label-wide, .mochi-player-topbar kbd { display: none; }
+  .mochi-player-topbar .mochi-hud-btn { padding-inline: .45rem; }
+}
+@container player-stage (inline-size < 34rem) {
+  .mochi-player-topbar { gap: .4rem; align-items: flex-start; }
+  .mochi-player-topbar > .mochi-hud-pill:first-child { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .mochi-player-topbar .mochi-hud-btn { min-width: 2.75rem; min-height: 2.75rem; padding-inline: .3rem; gap: .25rem; }
+  .mochi-player-topbar .mochi-live-dot { display: none; }
+}
+@container player-stage (inline-size < 22rem) {
+  .mochi-player-topbar > .mochi-hud-pill:nth-child(2) { display: grid; grid-template-columns: auto auto; }
+  .mochi-player-topbar > .mochi-hud-pill:nth-child(2) > :last-child:nth-child(3) { grid-column: 1/-1; }
+}

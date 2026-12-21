@@ -36,7 +36,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
             <div className="flex items-center gap-3">
               <BrandIcon className="w-9 h-9 rounded-xl shadow-brand-glow" />
               <div>
-                <div className="mochi-wordmark text-sm text-white uppercase tracking-wider leading-none">
+                <div className="mochi-wordmark text-sm mochi-hud-text uppercase tracking-wider leading-none">
                   TONNAM BETA
                 </div>
                 <div className="text-[11px] font-semibold mochi-hud-accent-text mt-1">
@@ -50,7 +50,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
                 autoFocus
                 onClick={onClose}
                 aria-label={t.pages.close}
-                className="mochi-hud-btn px-2.5 text-slate-300 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10"
+                className="mochi-hud-btn px-2.5 mochi-hud-text-sub mochi-hud-hover border border-[color:var(--player-hud-border)]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -76,7 +76,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
                   onClose?.();
                   onOpenGameSettings();
                 }}
-                className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-[13px] font-bold transition-colors"
+                className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] mochi-hud-hover-strong border border-[color:var(--player-hud-border)] mochi-hud-text text-[13px] font-bold transition-colors"
               >
                 <SlidersHorizontal className="w-4 h-4 mochi-hud-accent-text shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.pages.gameTabGraphics}</span>
@@ -91,7 +91,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
                 onClose?.();
                 onLeaveGame();
               }}
-              className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-[13px] font-bold transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-800 dark:text-rose-200 text-[13px] font-bold transition-colors"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>{t.pages.playerLeaveGame}</span>
@@ -106,7 +106,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
         onClick={onOpenProfile}
         className={`w-full flex items-center gap-x-3.5 p-3 rounded-2xl border transition-mochi-ui text-start group ${
           overlay
-            ? 'bg-white/[0.06] hover:bg-white/10 hover:border-white/30 border-white/15'
+            ? 'bg-[color:var(--player-hover)] mochi-hud-hover-strong border-[color:var(--player-hud-border)]'
             : 'bg-[var(--mochi-card)] hover:border-[color:var(--mochi-blue)] border-[color:var(--mochi-border)] shadow-sm'
         }`}
       >
@@ -124,18 +124,18 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
         <div className="min-w-0 flex-1">
           <div
             className={`text-sm font-extrabold truncate transition-colors ${
-              overlay ? 'text-white group-hover:text-sky-200' : 'text-[color:var(--mochi-text)] group-hover:text-[color:var(--mochi-blue)]'
+              overlay ? 'mochi-hud-text group-hover:mochi-hud-accent-text' : 'text-[color:var(--mochi-text)] group-hover:text-[color:var(--mochi-blue)]'
             }`}
           >
             {user.displayName || user.username}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs font-mono">
-            <span className={overlay ? 'text-slate-300' : 'text-[color:var(--mochi-text-muted)]'}>
+            <span className={overlay ? 'mochi-hud-text-sub' : 'text-[color:var(--mochi-text-muted)]'}>
               #{user.numericId}
             </span>
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/25 font-bold text-[11px] ${
-                overlay ? 'text-amber-300' : 'text-amber-600 dark:text-amber-300'
+                overlay ? 'mochi-hud-text' : 'text-amber-600 dark:text-amber-300'
               }`}
             >
               <CoinIcon className="w-3.5 h-3.5" />

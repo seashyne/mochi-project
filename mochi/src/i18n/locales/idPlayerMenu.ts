@@ -1,6 +1,17 @@
 import type { PlayerMenuPagesTranslations } from '../playerMenuTypes';
 
 export const idPlayerMenu: PlayerMenuPagesTranslations = {
+  hudInvite: 'Undang',
+  hudInviteTitle: 'Undang ke ruang ini',
+  hudRoom: 'Ruang',
+  hudLink: 'Tautan langsung ke ruang',
+  hudCopy: 'Salin',
+  hudCopied: 'Disalin',
+  hudGenerateCode: 'Buat kode grup',
+  hudSignInForCode: 'Masuk untuk membuat kode grup',
+  hudCodeError: 'Gagal membuat kode grup',
+  hudCopyError: 'Gagal menyalin. Pilih tautan atau kode untuk menyalinnya secara manual.',
+  hudCopyInvite: 'Salin undangan',
   gameTabPlayers: 'Pemain',
   gameTabAudio: 'Audio',
   gameTabCustomize: 'Kustomisasi',

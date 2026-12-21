@@ -131,6 +131,7 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations, GameProf
   categoryArena: string;
   worldsCountSuffix: string;
   noWorldsFound: string;
+  noFilterResults: string;
   resetFilters: string;
   featuredSpotlight: string;
   playerMenu: string;

@@ -99,7 +99,7 @@ html.light {
 }
 
 .mochi-hud-accent-btn {
-  background: var(--player-accent);
+  background: var(--mochi-btn-gradient);
   color: var(--player-on-accent);
 }
 

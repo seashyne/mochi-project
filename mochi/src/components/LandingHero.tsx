@@ -35,6 +35,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           className="landing-hero-media"
         />
         <div className="landing-hero-scrim" />
+        <img className="portal-explorer" src="/landing/explorer-wave.webp" width="888" height="948" alt="" />
         <div className="landing-hero-body">
           <span className="landing-badge">{t.landing.badge}</span>
           <h1 className="landing-title">{t.landing.heroTitle}</h1>
@@ -78,7 +79,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                         decoding="async"
                       />
                     ) : (
-                      <GameCoverEmpty />
+                      <GameCoverEmpty title={game.title} />
                     )}
                     <span className="landing-game-badge">
                       {game.genre || game.currentVersion || '3D'}

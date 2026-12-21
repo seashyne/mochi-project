@@ -2,7 +2,8 @@
 // when signed in, real wallet balance linking to top-up, and compact account trigger.
 
 import React, { useId, useRef, useState } from 'react';
-import { Search, Bell, PanelLeft, Plus, Shield, ChevronDown } from 'lucide-react';
+import { PortalSearch } from './PortalSearch';
+import { Bell, PanelLeft, Plus, Shield, ChevronDown } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { NavbarAccountPopover } from './NavbarAccountPopover';
@@ -61,7 +62,6 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   const readNoticeIds = useSocialStore((state) => state.readNoticeIds);
   const announcements = useSocialStore((state) => state.announcements ?? EMPTY_ANNOUNCEMENTS);
   const selfAvatar = useAvatarStore((state) => state.avatar);
-  const [searchDraft, setSearchDraft] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const accountBtnRef = useRef<HTMLButtonElement | null>(null);
   const accountMenuId = useId();
@@ -69,13 +69,8 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
   const coinBalance = user?.coins ?? 0;
   const unreadCount = announcements.filter((item) => !readNoticeIds.includes(item.id)).length;
 
-  const submitSearch = (event: React.FormEvent) => {
-    event.preventDefault();
-    onSearch?.(searchDraft.trim());
-  };
-
   return (
-    <header className="mochi-theme-topbar sticky top-0 z-40 h-14 backdrop-blur-xl border-b px-3 sm:px-4 flex items-center justify-between gap-3 transition-colors">
+    <header className="mochi-theme-topbar sticky top-0 z-40 h-16 shrink-0 backdrop-blur-xl border-b px-3 sm:px-4 flex items-center justify-between gap-3 transition-colors">
       <div className="flex items-center gap-x-2.5 shrink-0">
         {user && (
           <button
@@ -95,7 +90,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
           className="group flex items-center gap-x-2 select-none rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mochi-blue)]"
         >
           <BrandIcon className="w-8 h-8 rounded-[10px] shadow-sm transition-mochi-ui duration-fast ease-mochi-out group-hover:scale-[1.03]" />
-          <span className="mochi-wordmark max-[380px]:sr-only text-[17px] tracking-wide text-[color:var(--mochi-text)] uppercase group-hover:text-[color:var(--mochi-blue-hover,var(--mochi-blue))] transition-colors">
+          <span className="mochi-wordmark max-[430px]:sr-only text-[17px] tracking-wide text-[color:var(--mochi-text)] uppercase group-hover:text-[color:var(--mochi-blue-hover,var(--mochi-blue))] transition-colors">
             TONNAM
           </span>
           <span className="hidden sm:inline px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wider uppercase bg-[color-mix(in_oklab,var(--mochi-blue)_14%,transparent)] border border-[color-mix(in_oklab,var(--mochi-blue)_30%,transparent)] text-[color:var(--mochi-blue-hover,var(--mochi-blue))]">
@@ -149,22 +144,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
         )}
       </div>
 
-      <form onSubmit={submitSearch} className="flex-1 max-w-md mx-2 hidden sm:block">
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchDraft}
-            onChange={(event) => setSearchDraft(event.target.value)}
-            placeholder={t.nav.search}
-            aria-label={t.nav.search}
-            className="w-full h-9 ps-10 pe-4 bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] hover:border-[color:var(--mochi-border-light)] focus:border-[color:var(--mochi-blue)] rounded-full text-[13px] text-[color:var(--mochi-text)] placeholder-[color:var(--mochi-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--mochi-glow-cyan)] transition-colors"
-          />
-        </div>
-      </form>
+      <PortalSearch tab={activeTab} onSearch={onSearch} />
 
       <div className="flex items-center gap-x-2 shrink-0 relative">
         {user ? (

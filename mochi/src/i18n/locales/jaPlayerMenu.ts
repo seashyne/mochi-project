@@ -1,6 +1,17 @@
 import type { PlayerMenuPagesTranslations } from '../playerMenuTypes';
 
 export const jaPlayerMenu: PlayerMenuPagesTranslations = {
+  hudInvite: '招待',
+  hudInviteTitle: 'このルームに招待',
+  hudRoom: 'ルーム',
+  hudLink: 'ルームへのリンク',
+  hudCopy: 'コピー',
+  hudCopied: 'コピーしました',
+  hudGenerateCode: 'パーティーコードを作成',
+  hudSignInForCode: 'ログインしてコードを作成',
+  hudCodeError: 'コードを作成できませんでした',
+  hudCopyError: 'リンクまたはコードを選択して手動でコピーしてください。',
+  hudCopyInvite: '招待をコピー',
   gameTabPlayers: 'プレイヤー',
   gameTabAudio: 'サウンド',
   gameTabCustomize: 'カスタマイズ',

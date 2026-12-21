@@ -124,7 +124,7 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
             {thumbnail ? (
               <img src={thumbnail} alt={title} className="mochi-launch-cover-motion w-full h-full object-cover" />
             ) : (
-              <GameCoverEmpty />
+              <GameCoverEmpty title={title} />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--mochi-bg)]/85 via-transparent to-transparent" />
             <div className="mochi-hud-pill absolute top-3 start-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider mochi-hud-accent-text">

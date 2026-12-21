@@ -1,6 +1,17 @@
 import type { PlayerMenuPagesTranslations } from '../playerMenuTypes';
 
 export const thPlayerMenu: PlayerMenuPagesTranslations = {
+  hudInvite: 'ชวนเพื่อน',
+  hudInviteTitle: 'ชวนเพื่อนเข้าห้องนี้',
+  hudRoom: 'ห้อง',
+  hudLink: 'ลิงก์เข้าห้อง',
+  hudCopy: 'คัดลอก',
+  hudCopied: 'คัดลอกแล้ว',
+  hudGenerateCode: 'สร้างรหัสปาร์ตี้',
+  hudSignInForCode: 'เข้าสู่ระบบเพื่อสร้างรหัสปาร์ตี้',
+  hudCodeError: 'สร้างรหัสปาร์ตี้ไม่ได้',
+  hudCopyError: 'คัดลอกไม่สำเร็จ กรุณาเลือกลิงก์หรือรหัสเพื่อคัดลอกเอง',
+  hudCopyInvite: 'คัดลอกคำเชิญ',
   gameTabPlayers: 'ผู้เล่นในแมพ',
   gameTabAudio: 'เสียง',
   gameTabCustomize: 'ปรับแต่ง',

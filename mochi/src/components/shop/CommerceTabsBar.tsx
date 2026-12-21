@@ -23,7 +23,7 @@ export const CommerceTabsBar: React.FC<CommerceTabsBarProps> = ({ active, onNavi
   ];
 
   return (
-    <nav aria-label={t.nav.marketplace} className="flex flex-wrap items-center gap-1.5 border-b border-[color:var(--mochi-border)] pb-3">
+    <nav aria-label={t.nav.marketplace} className="portal-commerce">
       {tabs.map(({ id, label, Icon }) => {
         const isCurrent = active === id;
         return (

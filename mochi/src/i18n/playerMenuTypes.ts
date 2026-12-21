@@ -1,6 +1,17 @@
 // Translations for the redesigned center Esc game menu (Players, Categorized Audio, Customize, Report, Respawn)
 
 export interface PlayerMenuPagesTranslations {
+  hudInvite: string;
+  hudInviteTitle: string;
+  hudRoom: string;
+  hudLink: string;
+  hudCopy: string;
+  hudCopied: string;
+  hudGenerateCode: string;
+  hudSignInForCode: string;
+  hudCodeError: string;
+  hudCopyError: string;
+  hudCopyInvite: string;
   gameTabPlayers: string;
   gameTabAudio: string;
   gameTabCustomize: string;

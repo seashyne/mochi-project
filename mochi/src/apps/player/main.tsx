@@ -19,6 +19,8 @@ import '../../styles/player-fullscreen.css';
 import '../../styles/player-dialog.css';
 import '../../styles/auth.css';
 import '../../styles/player-surfaces.css';
+import '../../styles/portal-navigation.css';
+import '../../styles/portal-discovery.css';
 
 const rootElement = document.getElementById('root');
 if (rootElement) {

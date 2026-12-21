@@ -1,6 +1,17 @@
 import type { PlayerMenuPagesTranslations } from '../playerMenuTypes';
 
 export const enPlayerMenu: PlayerMenuPagesTranslations = {
+  hudInvite: 'Invite',
+  hudInviteTitle: 'Invite to this room',
+  hudRoom: 'Room',
+  hudLink: 'Direct room link',
+  hudCopy: 'Copy',
+  hudCopied: 'Copied',
+  hudGenerateCode: 'Generate party code',
+  hudSignInForCode: 'Sign in for party codes',
+  hudCodeError: 'Unable to create a party code',
+  hudCopyError: 'Copy failed. Select the link or code to copy it manually.',
+  hudCopyInvite: 'Copy invite',
   gameTabPlayers: 'Players',
   gameTabAudio: 'Audio',
   gameTabCustomize: 'Customize',

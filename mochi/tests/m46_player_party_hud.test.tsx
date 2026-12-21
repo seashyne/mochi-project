@@ -60,15 +60,17 @@ describe('M46 Player Portal, Party Same-Room Join & In-Game HUD', () => {
 
   it('renders InGamePartyInvitePopover with direct room link and party code generator', () => {
     const html = renderToStaticMarkup(
-      <InGamePartyInvitePopover
-        open
-        gameId="game_obby"
-        roomId="room_sky-obby"
-        shard={1}
-        inviteUrl="https://tonnam.online/play/sky-obby?shard=1"
-        playerCount={5}
-        onClose={() => {}}
-      />
+      <I18nProvider initialLocale="en">
+        <InGamePartyInvitePopover
+          open
+          gameId="game_obby"
+          roomId="room_sky-obby"
+          shard={1}
+          inviteUrl="https://tonnam.online/play/sky-obby?shard=1"
+          playerCount={5}
+          onClose={() => {}}
+        />
+      </I18nProvider>
     );
     expect(html).toContain('data-testid="ingame-party-popover"');
     expect(html).toContain('Room #1');

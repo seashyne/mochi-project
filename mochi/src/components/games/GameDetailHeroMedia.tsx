@@ -57,7 +57,7 @@ export const GameDetailHeroMedia: React.FC<GameDetailHeroMediaProps> = ({
           className="w-full h-full object-cover"
         />
       ) : (
-        <GameCoverEmpty className="absolute inset-0" />
+        <GameCoverEmpty title={title} className="absolute inset-0" />
       )}
 
       {hasVideo && (

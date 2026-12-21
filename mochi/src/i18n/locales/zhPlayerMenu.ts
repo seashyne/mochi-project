@@ -1,6 +1,17 @@
 import type { PlayerMenuPagesTranslations } from '../playerMenuTypes';
 
 export const zhPlayerMenu: PlayerMenuPagesTranslations = {
+  hudInvite: '邀请',
+  hudInviteTitle: '邀请好友进入此房间',
+  hudRoom: '房间',
+  hudLink: '房间直达链接',
+  hudCopy: '复制',
+  hudCopied: '已复制',
+  hudGenerateCode: '生成组队码',
+  hudSignInForCode: '登录后生成组队码',
+  hudCodeError: '无法生成组队码',
+  hudCopyError: '复制失败，请选择链接或组队码并手动复制。',
+  hudCopyInvite: '复制邀请',
   gameTabPlayers: '地图玩家',
   gameTabAudio: '音频分类',
   gameTabCustomize: '个性化',

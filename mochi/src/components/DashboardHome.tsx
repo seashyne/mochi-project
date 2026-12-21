@@ -2,7 +2,7 @@
 // category filter bar, and full-width world discovery grid.
 
 import React, { useMemo, useState } from 'react';
-import { Compass, Flame, Info, Play, Ticket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Flame, Info, Play, Ticket } from 'lucide-react';
 import { PlayingNow } from './games/PlayingNow';
 import { GameCard3D } from './home/GameCard3D';
 import { HomeFriendsCarousel } from './home/HomeFriendsCarousel';
@@ -43,7 +43,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   const token = useAuthStore((state) => state.token);
   const socialFriends = useSocialStore((state) => state.friends);
   const [selectedCategory, setSelectedCategory] = useState<WorldCategory>('All');
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [spotlightId, setSpotlightId] = useState<string | null>(null);
   const [partyCodeBanner, setPartyCodeBanner] = useState<string | null>(null);
 
   const inGameFriendsCount = useMemo(
@@ -80,13 +80,11 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     return uniqueGames.filter((game) => inferWorldCategory(game) === selectedCategory);
   }, [uniqueGames, selectedCategory]);
 
-  const activeHero = useMemo(() => {
-    if (hoveredId) {
-      const hovered = visibleGames.find((g) => g.id === hoveredId);
-      if (hovered) return hovered;
-    }
-    return visibleGames[0] ?? uniqueGames[0] ?? null;
-  }, [hoveredId, uniqueGames, visibleGames]);
+  const slides = visibleGames.length ? visibleGames : uniqueGames;
+  const current = Math.max(0, slides.findIndex(game => game.id === spotlightId));
+  const activeHero = slides[current];
+  const previous = slides[current - 1] ?? slides[slides.length - 1];
+  const next = slides[current + 1] ?? slides[0];
 
   const heroCover = activeHero ? resolveGameThumbnail(activeHero) : null;
   const genreLabelFor = (game: GameSummary) => game.genre && game.genre !== 'All Genres' ? game.genre : getCategoryLabel(inferWorldCategory(game), t.pages);
@@ -100,111 +98,128 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </div>
       )}
 
-      {/* Focused Spotlight Hero Stage (Single Primary Play CTA) */}
-      {activeHero && (
-        <section className="relative isolate shrink-0 overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-tone-panel min-h-[268px] sm:min-h-[290px] flex items-end shadow-xl">
-          {heroCover ? (
-            <img
-              src={heroCover}
-              alt={activeHero.title}
-              fetchPriority="high"
-              decoding="async"
-              className="absolute -z-10 inset-0 w-full h-full object-cover object-center transition-mochi-ui duration-slow scale-[1.02]"
-            />
-          ) : (
-            <GameCoverEmpty className="absolute inset-0 -z-10" />
-          )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10"
-            style={{
-              background:
-                'linear-gradient(96deg, rgba(12,13,16,0.92) 0%, rgba(12,13,16,0.58) 40%, rgba(12,13,16,0.02) 100%), linear-gradient(0deg, rgba(12,13,16,0.78) 0%, rgba(12,13,16,0.04) 70%)'
-            }}
-          />
-
-          <div className="w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-3 max-w-2xl min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] font-bold text-amber-200">
-                  <Flame className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-                  <span>{t.pages.featuredSpotlight}</span>
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold text-slate-100">
-                  {genreLabelFor(activeHero)}
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 tabular-nums">
-                  <PlayingNow gameId={activeHero.id} />
-                </span>
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
-                {onInspectGame ? (
-                  <button type="button" className="text-start hover:underline after:absolute after:inset-0" onClick={() => onInspectGame(activeHero)}>
-                    {activeHero.title}
-                  </button>
-                ) : activeHero.title}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-200/90 max-w-xl line-clamp-2">
-                {activeHero.description || t.catalog.defaultDesc}
-              </p>
-
-              <div className="relative flex flex-wrap items-center gap-2 pt-1 w-fit">
-                <button
-                  type="button"
-                  onClick={() => onPlayGame(activeHero)}
-                  className="mochi-btn-primary inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-xl text-sm font-extrabold"
-                >
-                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-                  <span>{t.catalog.playNow}</span>
+      <div className="portal-highlights">
+        {/* Focused Spotlight Hero Stage (Single Primary Play CTA) */}
+        {activeHero && (
+          <section className="portal-spotlight">
+            {heroCover ? (
+              <img
+                src={heroCover}
+                alt={activeHero.title}
+                fetchPriority="high"
+                decoding="async"
+                className="absolute -z-10 inset-0 w-full h-full object-cover object-center transition-mochi-ui duration-slow scale-[1.02]"
+              />
+            ) : (
+              <GameCoverEmpty title={activeHero.title} className="absolute inset-0 -z-10" />
+            )}
+            {slides.length > 1 && (
+              <div className="portal-pager">
+                <button type="button" aria-label={previous.title} onClick={() => setSpotlightId(previous.id)}>
+                  <ChevronLeft size={18} aria-hidden="true" />
                 </button>
+                <span className="tabular-nums">{current + 1} / {slides.length}</span>
+                <button type="button" aria-label={next.title} onClick={() => setSpotlightId(next.id)}>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            <div className="portal-spotlight-body">
+              <div className="space-y-3 max-w-2xl min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] font-bold text-amber-200">
+                    <Flame className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                    <span>{t.pages.featuredSpotlight}</span>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold text-slate-100">
+                    {genreLabelFor(activeHero)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 tabular-nums">
+                    <PlayingNow gameId={activeHero.id} />
+                  </span>
+                </div>
 
-                {token && onFollowFriend && (
+                <h1 aria-live="polite" className="font-extrabold text-white tracking-tight leading-tight break-words">
+                  {onInspectGame ? (
+                    <button type="button" className="text-start hover:underline line-clamp-2" onClick={() => onInspectGame(activeHero)}>
+                      {activeHero.title}
+                    </button>
+                  ) : activeHero.title}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-200/90 max-w-xl line-clamp-2">
+                  {activeHero.description || t.catalog.defaultDesc}
+                </p>
+
+                <div className="portal-play-actions">
                   <button
                     type="button"
-                    data-testid="hero-start-party-btn"
-                    onClick={() => void handleStartParty(activeHero)}
-                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/35 backdrop-blur-md transition-colors"
+                    onClick={() => onPlayGame(activeHero)}
+                    className="mochi-btn-primary inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-xl text-sm font-extrabold"
                   >
-                    <Ticket className="w-4 h-4" aria-hidden="true" />
-                    <span>{t.pages.partyPlay}</span>
+                    <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                    <span>{t.catalog.playNow}</span>
                   </button>
-                )}
 
-                {onInspectGame && (
-                  <button
-                    type="button"
-                    onClick={() => onInspectGame(activeHero)}
-                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
-                  >
-                    <Info className="w-4 h-4" aria-hidden="true" />
-                    <span>{t.pages.gameDetailsBtn}</span>
-                  </button>
-                )}
+                  {token && onFollowFriend && (
+                    <button
+                      type="button"
+                      data-testid="hero-start-party-btn"
+                      onClick={() => void handleStartParty(activeHero)}
+                      className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/35 backdrop-blur-md transition-colors"
+                    >
+                      <Ticket className="w-4 h-4" aria-hidden="true" />
+                      <span>{t.pages.partyPlay}</span>
+                    </button>
+                  )}
+
+                  {onInspectGame && (
+                    <button
+                      type="button"
+                      onClick={() => onInspectGame(activeHero)}
+                      className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
+                    >
+                      <Info className="w-4 h-4" aria-hidden="true" />
+                      <span>{t.pages.gameDetailsBtn}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <HomeFriendsCarousel
-          friends={socialFriends}
-          onFollowFriend={onFollowFriend}
-          onOpenFriends={onNavigateTab ? () => onNavigateTab('friends') : undefined}
-        />
-
-        {onFollowFriend && (
-          <PartyJoinBar
-            compact
-            inGameFriendsCount={inGameFriendsCount}
-            onJoinParty={(gameId, shard) => onFollowFriend(gameId, shard)}
-          />
+          </section>
         )}
+
+        {!activeHero && onNavigateTab && (
+          <section className="portal-spotlight portal-starter">
+            <img className="portal-explorer" src="/landing/explorer-wave.webp" width="888" height="948" alt="" />
+            <div className="portal-spotlight-body">
+              <h1 className="font-extrabold">{t.avatarEditor.title}</h1>
+              <p>{t.pages.avatarPageHint}</p>
+              <button type="button" className="mochi-btn-primary" onClick={() => onNavigateTab('avatar')}>
+                {t.nav.avatar} <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+        <div className="portal-social">
+          <HomeFriendsCarousel
+            friends={socialFriends}
+            onFollowFriend={onFollowFriend}
+            onOpenFriends={onNavigateTab ? () => onNavigateTab('friends') : undefined}
+          />
+
+          {onFollowFriend && (
+            <PartyJoinBar
+              compact
+              inGameFriendsCount={inGameFriendsCount}
+              onJoinParty={(gameId, shard) => onFollowFriend(gameId, shard)}
+            />
+          )}
+        </div>
+
       </div>
 
       {/* Clean Genre Filter Strip & Discovery Grid Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {uniqueGames.length > 0 && <div className="portal-grid-heading flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h2 className="text-base font-extrabold text-[color:var(--mochi-text)]">
             {t.pages.homeRecommendedTitle}
@@ -214,7 +229,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.catalog.title}>
+        <div className="portal-chips flex gap-1.5" role="group" aria-label={t.catalog.title}>
           {HOME_FILTERS.map((cat) => {
             const isActive = selectedCategory === cat;
             return (
@@ -222,7 +237,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                 key={cat}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => { setSelectedCategory(cat); setSpotlightId(null); }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-mochi-ui border ${
                   isActive
                     ? 'mochi-btn-primary border-transparent'
@@ -234,7 +249,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             );
           })}
         </div>
-      </div>
+      </div>}
 
       {/* Unified Responsive Game Grid */}
       {visibleGames.length === 0 ? (
@@ -242,8 +257,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           <div className="mochi-icon-badge mx-auto">
             <Compass className="w-5 h-5" aria-hidden="true" />
           </div>
-          <p className="text-sm font-bold text-[color:var(--mochi-text)]">{t.pages.noWorldsFound}</p>
-          {selectedCategory !== 'All' && (
+          <p className="text-sm font-bold text-[color:var(--mochi-text)]">{uniqueGames.length ? t.pages.noFilterResults : t.pages.noWorldsFound}</p>
+          {uniqueGames.length > 0 && selectedCategory !== 'All' && (
             <button
               type="button"
               onClick={() => setSelectedCategory('All')}
@@ -261,8 +276,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               game={game}
               index={index}
               tag={genreLabelFor(game)}
-              isSelected={activeHero?.id === game.id}
-              onHover={(g) => setHoveredId(g.id)}
               onPlay={onPlayGame}
               onInspect={onInspectGame}
             />

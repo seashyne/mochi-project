@@ -184,7 +184,7 @@ export const AppContent: React.FC<AppContentProps> = ({
       }
       if (activeTab === 'catalog') {
         return (
-          <div className="max-w-7xl mx-auto w-full px-2 sm:px-4 py-4">
+          <div className="w-full min-w-0">
             <GameCatalog games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} initialSearch={catalogSearch} />
           </div>
         );
@@ -237,7 +237,7 @@ export const AppContent: React.FC<AppContentProps> = ({
         return <AvatarPage />;
       case 'catalog':
         return (
-          <div className="max-w-7xl mx-auto w-full px-2 sm:px-4 py-4">
+          <div className="w-full min-w-0">
             <GameCatalog games={games} onPlayGame={onPlayGame} onInspectGame={onInspectGame} initialSearch={catalogSearch} />
           </div>
         );

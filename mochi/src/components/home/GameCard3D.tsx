@@ -51,7 +51,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
             className="mochi-game-card-img"
           />
         ) : (
-          <GameCoverEmpty className="aspect-[16/10]" />
+          <GameCoverEmpty title={game.title} className="aspect-[16/10]" />
         )}
         <div className="mochi-game-card-scrim" />
 
