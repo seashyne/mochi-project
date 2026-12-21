@@ -3,6 +3,8 @@
 import { linter, Diagnostic, lintGutter } from '@codemirror/lint';
 import { EditorView } from '@codemirror/view';
 import { Extension } from '@codemirror/state';
+import { enStudio } from '@/i18n/locales/enStudio';
+import { luauTypeWarnings } from './luauTypeWarnings';
 import { checkLuaSyntax, LuaSyntaxError } from './luaSyntaxChecker';
 
 export function jumpToLine(view: EditorView, line: number, col = 1): void {
@@ -27,19 +29,20 @@ export function jumpToLine(view: EditorView, line: number, col = 1): void {
 }
 
 export function createLuaLinter(
-  onSyntaxErrorChange?: (error: LuaSyntaxError | null) => void
+  onSyntaxErrorChange?: (error: LuaSyntaxError | null) => void,
+  typeMessage = enStudio.typeMismatch
 ): Extension {
   const lintSource = async (view: EditorView): Promise<Diagnostic[]> => {
-    const code = view.state.doc.toString();
+    const doc = view.state.doc;
+    const code = doc.toString();
     const err = await checkLuaSyntax(code);
 
+    if (doc !== view.state.doc) return [];
     if (onSyntaxErrorChange) {
       onSyntaxErrorChange(err);
     }
 
-    if (!err) {
-      return [];
-    }
+    if (!err) return luauTypeWarnings(code, typeMessage);
 
     const totalLines = view.state.doc.lines;
     const errorLine = Math.max(1, Math.min(err.line, totalLines));

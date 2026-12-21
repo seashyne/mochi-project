@@ -231,6 +231,12 @@ export function tokenizeLuau(source: string): LuauToken[] {
       i = end;
       continue;
     }
+    if (ch === '`') {
+      const end = findBacktickEnd(source, i);
+      tokens.push({ kind: 'string', text: source.slice(i, end) });
+      i = end;
+      continue;
+    }
     if (/[A-Za-z_]/.test(ch)) {
       let j = i + 1;
       while (j < source.length && /[A-Za-z0-9_]/.test(source[j])) j += 1;

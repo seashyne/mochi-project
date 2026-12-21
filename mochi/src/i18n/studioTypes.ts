@@ -2,6 +2,7 @@
 import type { StudioPublishTranslations } from './studioPublishTypes';
 
 export interface StudioTranslations extends StudioPublishTranslations {
+  typeMismatch: string;
   editorTitle: string;
   editorGlobals: string;
   editorBadge: string;

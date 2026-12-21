@@ -3,6 +3,7 @@ import { enStudioPublish } from './enStudioPublish';
 
 export const enStudio: StudioTranslations = {
   ...enStudioPublish,
+  typeMismatch: 'Expected {expected}, got {actual}',
   editorTitle: 'Sandboxed Game Script Editor (Brand-Agnostic API)',
   editorGlobals: 'Globals: script, world, players, physics, ui, storage',
   editorBadge: 'Sandboxed Script',

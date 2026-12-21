@@ -9,7 +9,10 @@ const reserved = new Set([
   'if', 'in', 'local', 'not', 'or', 'repeat', 'return', 'then', 'until', 'while'
 ]);
 
-export function eraseLuauTypes(tokens: LuauToken[]): LuauToken[] {
+export function eraseLuauTypes(
+  tokens: LuauToken[],
+  onType?: (binding: LuauToken, type: string, alias: boolean) => void
+): LuauToken[] {
   const sig = tokens.filter(t => t.kind !== 'ws' && t.kind !== 'comment');
   const at = (i: number) => sig[i]?.text;
   const word = (i: number) => sig[i]?.kind === 'word' && !reserved.has(at(i));
@@ -75,7 +78,9 @@ export function eraseLuauTypes(tokens: LuauToken[]): LuauToken[] {
   function annotation(i: number): number {
     if (at(i) !== ':') return i;
     const end = readType(i + 1);
-    return end < 0 ? i : erase(i, end);
+    if (end < 0) return i;
+    if (onType) onType(sig[i - 1], sig.slice(i + 1, end).map(t => t.text).join(''), false);
+    return erase(i, end);
   }
 
   function bindings(i: number): number {
@@ -110,6 +115,7 @@ export function eraseLuauTypes(tokens: LuauToken[]): LuauToken[] {
       if (at(j) === '<') j = group(j);
       if (j < 0 || at(j) !== '=') continue;
       const end = readType(j + 1);
+      if (end > 0 && onType) onType(sig[i + 1], sig.slice(j + 1, end).map(t => t.text).join(''), true);
       if (end > 0) i = erase(at(i - 1) === 'export' ? i - 1 : i, end) - 1;
     } else if (c === '::') {
       // Preserve Lua 5.4 labels and goto in existing games.

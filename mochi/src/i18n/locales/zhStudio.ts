@@ -3,6 +3,7 @@ import { zhStudioPublish } from './zhStudioPublish';
 
 export const zhStudio: StudioTranslations = {
   ...zhStudioPublish,
+  typeMismatch: '需要 {expected}，实际为 {actual}',
   editorTitle: '沙盒游戏脚本编辑器（无品牌绑定 API）',
   editorGlobals: '全局对象: script, world, players, physics, ui, storage',
   editorBadge: '沙盒隔离脚本',
