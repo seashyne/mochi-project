@@ -2,6 +2,7 @@
 // published server script, dispatch RPCs to it, and persist player data to D1.
 
 import { describe, expect, it } from 'vitest';
+import { readPublicServers } from '../src/services/gameEngagementDb';
 import { GameRoomDO } from '../src/do/GameRoomDO';
 import type { MochiEnv } from '../src/types/env';
 
@@ -186,5 +187,57 @@ describe('GameRoomDO server scripting', () => {
     sendRpc(socket, 'NotDeclared', {});
 
     expect(socket.sent.some((entry) => entry.includes('script_rpc'))).toBe(false);
+  });
+});
+
+describe('Game profile live population', () => {
+  it('tracks real room joins and leaves across tabs and overflow without counting private rooms', async () => {
+    const { env } = fakeEnv();
+    const rooms = new Map<string, GameRoomDO>();
+    const get = (key: string) => {
+      if (!rooms.has(key)) rooms.set(key, new GameRoomDO(fakeState().state, env));
+      return rooms.get(key)!;
+    };
+    env.GAME_ROOM = { idFromName: (name: string) => name, get } as unknown as DurableObjectNamespace;
+    const snapshot = () => readPublicServers(env, 'room_valley');
+    expect((await snapshot()).activePlayers).toBe(0);
+    await join(get('room_valley_private'), 'invitee');
+    const first = await join(get('room_valley#0'), 'p1');
+    const otherTab = await join(get('room_valley#0'), 'p1');
+    const overflow = await join(get('room_valley#8'), 'p1');
+    const second = await join(get('room_valley#8'), 'p2');
+    expect((await snapshot()).activePlayers).toBe(2);
+    first.emit('close', {});
+    overflow.emit('close', {});
+    expect((await snapshot()).activePlayers).toBe(2);
+    otherTab.emit('close', {});
+    expect((await snapshot()).activePlayers).toBe(1);
+    second.emit('close', {});
+    expect((await snapshot()).activePlayers).toBe(0);
+  });
+
+  it('counts the whole roster before limiting visible names and distinguishes missing telemetry from zero', async () => {
+    const { env } = fakeEnv();
+    expect((await readPublicServers(env, 'room_valley')).activePlayers).toBeNull();
+    const players = Array.from({ length: 14 }, (_, i) => ({ id: String(i), username: 'name' + i }));
+    let broken = false;
+    env.GAME_ROOM = {
+      idFromName: (name: string) => name,
+      get: (name: string) => ({
+        fetch: async () => {
+          if (name.endsWith('#2') && broken) throw new Error('unavailable');
+          const roster = name.endsWith('#1') ? players : [];
+          return Response.json({ activePlayers: roster.length, players: roster });
+        }
+      })
+    } as unknown as DurableObjectNamespace;
+    const snapshot = await readPublicServers(env, 'room_valley');
+    expect(snapshot.activePlayers).toBe(14);
+    expect(snapshot.servers[1].players).toHaveLength(12);
+    broken = true;
+    expect((await readPublicServers(env, 'room_valley')).activePlayers).toBeNull();
+    broken = false;
+    env.DEDICATED_SERVER_URL = 'https://region.example';
+    expect((await readPublicServers(env, 'room_valley', 40)).activePlayers).toBeNull();
   });
 });

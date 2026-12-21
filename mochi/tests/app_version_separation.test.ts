@@ -31,8 +31,8 @@ describe('App Version Separation: Independent Release Cycles', () => {
 
     const webInfo = getAppVersionInfo('web');
     expect(webInfo.name).toBe('Mochi Web Portal');
-    expect(webInfo.version).toBe('26.2.19');
-    expect(webInfo.semver).toBe('0.2.20');
+    expect(webInfo.version).toBe('26.2.20');
+    expect(webInfo.semver).toBe('0.2.21');
     expect(webInfo.channel).toBe('stable');
 
     const engineInfo = getAppVersionInfo('engine');
@@ -43,9 +43,13 @@ describe('App Version Separation: Independent Release Cycles', () => {
     expect(mobileInfo.name).toBe('Mochi Native App');
     expect(mobileInfo.version).toBe('26.2.6-mobile');
 
-    Object.values(MOCHI_VERSIONS).forEach((entry) => {
+    const semvers = {
+      web: '0.2.21', studio: '0.2.20', engine: '0.2.20', cloud: '0.2.14', mobile: '0.2.13'
+    };
+    (Object.keys(MOCHI_VERSIONS) as Array<keyof typeof MOCHI_VERSIONS>).forEach((target) => {
+      const entry = MOCHI_VERSIONS[target];
       expect(entry.version.startsWith('26.')).toBe(true);
-      expect(entry.semver).toBe(entry === MOCHI_VERSIONS.studio || entry === MOCHI_VERSIONS.web || entry === MOCHI_VERSIONS.engine ? '0.2.20' : '0.2.13');
+      expect(entry.semver).toBe(semvers[target]);
     });
   });
 
@@ -56,7 +60,7 @@ describe('App Version Separation: Independent Release Cycles', () => {
 
   it('formats standardized user-facing version badges', () => {
     expect(formatVersionBadge(MOCHI_VERSIONS.studio)).toBe('Mochi Studio v26.1.16-creator (0.2.20)');
-    expect(formatVersionBadge(MOCHI_VERSIONS.web)).toBe('Mochi Web Portal v26.2.19 (0.2.20)');
+    expect(formatVersionBadge(MOCHI_VERSIONS.web)).toBe('Mochi Web Portal v26.2.20 (0.2.21)');
     expect(formatVersionBadge(MOCHI_VERSIONS.engine)).toBe('Mochi 3D Engine v26.2.19-engine (0.2.20)');
   });
 });

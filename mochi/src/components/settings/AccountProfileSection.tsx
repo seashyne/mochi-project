@@ -8,6 +8,7 @@ import { authApi } from '../../api/auth';
 import { EmailVerificationCard } from '../profile/EmailVerificationCard';
 import { ExternalProfileActions } from '../profile/ExternalProfileActions';
 import { ProfileIdentityCard } from '../profile/ProfileIdentityCard';
+import { PlayingNow } from '../games/PlayingNow';
 import { ProfileShareCard } from '../profile/ProfileShareCard';
 
 export interface AccountProfileSectionProps {
@@ -220,7 +221,7 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
                         {g.title}
                       </div>
                       <div className="text-[10px] text-[color:var(--mochi-text-sub)] font-mono mt-0.5">
-                        {g.playCount.toLocaleString()} {t.catalog.plays}
+                        <PlayingNow gameId={g.id} />
                       </div>
                     </button>
                   ))}

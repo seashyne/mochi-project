@@ -63,14 +63,18 @@ describe('Bespoke Native Desktop App Shell & UX', () => {
   it('renders NativePlayerWelcome for installed desktop Player without marketing web chrome', () => {
     const noop = () => {};
     const html = renderToString(
-      <NativePlayerWelcome
-        games={INITIAL_GAMES}
-        onOpenSignIn={noop}
-        onOpenSignUp={noop}
-        onRequestPlay={noop}
-        onBrowseCatalog={noop}
-      />
+      <I18nProvider initialLocale="en">
+        <NativePlayerWelcome
+          games={INITIAL_GAMES}
+          onOpenSignIn={noop}
+          onOpenSignUp={noop}
+          onRequestPlay={noop}
+          onInspectGame={noop}
+          onBrowseCatalog={noop}
+        />
+      </I18nProvider>
     );
+    expect(html).toContain('Details · Neon Sky Obby');
     expect(html).toContain('native-player-welcome');
     expect(html).toContain('DESKTOP APP');
     expect(html).toContain('Featured 3D Worlds');

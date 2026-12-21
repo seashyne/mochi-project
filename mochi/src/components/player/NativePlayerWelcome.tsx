@@ -2,7 +2,8 @@
 // Replaces the marketing website LandingHero when running as an installed desktop app.
 
 import React from 'react';
-import { Play, LogIn, UserPlus, Sparkles, Compass } from 'lucide-react';
+import { GameCard3D } from '../home/GameCard3D';
+import { LogIn, UserPlus, Sparkles, Compass } from 'lucide-react';
 import type { GameSummary } from '../../api/types';
 import { MochiBrandMark } from '../common/MochiBrandMark';
 
@@ -10,6 +11,7 @@ export interface NativePlayerWelcomeProps {
   games: GameSummary[];
   onOpenSignIn: () => void;
   onOpenSignUp: () => void;
+  onInspectGame?: (game: GameSummary) => void;
   onRequestPlay: (game: GameSummary) => void;
   onBrowseCatalog: () => void;
 }
@@ -18,6 +20,7 @@ export const NativePlayerWelcome: React.FC<NativePlayerWelcomeProps> = ({
   games,
   onOpenSignIn,
   onOpenSignUp,
+  onInspectGame,
   onRequestPlay,
   onBrowseCatalog
 }) => {
@@ -85,34 +88,7 @@ export const NativePlayerWelcome: React.FC<NativePlayerWelcomeProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {featured.map((game) => (
-            <div
-              key={game.id}
-              className="rounded-xl bg-tone-panel border border-tone-border hover:border-tone-accent/60 overflow-hidden flex flex-col transition-colors"
-            >
-              <div className="h-32 bg-tone-bg relative overflow-hidden flex items-center justify-center border-b border-tone-border">
-                {game.thumbnailUrl ? (
-                  <img src={game.thumbnailUrl} alt={game.title} className="w-full h-full object-cover" />
-                ) : (
-                  <MochiBrandMark size={36} variant="player" />
-                )}
-              </div>
-              <div className="p-3.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-tone-text truncate">{game.title}</div>
-                  <div className="text-[10px] font-mono text-tone-text-muted truncate">
-                    {game.creatorName || game.creatorId || 'Mochi Creator'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onRequestPlay(game)}
-                  className="px-3 py-1.5 rounded-lg bg-tone-accent/15 hover:bg-tone-accent text-tone-accent hover:text-tone-on-accent border border-tone-accent/40 text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors"
-                >
-                  <Play className="w-3 h-3" />
-                  <span>Play</span>
-                </button>
-              </div>
-            </div>
+            <GameCard3D key={game.id} game={game} onInspect={onInspectGame} onPlay={onRequestPlay} />
           ))}
         </div>
       </section>

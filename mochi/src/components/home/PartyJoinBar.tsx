@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, ArrowRight, Loader2, Ticket, Users } from 'lucide-react';
+import { useI18n } from '../../i18n/context';
 import { partiesApi } from '../../api/parties';
 
 export interface PartyJoinBarProps {
@@ -17,6 +18,7 @@ export const PartyJoinBar: React.FC<PartyJoinBarProps> = ({
   inGameFriendsCount = 0,
   compact = false
 }) => {
+  const { t: { pages: p } } = useI18n();
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,8 +33,8 @@ export const PartyJoinBar: React.FC<PartyJoinBarProps> = ({
       const party = await partiesApi.resolve(clean);
       setCode('');
       onJoinParty(party.gameId, party.shard);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Party code not found or expired');
+    } catch {
+      setError(p.partyJoinFailed);
     } finally {
       setJoining(false);
     }
@@ -46,7 +48,7 @@ export const PartyJoinBar: React.FC<PartyJoinBarProps> = ({
         compact ? 'p-3' : 'p-3.5 sm:p-4'
       } space-y-2`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className={`flex flex-col justify-between gap-2.5 ${compact ? '' : 'sm:flex-row sm:items-center'}`}>
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-9 h-9 rounded-xl bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] flex items-center justify-center text-[color:var(--mochi-blue)] shrink-0">
             <Ticket className="w-4 h-4" aria-hidden="true" />
@@ -54,17 +56,17 @@ export const PartyJoinBar: React.FC<PartyJoinBarProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-extrabold text-[color:var(--mochi-text)]">
-                Join Friend Party
+                {p.partyJoinTitle}
               </span>
               {inGameFriendsCount > 0 && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 text-[10px] font-bold tabular-nums">
                   <Users className="w-2.5 h-2.5" aria-hidden="true" />
-                  <span>{inGameFriendsCount} in-game</span>
+                  <span>{inGameFriendsCount} {p.partyInGame}</span>
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[color:var(--mochi-text-muted)] truncate">
-              Enter a party code to spawn in the exact same room shard
+            <p className="text-[11px] text-[color:var(--mochi-text-muted)]">
+              {p.partyJoinHint}
             </p>
           </div>
         </div>
@@ -77,10 +79,10 @@ export const PartyJoinBar: React.FC<PartyJoinBarProps> = ({
               setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
               setError(null);
             }}
-            placeholder="Code e.g. K7P9QM"
-            aria-label="Party code"
+            placeholder={p.partyCode}
+            aria-label={p.partyCode}
             data-testid="party-code-input"
-            className="mochi-input-soft w-44 sm:w-48 h-9 px-3 text-xs font-mono font-bold tracking-wider uppercase"
+            className="mochi-input-soft min-w-0 flex-1 w-40 h-9 px-3 text-xs font-mono font-bold tracking-wider uppercase"
           />
           <button
             type="submit"
@@ -93,7 +95,7 @@ export const PartyJoinBar: React.FC<PartyJoinBarProps> = ({
             ) : (
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             )}
-            <span>Join Room</span>
+            <span>{p.partyJoinButton}</span>
           </button>
         </div>
       </div>

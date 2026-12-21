@@ -284,8 +284,8 @@ gamesRouter.post('/:id/play', optionalAuthMiddleware, async (c) => {
   if (!allowed) return c.json({ error: 'Forbidden: This experience is restricted' }, 403);
 
   await c.env.DB
-    .prepare('UPDATE games SET play_count = play_count + 1, updated_at = ? WHERE id = ?')
-    .bind(new Date().toISOString(), game.id)
+    .prepare('UPDATE games SET play_count = play_count + 1 WHERE id = ?')
+    .bind(game.id)
     .run();
 
   return c.json({

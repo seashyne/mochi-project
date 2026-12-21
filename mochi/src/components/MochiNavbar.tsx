@@ -95,10 +95,10 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
           className="group flex items-center gap-x-2 select-none rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mochi-blue)]"
         >
           <BrandIcon className="w-8 h-8 rounded-[10px] shadow-sm transition-mochi-ui duration-fast ease-mochi-out group-hover:scale-[1.03]" />
-          <span className="mochi-wordmark text-[17px] tracking-wide text-[color:var(--mochi-text)] uppercase group-hover:text-[color:var(--mochi-blue-hover,var(--mochi-blue))] transition-colors">
+          <span className="mochi-wordmark max-[380px]:sr-only text-[17px] tracking-wide text-[color:var(--mochi-text)] uppercase group-hover:text-[color:var(--mochi-blue-hover,var(--mochi-blue))] transition-colors">
             TONNAM
           </span>
-          <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wider uppercase bg-[color-mix(in_oklab,var(--mochi-blue)_14%,transparent)] border border-[color-mix(in_oklab,var(--mochi-blue)_30%,transparent)] text-[color:var(--mochi-blue-hover,var(--mochi-blue))]">
+          <span className="hidden sm:inline px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wider uppercase bg-[color-mix(in_oklab,var(--mochi-blue)_14%,transparent)] border border-[color-mix(in_oklab,var(--mochi-blue)_30%,transparent)] text-[color:var(--mochi-blue-hover,var(--mochi-blue))]">
             BETA
           </span>
         </button>
@@ -177,7 +177,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
             >
               <CoinIcon className="w-4 h-4" />
               <span className="tabular-nums">{coinBalance.toLocaleString()}</span>
-              <span className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-500 dark:text-amber-300 inline-flex items-center justify-center">
+              <span className="max-sm:hidden w-4 h-4 rounded-full bg-amber-500/15 text-amber-500 dark:text-amber-300 inline-flex items-center justify-center">
                 <Plus className="w-2.5 h-2.5" aria-hidden="true" />
               </span>
             </button>
@@ -204,7 +204,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
               aria-controls={accountMenuId}
               aria-label={t.pages.navAccountMenu}
               onClick={() => setAccountOpen((open) => !open)}
-              className="h-9 flex items-center gap-x-2 ps-1 pe-2.5 rounded-full border border-[color:var(--mochi-border)] bg-[var(--mochi-surface)] hover:bg-[var(--mochi-card)] hover:border-[color:var(--mochi-border-light)] transition-colors text-start"
+              className="h-9 flex items-center gap-x-2 px-1 sm:pe-2.5 rounded-full border border-[color:var(--mochi-border)] bg-[var(--mochi-surface)] hover:bg-[var(--mochi-card)] hover:border-[color:var(--mochi-border-light)] transition-colors text-start"
             >
               <UserAvatar
                 name={user.displayName || user.username}
@@ -216,7 +216,7 @@ export const MochiNavbar: React.FC<MochiNavbarProps> = ({
               <span className="hidden lg:inline text-[13px] font-semibold truncate max-w-[110px] text-[color:var(--mochi-text)]">
                 {user.displayName || user.username}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[color:var(--mochi-text-muted)]" aria-hidden="true" />
+              <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-[color:var(--mochi-text-muted)]" aria-hidden="true" />
             </button>
 
             <NavbarAccountPopover

@@ -2,15 +2,13 @@
 // cover-image toggle and audio mute control, or falls back cleanly to the cover image.
 
 import React, { useEffect, useState } from 'react';
-import { Film, Image as ImageIcon, Users, Volume2, VolumeX } from 'lucide-react';
-import { formatCompactCount, GameCoverEmpty } from '../home/gameThumbHelpers';
+import { Film, Image as ImageIcon, Volume2, VolumeX } from 'lucide-react';
+import { GameCoverEmpty } from '../home/gameThumbHelpers';
 
 export interface GameDetailHeroMediaProps {
   title: string;
   thumbnailUrl?: string | null;
   previewVideoUrl?: string | null;
-  playCount: number;
-  playsLabel: string;
   videoTabLabel: string;
   coverTabLabel: string;
 }
@@ -19,8 +17,6 @@ export const GameDetailHeroMedia: React.FC<GameDetailHeroMediaProps> = ({
   title,
   thumbnailUrl,
   previewVideoUrl,
-  playCount,
-  playsLabel,
   videoTabLabel,
   coverTabLabel
 }) => {
@@ -38,7 +34,7 @@ export const GameDetailHeroMedia: React.FC<GameDetailHeroMediaProps> = ({
   return (
     <div
       data-testid="game-detail-hero-media"
-      className="relative min-h-[220px] sm:min-h-[280px] aspect-video lg:aspect-auto bg-tone-panel overflow-hidden"
+      className="mochi-profile-media relative bg-tone-panel overflow-hidden"
     >
       {showVideo ? (
         <video
@@ -61,11 +57,7 @@ export const GameDetailHeroMedia: React.FC<GameDetailHeroMediaProps> = ({
           className="w-full h-full object-cover"
         />
       ) : (
-        <GameCoverEmpty className="min-h-[220px] sm:min-h-[280px]" />
-      )}
-
-      {!showVideo && (
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+        <GameCoverEmpty className="absolute inset-0" />
       )}
 
       {hasVideo && (
@@ -107,15 +99,6 @@ export const GameDetailHeroMedia: React.FC<GameDetailHeroMediaProps> = ({
               {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
             </button>
           )}
-        </div>
-      )}
-
-      {!showVideo && (
-        <div className="absolute bottom-3 start-4 flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5" />
-            {formatCompactCount(playCount)} {playsLabel}
-          </span>
         </div>
       )}
     </div>

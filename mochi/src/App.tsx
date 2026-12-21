@@ -184,15 +184,15 @@ export const App: React.FC = () => {
   const currentPlayGame = useMemo(() => {
     if (playMapId) {
       const match = games.find((g) => g.id === playMapId || g.slug === playMapId);
-      return match || buildMapGameSummary(playMapId, user?.id);
+      return match || (activeGame?.id === playMapId ? activeGame : buildMapGameSummary(playMapId, user?.id));
     }
     return activeGame;
   }, [playMapId, games, activeGame, user]);
 
   const detailGame = useMemo(() => {
     if (!detailGameId) return null;
-    return games.find((g) => g.id === detailGameId || g.slug === detailGameId) ?? buildMapGameSummary(detailGameId, user?.id);
-  }, [detailGameId, games, user?.id]);
+    return games.find((g) => g.id === detailGameId || g.slug === detailGameId) ?? detailGameId;
+  }, [detailGameId, games]);
 
   if (!isInitialized) return <AppLoadingScreen />;
   if (isCreditsView) return <CreditsPage />;

@@ -43,8 +43,6 @@ describe('M41 Game Cover Image & Video Preview Media', () => {
         title="Neon Racer"
         thumbnailUrl="https://assets.tonnam.online/neon-cover.webp"
         previewVideoUrl="https://assets.tonnam.online/neon-trailer.webm"
-        playCount={1250}
-        playsLabel="Plays"
         videoTabLabel="Video Preview"
         coverTabLabel="Cover Image"
       />
@@ -62,8 +60,6 @@ describe('M41 Game Cover Image & Video Preview Media', () => {
         title="Calm Parkour"
         thumbnailUrl="https://assets.tonnam.online/parkour.jpg"
         previewVideoUrl={null}
-        playCount={42}
-        playsLabel="Plays"
         videoTabLabel="Video Preview"
         coverTabLabel="Cover Image"
       />

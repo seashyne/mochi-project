@@ -1,6 +1,7 @@
 // D1 queries and Durable Object shard probing for game likes/dislikes,
 // favorites, and active server browser listings.
 
+import { resolveRoomTransport } from './roomRouting';
 import type { MochiEnv } from '../types/env';
 import { DEFAULT_ROOM_CAPACITY, MAX_ROOM_SHARDS, shardRoomId } from './roomShards';
 
@@ -121,17 +122,20 @@ export async function toggleGameFavorite(
   return getGameEngagement(db, gameId, userId);
 }
 
-export async function listGameServerShards(
+export async function readPublicServers(
   env: MochiEnv,
   baseRoomKey: string,
   capacity: number = DEFAULT_ROOM_CAPACITY
-): Promise<LiveServerShard[]> {
+): Promise<{ servers: LiveServerShard[]; activePlayers: number | null }> {
   const safeCapacity = Number.isFinite(capacity) && capacity >= 1 ? Math.round(capacity) : DEFAULT_ROOM_CAPACITY;
-  if (!env.GAME_ROOM || typeof env.GAME_ROOM.idFromName !== 'function') {
-    return [{ roomId: shardRoomId(baseRoomKey, 0), shard: 0, activePlayers: 0, capacity: safeCapacity, players: [] }];
+  // Dedicated rooms do not publish their roster to Durable Objects.
+  const plan = resolveRoomTransport(env, { roomId: baseRoomKey, shard: 0, capacity: safeCapacity });
+  if (plan.transport === 'dedicated-rust' || !env.GAME_ROOM || typeof env.GAME_ROOM.idFromName !== 'function') {
+    return { servers: [], activePlayers: null };
   }
 
-  const probes = Array.from({ length: MAX_ROOM_SHARDS }, async (_, shard) => {
+  // The allocator assigns the overflow room at MAX_ROOM_SHARDS when all regular rooms fill.
+  const probes = Array.from({ length: MAX_ROOM_SHARDS + 1 }, async (_, shard) => {
     const roomId = shardRoomId(baseRoomKey, shard);
     try {
       const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
@@ -141,19 +145,28 @@ export async function listGameServerShards(
         activePlayers?: number;
         players?: Array<{ id: string; username: string }>;
       };
-      const activePlayers = typeof data.activePlayers === 'number' ? data.activePlayers : 0;
-      const players = Array.isArray(data.players)
-        ? data.players.slice(0, 12).map((p) => ({ id: p.id, username: p.username }))
-        : [];
-      return { roomId, shard, activePlayers, capacity: safeCapacity, players };
+      const count = data.activePlayers;
+      if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) return null;
+      const players = (data.players ?? []).map(({ id, username }) => ({ id, username }));
+      return { roomId, shard, activePlayers: count, capacity: safeCapacity, players };
     } catch {
       return null;
     }
   });
 
   const resolved = (await Promise.all(probes)).filter((s): s is LiveServerShard => s !== null);
-  const nonEmpty = resolved.filter((s) => s.activePlayers > 0 || s.shard === 0);
-  return nonEmpty.length > 0
-    ? nonEmpty
-    : [{ roomId: shardRoomId(baseRoomKey, 0), shard: 0, activePlayers: 0, capacity: safeCapacity, players: [] }];
+  // Count before trimming the server browser preview. One user can have tabs in multiple rooms.
+  const ids = new Set<string>();
+  let complete = resolved.length === probes.length;
+  for (const room of resolved) {
+    if (room.players.length !== room.activePlayers) complete = false;
+    for (const player of room.players) {
+      if (!player.id) complete = false;
+      else ids.add(player.id);
+    }
+  }
+  const servers = resolved
+    .filter(room => room.activePlayers > 0 || room.shard === 0)
+    .map(room => ({ ...room, players: room.players.filter(player => !player.id?.startsWith('guest:')).slice(0, 12) }));
+  return { servers, activePlayers: complete ? ids.size : null };
 }

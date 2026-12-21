@@ -3,6 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Compass, Flame, Info, Play, Ticket } from 'lucide-react';
+import { PlayingNow } from './games/PlayingNow';
 import { GameCard3D } from './home/GameCard3D';
 import { HomeFriendsCarousel } from './home/HomeFriendsCarousel';
 import { PartyJoinBar } from './home/PartyJoinBar';
@@ -10,7 +11,6 @@ import { partiesApi } from '../api/parties';
 import { useAuthStore } from '../store/useAuthStore';
 import {
   deduplicateGames,
-  formatCompactCount,
   getCategoryLabel,
   inferWorldCategory,
   resolveGameThumbnail,
@@ -82,63 +82,49 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
   const activeHero = useMemo(() => {
     if (hoveredId) {
-      const hovered = uniqueGames.find((g) => g.id === hoveredId);
+      const hovered = visibleGames.find((g) => g.id === hoveredId);
       if (hovered) return hovered;
     }
     return visibleGames[0] ?? uniqueGames[0] ?? null;
   }, [hoveredId, uniqueGames, visibleGames]);
 
   const heroCover = activeHero ? resolveGameThumbnail(activeHero) : null;
-  const genreLabelFor = (game: GameSummary) => getCategoryLabel(inferWorldCategory(game), t.pages);
+  const genreLabelFor = (game: GameSummary) => game.genre && game.genre !== 'All Genres' ? game.genre : getCategoryLabel(inferWorldCategory(game), t.pages);
 
   return (
     <div className="mochi-game-lobby mochi-ambient-mesh">
-      <HomeFriendsCarousel
-        friends={socialFriends}
-        onFollowFriend={onFollowFriend}
-        onOpenFriends={onNavigateTab ? () => onNavigateTab('friends') : undefined}
-      />
-
-      {onFollowFriend && (
-        <PartyJoinBar
-          compact
-          inGameFriendsCount={inGameFriendsCount}
-          onJoinParty={(gameId, shard) => onFollowFriend(gameId, shard)}
-        />
-      )}
-
       {partyCodeBanner && (
         <div className="px-4 py-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 text-xs font-bold text-emerald-300 flex items-center gap-2">
           <Ticket className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Party created: {partyCodeBanner} (copied to clipboard)</span>
+          <span>{t.pages.partyCode} · {partyCodeBanner}</span>
         </div>
       )}
 
       {/* Focused Spotlight Hero Stage (Single Primary Play CTA) */}
       {activeHero && (
-        <section className="relative overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-tone-panel min-h-[185px] sm:min-h-[210px] flex items-end shadow-xl">
+        <section className="relative isolate shrink-0 overflow-hidden rounded-3xl border border-[color:var(--mochi-border-light)] bg-tone-panel min-h-[268px] sm:min-h-[290px] flex items-end shadow-xl">
           {heroCover ? (
             <img
               src={heroCover}
               alt={activeHero.title}
               fetchPriority="high"
               decoding="async"
-              className="absolute inset-0 w-full h-full object-cover object-center transition-mochi-ui duration-slow scale-[1.02]"
+              className="absolute -z-10 inset-0 w-full h-full object-cover object-center transition-mochi-ui duration-slow scale-[1.02]"
             />
           ) : (
-            <GameCoverEmpty className="absolute inset-0" />
+            <GameCoverEmpty className="absolute inset-0 -z-10" />
           )}
           <div
             aria-hidden="true"
-            className="absolute inset-0"
+            className="absolute inset-0 -z-10"
             style={{
               background:
-                'linear-gradient(96deg, rgba(12,13,16,0.92) 0%, rgba(12,13,16,0.68) 48%, rgba(12,13,16,0.18) 100%), linear-gradient(0deg, rgba(12,13,16,0.90) 0%, rgba(12,13,16,0.10) 65%)'
+                'linear-gradient(96deg, rgba(12,13,16,0.92) 0%, rgba(12,13,16,0.58) 40%, rgba(12,13,16,0.02) 100%), linear-gradient(0deg, rgba(12,13,16,0.78) 0%, rgba(12,13,16,0.04) 70%)'
             }}
           />
 
-          <div className="relative z-10 w-full p-5 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
+          <div className="w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-3 max-w-2xl min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] font-bold text-amber-200">
                   <Flame className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
@@ -148,25 +134,26 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   {genreLabelFor(activeHero)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 tabular-nums">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                  <span>
-                    {formatCompactCount(activeHero.playCount)} {t.catalog.plays}
-                  </span>
+                  <PlayingNow gameId={activeHero.id} />
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
-                {activeHero.title}
+              <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
+                {onInspectGame ? (
+                  <button type="button" className="text-start hover:underline after:absolute after:inset-0" onClick={() => onInspectGame(activeHero)}>
+                    {activeHero.title}
+                  </button>
+                ) : activeHero.title}
               </h1>
               <p className="text-xs sm:text-sm text-slate-200/90 max-w-xl line-clamp-2">
                 {activeHero.description || t.catalog.defaultDesc}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <div className="relative flex flex-wrap items-center gap-2 pt-1 w-fit">
                 <button
                   type="button"
                   onClick={() => onPlayGame(activeHero)}
-                  className="mochi-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-extrabold"
+                  className="mochi-btn-primary inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-xl text-sm font-extrabold"
                 >
                   <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                   <span>{t.catalog.playNow}</span>
@@ -177,10 +164,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                     type="button"
                     data-testid="hero-start-party-btn"
                     onClick={() => void handleStartParty(activeHero)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/35 backdrop-blur-md transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/35 backdrop-blur-md transition-colors"
                   >
                     <Ticket className="w-4 h-4" aria-hidden="true" />
-                    <span>Play with Party</span>
+                    <span>{t.pages.partyPlay}</span>
                   </button>
                 )}
 
@@ -188,7 +175,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <button
                     type="button"
                     onClick={() => onInspectGame(activeHero)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 backdrop-blur-md transition-colors"
                   >
                     <Info className="w-4 h-4" aria-hidden="true" />
                     <span>{t.pages.gameDetailsBtn}</span>
@@ -199,6 +186,22 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           </div>
         </section>
       )}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <HomeFriendsCarousel
+          friends={socialFriends}
+          onFollowFriend={onFollowFriend}
+          onOpenFriends={onNavigateTab ? () => onNavigateTab('friends') : undefined}
+        />
+
+        {onFollowFriend && (
+          <PartyJoinBar
+            compact
+            inGameFriendsCount={inGameFriendsCount}
+            onJoinParty={(gameId, shard) => onFollowFriend(gameId, shard)}
+          />
+        )}
+      </div>
 
       {/* Clean Genre Filter Strip & Discovery Grid Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">

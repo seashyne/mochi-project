@@ -1,18 +1,17 @@
-// Clean 3D Game Card: unobstructed key art cover, clean hover Play trigger,
-// and bottom metadata row (Genre + Like/Player counts) with accessible full-card button trigger.
+// Open the profile from anywhere on the card. Keep the direct Play action above the stretched link.
 
 import React from 'react';
-import { Film, Play, ThumbsUp, Users, Sparkles } from 'lucide-react';
+import { Film, Play, Sparkles } from 'lucide-react';
 import { GameSummary } from '../../api/types';
 import { useI18n } from '../../i18n/context';
-import { formatCompactCount, resolveGameThumbnail, GameCoverEmpty } from './gameThumbHelpers';
+import { resolveGameDetailPath } from '../../routes/gameRouting';
+import { PlayingNow } from '../games/PlayingNow';
+import { resolveGameThumbnail, GameCoverEmpty } from './gameThumbHelpers';
 
 export interface GameCard3DProps {
   game: GameSummary;
   index?: number;
   tag?: string;
-  rating?: string;
-  players?: string;
   gradient?: string;
   accentClass?: string;
   icon?: React.ComponentType<{ className?: string }>;
@@ -27,8 +26,6 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
   game,
   index = 0,
   tag,
-  rating,
-  players,
   progressPct,
   isSelected = false,
   onHover,
@@ -36,7 +33,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
   onInspect
 }) => {
   const { t } = useI18n();
-  const displayPlayers = players || formatCompactCount(game.playCount);
+  const creator = game.creatorName;
   const coverSrc = resolveGameThumbnail(game);
 
   return (
@@ -67,23 +64,9 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
         {game.previewVideoUrl && (
           <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-bold text-white">
             <Film className="w-3 h-3" aria-hidden="true" />
-            <span>Preview</span>
+            <span>{t.pages.gamePreview}</span>
           </div>
         )}
-
-        <div className="absolute bottom-2.5 end-2.5 z-20 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-mochi-ui duration-base">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPlay(game);
-            }}
-            className="mochi-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-            <span>{t.catalog.playNow}</span>
-          </button>
-        </div>
 
         {typeof progressPct === 'number' && (
           <div className="absolute bottom-0 inset-x-0 h-1 bg-white/10">
@@ -95,20 +78,30 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
       <div className="mochi-game-card-body">
         <div className="space-y-1">
           <h3 className="text-sm sm:text-[15px] leading-snug truncate">
-            <button
-              type="button"
-              onFocus={() => onHover?.(game)}
-              onClick={() => (onInspect ?? onPlay)(game)}
-              className="mochi-game-card-trigger truncate transition-colors"
-            >
-              {game.title}
-            </button>
+            {onInspect ? (
+              <a
+                href={resolveGameDetailPath(game.id)}
+                aria-label={`${t.pages.gameDetailsBtn} · ${game.title}`}
+                onFocus={() => onHover?.(game)}
+                onClick={event => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  onInspect(game);
+                }}
+                className="mochi-game-card-trigger truncate transition-colors"
+              >
+                {game.title}
+              </a>
+            ) : (
+              <button type="button" onClick={() => onPlay(game)} onFocus={() => onHover?.(game)}
+                className="mochi-game-card-trigger truncate transition-colors">{game.title}</button>
+            )}
           </h3>
-          {(tag || game.creatorName) && (
+          {(tag || creator) && (
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--mochi-text-muted)] truncate">
               {tag && <span className="truncate">{tag}</span>}
-              {tag && game.creatorName && <span aria-hidden="true">•</span>}
-              {game.creatorName && <span className="truncate">by {game.creatorName}</span>}
+              {tag && creator && <span aria-hidden="true">•</span>}
+              {creator && <span className="truncate">{t.pages.gameAttribution.replace('{creator}', () => creator)}</span>}
             </div>
           )}
           <p className="mochi-game-desc">
@@ -117,22 +110,13 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
         </div>
 
         <footer className="mochi-game-card-footer">
-          {rating ? (
-            <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
-              <ThumbsUp className="w-3 h-3" aria-hidden="true" />
-              <span>{rating}</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-[color:var(--mochi-text-sub)] font-semibold tabular-nums">
-              <Users className="w-3.5 h-3.5 text-[color:var(--mochi-blue)]" aria-hidden="true" />
-              <span>
-                {displayPlayers} {t.catalog.plays}
-              </span>
-            </span>
-          )}
-          <span className="text-[11px] font-bold text-[color:var(--mochi-blue)] group-hover:translate-x-0.5 transition-studio-transform duration-fast">
+          <PlayingNow gameId={game.id} />
+          <button type="button" onClick={() => onPlay(game)}
+            aria-label={`${t.catalog.playNow} · ${game.title}`}
+            className="mochi-btn-primary relative z-20 inline-flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold">
+            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             {t.catalog.playNow}
-          </span>
+          </button>
         </footer>
       </div>
     </article>

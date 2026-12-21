@@ -50,7 +50,7 @@ export interface AppContentProps {
   playMapId: string | null;
   currentPlayGame: GameSummary | null;
   catalogSearch: string;
-  detailGame?: GameSummary | null;
+  detailGame?: GameSummary | string | null;
   profileLookup?: string | null;
   onClearProfileLookup?: () => void;
   onPlayGame: (game: GameSummary, shard?: number, accessCode?: string) => void;
@@ -140,7 +140,7 @@ export const AppContent: React.FC<AppContentProps> = ({
           user={user}
           initialSection="profile"
           lookupIdentifier={profileLookup}
-          onSelectGame={onPlayGame}
+          onSelectGame={onInspectGame ?? onPlayGame}
           onClearLookup={onClearProfileLookup}
           onSignOut={onSignOut}
           onOpenProfile={onOpenProfile}
@@ -156,7 +156,7 @@ export const AppContent: React.FC<AppContentProps> = ({
         <SettingsPage
           user={user}
           initialSection="security"
-          onSelectGame={onPlayGame}
+          onSelectGame={onInspectGame ?? onPlayGame}
           onSignOut={onSignOut}
           onOpenProfile={onOpenProfile}
           onOpenThemeStore={() => onNavigateTab('themes')}
@@ -173,7 +173,7 @@ export const AppContent: React.FC<AppContentProps> = ({
     if (!user) {
       if (activeTab === 'game' && detailGame) {
         return (
-          <GameDetailPage
+          <GameDetailPage key={typeof detailGame === 'string' ? detailGame : detailGame.id}
             game={detailGame}
             onBack={() => onNavigateTab('catalog')}
             onPlayGame={onPlayGame}
@@ -191,7 +191,7 @@ export const AppContent: React.FC<AppContentProps> = ({
       }
       if (isTauri()) {
         return (
-          <NativePlayerWelcome
+          <NativePlayerWelcome onInspectGame={onInspectGame}
             games={games}
             onOpenSignIn={() => onOpenAuth('signin')}
             onOpenSignUp={() => onOpenAuth('signup')}
@@ -201,7 +201,7 @@ export const AppContent: React.FC<AppContentProps> = ({
         );
       }
       return (
-        <LandingHero
+        <LandingHero onInspectGame={onInspectGame}
           games={games}
           onOpenSignIn={() => onOpenAuth('signin')}
           onOpenSignUp={() => onOpenAuth('signup')}
@@ -226,7 +226,7 @@ export const AppContent: React.FC<AppContentProps> = ({
         );
       case 'game':
         return detailGame ? (
-          <GameDetailPage
+          <GameDetailPage key={typeof detailGame === 'string' ? detailGame : detailGame.id}
             game={detailGame} onBack={() => onNavigateTab('catalog')} onPlayGame={onPlayGame}
             onOpenCreator={onOpenCreator} onRequireAuth={() => onOpenAuth('signin')}
           />

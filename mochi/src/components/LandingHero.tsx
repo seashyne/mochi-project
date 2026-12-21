@@ -1,7 +1,8 @@
 // Mochi unauthenticated landing: cinematic hero plate followed by a playable worlds grid.
 
 import React from 'react';
-import { LogIn, Play, Users } from 'lucide-react';
+import { PlayingNow } from './games/PlayingNow';
+import { LogIn } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
 import { GameCoverEmpty } from './home/gameThumbHelpers';
@@ -10,6 +11,7 @@ export interface LandingHeroProps {
   games: GameSummary[];
   onOpenSignIn: () => void;
   onOpenSignUp: () => void;
+  onInspectGame?: (game: GameSummary) => void;
   onRequestPlay: (game: GameSummary) => void;
 }
 
@@ -17,7 +19,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   games,
   onOpenSignIn,
   onOpenSignUp,
-  onRequestPlay
+  onRequestPlay, onInspectGame
 }) => {
   const { t } = useI18n();
   const featuredGames = games.slice(0, 6);
@@ -64,7 +66,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 <button
                   key={game.id}
                   type="button"
-                  onClick={() => onRequestPlay(game)}
+                  onClick={() => (onInspectGame ?? onRequestPlay)(game)}
                   className="landing-game-card"
                 >
                   <span className="landing-game-thumb">
@@ -88,13 +90,9 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                       {game.description || t.landing.defaultDesc}
                     </p>
                     <div className="landing-game-stats">
-                      <Users className="h-3.5 w-3.5" />
-                      <span>
-                        {game.playCount.toLocaleString()} {t.catalog.plays}
-                      </span>
-                      <span className="ms-auto inline-flex items-center gap-1 text-tone-accent font-semibold">
-                        <Play className="h-3 w-3" />
-                        {t.landing.playNow}
+                      <PlayingNow gameId={game.id} />
+                      <span className="ms-auto font-semibold text-tone-accent">
+                        {onInspectGame ? t.pages.gameDetailsBtn : t.landing.playNow}
                       </span>
                     </div>
                   </div>

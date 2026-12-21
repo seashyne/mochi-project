@@ -263,6 +263,8 @@ export class GameRoomDO {
     if (!session) return;
 
     this.sessions.delete(ws);
+    // The same player can still be connected from another tab.
+    if (socketForPlayer(this.sessions, session.playerId)) return;
     this.players.delete(session.playerId);
     this.luaRuntime.removePlayer(session.playerId);
     this.platform?.dropPlayer(session.playerId);

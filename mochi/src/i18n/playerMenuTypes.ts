@@ -89,6 +89,14 @@ export interface PlayerMenuPagesTranslations {
   homeRatingLabel: string;
   shopHubItemsTab: string;
   avatarPageHint: string;
+  partyCode: string;
+  partyJoinTitle: string;
+  partyJoinHint: string;
+  partyJoinButton: string;
+  partyJoinFailed: string;
+  partyPlay: string;
+  partyInGame: string;
+  gamePreview: string;
   gameDetailsBtn: string;
   profilePhotoTitle: string;
   profilePhotoHint: string;

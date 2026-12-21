@@ -1,7 +1,8 @@
 // Copy schema for the portal pages domain
+import type { GameProfileTranslations } from './gameProfileTypes';
 import type { PlayerMenuPagesTranslations } from './playerMenuTypes';
 
-export interface PagesTranslations extends PlayerMenuPagesTranslations {
+export interface PagesTranslations extends PlayerMenuPagesTranslations, GameProfileTranslations {
   add: string;
   cancel: string;
   close: string;
@@ -240,16 +241,6 @@ export interface PagesTranslations extends PlayerMenuPagesTranslations {
   shopTryOn3d: string;
   shopClosePreview: string;
   systemClearHint: string;
-  gameDetailsAbout: string;
-  gameDetailsServers: string;
-  gameDetailsLike: string;
-  gameDetailsDislike: string;
-  gameDetailsFavorite: string;
-  gameDetailsJoinServer: string;
-  gameDetailsRefreshServers: string;
-  gameDetailsBackCatalog: string;
-  gameDetailsVersions: string;
-  gameDetailsPlayersOnline: string;
   friendFollowJoin: string;
   gameDetailsStore: string;
   gameDetailsLeaderboard: string;

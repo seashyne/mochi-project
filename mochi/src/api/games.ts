@@ -56,11 +56,17 @@ export class GamesApi {
     );
   }
 
-  public async listServers(gameId: string): Promise<GameServerShard[]> {
-    const res = await this.client.get<{ servers?: GameServerShard[] }>(
-      `/api/v1/games/${encodeURIComponent(gameId)}/servers`
+  public async serverSnapshot(gameId: string, summary = false) {
+    const res = await this.client.get<{ servers?: GameServerShard[]; activePlayers?: number | null }>(
+      `/api/v1/games/${encodeURIComponent(gameId)}/servers${summary ? '?summary=1' : ''}`
     );
-    return res.servers || [];
+    const count = res.activePlayers;
+    const activePlayers = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
+    return { servers: res.servers ?? [], activePlayers };
+  }
+
+  public async listServers(gameId: string): Promise<GameServerShard[]> {
+    return (await this.serverSnapshot(gameId)).servers;
   }
 
   public async list(params?: {

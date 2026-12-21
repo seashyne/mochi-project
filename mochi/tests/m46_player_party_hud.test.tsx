@@ -14,7 +14,9 @@ import { DashboardHome } from '../src/components/DashboardHome';
 describe('M46 Player Portal, Party Same-Room Join & In-Game HUD', () => {
   it('renders PartyJoinBar with code input and in-game friend count badge', () => {
     const html = renderToStaticMarkup(
-      <PartyJoinBar onJoinParty={() => {}} inGameFriendsCount={3} />
+      <I18nProvider initialLocale="en">
+        <PartyJoinBar onJoinParty={() => {}} inGameFriendsCount={3} />
+      </I18nProvider>
     );
     expect(html).toContain('data-testid="party-join-bar"');
     expect(html).toContain('data-testid="party-code-input"');

@@ -5,7 +5,6 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowUpDown, Layers, Search, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
-import { PresenceBadge } from './common/PresenceBadge';
 import { GameCard3D } from './home/GameCard3D';
 import { deduplicateGames, getCategoryLabel, inferWorldCategory, type WorldCategory } from './home/gameThumbHelpers';
 
@@ -49,6 +48,8 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
       return (
         game.title.toLowerCase().includes(q) ||
         (game.description && game.description.toLowerCase().includes(q)) ||
+        game.creatorName?.toLowerCase().includes(q) ||
+        game.groupName?.toLowerCase().includes(q) ||
         game.slug.toLowerCase().includes(q)
       );
     });
@@ -70,11 +71,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
               <h1 className="text-xl sm:text-2xl font-extrabold text-[color:var(--mochi-text)] tracking-tight">
                 {t.catalog.title}
               </h1>
-              <PresenceBadge
-                status="online"
-                label={`${filteredGames.length} ${t.pages.worldsCountSuffix}`}
-                size="sm"
-              />
+              <span className="mochi-chip">{`${filteredGames.length} ${t.pages.worldsCountSuffix}`}</span>
             </div>
             <p className="text-xs sm:text-sm text-[color:var(--mochi-text-sub)] max-w-2xl">
               {t.catalog.subtitle}
@@ -175,7 +172,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
       ) : (
         <div className="mochi-discover-grid">
           {filteredGames.map((game, index) => {
-            const genreLabel = getCategoryLabel(inferWorldCategory(game), t.pages);
+            const genreLabel = game.genre && game.genre !== 'All Genres' ? game.genre : getCategoryLabel(inferWorldCategory(game), t.pages);
             return (
               <GameCard3D
                 key={game.id}
