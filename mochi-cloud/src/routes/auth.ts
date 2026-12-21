@@ -148,6 +148,9 @@ authRouter.post('/login', async (c) => {
     const cleanIdentifier = email.trim().toLowerCase();
     let user = await findUserByEmail(c.env.DB, cleanIdentifier);
     if (!user) user = await findUserByUsername(c.env.DB, cleanIdentifier);
+    if (!user && cleanIdentifier.endsWith('@game.tonnam.online')) {
+      user = await findUserByUsername(c.env.DB, cleanIdentifier.slice(0, -'@game.tonnam.online'.length));
+    }
     if (!user) return c.json({ error: 'Invalid credentials' }, 401);
 
     const [salt, expectedHash] = user.passwordHash.split(':');
