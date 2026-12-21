@@ -2,6 +2,7 @@
 
 import { idMessages } from './idMessages';
 import { PagesTranslations } from '../types';
+import { idGameProfile } from './idGameProfile';
 import { idPlayerMenu } from './idPlayerMenu';
 
 export const idPages: PagesTranslations = {
@@ -235,23 +236,7 @@ export const idPages: PagesTranslations = {
   shopTryOn3d: 'Coba di 3D',
   shopClosePreview: 'Tutup Pratinjau',
   systemClearHint: 'Atur ulang preferensi tema, bahasa, dan tampilan yang tersimpan di perangkat ini.',
-  gameDetailsAbout: 'Tentang',
-  gameDetailsServers: 'Server',
-  gameDetailsLike: 'Suka',
-  gameDetailsDislike: 'Tidak Suka',
-  gameDetailsFavorite: 'Favorit',
-  gameDetailsJoinServer: 'Gabung Server',
-  gameDetailsRefreshServers: 'Segarkan',
-  gameDetailsBackCatalog: 'Kembali',
-  gameDetailsVersions: 'Riwayat Versi',
-  gameTotalPlays: 'Total permainan',
-  gameAttribution: 'oleh {creator}',
-  gameRoom: 'Server',
-  gameCountUnavailable: 'Jumlah lengkap pemain belum tersedia.',
-  gameProfileUnavailable: 'Detail game tidak dapat dimuat.',
-  publicPlayers: 'Pemain di server publik',
-  playingNow: 'sedang bermain',
-  gameDetailsPlayersOnline: 'aktif',
+  ...idGameProfile,
   friendFollowJoin: 'Ikut Main',
   gameDetailsStore: 'Pass & Toko',
   gameDetailsLeaderboard: 'Papan Skor',

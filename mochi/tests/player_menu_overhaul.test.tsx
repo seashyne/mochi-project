@@ -107,6 +107,7 @@ describe('Player Menu Overhaul, AudioBus Categories & Studio Respawn', () => {
   });
 
   it('merges real room peers and omits hardcoded Astra/Lycan/Pete mock names', () => {
+    expect(mergeRosterWithSelf([], null, { id: 'u1', username: 'seashyne' })).toEqual([]);
     const merged = mergeRosterWithSelf(
       [{ id: 'u2', username: 'kawaii_builder', joinedAt: 200 }],
       'u1',

@@ -37,6 +37,8 @@ describe('Player navigation and discovery', () => {
   it('renders the same local SVG for missing covers without treating the title as markup', () => {
     const cover = () => render(<GameCoverEmpty title="<script>" />);
     expect(cover()).toContain('<svg');
+    expect(cover()).toContain('ยังไม่มีภาพปก');
+    expect(cover()).toBe(render(<GameCoverEmpty />));
     expect(cover()).toBe(cover());
     expect(cover()).not.toContain('<script>');
     expect(cover()).not.toContain('<img');

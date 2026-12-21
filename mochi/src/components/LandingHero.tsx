@@ -5,7 +5,7 @@ import { PlayingNow } from './games/PlayingNow';
 import { LogIn } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
-import { GameCoverEmpty } from './home/gameThumbHelpers';
+import { GameCoverEmpty, gameGenre } from './home/gameThumbHelpers';
 
 export interface LandingHeroProps {
   games: GameSummary[];
@@ -82,13 +82,13 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                       <GameCoverEmpty title={game.title} />
                     )}
                     <span className="landing-game-badge">
-                      {game.genre || game.currentVersion || '3D'}
+                      {gameGenre(game) || game.currentVersion || '3D'}
                     </span>
                   </span>
                   <div className="landing-game-meta">
                     <h3 className="landing-game-title">{game.title}</h3>
                     <p className="landing-game-desc">
-                      {game.description || t.landing.defaultDesc}
+                      {game.description}
                     </p>
                     <div className="landing-game-stats">
                       <PlayingNow gameId={game.id} />

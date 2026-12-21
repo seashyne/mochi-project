@@ -91,7 +91,7 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       isPaused={isPaused} isFullscreen={isFullscreen} isChatOpen={isChatOpen}
       isMenuOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
       isTouchPadVisible={settings.showTouchPad} micMuted={settings.micMuted} cameraLockMode={settings.cameraLockMode}
-      playerCount={peers.length}
+      playerCount={selfId ? peers.length : undefined}
       gameId={displayGame?.id} roomId={roomId} shard={shard} inviteUrl={inviteUrl} serverMeta={serverMeta}
       isEmoteWheelOpen={isEmoteWheelOpen} onToggleEmoteWheel={onToggleEmoteWheel}
       allowShiftLock={allowShiftLock} classicChatEnabled={classicChatEnabled} voiceChatEnabled={voiceChatEnabled}

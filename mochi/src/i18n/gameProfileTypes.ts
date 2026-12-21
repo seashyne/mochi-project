@@ -1,4 +1,6 @@
 export interface GameProfileTranslations {
+  gameNoCover: string;
+  catalogUnavailable: string;
   gameDetailsAbout: string;
   gameDetailsServers: string;
   gameDetailsLike: string;

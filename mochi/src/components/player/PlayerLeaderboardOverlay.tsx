@@ -83,7 +83,7 @@ export const PlayerLeaderboardOverlay: React.FC<PlayerLeaderboardOverlayProps> =
           <Users className="w-3.5 h-3.5 mochi-hud-accent-text shrink-0" aria-hidden="true" />
           <span className="text-xs font-extrabold mochi-hud-text truncate">{t.pages.playerListTabHint}</span>
           <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[color:var(--player-hover)] mochi-hud-accent-text tabular-nums">
-            {peers.length}
+            {selfId ? peers.length : '—'}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">

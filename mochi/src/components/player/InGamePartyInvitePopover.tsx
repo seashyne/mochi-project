@@ -27,7 +27,7 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
   open,
   gameId,
   roomId,
-  shard = 0,
+  shard = null,
   inviteUrl,
   playerCount,
   serverMeta = null,
@@ -44,7 +44,7 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
 
   if (!open) return null;
 
-  const resolvedShard = typeof shard === 'number' ? shard : 0;
+  const resolvedShard = Number.isSafeInteger(shard) ? shard : null;
   const shareLink = inviteUrl || buildRoomInviteUrl(resolvedShard);
   const onlineFriends = friends.filter((f) => f.presence !== 'offline');
 
@@ -60,7 +60,7 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
   };
 
   const handleCreateParty = async () => {
-    if (!gameId || !token || creating) return;
+    if (!gameId || !token || resolvedShard === null || creating) return;
     setCreating(true);
     setError(null);
     try {
@@ -88,7 +88,7 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
             <p className="text-xs font-extrabold mochi-hud-text truncate">{p.hudInviteTitle}</p>
             <div className="flex items-center gap-1.5 flex-wrap">
               <p className="text-[10px] font-mono mochi-hud-text-sub">
-                {p.hudRoom} #{resolvedShard} · {playerCount ?? '—'} {p.playingNow}
+                {p.hudRoom} {resolvedShard === null ? '—' : `#${resolvedShard}`} · {playerCount ?? '—'} {p.playingNow}
               </p>
               {serverMeta?.tickRate && (
                 <span
@@ -159,7 +159,7 @@ export const InGamePartyInvitePopover: React.FC<InGamePartyInvitePopoverProps> =
           <button
             type="button"
             data-testid="hud-create-party-code-btn"
-            disabled={!gameId || !token || creating}
+            disabled={!gameId || !token || resolvedShard === null || creating}
             onClick={() => void handleCreateParty()}
             className="w-full py-2 px-3 rounded-xl border border-[color:var(--player-hud-border)] mochi-hud-hover text-xs font-bold mochi-hud-text inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
           >

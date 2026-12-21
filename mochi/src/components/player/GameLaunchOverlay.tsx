@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Menu, Sparkles } from 'lucide-react';
 import { GameSummary } from '../../api/types';
 import { useI18n } from '../../i18n/context';
-import { inferWorldCategory, resolveGameThumbnail, GameCoverEmpty } from '../home/gameThumbHelpers';
+import { gameGenre, resolveGameThumbnail, GameCoverEmpty } from '../home/gameThumbHelpers';
 
 export type GameLaunchPhase = 'loading' | 'connecting' | 'spawning' | 'ready';
 
@@ -16,13 +16,6 @@ export interface GameLaunchOverlayProps {
   onToggleMenu?: () => void;
   onLeaveGame?: () => void;
 }
-
-const PROGRESS_BY_PHASE: Record<GameLaunchPhase, number> = {
-  loading: 34,
-  connecting: 68,
-  spawning: 90,
-  ready: 100
-};
 
 const KEYBIND_PILLS = ['WASD', 'SPACE', 'SHIFT', 'DRAG'];
 
@@ -48,10 +41,9 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
   if (!mounted) return null;
 
   const title = game?.title || t.player.defaultTitle;
-  const description = game?.description || t.player.defaultDesc;
+  const description = game?.description ?? '';
   const thumbnail = game ? resolveGameThumbnail(game) : null;
-  const category = game ? game.genre || inferWorldCategory(game) : '3D';
-  const progress = PROGRESS_BY_PHASE[phase];
+  const category = (game && gameGenre(game)) || '3D';
   const isFadingOut = phase === 'ready';
 
   const statusText =
@@ -149,22 +141,14 @@ export const GameLaunchOverlay: React.FC<GameLaunchOverlayProps> = ({
 
           {/* Animated Progress Bar & Phase Readout */}
           <div className="space-y-2.5">
-            <div className="relative h-2 rounded-full bg-[color:var(--player-hover)] overflow-hidden">
-              <div
-                style={{ transform: `scaleX(${progress / 100})` }}
-                className="mochi-hud-accent-btn relative h-full w-full origin-left rounded-full transition-studio-transform duration-slow overflow-hidden"
-              >
-                <div className="mochi-launch-beam absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[color:var(--player-on-accent)]/50 to-transparent" />
-              </div>
+            <div role="progressbar" aria-label={statusText}
+              className="relative h-2 rounded-full bg-[color:var(--player-hover)] overflow-hidden">
+              <div className="mochi-launch-beam absolute inset-y-0 w-1/2 bg-[color:var(--player-accent)]" />
             </div>
-
             <div className="flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-2 mochi-hud-text font-medium">
                 <Loader2 className="w-3.5 h-3.5 mochi-hud-accent-text animate-spin" aria-hidden="true" />
                 <span>{statusText}</span>
-              </span>
-              <span className="font-mono text-[11px] font-bold mochi-hud-accent-text tabular-nums">
-                {`${progress}%`}
               </span>
             </div>
           </div>

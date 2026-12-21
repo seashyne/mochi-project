@@ -16,8 +16,7 @@ import {
   sanitizeMapId,
   isValidMapId,
   isStudioPathname,
-  isPlayPathname,
-  buildMapGameSummary
+  isPlayPathname
 } from '../src/routes/studioRouting';
 import { StudioHub } from '../src/components/studio/StudioHub';
 import { StudioScene } from '../src/engine/studio/studioScene';
@@ -185,14 +184,12 @@ describe('Challenger M3: Map State Isolation & Scene Lifecycle', () => {
     expect(sceneB.exportSnapshot('Map B').objects).toHaveLength(0);
   });
 
-  it('verifies synthetic game summary generation for isolated player route', () => {
-    const summary = buildMapGameSummary('map-isolated-99', 'user-42');
-    expect(summary.id).toBe('map-isolated-99');
-    expect(summary.slug).toBe('map-isolated-99');
-    expect(summary.title).toBe('Map: map-isolated-99');
-    expect(summary.creatorId).toBe('user-42');
-    expect(summary.status).toBe('published');
-    expect(summary.playCount).toBe(1);
+  it('preserves only the route key without inventing a game or creator', () => {
+    const route = parsePlayRoute('/play/map-isolated-99');
+    expect(route).toStrictEqual({ isPlay: true, mapId: 'map-isolated-99' });
+    expect(route).not.toHaveProperty('playCount');
+    expect(route).not.toHaveProperty('creatorId');
+    expect(route).not.toHaveProperty('status');
   });
 });
 

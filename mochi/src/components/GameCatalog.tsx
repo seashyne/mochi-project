@@ -6,7 +6,7 @@ import { ArrowUpDown, Layers, Search, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
 import { GameCard3D } from './home/GameCard3D';
-import { deduplicateGames, getCategoryLabel, inferWorldCategory, type WorldCategory } from './home/gameThumbHelpers';
+import { deduplicateGames, getCategoryLabel, gameGenre, matchesGenre, type WorldCategory } from './home/gameThumbHelpers';
 
 export interface GameCatalogProps {
   games: GameSummary[];
@@ -23,9 +23,9 @@ const CATEGORIES: CatalogCategory[] = ['All', 'Featured', 'Parkour', 'Tycoon', '
 function matchesCategory(game: GameSummary, category: CatalogCategory): boolean {
   if (category === 'All') return true;
   if (category === 'Featured') {
-    return Boolean(game.isFeatured) || game.playCount >= 1000;
+    return game.isFeatured === true;
   }
-  return inferWorldCategory(game) === category;
+  return matchesGenre(game, category);
 }
 
 export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onInspectGame, initialSearch = '' }) => {
@@ -174,7 +174,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
       ) : (
         <div className="mochi-discover-grid">
           {filteredGames.map((game, index) => {
-            const genreLabel = game.genre && game.genre !== 'All Genres' ? game.genre : getCategoryLabel(inferWorldCategory(game), t.pages);
+            const genreLabel = gameGenre(game);
             return (
               <GameCard3D
                 key={game.id}

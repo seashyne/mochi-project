@@ -12,7 +12,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import {
   deduplicateGames,
   getCategoryLabel,
-  inferWorldCategory,
+  gameGenre, matchesGenre,
   resolveGameThumbnail,
   GameCoverEmpty,
   type WorldCategory
@@ -77,7 +77,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
   const visibleGames = useMemo(() => {
     if (selectedCategory === 'All') return uniqueGames;
-    return uniqueGames.filter((game) => inferWorldCategory(game) === selectedCategory);
+    if (selectedCategory === 'Featured') return uniqueGames.filter(game => game.isFeatured);
+    return uniqueGames.filter((game) => matchesGenre(game, selectedCategory));
   }, [uniqueGames, selectedCategory]);
 
   const slides = visibleGames.length ? visibleGames : uniqueGames;
@@ -87,7 +88,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   const next = slides[current + 1] ?? slides[0];
 
   const heroCover = activeHero ? resolveGameThumbnail(activeHero) : null;
-  const genreLabelFor = (game: GameSummary) => game.genre && game.genre !== 'All Genres' ? game.genre : getCategoryLabel(inferWorldCategory(game), t.pages);
+  const heroGenre = activeHero && gameGenre(activeHero);
 
   return (
     <div className="mochi-game-lobby mochi-ambient-mesh">
@@ -131,9 +132,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                     <Flame className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
                     <span>{t.pages.featuredSpotlight}</span>
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold text-slate-100">
-                    {genreLabelFor(activeHero)}
-                  </span>
+                  {heroGenre && <span className="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold text-slate-100">
+                    {heroGenre}
+                  </span>}
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 tabular-nums">
                     <PlayingNow gameId={activeHero.id} />
                   </span>
@@ -147,7 +148,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   ) : activeHero.title}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-200/90 max-w-xl line-clamp-2">
-                  {activeHero.description || t.catalog.defaultDesc}
+                  {activeHero.description}
                 </p>
 
                 <div className="portal-play-actions">
@@ -275,7 +276,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               key={game.id}
               game={game}
               index={index}
-              tag={genreLabelFor(game)}
+              tag={gameGenre(game)}
               onPlay={onPlayGame}
               onInspect={onInspectGame}
             />

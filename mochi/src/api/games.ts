@@ -62,7 +62,16 @@ export class GamesApi {
     );
     const count = res.activePlayers;
     const activePlayers = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
-    return { servers: res.servers ?? [], activePlayers };
+    // Legacy responses could manufacture an empty shard 0 when all probes failed.
+    // Keep reported occupied rooms without treating a partial list as a global total.
+    // New responses always include the total, with null denoting incomplete coverage.
+    const hasSnapshot = activePlayers !== null || count === null;
+    const servers = Array.isArray(res.servers)
+      ? res.servers.filter(s => s?.roomId && Number.isSafeInteger(s.shard) && s.shard >= 0 &&
+        Number.isSafeInteger(s.activePlayers) && s.activePlayers >= 0 && Number.isSafeInteger(s.capacity) &&
+        s.capacity > 0 && Array.isArray(s.players) && (hasSnapshot || s.activePlayers > 0))
+      : [];
+    return { servers, activePlayers };
   }
 
   public async listServers(gameId: string): Promise<GameServerShard[]> {

@@ -1,7 +1,6 @@
 // Studio and Play URL Route Synchronization and Parameter Parsing
 // Pure routing helpers for Mochi Studio (/studio) and Play (/play, /game) pathname parsing
 
-import { GameSummary } from '../api/types';
 import { parseGameDetailPathname, resolveGameDetailPath } from './gameRouting';
 
 export { parseGameDetailPathname, resolveGameDetailPath };
@@ -282,13 +281,4 @@ export function getAuthModeFromHash(hash: string): AuthModeTag | null {
     qr: 'qr'
   };
   return map[clean] || null;
-}
-
-export function buildMapGameSummary(mapId: string, creatorId = 'creator'): GameSummary {
-  const now = new Date().toISOString();
-  return {
-    id: mapId, slug: mapId, title: `Map: ${mapId}`, description: 'Mochi Experience',
-    creatorId, thumbnailUrl: null, status: 'published', playCount: 1,
-    createdAt: now, updatedAt: now, currentVersion: 'v1.0.0'
-  };
 }

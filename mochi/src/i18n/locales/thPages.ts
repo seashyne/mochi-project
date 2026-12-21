@@ -2,6 +2,7 @@
 
 import { thMessages } from './thMessages';
 import { PagesTranslations } from '../types';
+import { thGameProfile } from './thGameProfile';
 import { thPlayerMenu } from './thPlayerMenu';
 
 export const thPages: PagesTranslations = {
@@ -235,23 +236,7 @@ export const thPages: PagesTranslations = {
   shopTryOn3d: 'ลองสวมใส่ 3 มิติ',
   shopClosePreview: 'ปิดตัวอย่าง',
   systemClearHint: 'รีเซ็ตการตั้งค่าธีม ภาษา และรูปแบบหน้าจอบนอุปกรณ์นี้',
-  gameDetailsAbout: 'เกี่ยวกับเกม',
-  gameDetailsServers: 'เซิร์ฟเวอร์',
-  gameDetailsLike: 'ถูกใจ',
-  gameDetailsDislike: 'ไม่ถูกใจ',
-  gameDetailsFavorite: 'รายการโปรด',
-  gameDetailsJoinServer: 'เข้าเซิร์ฟเวอร์',
-  gameDetailsRefreshServers: 'รีเฟรช',
-  gameDetailsBackCatalog: 'กลับ',
-  gameDetailsVersions: 'ประวัติเวอร์ชัน',
-  gameTotalPlays: 'ยอดเข้าเล่นสะสม',
-  gameAttribution: 'โดย {creator}',
-  gameRoom: 'ห้อง',
-  gameCountUnavailable: 'ยังตรวจสอบจำนวนผู้เล่นได้ไม่ครบ',
-  gameProfileUnavailable: 'โหลดข้อมูลเกมไม่ได้',
-  publicPlayers: 'ผู้เล่นในเซิร์ฟเวอร์สาธารณะ',
-  playingNow: 'คนกำลังเล่น',
-  gameDetailsPlayersOnline: 'คนออนไลน์',
+  ...thGameProfile,
   friendFollowJoin: 'ตามไปเล่น',
   gameDetailsStore: 'ร้านค้าในเกม',
   gameDetailsLeaderboard: 'กระดานอันดับโลก',

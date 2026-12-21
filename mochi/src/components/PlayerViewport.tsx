@@ -147,7 +147,7 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
       <div ref={stageContainerRef} className="relative w-full h-full overflow-hidden bg-tone-bg">
         <canvas ref={canvasRef} className="w-full h-full block cursor-grab active:cursor-grabbing" />
         <PlayerViewportHud
-          title={title} description={displayGame?.description || t.player.defaultDesc}
+          title={title} description={displayGame?.description ?? ''}
           displayGame={displayGame} roomId={roomId} loadPhase={loadPhase}
           isPaused={isPaused} isFullscreen={isFullscreen} isChatOpen={isChatOpen}
           isSidebarOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}

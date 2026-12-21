@@ -2,6 +2,7 @@
 
 import { zhMessages } from './zhMessages';
 import { PagesTranslations } from '../types';
+import { zhGameProfile } from './zhGameProfile';
 import { zhPlayerMenu } from './zhPlayerMenu';
 
 export const zhPages: PagesTranslations = {
@@ -235,23 +236,7 @@ export const zhPages: PagesTranslations = {
   shopTryOn3d: '3D 试穿',
   shopClosePreview: '关闭预览',
   systemClearHint: '重置此设备上保存的主题、语言与界面偏好设置。',
-  gameDetailsAbout: '游戏介绍',
-  gameDetailsServers: '服务器',
-  gameDetailsLike: '点赞',
-  gameDetailsDislike: '踩',
-  gameDetailsFavorite: '收藏',
-  gameDetailsJoinServer: '加入服务器',
-  gameDetailsRefreshServers: '刷新',
-  gameDetailsBackCatalog: '返回',
-  gameDetailsVersions: '版本历史',
-  gameTotalPlays: '累计游玩次数',
-  gameAttribution: '作者 {creator}',
-  gameRoom: '服务器',
-  gameCountUnavailable: '暂时无法获取完整的在线人数。',
-  gameProfileUnavailable: '无法加载游戏详情。',
-  publicPlayers: '公共服务器中的玩家',
-  playingNow: '人正在玩',
-  gameDetailsPlayersOnline: '人在线',
+  ...zhGameProfile,
   friendFollowJoin: '跟随加入',
   gameDetailsStore: '通行证与商店',
   gameDetailsLeaderboard: '全球排行榜',

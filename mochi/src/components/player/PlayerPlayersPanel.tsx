@@ -64,17 +64,18 @@ export const PlayerPlayersPanel: React.FC<PlayerPlayersPanelProps> = ({
             <div className="text-xs font-extrabold mochi-hud-text flex items-center gap-2">
               <span>{t.pages.playersInWorldCount}</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[color:var(--player-hover)] mochi-hud-accent-text tabular-nums">
-                {peers.length}
+                {selfId ? peers.length : '—'}
               </span>
             </div>
             <div className="text-[11px] font-mono mochi-hud-text-sub truncate">
-              {shard !== null ? `${t.player.roomShard} #${shard}` : `${t.player.roomShard} #0`}
+              {shard !== null ? `${t.player.roomShard} #${shard}` : '—'}
             </div>
           </div>
         </div>
 
         <button
           type="button"
+          disabled={shard === null}
           onClick={copyInvite}
           className="mochi-hud-btn px-3 text-xs font-bold bg-[color:var(--player-hover)] mochi-hud-hover-strong border border-[color:var(--player-hud-border)] mochi-hud-text shrink-0"
         >
@@ -199,7 +200,7 @@ export const PlayerPlayersPanel: React.FC<PlayerPlayersPanelProps> = ({
       </div>
 
       {/* Helpful Solo Note when no remote peers are present yet */}
-      {peers.length <= 1 && (
+      {selfId && peers.length === 1 && (
         <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-dashed border-[color:var(--player-hud-border)] flex items-start gap-3">
           <Users className="w-4 h-4 mochi-hud-accent-text mt-0.5 shrink-0" aria-hidden="true" />
           <div className="space-y-0.5">

@@ -14,7 +14,7 @@ import { GameSummary } from './api/types';
 import {
   parseStudioRoute, parsePlayRoute, resolveStudioExternalUrl, resolveNavPath,
   resolvePlayPath, isStudioPathname, getNavTabFromPathname,
-  buildMapGameSummary, isCreditsPathname,
+  isCreditsPathname,
   resolveLegalPath, getLegalKindFromPathname, parseProfilePathname,
   parseGameDetailPathname, resolveGameDetailPath
 } from './routes/studioRouting';
@@ -63,7 +63,7 @@ export const App: React.FC = () => {
   );
   // The catalog starts empty and is filled only with games that real creators published.
   const [games, setGames] = useState<GameSummary[]>([]);
-  const [activeGame, setActiveGame] = useState<GameSummary | null>(null);
+  const [catalogState, setCatalogState] = useState<'loading' | 'failed' | 'ready'>('loading');
   const [catalogSearch, setCatalogSearch] = useState('');
 
   const openStudioApp = useCallback((mapId?: string | null) => {
@@ -104,15 +104,15 @@ export const App: React.FC = () => {
   }, [openStudioApp]);
 
   const refreshPublishedGames = useCallback(async () => {
+    setCatalogState('loading');
     try {
-      const res = await gamesApi.list({ limit: 24 });
-      if (!res?.games || !Array.isArray(res.games)) return;
-      const published = res.games.filter((g) => !g.status || g.status === 'published');
-      setGames(published);
-      setActiveGame((curr) =>
-        curr && published.some((g) => g.id === curr.id) ? curr : published[0] ?? null
-      );
-    } catch { /* Keep the last known catalog when the request fails. */ }
+      const res = await gamesApi.list({ status: 'published', limit: 24 });
+      if (!Array.isArray(res?.games)) throw new Error('Missing game list');
+      setGames(res.games.filter(g => g?.id && g.slug && g.title && g.status === 'published'));
+      setCatalogState('ready');
+    } catch {
+      setCatalogState('failed');
+    }
   }, []);
 
   useEffect(() => { void refreshPublishedGames(); }, [refreshPublishedGames]);
@@ -146,7 +146,7 @@ export const App: React.FC = () => {
     setProfileLookup,
     setActiveTab
   });
-  useM29PortalSync({ token, activeTab, activeGameId: playMapId || activeGame?.id || null });
+  useM29PortalSync({ token, activeTab });
 
   // Legacy /studio links now hand off to the dedicated Studio app.
   useEffect(() => {
@@ -156,24 +156,21 @@ export const App: React.FC = () => {
     window.location.href = resolveStudioExternalUrl(mapId);
   }, []);
 
-  const handleRequestPlay = (game: GameSummary, shard?: number, accessCode?: string) => {
+  const openGame = (gameId: string, shard?: number, accessCode?: string) => {
     if (!user) { handleOpenAuth('signin'); return; }
-    setActiveGame(game);
     const qs = accessCode ? `?accessCode=${encodeURIComponent(accessCode)}` : shard !== undefined ? `?shard=${shard}` : '';
     if (qs && typeof window !== 'undefined' && window.history?.pushState) {
-      window.history.pushState({}, '', `${resolvePlayPath(game.id)}${qs}`);
-      setPlayMapId(game.id);
+      window.history.pushState({}, '', `${resolvePlayPath(gameId)}${qs}`);
+      setPlayMapId(gameId);
       setDetailGameId(null);
       setActiveTab('player');
       return;
     }
-    navigateToTab('player', game.id);
+    navigateToTab('player', gameId);
   };
   const handleInspectGame = (game: GameSummary) => navigateToTab('game', game.id);
-  const handleFollowFriend = (gameId: string, shard?: number | null, accessCode?: string) => {
-    const match = games.find((g) => g.id === gameId || g.slug === gameId) ?? buildMapGameSummary(gameId, user?.id);
-    handleRequestPlay(match, shard ?? undefined, accessCode);
-  };
+  const handleRequestPlay = (game: GameSummary, shard?: number, code?: string) => openGame(game.id, shard, code);
+  const handleFollowFriend = (gameId: string, shard?: number | null, code?: string) => openGame(gameId, shard ?? undefined, code);
   const handleOpenCreator = (identifier: string) => {
     setProfileLookup(identifier);
     if (typeof window !== 'undefined' && window.history?.pushState) {
@@ -181,13 +178,9 @@ export const App: React.FC = () => {
     }
     setActiveTab('profile');
   };
-  const currentPlayGame = useMemo(() => {
-    if (playMapId) {
-      const match = games.find((g) => g.id === playMapId || g.slug === playMapId);
-      return match || (activeGame?.id === playMapId ? activeGame : buildMapGameSummary(playMapId, user?.id));
-    }
-    return activeGame;
-  }, [playMapId, games, activeGame, user]);
+  const currentPlayGame = playMapId
+    ? games.find(g => g.id === playMapId || g.slug === playMapId) ?? null
+    : games[0] ?? null;
 
   const detailGame = useMemo(() => {
     if (!detailGameId) return null;
@@ -261,7 +254,7 @@ export const App: React.FC = () => {
             activeTab={activeTab}
             user={user}
             games={games}
-            activeGame={activeGame}
+            catalogState={catalogState}
             playMapId={playMapId}
             currentPlayGame={currentPlayGame}
             catalogSearch={catalogSearch}

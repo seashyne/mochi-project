@@ -98,10 +98,28 @@
   .portal-highlights:has(.portal-spotlight) .portal-social { grid-template-columns: minmax(0,1fr); }
 }
 
-.portal-cover { overflow: hidden; position: relative; }
-.portal-cover.absolute { position: absolute; }
-.portal-cover svg { position: absolute; inset: 0; height: 100%; width: 100%; }
-.portal-spotlight .portal-cover svg { width: 80%; left: 30%; }
+.portal-no-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: .55rem;
+  width: 100%;
+  height: 100%;
+  font-size: .84rem;
+  color: var(--mochi-text-sub);
+  background-color: var(--mochi-surface);
+}
+.portal-spotlight .portal-no-cover {
+  justify-content: start;
+  align-items: start;
+  flex-direction: row;
+  padding: 1.45rem clamp(1.5rem,3vw,3rem);
+  background: var(--mochi-btn-gradient);
+  color: white;
+}
+.portal-spotlight:has(.portal-no-cover)::before { background-color: #10193388; }
+.portal-spotlight .portal-no-cover.absolute { z-index: -2; }
 .mochi-game-card-scrim { background: linear-gradient(180deg, #0c0c210d, transparent 70%); }
 .mochi-game-card-body, .landing-game-meta { background-image: none; }
 .portal-grid-heading { margin-block: .5rem -.35rem; }
@@ -150,7 +168,7 @@
   .portal-spotlight-body { padding: 4.6rem 1rem 1rem; }
   .portal-spotlight-body p { font-size: .83rem; }
   .portal-pager { inset-block-start: .7rem; inset-inline-end: .7rem; }
-  .portal-spotlight .portal-cover svg { width: 100%; top: -15%; left: 16%; }
+  .portal-spotlight .portal-no-cover { padding-inline: 1rem; }
   .portal-play-actions { gap: .4rem; }
   .portal-play-actions button, .portal-play-actions button:first-child { min-width: 0; padding-inline: .65rem; flex: 1 0 auto; }
   .portal-social { gap: .65rem; }

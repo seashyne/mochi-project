@@ -54,9 +54,9 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
     setFailed(false);
     void gamesApi.get(id, token).then((res) => {
       if (!active) return;
-      if (res?.game) setDetailGame({ ...initial, ...res.game });
+      if (res?.game?.status === 'published') setDetailGame({ ...initial, ...res.game });
       else setFailed(true);
-      if (Array.isArray(res?.versions)) setVersions(res.versions);
+      if (Array.isArray(res?.versions)) setVersions(res.versions.filter(v => v.status === 'published'));
     }).catch(() => { if (active) setFailed(true); });
     void gamesApi.getEngagement(id, token).then((res) => {
       if (active && res) setEngagement(res);
@@ -227,7 +227,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
       {tab === 'about' && (
         <div className="mochi-card-soft space-y-4">
           <p className="text-sm text-[color:var(--mochi-text)] whitespace-pre-wrap">
-            {resolvedGame.description || t.catalog.defaultDesc}
+            {resolvedGame.description || '—'}
           </p>
           {versions.length > 0 && (
             <div className="space-y-2 pt-3 border-t border-[color:var(--mochi-border)]">

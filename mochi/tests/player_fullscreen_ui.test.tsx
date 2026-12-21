@@ -46,7 +46,9 @@ describe('Full-Screen Player Experience UI', () => {
     expect(thHtml).toContain('กำลังโหลดโลก 3 มิติ...');
     expect(thHtml).toContain('เมนู');
     expect(thHtml).toContain('ออกจากเกม');
-    expect(thHtml).toContain('34%');
+    expect(thHtml).toContain('role="progressbar"');
+    expect(thHtml).not.toContain('aria-valuenow');
+    expect(thHtml).not.toMatch(/>\d+%<\/span>/);
 
     const enHtml = renderLocale(
       'en',
@@ -60,7 +62,9 @@ describe('Full-Screen Player Experience UI', () => {
     );
     expect(enHtml).toContain('Neon Sky Obby');
     expect(enHtml).toContain('Connecting to live server...');
-    expect(enHtml).toContain('68%');
+    expect(enHtml).toContain('role="progressbar"');
+    expect(enHtml).not.toContain('aria-valuenow');
+    expect(enHtml).not.toMatch(/>\d+%<\/span>/);
     expect(enHtml).toContain('aria-expanded="true"');
 
     const readyHtml = renderLocale(

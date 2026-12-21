@@ -9,11 +9,13 @@ export { GameCoverEmpty } from './GameCoverEmpty';
 export type WorldCategory = 'All' | 'Featured' | 'Parkour' | 'Tycoon' | 'Arena';
 export type CoreWorldCategory = Exclude<WorldCategory, 'All' | 'Featured'>;
 
-export function inferWorldCategory(game: GameSummary): CoreWorldCategory {
-  const haystack = `${game.genre || ''} ${game.slug} ${game.title} ${game.description || ''}`.toLowerCase();
-  if (haystack.includes('obby') || haystack.includes('parkour')) return 'Parkour';
-  if (haystack.includes('tycoon') || haystack.includes('star') || haystack.includes('station')) return 'Tycoon';
-  return 'Arena';
+export function gameGenre(game: GameSummary): string | undefined {
+  const genre = game.genre?.trim();
+  return genre && genre !== 'All Genres' ? genre : undefined;
+}
+
+export function matchesGenre(game: GameSummary, category: CoreWorldCategory): boolean {
+  return gameGenre(game)?.toLowerCase() === category.toLowerCase();
 }
 
 /** Only creator-supplied cover art is shown; no stock artwork is substituted. */

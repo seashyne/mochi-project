@@ -105,7 +105,7 @@ export const GameCard3D: React.FC<GameCard3DProps> = ({
             </div>
           )}
           <p className="mochi-game-desc">
-            {game.description || t.catalog.defaultDesc}
+            {game.description}
           </p>
         </div>
 

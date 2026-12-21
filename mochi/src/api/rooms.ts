@@ -114,6 +114,19 @@ export function buildRoomInviteUrl(shard: number | null, location?: { origin: st
 
 export class RealtimeRoomClient {
   private socket: WebSocket | null = null;
+  private readonly closeHandlers = new Set<() => void>();
+
+  public onDisconnected(handler: () => void): () => void {
+    this.closeHandlers.add(handler);
+    return () => this.closeHandlers.delete(handler);
+  }
+
+  private clearConnection(): void {
+    this.socket = null;
+    this.stopHeartbeat();
+    for (const notify of this.closeHandlers) notify();
+  }
+
   private handlers: Set<RoomEventHandler> = new Set();
   private pingIntervalId: ReturnType<typeof setInterval> | null = null;
   private assignedPlan: RoomAssignmentPlan | null = null;
@@ -186,7 +199,7 @@ export class RealtimeRoomClient {
       };
 
       sock.onclose = () => {
-        if (this.socket === sock) this.stopHeartbeat();
+        if (this.socket === sock) this.clearConnection();
       };
     });
   }
@@ -251,12 +264,11 @@ export class RealtimeRoomClient {
   }
 
   public disconnect(): void {
-    this.stopHeartbeat();
-    if (this.socket) {
-      this.socket.close();
-      this.socket = null;
-    }
+    const socket = this.socket;
+    if (socket) this.clearConnection();
+    socket?.close();
     this.handlers.clear();
+    this.closeHandlers.clear();
   }
 
   private startHeartbeat(): void {

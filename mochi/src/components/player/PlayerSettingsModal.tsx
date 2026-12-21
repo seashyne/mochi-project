@@ -127,7 +127,7 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
   };
 
   const tabs: { id: GameMenuTabId; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'players', label: t.pages.gameTabPlayers, icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />, badge: peers.length },
+    { id: 'players', label: t.pages.gameTabPlayers, icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />, badge: selfId ? peers.length : undefined },
     { id: 'graphics', label: t.pages.gameTabGraphics, icon: <MonitorPlay className="w-4 h-4 shrink-0" aria-hidden="true" /> },
     { id: 'audio', label: t.pages.gameTabAudio, icon: <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" /> },
     { id: 'controls', label: t.pages.gameTabControls, icon: <Keyboard className="w-4 h-4 shrink-0" aria-hidden="true" /> },

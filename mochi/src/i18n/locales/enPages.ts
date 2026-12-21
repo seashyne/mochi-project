@@ -2,6 +2,7 @@
 
 import { enMessages } from './enMessages';
 import { PagesTranslations } from '../types';
+import { enGameProfile } from './enGameProfile';
 import { enPlayerMenu } from './enPlayerMenu';
 
 export const enPages: PagesTranslations = {
@@ -235,23 +236,7 @@ export const enPages: PagesTranslations = {
   shopTryOn3d: 'Try on in 3D',
   shopClosePreview: 'Close Preview',
   systemClearHint: 'Reset saved theme, language, and interface preferences on this device.',
-  gameDetailsAbout: 'About',
-  gameDetailsServers: 'Servers',
-  gameDetailsLike: 'Like',
-  gameDetailsDislike: 'Dislike',
-  gameDetailsFavorite: 'Favorite',
-  gameDetailsJoinServer: 'Join Server',
-  gameDetailsRefreshServers: 'Refresh',
-  gameDetailsBackCatalog: 'Back',
-  gameDetailsVersions: 'Version History',
-  gameTotalPlays: 'Total plays',
-  gameAttribution: 'by {creator}',
-  gameRoom: 'Server',
-  gameCountUnavailable: 'The full player count is unavailable.',
-  gameProfileUnavailable: 'Game details are unavailable.',
-  publicPlayers: 'Players in public servers',
-  playingNow: 'playing now',
-  gameDetailsPlayersOnline: 'online',
+  ...enGameProfile,
   friendFollowJoin: 'Join Friend',
   gameDetailsStore: 'Passes & Store',
   gameDetailsLeaderboard: 'Leaderboard',
