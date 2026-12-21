@@ -18,7 +18,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MOCHI = path.join(ROOT, 'mochi');
 const VITE_BIN = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 const PORT = 5193;
-const URL = `http://127.0.0.1:${PORT}/benchmark/index.html`;
+const runtimeBenchmark = process.argv.includes('--runtime');
+const pageName = runtimeBenchmark ? 'runtime.html' : 'index.html';
+const URL = `http://127.0.0.1:${PORT}/benchmark/${pageName}`;
 
 const CHROME_PATHS = [
   process.env.CHROME_PATH,
@@ -93,17 +95,23 @@ async function main() {
 
     await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(
-      () => Boolean(window.__mochiBenchmark && window.__mochiBenchmark.done),
-      null,
+      runtime => Boolean((runtime ? window.__mochiRuntimeBenchmark : window.__mochiBenchmark)?.done),
+      runtimeBenchmark,
       { timeout: 180000 }
     );
 
-    const outcome = await page.evaluate(() => window.__mochiBenchmark);
+    const outcome = await page.evaluate(runtime =>
+      runtime ? window.__mochiRuntimeBenchmark : window.__mochiBenchmark, runtimeBenchmark);
     if (!outcome || outcome.error) {
       throw new Error(outcome?.error ?? 'benchmark produced no result');
     }
 
     const result = outcome.result;
+    if (runtimeBenchmark) {
+      console.log('CPU duration per stage in milliseconds, excluding GPU rasterization');
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
     console.log('Fixed 6x6 room world, one chunk per room\n');
     console.log(`  renderer    ${result.renderer}`);
     console.log(`  chunks      ${result.chunks}`);

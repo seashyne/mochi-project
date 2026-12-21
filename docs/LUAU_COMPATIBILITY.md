@@ -72,3 +72,18 @@ lookup APIs. The Cloud room interpreter does not run the client scene scheduler.
 
 Live nodes now report canonical ClassName values such as Part and Folder.
 The type property still exposes the internal kind such as block or folder.
+
+## Scheduler cost in 0.2.31
+
+The client scheduler sends the next wake time to the host when its queue
+changes. The frame loop leaves finished scripts and future timers alone.
+Signal callbacks can enqueue new work, and asynchronous replies resume their
+waiting threads directly. Waits still use simulation time.
+
+Run `npm run benchmark:client -- --runtime` from the repository root. The
+fixture samples 480 frames with 60 completed scripts and 60 sleeping scripts.
+On this host in headless Chrome, `GameRuntime.update` P95 fell from 2.5 ms
+to about 0.1 ms compared with 0.2.30. Physics and render submission P95
+were about 0.2 ms in both runs. The clock has about 0.1 ms resolution on this
+page. These measurements describe CPU work in this fixture and exclude GPU
+time and Android frame pacing.

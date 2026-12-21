@@ -19,9 +19,9 @@ export const MOCHI_VERSIONS = {
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '26.2.27',
-    semver: '0.2.29',
-    buildTag: 'web-26.2.27-0.2.29',
+    version: '26.2.28',
+    semver: '0.2.31',
+    buildTag: 'web-26.2.28-0.2.31',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -30,9 +30,9 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '26.1.22-creator',
-    semver: '0.2.30',
-    buildTag: 'studio-26.1.21-0.2.30',
+    version: '26.1.23-creator',
+    semver: '0.2.31',
+    buildTag: 'studio-26.1.23-0.2.31',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Luau editor, and physics simulator'
   },
@@ -41,9 +41,9 @@ export const MOCHI_VERSIONS = {
   engine: {
     name: 'Mochi 3D Engine',
     appId: 'mochi-engine',
-    version: '26.2.27-engine',
-    semver: '0.2.29',
-    buildTag: 'engine-wasm-0.2.29',
+    version: '26.2.28-engine',
+    semver: '0.2.31',
+    buildTag: 'engine-wasm-0.2.31',
     channel: 'stable' as const,
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },

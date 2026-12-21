@@ -5,6 +5,27 @@
 export const SCHEDULER_PRELUDE = `-- Mochi multi-coroutine task scheduler.
 local __mochi_tasks = {}
 local __mochi_pending = {}
+local __mochi_wake_at = math.huge
+local __mochi_notify = __mochi_schedule_changed
+local __mochi_last_wake, __mochi_last_active = math.huge, false
+
+local function __mochi_publish_schedule()
+  local active = #__mochi_tasks > 0 or next(__mochi_pending) ~= nil
+  if __mochi_wake_at == __mochi_last_wake and active == __mochi_last_active then return end
+  __mochi_last_wake, __mochi_last_active = __mochi_wake_at, active
+  __mochi_notify(__mochi_wake_at, active)
+end
+
+local function __mochi_schedule(thread, now, delay, args)
+  -- NaN is not a valid wake time and would leave the coroutine stuck.
+  if delay < 0 or delay ~= delay then delay = 0 end
+  local wakeAt = now + delay
+  __mochi_tasks[#__mochi_tasks + 1] = {
+    thread = thread, startedAt = now, wakeAt = wakeAt, args = args
+  }
+  __mochi_wake_at = math.min(__mochi_wake_at, wakeAt)
+  __mochi_publish_schedule()
+end
 
 local function __mochi_now()
   if world ~= nil and type(world.getTime) == "function" then
@@ -31,16 +52,10 @@ local function __mochi_resume_thread(thread, ...)
   end
   if type(yielded) == "table" and yielded.__mochi_await ~= nil then
     __mochi_pending[tostring(yielded.__mochi_await)] = thread
+    __mochi_publish_schedule()
     return true, nil
   end
-  local delay = tonumber(yielded) or 0
-  if delay < 0 then delay = 0 end
-  local now = __mochi_now()
-  __mochi_tasks[#__mochi_tasks + 1] = {
-    thread = thread,
-    startedAt = now,
-    wakeAt = now + delay
-  }
+  __mochi_schedule(thread, __mochi_now(), tonumber(yielded) or 0)
   return true, nil
 end
 
@@ -152,6 +167,7 @@ function __mochi_resolve_await(reqId, ok, value)
   if thread == nil then return false end
   __mochi_pending[key] = nil
   __mochi_resume_thread(thread, ok, value)
+  __mochi_publish_schedule()
   return true
 end
 
@@ -159,15 +175,20 @@ function __mochi_tick(now)
   local current = tonumber(now) or __mochi_now()
   local ready = {}
   local remaining = {}
+  __mochi_wake_at = math.huge
   for i = 1, #__mochi_tasks do
     local entry = __mochi_tasks[i]
     if entry.wakeAt <= current then
       ready[#ready + 1] = entry
     else
       remaining[#remaining + 1] = entry
+      __mochi_wake_at = math.min(__mochi_wake_at, entry.wakeAt)
     end
   end
   __mochi_tasks = remaining
+  -- Publish before running callbacks so the host retains the remaining wake time
+  -- even if a resumed script gets interrupted.
+  __mochi_publish_schedule()
   for i = 1, #ready do
     local entry = ready[i]
     if coroutine.status(entry.thread) == "dead" then
@@ -178,11 +199,6 @@ function __mochi_tick(now)
       __mochi_resume_thread(entry.thread, current - entry.startedAt)
     end
   end
-  return #__mochi_tasks > 0 or next(__mochi_pending) ~= nil
-end
-
-function __mochi_has_active()
-  return #__mochi_tasks > 0 or next(__mochi_pending) ~= nil
 end
 
 task = task or {}
@@ -210,16 +226,8 @@ end
 
 function task.delay(seconds, fn, ...)
   if type(fn) ~= "function" then return nil end
-  local delay = tonumber(seconds) or 0
-  if delay < 0 then delay = 0 end
   local thread = coroutine.create(fn)
-  local now = __mochi_now()
-  __mochi_tasks[#__mochi_tasks + 1] = {
-    thread = thread,
-    startedAt = now,
-    wakeAt = now + delay,
-    args = table.pack(...)
-  }
+  __mochi_schedule(thread, __mochi_now(), tonumber(seconds) or 0, table.pack(...))
   return thread
 end
 
@@ -229,12 +237,24 @@ end
 
 function task.cancel(thread)
   if type(thread) ~= "thread" then error("task.cancel expects a thread", 2) end
+  local refresh = false
   for i = #__mochi_tasks, 1, -1 do
-    if __mochi_tasks[i].thread == thread then table.remove(__mochi_tasks, i) end
+    local entry = __mochi_tasks[i]
+    if entry.thread == thread then
+      if entry.wakeAt == __mochi_wake_at then refresh = true end
+      table.remove(__mochi_tasks, i)
+    end
+  end
+  if refresh then
+    __mochi_wake_at = math.huge
+    for i = 1, #__mochi_tasks do
+      __mochi_wake_at = math.min(__mochi_wake_at, __mochi_tasks[i].wakeAt)
+    end
   end
   for id, pending in pairs(__mochi_pending) do
     if pending == thread then __mochi_pending[id] = nil end
   end
+  __mochi_publish_schedule()
   coroutine.close(thread)
 end
 
@@ -244,10 +264,6 @@ if script ~= nil then script.wait = task.wait end
 
 export const SCHEDULER_STEP = `
 function __mochi_step(...)
-  local ok, err = __mochi_resume_thread(__mochi_thread, ...)
-  if not ok then
-    return { ok = false, active = __mochi_has_active(), message = tostring(err) }
-  end
-  return { ok = true, active = __mochi_has_active(), message = "" }
+  __mochi_resume_thread(__mochi_thread, ...)
 end
 `;

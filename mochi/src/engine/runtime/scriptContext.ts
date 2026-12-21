@@ -33,11 +33,11 @@ export class ScriptContext {
   private readonly deps: RuntimeApiDeps;
   private readonly state: EnvironmentState;
   private engine: WasmoonEngine | LuauVm | null = null;
-  private stepFn: (() => unknown) | null = null;
   private tickFn: ((now: number) => unknown) | null = null;
   private resolveAwaitFn: ((reqId: string, ok: boolean, value: unknown) => unknown) | null = null;
   private lineOffset = 0;
   private activeCoroutines = false;
+  private nextWakeAt = Infinity;
   private disposed = false;
   private started = false;
   private requestSeq = 0;
@@ -77,6 +77,10 @@ export class ScriptContext {
       engine.global.set('print', (...args: unknown[]) => this.deps.log('info', formatLuaArgs(args), this.node.name));
       engine.global.set('warn', (...args: unknown[]) => this.deps.log('warn', formatLuaArgs(args), this.node.name));
       engine.global.set('__mochi_on_task_error', (message: unknown) => this.reportError(String(message ?? 'script error')));
+      engine.global.set('__mochi_schedule_changed', (wakeAt: number, active: boolean) => {
+        this.nextWakeAt = wakeAt;
+        this.activeCoroutines = active;
+      });
       engine.global.set('__taskSchedule', (seconds: unknown, fn: unknown) => {
         if (typeof fn === 'function') this.scheduleCallback(Number(seconds) || 0, fn as () => void);
       });
@@ -98,7 +102,6 @@ export class ScriptContext {
       const tick = engine.global.get('__mochi_tick');
       const resolveAwait = engine.global.get('__mochi_resolve_await');
       if (typeof step !== 'function') return;
-      this.stepFn = step as () => unknown;
       this.tickFn = typeof tick === 'function' ? (tick as (now: number) => unknown) : null;
       this.resolveAwaitFn = typeof resolveAwait === 'function'
         ? (resolveAwait as (reqId: string, ok: boolean, value: unknown) => unknown)
@@ -106,7 +109,7 @@ export class ScriptContext {
 
       const cframe = engine.global.get('__mochi_cframe');
       this.cframeFactory = typeof cframe === 'function' ? (cframe as (...args: number[]) => unknown) : null;
-      this.step();
+      this.withCFrameFactory(() => step());
     } catch (err) {
       this.reportError(err);
     }
@@ -114,17 +117,16 @@ export class ScriptContext {
 
   /** Resumes any coroutine whose `task.wait` or `task.delay` has elapsed. Call once per frame. */
   advance(): void {
-    if (!this.tickFn || this.disposed) return;
-    this.withCFrameFactory(() => {
-      const hasActive = this.tickFn?.(this.deps.getTime());
-      this.activeCoroutines = Boolean(hasActive);
-    });
+    const tick = this.tickFn;
+    if (!tick || this.disposed || this.nextWakeAt === Infinity) return;
+    const now = this.deps.getTime();
+    if (now >= this.nextWakeAt) this.withCFrameFactory(() => tick(now));
   }
 
   dispose(): void {
     this.disposed = true;
     this.activeCoroutines = false;
-    this.stepFn = null;
+    this.nextWakeAt = Infinity;
     this.tickFn = null;
     this.resolveAwaitFn = null;
     this.cframeFactory = null;
@@ -142,7 +144,6 @@ export class ScriptContext {
   private startRemoteInvoke(remoteName: string, payload: unknown): string {
     this.requestSeq += 1;
     const reqId = `inv_${this.requestSeq}`;
-    this.activeCoroutines = true;
     const invoke = this.deps.network?.invokeServer;
     if (!invoke) {
       queueMicrotask(() => this.resumeAwait(reqId, false, `RemoteFunction "${remoteName}" has no active server`));
@@ -164,7 +165,6 @@ export class ScriptContext {
   scheduleAwait(work: Promise<unknown>): string {
     this.requestSeq += 1;
     const reqId = `awa_${this.requestSeq}`;
-    this.activeCoroutines = true;
     work.then(
       (value) => this.resumeAwait(reqId, true, value),
       (err) => this.resumeAwait(reqId, false, err instanceof Error ? err.message : String(err))
@@ -174,23 +174,7 @@ export class ScriptContext {
 
   private resumeAwait(reqId: string, ok: boolean, value: unknown): void {
     if (this.disposed || !this.resolveAwaitFn) return;
-    this.withCFrameFactory(() => {
-      this.resolveAwaitFn?.(reqId, ok, value);
-      const hasActive = this.engine?.global.get('__mochi_has_active');
-      this.activeCoroutines = typeof hasActive === 'function' ? Boolean((hasActive as () => unknown)()) : false;
-    });
-  }
-
-  private step(): void {
-    const stepFn = this.stepFn;
-    if (!stepFn || this.disposed) return;
-
-    let raw: unknown;
-    this.withCFrameFactory(() => {
-      raw = stepFn();
-    });
-    const result = (raw ?? {}) as { ok?: boolean; active?: boolean };
-    this.activeCoroutines = Boolean(result.active);
+    this.withCFrameFactory(() => this.resolveAwaitFn?.(reqId, ok, value));
   }
 
   private withCFrameFactory(work: () => void): void {
