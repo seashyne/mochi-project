@@ -1,4 +1,5 @@
 // Line-preserving Luau -> Lua 5.4 preprocessor.
+// Type annotations are erased before expression rewriting.
 // Supports:
 //  1. Backtick string interpolation (`Hello {name}, {a + b}!`)
 //  2. `if <cond> then <e1> [elseif <c2> then <e2>]* else <e3>` expressions
@@ -6,8 +7,9 @@
 //  4. Generalized iteration (`for k, v in tbl do`) via `__mochi_iter`
 //  5. `continue` inside `for` / `while` / `repeat` loops via Lua 5.4 `goto` labels
 
+import { lowerChildWaits } from './luauWaitCalls';
 import { nextSig, prevSig, scanExpressionEnd, scanIfExprEnd } from './luauExprScanner';
-import { expandBacktickStrings, tokenizeLuau, type LuauToken } from './luauTransformHelpers';
+import { eraseLuauTypes, expandBacktickStrings, tokenizeLuau, type LuauToken } from '../../luau';
 
 export interface LuauPreprocessOptions {
   rewriteContinue?: boolean;
@@ -230,7 +232,7 @@ export function preprocessLuau(source: string, options: LuauPreprocessOptions = 
   const expanded = expandBacktickStrings(source, (expr) =>
     preprocessLuau(expr, { rewriteContinue: false, rewriteGeneralizedFor: false })
   );
-  let tokens = tokenizeLuau(expanded);
+  let tokens = lowerChildWaits(eraseLuauTypes(tokenizeLuau(expanded)));
   tokens = rewriteIfExpressions(tokens);
   tokens = rewriteCompoundAssignments(tokens);
   if (options.rewriteGeneralizedFor !== false) tokens = rewriteGeneralizedFor(tokens);

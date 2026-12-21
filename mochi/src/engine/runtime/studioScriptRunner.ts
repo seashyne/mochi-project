@@ -42,6 +42,12 @@ export class StudioScriptRunner {
     const targetObj = targetObjectId ? objects.find((o) => o.id === targetObjectId) : null;
     await runtime.executeCode(code, targetObj?.name ?? 'Script Tab', targetObjectId ?? null);
     await runtime.whenIdle();
+    // The Script tab has no frame loop. Preview up to five simulated seconds,
+    // with a wall-clock bound for scripts that wait forever or repeat work.
+    const deadline = performance.now() + 100;
+    for (let i = 0; i < 301 && runtime.hasWaitingScripts && performance.now() < deadline; i++) {
+      runtime.update(1 / 60);
+    }
 
     const failure = this.consoleSession.getSnapshot().entries.find((entry) => entry.level === 'error');
     return {

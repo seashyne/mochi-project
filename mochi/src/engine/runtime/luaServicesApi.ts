@@ -42,7 +42,8 @@ const serviceOwner = new WeakMap<object, StudioServiceId>();
 
 export function serviceIdFromLuaValue(value: unknown): StudioServiceId | undefined {
   if (!value || typeof value !== 'object') return undefined;
-  return serviceOwner.get(value as object);
+  // Folder and service wrappers retain the original host proxy for Parent writes.
+  return serviceOwner.get(value) ?? serviceOwner.get((value as { __mochi_raw?: object }).__mochi_raw ?? value);
 }
 
 export interface ServiceHostHelpers {
@@ -92,7 +93,11 @@ function createContainerServiceProxy(
       return match ? helpers.wrapNode(match) : undefined;
     }
   };
-  proxy.WaitForChild = proxy.FindFirstChild;
+  proxy.__mochi_waitable = true;
+  proxy.WaitForChild = (name: unknown) => {
+    const child = deps.world.findDirectChild(serviceId, name);
+    return child ? helpers.wrapNode(child) : undefined;
+  };
   proxy.findFirstChild = proxy.FindFirstChild;
   serviceOwner.set(proxy, serviceId);
   return proxy;

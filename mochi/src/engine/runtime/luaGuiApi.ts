@@ -131,7 +131,8 @@ export function createGuiProxy(store: GuiTreeStore, node: GuiNode): Record<strin
     return child ? createGuiProxy(store, child) : undefined;
   };
   proxy.GetChildren = () => store.childrenOf(node.id).map((child) => createGuiProxy(store, child));
-  // The tree is built before the call, so waiting is a lookup that cannot block.
+  // WaitForChild probes this tree once per scheduler tick while suspended.
+  proxy.__mochi_waitable = true;
   proxy.WaitForChild = proxy.FindFirstChild;
 
   const makeSignal = (eventName: string) => {

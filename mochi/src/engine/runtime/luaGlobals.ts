@@ -205,6 +205,9 @@ export function buildRuntimeGlobals(node: LiveNode, deps: RuntimeApiDeps): Recor
       ClassName: primaryClassName(node.type),
       parent: scriptParentLua,
       Parent: scriptParentLua,
+      __mochi_waitable: true,
+      WaitForChild: luaNode.WaitForChild,
+      FindFirstChild: luaNode.FindFirstChild,
       onUpdate: scriptParentLua.onUpdate,
       Destroy: () => deps.world.destroy(node.id)
     },

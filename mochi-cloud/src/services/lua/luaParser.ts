@@ -1,6 +1,7 @@
 // Statement parser for the server scripting Lua subset. Wires the expression
 // parser to block parsing so function literals can contain statements.
 
+import { eraseServerTypes } from '../../luau';
 import { tokenize } from './luaLexer';
 import { expandServerBackticks } from './luauServerPreprocess';
 import type { LuaChunk, LuaExpr, LuaIfBranch, LuaStmt } from './luaAst';
@@ -217,7 +218,7 @@ function parseAssignmentOrCall(stream: TokenStream): LuaStmt {
 }
 
 export function parseLua(source: string): LuaChunk {
-  const stream = new TokenStream(tokenize(expandServerBackticks(source)));
+  const stream = new TokenStream(tokenize(eraseServerTypes(expandServerBackticks(source))));
   const body: LuaStmt[] = [];
   while (!stream.atEnd()) {
     const statement = parseStatement(stream);

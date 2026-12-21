@@ -55,13 +55,39 @@ function __mochi_await(reqId)
   return result
 end
 
+-- A host lookup never suspends across the JS bridge. Only the calling Lua
+-- thread sleeps, on the same simulation clock as task.delay and task.wait.
+function __mochi_wait_child(obj, ...)
+  local raw = type(obj) == "table" and rawget(obj, "__mochi_raw") or obj
+  if type(raw) ~= "userdata" or not raw.__mochi_waitable then
+    return obj:WaitForChild(...)
+  end
+  local name, timeout = ...
+  local deadline = timeout ~= nil and (__mochi_now() + math.max(0, timeout)) or nil
+  while true do
+    local child = raw.WaitForChild(name)
+    if child ~= nil then return __mochi_wrap_instance(child) end
+    if deadline and __mochi_now() >= deadline then return nil end
+    if not coroutine.isyieldable() then return nil end
+    coroutine.yield(0)
+  end
+end
+
+local __mochi_wrappers = setmetatable({}, { __mode = "kv" })
+local function __mochi_wrap_cached(obj, fields, mt)
+  local proxy = setmetatable(fields, mt)
+  __mochi_wrappers[obj.id or obj] = proxy
+  return proxy
+end
+
 function __mochi_wrap_instance(obj)
   if obj == nil then return nil end
   local t = type(obj)
   if t ~= "userdata" and t ~= "table" then return obj end
-  local cls = obj.ClassName
+  if __mochi_wrappers[obj.id or obj] then return __mochi_wrappers[obj.id or obj] end
+  local cls = obj.type or obj.ClassName
   if cls == "remote_function" then
-    return setmetatable({
+    return __mochi_wrap_cached(obj, {
       __mochi_raw = obj,
       InvokeServer = function(_, ...)
         local count = select("#", ...)
@@ -82,10 +108,10 @@ function __mochi_wrap_instance(obj)
     })
   end
   if cls == "folder" or cls == "model" then
-    return setmetatable({
+    return __mochi_wrap_cached(obj, {
       __mochi_raw = obj,
       FindFirstChild = function(_, name, rec) return __mochi_wrap_instance(obj.FindFirstChild(name, rec)) end,
-      WaitForChild = function(_, name, rec) return __mochi_wrap_instance(obj.WaitForChild(name, rec)) end,
+      WaitForChild = function(_, ...) return __mochi_wait_child(obj, ...) end,
       IsA = function(_, c) return obj.IsA(c) end,
       Destroy = function() obj.Destroy() end
     }, {
@@ -102,7 +128,7 @@ function __mochi_wrap_service(svc)
   return setmetatable({
     __mochi_raw = svc,
     FindFirstChild = function(_, name, rec) return __mochi_wrap_instance(svc.FindFirstChild(name, rec)) end,
-    WaitForChild = function(_, name, rec) return __mochi_wrap_instance(svc.WaitForChild(name, rec)) end,
+    WaitForChild = function(_, ...) return __mochi_wait_child(svc, ...) end,
     findFirstChild = function(_, name, rec) return __mochi_wrap_instance(svc.FindFirstChild(name, rec)) end,
     FindFirstChildOfClass = function(_, cls) return __mochi_wrap_instance(svc.FindFirstChildOfClass(cls)) end,
     GetChildren = function()

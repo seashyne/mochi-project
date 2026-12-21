@@ -270,9 +270,11 @@ export class GameRuntime {
 
   /** Resolves once every started script has finished loading and run. */
   async whenIdle(): Promise<void> {
-    while (this.pendingScripts.size > 0) {
-      await Promise.all(Array.from(this.pendingScripts));
-    }
+    while (this.pendingScripts.size) await Promise.all(this.pendingScripts);
+  }
+
+  get hasWaitingScripts(): boolean {
+    return Array.from(this.contexts.values()).some(context => context.isWaiting);
   }
 
   private startScript(node: LiveNode): Promise<void> {
@@ -281,9 +283,7 @@ export class GameRuntime {
     this.consoleSession.registerScript(node.name, code);
     const context = new ScriptContext({ node, code, deps: this.deps, state: this.options.environmentState });
     this.contexts.set(node.id, context);
-    const pending = context.start().finally(() => {
-      this.pendingScripts.delete(pending);
-    });
+    const pending = context.start().finally(() => { this.pendingScripts.delete(pending); });
     this.pendingScripts.add(pending);
     return pending;
   }

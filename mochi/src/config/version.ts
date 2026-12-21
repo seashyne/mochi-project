@@ -11,17 +11,17 @@ export interface AppVersionInfo {
   description: string;
 }
 
-export const PLATFORM_VERSION = '26.2.23';
-export const PLATFORM_SEMVER = '0.2.24';
+export const PLATFORM_VERSION = '26.2.25';
+export const PLATFORM_SEMVER = '0.2.26';
 
 export const MOCHI_VERSIONS = {
   // Web Portal Application (tonnam.online)
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '26.2.23',
-    semver: '0.2.24',
-    buildTag: 'web-26.2.23-0.2.24',
+    version: '26.2.25',
+    semver: '0.2.26',
+    buildTag: 'web-26.2.25-0.2.26',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -30,9 +30,9 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '26.1.18-creator',
-    semver: '0.2.23',
-    buildTag: 'studio-26.1.18-0.2.23',
+    version: '26.1.19-creator',
+    semver: '0.2.26',
+    buildTag: 'studio-26.1.19-0.2.26',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Lua 5.4 editor, and physics simulator'
   },
@@ -41,9 +41,9 @@ export const MOCHI_VERSIONS = {
   engine: {
     name: 'Mochi 3D Engine',
     appId: 'mochi-engine',
-    version: '26.2.22-engine',
-    semver: '0.2.23',
-    buildTag: 'engine-wasm-0.2.23',
+    version: '26.2.25-engine',
+    semver: '0.2.26',
+    buildTag: 'engine-wasm-0.2.26',
     channel: 'stable' as const,
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },
@@ -52,9 +52,9 @@ export const MOCHI_VERSIONS = {
   cloud: {
     name: 'Mochi Cloud API',
     appId: 'mochi-cloud',
-    version: '26.2.14-cloud',
-    semver: '0.2.14',
-    buildTag: 'cf-worker-0.2.14',
+    version: '26.2.15-cloud',
+    semver: '0.2.15',
+    buildTag: 'cf-worker-0.2.15',
     channel: 'stable' as const,
     description: 'Cloudflare Workers, D1 database, and R2 asset storage backend'
   },
