@@ -28,35 +28,35 @@ export async function listShopItems(db: D1Database, options: ListShopOptions = {
   const status = options.status || 'approved';
   const limit = Math.min(Math.max(options.limit || 30, 1), 60);
 
-  let sql = 'SELECT * FROM shop_items WHERE status = ?';
+  let sql = 'SELECT si.*, aa.primitive_style, aa.color FROM shop_items si LEFT JOIN avatar_assets aa ON aa.asset_id = si.id WHERE si.status = ?';
   const bindings: unknown[] = [status];
 
-  if (options.featuredOnly) sql += ' AND featured = 1';
+  if (options.featuredOnly) sql += ' AND si.featured = 1';
 
   if (options.slot) {
-    sql += ' AND slot = ?';
+    sql += ' AND si.slot = ?';
     bindings.push(options.slot);
   } else if (!options.includeThemes) {
     // Keep platform UI themes isolated to Theme Store (?slot=theme) so they do not mix with avatar gear.
-    sql += ' AND slot != ?';
+    sql += ' AND si.slot != ?';
     bindings.push('theme');
   }
 
   if (options.query && options.query.trim().length > 0) {
-    sql += ' AND (name LIKE ? OR description LIKE ?)';
+    sql += ' AND (si.name LIKE ? OR si.description LIKE ?)';
     const pattern = `%${options.query.trim()}%`;
     bindings.push(pattern, pattern);
   }
 
   if (options.sort === 'newest') {
-    sql += ' ORDER BY created_at DESC';
+    sql += ' ORDER BY si.created_at DESC';
   } else if (options.sort === 'price_asc') {
-    sql += ' ORDER BY price ASC, sales DESC';
+    sql += ' ORDER BY si.price ASC, si.sales DESC';
   } else if (options.sort === 'price_desc') {
-    sql += ' ORDER BY price DESC, sales DESC';
+    sql += ' ORDER BY si.price DESC, si.sales DESC';
   } else {
     // Default: popular (sales DESC)
-    sql += ' ORDER BY sales DESC, created_at DESC';
+    sql += ' ORDER BY si.sales DESC, si.created_at DESC';
   }
 
   sql += ' LIMIT ?';
@@ -68,7 +68,7 @@ export async function listShopItems(db: D1Database, options: ListShopOptions = {
 
 export async function getShopItemById(db: D1Database, id: string): Promise<ShopItem | null> {
   const row = await db
-    .prepare('SELECT * FROM shop_items WHERE id = ? LIMIT 1')
+    .prepare('SELECT si.*, aa.primitive_style, aa.color FROM shop_items si LEFT JOIN avatar_assets aa ON aa.asset_id = si.id WHERE si.id = ? LIMIT 1')
     .bind(id)
     .first<ShopItemRow>();
   return row ? mapShopItemRow(row) : null;
@@ -86,9 +86,11 @@ export async function getUserInventory(db: D1Database, userId: string): Promise<
   const rows = await db
     .prepare(
       `SELECT inv.user_id, inv.item_id, inv.acquired_at, inv.price_paid,
-              s.creator_id, s.slot, s.name, s.description, s.price, s.status, s.asset_key, s.thumb_key, s.sales, s.created_at, s.updated_at
+              s.creator_id, s.slot, s.name, s.description, s.price, s.status, s.asset_key, s.thumb_key, s.sales, s.created_at, s.updated_at,
+              aa.primitive_style, aa.color
        FROM inventory inv
        LEFT JOIN shop_items s ON inv.item_id = s.id
+       LEFT JOIN avatar_assets aa ON aa.asset_id = inv.item_id
        WHERE inv.user_id = ?
        ORDER BY inv.acquired_at DESC`
     )

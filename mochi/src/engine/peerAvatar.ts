@@ -6,6 +6,27 @@
 import { buildHumanoidAvatar, type HumanoidAvatarInstance } from './avatar/avatarBuilder';
 import { applyAppearance, type AppliedLayers } from './avatar/assetRenderer';
 import { resolveAppearance } from './avatar/appearanceResolver';
+import { STARTER_EMOTES, stepEmoteAnimation } from './avatar/avatarEmotes';
+
+export function triggerPeerEmote(group: ReturnType<typeof buildHumanoidAvatar>['root'], emoteId: string): void {
+  const starter = STARTER_EMOTES.find((e) => e.id === emoteId);
+  group.userData.activeEmote = { id: emoteId, elapsed: 0, durationSec: starter?.durationSec ?? 2.2 };
+}
+
+export function stepPeerAvatarMotion(group: ReturnType<typeof buildHumanoidAvatar>['root'], deltaTime: number, targetRotY: number): void {
+  const emote = group.userData.activeEmote as { id: string; elapsed: number; durationSec: number } | undefined;
+  const avatar = group.userData.avatar as HumanoidAvatarInstance | undefined;
+  if (!emote || !avatar) return;
+  emote.elapsed += deltaTime;
+  if (emote.elapsed >= emote.durationSec) {
+    group.userData.activeEmote = undefined;
+    avatar.stepAnimation(0, 'idle');
+    group.rotation.y = targetRotY;
+    return;
+  }
+  stepEmoteAnimation(avatar, emote.id, emote.elapsed);
+  if (!emote.id.includes('spin')) group.rotation.y = targetRotY;
+}
 
 export function createPeerAvatar(username: string, userId?: string): ReturnType<typeof buildHumanoidAvatar>['root'] {
   const avatar: HumanoidAvatarInstance = buildHumanoidAvatar();

@@ -19,6 +19,7 @@ pub struct ManifestLoadStats {
     pub static_colliders: usize,
     pub dynamic_bodies: usize,
     pub spawns: usize,
+    pub scripts: usize,
 }
 
 fn f32_at(val: &Value, ptr: &str, fallback: f32) -> f32 {
@@ -57,6 +58,7 @@ pub fn apply_manifest_json(room: &mut AuthoritativeRoom, manifest_json: &str) ->
     };
 
     let mut stats = ManifestLoadStats::default();
+    let mut server_scripts: Vec<(String, String)> = Vec::new();
     for (idx, obj) in objects.iter().enumerate() {
         let obj_type = obj
             .get("type")
@@ -68,6 +70,21 @@ pub fn apply_manifest_json(room: &mut AuthoritativeRoom, manifest_json: &str) ->
             .and_then(|v| v.as_str())
             .map(|s| s.to_string())
             .unwrap_or_else(|| format!("obj_{idx}"));
+
+        if obj_type == "script" {
+            let enabled = obj.get("visible").and_then(|v| v.as_bool()).unwrap_or(true);
+            let code = obj
+                .get("luaScript")
+                .or_else(|| obj.get("source"))
+                .or_else(|| obj.get("code"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            if enabled && !code.trim().is_empty() {
+                let name = obj.get("name").and_then(|v| v.as_str()).unwrap_or(&id);
+                server_scripts.push((name.to_string(), code.to_string()));
+            }
+            continue;
+        }
 
         let px = f32_at(obj, "/position/x", 0.0);
         let py = f32_at(obj, "/position/y", 0.0);
@@ -117,6 +134,16 @@ pub fn apply_manifest_json(room: &mut AuthoritativeRoom, manifest_json: &str) ->
                 room.spawn_point = [x, y, z];
                 stats.spawns = 1;
             }
+        }
+    }
+    if let Some(top_script) = root.get("serverScript").and_then(|v| v.as_str()) {
+        if !top_script.trim().is_empty() {
+            server_scripts.push(("ServerMain".to_string(), top_script.to_string()));
+        }
+    }
+    for (name, source) in server_scripts {
+        if room.load_luau_script(&name, &source).is_ok() {
+            stats.scripts += 1;
         }
     }
     stats

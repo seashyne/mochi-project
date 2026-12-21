@@ -10,6 +10,7 @@ export interface ChannelLimit {
 export const DEFAULT_ROOM_LIMITS: Record<string, ChannelLimit> = {
   player_state: { ratePerSecond: 90, burst: 120 },
   player_respawn: { ratePerSecond: 1, burst: 3 },
+  player_emote: { ratePerSecond: 2, burst: 4 },
   chat: { ratePerSecond: 3, burst: 6 },
   script_rpc: { ratePerSecond: 20, burst: 40 },
   world_op: { ratePerSecond: 30, burst: 60 },

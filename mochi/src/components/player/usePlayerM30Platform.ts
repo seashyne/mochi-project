@@ -160,13 +160,17 @@ export function usePlayerM30Platform(opts: {
     triggerEmote: (id: string) => {
       const entry = emoteCatalog.find((emote) => emote.id === id);
       const starter = STARTER_EMOTES.find((emote) => emote.id === id);
+      const motionId = entry?.motionId ?? id;
       setActiveEmoteId(id);
       emoteRef.current = {
-        id: entry?.motionId ?? id,
+        id: motionId,
         elapsed: 0,
         durationSec: entry?.durationSec ?? starter?.durationSec ?? 2,
         clips: entry?.clips
       };
+      if (roomClient?.isConnected()) {
+        roomClient.send({ type: 'player_emote', timestamp: Date.now(), data: { emoteId: motionId } });
+      }
       runtimeRef.current?.state.notify(`Emote: ${entry?.label ?? starter?.label ?? id}`, 2);
     }
   };

@@ -70,8 +70,8 @@ export const ShopItemCard: React.FC<ShopItemCardProps> = ({
           itemId={item.assetKey || item.id}
           slot={item.slot}
           name={item.name}
-          style={styleVariant}
-          color={accentColor}
+          style={styleVariant ?? item.style ?? undefined}
+          color={accentColor ?? item.color ?? undefined}
           thumbUrl={item.thumbKey}
         />
 

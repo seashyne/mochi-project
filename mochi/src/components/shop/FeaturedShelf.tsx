@@ -44,7 +44,7 @@ export const FeaturedShelf: React.FC<FeaturedShelfProps> = ({
         {featured.slice(0, 4).map((item) => (
           <div key={item.id} className="mochi-card-soft rounded-xl border border-[color:var(--mochi-border)] p-2 flex items-center gap-2 min-w-0" data-testid={`featured-${item.id}`}>
             <span className="w-10 h-10 rounded-lg border border-[color:var(--mochi-border)] overflow-hidden shrink-0">
-              <ShopItemThumbnail itemId={item.assetKey || item.id} slot={item.slot} name={item.name} size="sm" />
+              <ShopItemThumbnail itemId={item.assetKey || item.id} slot={item.slot} name={item.name} style={item.style ?? undefined} color={item.color ?? undefined} size="sm" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-bold truncate" title={item.name}>{item.name}</span>

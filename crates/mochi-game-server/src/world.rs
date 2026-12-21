@@ -2,11 +2,13 @@
 // Runs deterministic character collision resolution, movement batch reconciliation,
 // 60 Hz rigid-body physics stepping, and server-side raycasting.
 
+use crate::luau_vm::{apply_vm_commands, RoomLuauVm, VmSnapshot};
 use crate::protocol::BodyDeltaEntry;
 use crate::rigidbody::RigidBodyPool;
 use mochi_kernel::physics_primitives::resolve_character_box_collision;
 use mochi_kernel::physics_raycast::ray_intersect_aabb_normal;
 use mochi_kernel::replication::reconcile_movement_batch;
+use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 
 pub const FIXED_TICK_HZ: u32 = 60;
@@ -56,6 +58,8 @@ pub struct AuthoritativeRoom {
     pub colliders: Vec<SolidBox>,
     pub bodies: RigidBodyPool,
     pub players: HashMap<String, PlayerBody>,
+    pub luau_vm: Option<RoomLuauVm>,
+    pub pending_vm_events: Vec<String>,
     pub max_speed: f32,
     pub max_vertical_step: f32,
     pub max_teleport: f32,
@@ -72,6 +76,8 @@ impl AuthoritativeRoom {
             colliders: Vec::new(),
             bodies: RigidBodyPool::default(),
             players: HashMap::new(),
+            luau_vm: RoomLuauVm::new().ok(),
+            pending_vm_events: Vec::new(),
             max_speed: 18.0,
             max_vertical_step: 40.0,
             max_teleport: 25.0,
@@ -94,13 +100,50 @@ impl AuthoritativeRoom {
         self.join_player_named(key, name, spawn);
     }
 
+    pub fn scripts_loaded(&self) -> usize {
+        self.luau_vm.as_ref().map_or(0, |vm| vm.scripts_loaded())
+    }
+
+    pub fn drain_vm_events(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.pending_vm_events)
+    }
+
+    fn snapshot_for_vm(&self) -> VmSnapshot {
+        VmSnapshot {
+            colliders: self.colliders.iter().map(|c| (c.id.clone(), c.min, c.max)).collect(),
+            body_count: self.bodies.len(),
+            players: self.players.iter().map(|(id, p)| (id.clone(), (p.pos, p.username.clone()))).collect(),
+        }
+    }
+
+    pub fn load_luau_script(&mut self, name: &str, source: &str) -> Result<(), String> {
+        let snap = self.snapshot_for_vm();
+        let Some(mut vm) = self.luau_vm.take() else { return Err("Luau VM unavailable".into()) };
+        let res = vm.load_script(name, source, snap);
+        self.luau_vm = Some(vm);
+        match res {
+            Ok(cmds) => { apply_vm_commands(self, cmds); Ok(()) }
+            Err(e) => Err(e),
+        }
+    }
+
+    pub fn dispatch_client_rpc(&mut self, player_id: &str, event_name: &str, data: &JsonValue) {
+        let snap = self.snapshot_for_vm();
+        if let Some(mut vm) = self.luau_vm.take() {
+            let cmds = vm.on_client_event(player_id, event_name, data, snap);
+            self.luau_vm = Some(vm);
+            apply_vm_commands(self, cmds);
+        }
+    }
+
     pub fn join_player_named(&mut self, id: impl Into<String>, username: impl Into<String>, spawn: [f32; 3]) {
         let key = id.into();
+        let uname = username.into();
         self.players.insert(
             key.clone(),
             PlayerBody {
-                id: key,
-                username: username.into(),
+                id: key.clone(),
+                username: uname.clone(),
                 pos: spawn,
                 vel: [0.0; 3],
                 rotation: 0.0,
@@ -110,10 +153,22 @@ impl AuthoritativeRoom {
                 last_corrected: false,
             },
         );
+        let snap = self.snapshot_for_vm();
+        if let Some(mut vm) = self.luau_vm.take() {
+            let cmds = vm.on_player_added(&key, &uname, snap);
+            self.luau_vm = Some(vm);
+            apply_vm_commands(self, cmds);
+        }
     }
 
     pub fn leave_player(&mut self, id: &str) {
         self.players.remove(id);
+        let snap = self.snapshot_for_vm();
+        if let Some(mut vm) = self.luau_vm.take() {
+            let cmds = vm.on_player_removing(id, snap);
+            self.luau_vm = Some(vm);
+            apply_vm_commands(self, cmds);
+        }
     }
 
     pub fn submit_move(&mut self, player_id: &str, reported: [f32; 3], elapsed_ms: f32) {
@@ -127,6 +182,14 @@ impl AuthoritativeRoom {
     pub fn step_tick(&mut self) -> TickOutcome {
         self.tick += 1;
         let body_deltas = self.bodies.step(FIXED_DT_SEC, &self.colliders);
+        if self.luau_vm.is_some() {
+            let snap = self.snapshot_for_vm();
+            if let Some(mut vm) = self.luau_vm.take() {
+                let cmds = vm.on_heartbeat(FIXED_DT_SEC, self.tick, snap);
+                self.luau_vm = Some(vm);
+                apply_vm_commands(self, cmds);
+            }
+        }
 
         let ids: Vec<String> = self
             .players

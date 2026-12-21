@@ -104,6 +104,8 @@ pub async fn run_ws_session(
                 "shard": shard_num,
                 "colliders": room.colliders.len(),
                 "dynamicBodies": room.bodies.len(),
+                "luauVm": room.luau_vm.is_some(),
+                "scriptsLoaded": room.scripts_loaded(),
                 "authority": "rust-kernel-60hz",
                 "tickRate": 60,
                 "region": region
@@ -126,6 +128,7 @@ pub async fn run_ws_session(
         return;
     }
     let _ = tx.send(OutboundMsg::Text(join_json));
+    flush_room_vm_events(&rooms, &room_id, &tx);
 
     let writer_pid = player_id.clone();
     let writer_task = tokio::spawn(async move {
@@ -187,6 +190,17 @@ pub async fn run_ws_session(
         data: json!({ "playerId": player_id }),
     };
     let _ = tx.send(OutboundMsg::Text(serde_json::to_string(&left).unwrap_or_default()));
+    flush_room_vm_events(&rooms, &room_id, &tx);
+}
+
+fn flush_room_vm_events(rooms: &RoomMap, room_id: &str, tx: &broadcast::Sender<OutboundMsg>) {
+    let events = {
+        let mut map = rooms.lock().expect("rooms lock");
+        map.get_mut(room_id).map(|r| r.drain_vm_events()).unwrap_or_default()
+    };
+    for text in events {
+        let _ = tx.send(OutboundMsg::Text(text));
+    }
 }
 
 fn handle_client_event(
@@ -241,6 +255,28 @@ fn handle_client_event(
                 }
             });
             let _ = tx.send(OutboundMsg::Text(out.to_string()));
+        }
+        "player_emote" => {
+            let emote_id = ev.data.get("emoteId").and_then(|v| v.as_str()).unwrap_or("");
+            if !emote_id.is_empty() && emote_id.len() <= 64 {
+                let out = json!({
+                    "type": "player_emote", "senderId": player_id, "timestamp": now_ms(),
+                    "data": { "playerId": player_id, "emoteId": emote_id }
+                });
+                let _ = tx.send(OutboundMsg::Text(out.to_string()));
+            }
+        }
+        "script_rpc" => {
+            let event_name = ev.data.get("eventName").and_then(|v| v.as_str()).unwrap_or("");
+            if !event_name.is_empty() {
+                let payload = ev.data.get("data").cloned().unwrap_or(serde_json::Value::Null);
+                let mut map = rooms.lock().expect("rooms lock");
+                if let Some(room) = map.get_mut(room_id) {
+                    room.dispatch_client_rpc(player_id, event_name, &payload);
+                }
+                drop(map);
+                flush_room_vm_events(rooms, room_id, tx);
+            }
         }
         "body_impulse" => {
             let Some(id) = ev.data.get("id").and_then(|v| v.as_str()) else { return };

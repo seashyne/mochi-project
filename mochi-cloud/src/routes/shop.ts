@@ -122,6 +122,9 @@ shopRouter.post('/items', authMiddleware, async (c) => {
     price?: number;
     assetKey?: string;
     thumbKey?: string;
+    style?: string;
+    color?: string;
+    featured?: boolean;
   };
 
   if (!body.slot || !isValidSlot(body.slot)) {
@@ -160,14 +163,20 @@ shopRouter.post('/items', authMiddleware, async (c) => {
     thumbKey: body.thumbKey || null
   });
   const accessId = isValidAccessId(body.assetKey) ? body.assetKey!.trim() : null;
+  const safeStyle = typeof body.style === 'string' && /^[a-z0-9_-]{1,32}$/i.test(body.style.trim()) ? body.style.trim() : null;
+  const safeColor = typeof body.color === 'string' && /^#[0-9a-f]{6}$/i.test(body.color.trim()) ? body.color.trim() : null;
   await registerAvatarAsset(c.env.DB, {
     assetId: itemId,
     accessId,
     slot: body.slot,
     name: created.name,
     renderType: accessId ? 'glb' : 'primitive',
-    primitiveStyle: accessId ? `${body.slot}_ugc` : body.slot
+    primitiveStyle: safeStyle ?? (accessId ? `${body.slot}_ugc` : body.slot),
+    color: safeColor
   });
+  if (isAdmin && body.featured) {
+    await c.env.DB.prepare('UPDATE shop_items SET featured = 1 WHERE id = ?').bind(itemId).run().catch(() => {});
+  }
 
-  return c.json({ success: true, item: created }, 201);
+  return c.json({ success: true, item: { ...created, style: safeStyle ?? body.slot, color: safeColor, featured: Boolean(isAdmin && body.featured) } }, 201);
 });

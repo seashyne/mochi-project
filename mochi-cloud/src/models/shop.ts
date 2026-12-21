@@ -34,6 +34,8 @@ export interface ShopItem {
   createdAt: string;
   updatedAt: string;
   featured: boolean;
+  style?: string | null;
+  color?: string | null;
 }
 
 export interface ShopItemRow {
@@ -50,6 +52,8 @@ export interface ShopItemRow {
   created_at: string;
   updated_at: string;
   featured?: number | null;
+  primitive_style?: string | null;
+  color?: string | null;
 }
 
 export function mapShopItemRow(row: ShopItemRow): ShopItem {
@@ -66,7 +70,9 @@ export function mapShopItemRow(row: ShopItemRow): ShopItem {
     sales: row.sales,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    featured: Boolean(row.featured)
+    featured: Boolean(row.featured),
+    style: row.primitive_style ?? null,
+    color: row.color ?? null
   };
 }
 

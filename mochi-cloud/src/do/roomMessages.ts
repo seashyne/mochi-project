@@ -151,6 +151,19 @@ export function handleRoomMessage(
       break;
     }
 
+    case 'player_emote': {
+      const emoteId = String((event.data as { emoteId?: unknown })?.emoteId ?? '').trim().slice(0, 64);
+      if (emoteId) {
+        context.broadcastFrom(session.playerId, {
+          type: 'player_emote',
+          senderId: session.playerId,
+          timestamp: Date.now(),
+          data: { playerId: session.playerId, emoteId }
+        });
+      }
+      break;
+    }
+
     case 'script_rpc': {
       const payload = event.data as { eventName?: string; data?: unknown } | undefined;
       if (payload?.eventName) {

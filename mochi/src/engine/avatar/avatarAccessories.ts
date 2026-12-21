@@ -201,10 +201,15 @@ export function createAccessoryGroup(
   group.name = `avatar_${slot}`;
 
   const hexColor = accessory.color || '#00a2ff';
+  const styleKey = (accessory.style || '').toLowerCase();
+  const isGlowing = styleKey === 'halo' || styleKey === 'visor' || styleKey === 'cuff';
+  const isMetallic = styleKey === 'crown' || styleKey === 'katana' || styleKey === 'belt' || styleKey === 'wings';
   const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(hexColor),
-    roughness: 0.4,
-    metalness: 0.15
+    roughness: isMetallic ? 0.22 : isGlowing ? 0.25 : 0.42,
+    metalness: isMetallic ? 0.65 : isGlowing ? 0.35 : 0.14,
+    emissive: isGlowing ? new THREE.Color(hexColor) : new THREE.Color(0x000000),
+    emissiveIntensity: isGlowing ? 0.48 : 0
   });
   const geometries: THREE.BufferGeometry[] = [];
 

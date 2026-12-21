@@ -2,6 +2,8 @@
 // Serves real RFC 6455 WebSockets (JSON + binary frames), low-latency UDP
 // datagrams, 60 Hz rigid-body physics snapshots, and HTTP /health & /rooms.
 
+mod luau_bindings;
+mod luau_vm;
 mod manifest;
 mod protocol;
 mod rigidbody;
@@ -9,6 +11,8 @@ mod session;
 mod udp;
 mod world;
 mod ws;
+#[cfg(test)]
+mod luau_tests;
 
 use protocol::{encode_rigidbody_delta_frame, now_ms};
 use serde_json::json;
@@ -96,6 +100,7 @@ async fn handle_tcp(mut stream: TcpStream, region: String, api_base: String, sta
                     "tickRate": FIXED_TICK_HZ,
                     "transports": ["ws", "udp-binary"],
                     "authority": "rust-kernel-60hz",
+                    "luauVm": true,
                     "region": region,
                     "uptimeSec": started_at.elapsed().as_secs(),
                     "rooms": guard.len(),
@@ -109,7 +114,7 @@ async fn handle_tcp(mut stream: TcpStream, region: String, api_base: String, sta
             "/rooms" => {
                 let items: Vec<serde_json::Value> = guard
                     .values()
-                    .map(|r| json!({ "roomId": r.room_id, "gameId": r.game_id, "tick": r.tick, "players": r.players.len(), "colliders": r.colliders.len(), "bodies": r.bodies.len() }))
+                    .map(|r| json!({ "roomId": r.room_id, "gameId": r.game_id, "tick": r.tick, "players": r.players.len(), "colliders": r.colliders.len(), "bodies": r.bodies.len(), "scriptsLoaded": r.scripts_loaded() }))
                     .collect();
                 ("200 OK", json!({ "rooms": items }).to_string())
             }
@@ -129,27 +134,33 @@ pub fn spawn_60hz_ticker(rooms: RoomMap, buses: BusMap) {
         let mut ticker = tokio::time::interval(Duration::from_micros(1_000_000 / u64::from(FIXED_TICK_HZ)));
         loop {
             ticker.tick().await;
-            let snapshots: Vec<(String, u32, Vec<protocol::BodyDeltaEntry>)> = {
+            let snapshots: Vec<(String, u32, Vec<protocol::BodyDeltaEntry>, Vec<String>)> = {
                 let mut map = rooms.lock().expect("rooms lock");
                 let mut out = Vec::new();
                 for (id, room) in map.iter_mut() {
                     let res = room.step_tick();
-                    if !res.body_deltas.is_empty() {
-                        out.push((id.clone(), room.tick as u32, res.body_deltas));
+                    let vm_events = room.drain_vm_events();
+                    if !res.body_deltas.is_empty() || !vm_events.is_empty() {
+                        out.push((id.clone(), room.tick as u32, res.body_deltas, vm_events));
                     }
                 }
                 out
             };
-            for (room_id, tick, deltas) in snapshots {
+            for (room_id, tick, deltas, vm_events) in snapshots {
                 let tx = get_or_create_bus(&buses, &room_id);
-                let bin = encode_rigidbody_delta_frame(tick, &deltas);
-                let _ = tx.send(OutboundMsg::Binary { sender: "server".into(), bytes: bin });
-                let text = json!({
-                    "type": "transform_delta", "senderId": "server", "timestamp": now_ms(),
-                    "data": { "tick": tick, "entries": deltas, "removed": [] }
-                })
-                .to_string();
-                let _ = tx.send(OutboundMsg::Text(text));
+                if !deltas.is_empty() {
+                    let bin = encode_rigidbody_delta_frame(tick, &deltas);
+                    let _ = tx.send(OutboundMsg::Binary { sender: "server".into(), bytes: bin });
+                    let text = json!({
+                        "type": "transform_delta", "senderId": "server", "timestamp": now_ms(),
+                        "data": { "tick": tick, "entries": deltas, "removed": [] }
+                    })
+                    .to_string();
+                    let _ = tx.send(OutboundMsg::Text(text));
+                }
+                for ev_text in vm_events {
+                    let _ = tx.send(OutboundMsg::Text(ev_text));
+                }
             }
         }
     });

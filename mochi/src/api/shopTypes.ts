@@ -35,6 +35,8 @@ export interface ShopItem {
   updatedAt: string;
   /** Admin-curated featured shelf; optional so cached fixtures stay valid. */
   featured?: boolean;
+  style?: string | null;
+  color?: string | null;
 }
 
 export interface Wallet {

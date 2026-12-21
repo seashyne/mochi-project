@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RealtimeRoomClient } from '../api/rooms';
 import { PlayerPresence, RoomEvent, TransformDeltaPayload } from '../api/types';
-import { createPeerAvatar } from './peerAvatar';
+import { createPeerAvatar, stepPeerAvatarMotion, triggerPeerEmote } from './peerAvatar';
 
 // Every subscription is the same shape: add, return the remover.
 function addListener<T>(set: Set<T>, listener: T): () => void {
@@ -49,15 +49,8 @@ export class MultiplayerManager {
   }
 
   public detach(): void {
-    if (this.unsubscribeRoom) {
-      this.unsubscribeRoom();
-      this.unsubscribeRoom = null;
-    }
-    this.peers.forEach((peer) => {
-      if (this.scene) {
-        this.scene.remove(peer.group);
-      }
-    });
+    if (this.unsubscribeRoom) { this.unsubscribeRoom(); this.unsubscribeRoom = null; }
+    this.peers.forEach((peer) => { if (this.scene) this.scene.remove(peer.group); });
     this.peers.clear();
     this.scene = null;
     this.roomClient = null;
@@ -105,6 +98,7 @@ export class MultiplayerManager {
     this.peers.forEach((peer) => {
       peer.group.position.lerp(peer.targetPosition, lerpFactor);
       peer.group.rotation.y = THREE.MathUtils.lerp(peer.group.rotation.y, peer.targetRotation, lerpFactor);
+      stepPeerAvatarMotion(peer.group, deltaTime, peer.group.rotation.y);
     });
   }
 
@@ -247,12 +241,17 @@ export class MultiplayerManager {
         }
         break;
       }
+      case 'player_emote': {
+        const data = event.data as { playerId?: string; emoteId?: string } | undefined;
+        const pid = data?.playerId || event.senderId;
+        const peer = pid ? this.peers.get(pid) : undefined;
+        if (peer && data?.emoteId) triggerPeerEmote(peer.group, data.emoteId);
+        break;
+      }
       case 'player_left': {
         const data = event.data as { playerId?: string } | undefined;
         const targetId = data?.playerId || event.senderId;
-        if (targetId) {
-          this.removePeer(targetId);
-        }
+        if (targetId) this.removePeer(targetId);
         break;
       }
     }
