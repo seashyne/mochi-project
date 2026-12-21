@@ -1,7 +1,7 @@
-// 3-track versioning status cards and linked Game ID summary for StudioPublishPage.
+// Compact header and single-row release status strip for StudioPublishPage.
 
 import React from 'react';
-import { ArrowLeft, CheckCircle2, History, Info, Layers, Link2, Rocket, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, History, Layers, Link2, Rocket, Save } from 'lucide-react';
 import type { StudioPublishTranslations } from '../../i18n/studioPublishTypes';
 
 export type PublishManagerTab = 'publish' | 'save_versions' | 'published_versions';
@@ -23,50 +23,43 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
   t, tab, onTabChange, saveVersion, publishVersion, snapshotCount, releaseCount,
   draftSaving, onSaveDraftOnly, onClose
 }) => (
-  <>
-    <div className="px-5 py-3.5 border-b border-studio-border bg-studio-surface flex items-center justify-between gap-3 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-card/80 border border-studio-border text-xs font-semibold text-studio-text flex items-center gap-1.5 shrink-0 transition-studio-transform duration-fast ease-studio-out"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t.publishBackToEditor}</span>
-          </button>
-        )}
-        <div className="min-w-0">
-          <div className="text-sm font-bold text-studio-text truncate">{t.publishPageTitle}</div>
-          <div className="text-[11px] text-studio-muted truncate">{t.publishPageSubtitle}</div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        <span className="px-2.5 py-1 rounded-lg bg-studio-card border border-studio-border text-[11px] font-mono text-studio-muted">
-          {t.saveVersionPrefix}{saveVersion}
-        </span>
-        <span
-          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${
-            publishVersion
-              ? 'bg-studio-success/15 border-studio-success/40 text-studio-success'
-              : 'bg-studio-card border-studio-border text-studio-muted'
-          }`}
+  <div className="px-5 py-3 border-b border-studio-border/60 bg-studio-ribbon/95 flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div className="flex items-center gap-3 min-w-0">
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-2.5 py-1.5 rounded-lg bg-studio-card/80 hover:bg-studio-card border border-studio-border/60 text-xs font-semibold text-studio-text inline-flex items-center gap-1.5 shrink-0 transition-studio-transform duration-fast ease-studio-out"
         >
-          {publishVersion ? `${t.publishLivePrefix} v${publishVersion}` : t.publishUnpublishedDraft}
-        </span>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t.publishBackToEditor}</span>
+        </button>
+      )}
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <h1 className="text-sm font-bold text-studio-text truncate">{t.publishPageTitle}</h1>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0 ${
+              publishVersion
+                ? 'bg-studio-success/15 text-studio-success'
+                : 'bg-studio-card text-studio-muted'
+            }`}
+          >
+            {publishVersion ? `${t.publishLivePrefix} v${publishVersion}` : t.publishUnpublishedDraft}
+          </span>
+        </div>
       </div>
     </div>
 
-    <div className="px-5 pt-3 border-b border-studio-border bg-studio-bg/50 flex items-center justify-between gap-2 flex-wrap shrink-0">
-      <div className="flex items-center gap-1">
+    <div className="flex items-center gap-2 flex-wrap">
+      <div className="inline-flex items-center p-0.5 rounded-lg bg-studio-bg border border-studio-border/60">
         <button
           type="button"
           onClick={() => onTabChange('publish')}
-          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-studio-transform duration-fast ease-studio-out ${
+          className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out ${
             tab === 'publish'
-              ? 'border-studio-accent text-studio-accent bg-studio-panel'
-              : 'border-transparent text-studio-muted hover:text-studio-text'
+              ? 'bg-studio-accent text-studio-on-accent shadow-sm'
+              : 'text-studio-muted hover:text-studio-text'
           }`}
         >
           <Rocket className="w-3.5 h-3.5" />
@@ -75,10 +68,10 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
         <button
           type="button"
           onClick={() => onTabChange('save_versions')}
-          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-studio-transform duration-fast ease-studio-out ${
+          className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out ${
             tab === 'save_versions'
-              ? 'border-studio-accent text-studio-accent bg-studio-panel'
-              : 'border-transparent text-studio-muted hover:text-studio-text'
+              ? 'bg-studio-accent text-studio-on-accent shadow-sm'
+              : 'text-studio-muted hover:text-studio-text'
           }`}
         >
           <History className="w-3.5 h-3.5" />
@@ -88,10 +81,10 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
           type="button"
           title="Published Versions"
           onClick={() => onTabChange('published_versions')}
-          className={`px-3 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-studio-transform duration-fast ease-studio-out ${
+          className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out ${
             tab === 'published_versions'
-              ? 'border-studio-accent text-studio-accent bg-studio-panel'
-              : 'border-transparent text-studio-muted hover:text-studio-text'
+              ? 'bg-studio-accent text-studio-on-accent shadow-sm'
+              : 'text-studio-muted hover:text-studio-text'
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
@@ -104,14 +97,15 @@ export const StudioPublishHeader: React.FC<StudioPublishHeaderProps> = ({
           type="button"
           disabled={draftSaving}
           onClick={onSaveDraftOnly}
-          className="mb-1.5 px-3 py-1 rounded-lg bg-studio-card hover:bg-studio-accent/15 border border-studio-border text-xs font-semibold text-studio-text flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
+          className="px-3 py-1.5 rounded-lg bg-studio-card hover:bg-studio-accent/15 border border-studio-border/60 text-xs font-semibold text-studio-text inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
         >
           <Save className="w-3.5 h-3.5 text-studio-info" />
           <span>{draftSaving ? t.publishSavingDraft : t.publishSaveDraftOnly}</span>
+          <span className="font-mono text-[10px] text-studio-muted">{t.saveVersionPrefix}{saveVersion}</span>
         </button>
       )}
     </div>
-  </>
+  </div>
 );
 
 export interface StudioPublishStatusBarProps {
@@ -138,86 +132,51 @@ export const StudioPublishStatusBar: React.FC<StudioPublishStatusBarProps> = ({
   );
 
   return (
-    <div className="space-y-2.5" data-testid="studio-publish-status-bar">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div className="p-3 rounded-xl bg-studio-card/70 border border-studio-border space-y-1">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-studio-muted">
-            <span className="flex items-center gap-1.5">
-              <Save className="w-3.5 h-3.5 text-studio-info" />
-              <span>{t.saveVersionLabel}</span>
-            </span>
-            <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border font-mono text-studio-text tabular-nums">
-              {t.saveVersionPrefix}{saveVersion}
-            </span>
-          </div>
-          <p className="text-[11px] text-studio-muted leading-snug">{t.saveVersionDesc}</p>
-        </div>
+    <div
+      data-testid="studio-publish-status-bar"
+      className="px-3.5 py-2 rounded-xl bg-studio-panel/80 border border-studio-border/55 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+    >
+      <div className="flex flex-wrap items-center gap-3 min-w-0">
+        <span className="inline-flex items-center gap-1.5 text-studio-muted">
+          <Save className="w-3.5 h-3.5 text-studio-info" />
+          <span>{t.saveVersionLabel}:</span>
+          <strong className="font-mono text-studio-text">{t.saveVersionPrefix}{saveVersion}</strong>
+        </span>
 
-        <div className="p-3 rounded-xl bg-studio-card/70 border border-studio-border space-y-1">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-studio-muted">
-            <span className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-studio-accent" />
-              <span>{t.gameVersionLabel}</span>
-            </span>
-            <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border font-mono text-studio-accent tabular-nums">
-              v{gameVersion || '1.0.0'}
-            </span>
-          </div>
-          <p className="text-[11px] text-studio-muted leading-snug">{t.gameVersionHint}</p>
-        </div>
+        <span className="text-studio-border/80">|</span>
 
-        <div
-          className={`p-3 rounded-xl border space-y-1 ${
-            publishVersion
-              ? 'bg-studio-success/10 border-studio-success/40'
-              : 'bg-studio-card/70 border-studio-border'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-            <span className="flex items-center gap-1.5 text-studio-text">
-              <Rocket className="w-3.5 h-3.5 text-studio-success" />
-              <span>{t.publishedVersionLabel}</span>
-            </span>
-            {publishVersion ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-studio-success/20 text-studio-success font-mono">
-                <CheckCircle2 className="w-3 h-3" />
-                <span>{t.publishLiveBadge} v{publishVersion}</span>
+        <span className="inline-flex items-center gap-1.5 text-studio-muted">
+          <Layers className="w-3.5 h-3.5 text-studio-accent" />
+          <span>{t.gameVersionLabel}:</span>
+          <strong className="font-mono text-studio-accent">v{gameVersion || '1.0.0'}</strong>
+        </span>
+
+        <span className="text-studio-border/80">|</span>
+
+        <span className="inline-flex items-center gap-1.5">
+          {publishVersion ? (
+            <span className="inline-flex items-center gap-1 text-studio-success font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                {t.publishLiveBadge} v{publishVersion}
+                {publishedVersionId ? ` (${publishedVersionId.slice(0, 8)})` : ''}
+                {hasPendingChanges ? ` · ${t.publishUnpublishedDraft}` : ''}
               </span>
-            ) : (
-              <span className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border text-studio-muted font-mono">
-                {t.publishNeverPublished}
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-studio-muted leading-snug">
-            {publishVersion
-              ? hasPendingChanges
-                ? t.publishUnpublishedDraft
-                : `${t.publishedVersionLiveLabel}${publishedVersionId ? ` (${publishedVersionId.slice(0, 8)})` : ''}`
-              : t.publishedVersionNone}
-          </p>
-        </div>
-      </div>
-
-      <div className="px-3.5 py-2.5 rounded-xl bg-studio-surface/70 border border-studio-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-2 min-w-0">
-          <Link2 className="w-3.5 h-3.5 text-studio-accent shrink-0" />
-          <span className="font-semibold text-studio-muted shrink-0">{t.publishGameIdLabel}:</span>
-          <code
-            data-testid="publish-linked-game-id"
-            className="px-2 py-0.5 rounded bg-studio-bg border border-studio-border text-studio-text font-mono truncate"
-          >
-            {gameId || t.publishGameIdUnlinked}
-          </code>
-        </div>
-        <span className="text-studio-muted">
-          {gameId ? t.publishRepublishNotice : t.publishFirstTimeNotice}
+            </span>
+          ) : (
+            <span className="text-studio-muted">{t.publishNeverPublished}</span>
+          )}
         </span>
       </div>
 
-      <div className="px-3.5 py-2 rounded-xl bg-studio-info/10 border border-studio-info/30 flex items-center gap-2 text-[11px] text-studio-muted">
-        <Info className="w-3.5 h-3.5 text-studio-info shrink-0" />
-        <span>{t.versioningSeparationNotice}</span>
+      <div className="flex items-center gap-1.5 min-w-0 text-studio-muted">
+        <Link2 className="w-3.5 h-3.5 text-studio-accent shrink-0" />
+        <code
+          data-testid="publish-linked-game-id"
+          className="px-2 py-0.5 rounded bg-studio-bg/80 border border-studio-border/50 text-[10.5px] text-studio-text font-mono truncate max-w-[220px]"
+        >
+          {gameId || t.publishGameIdUnlinked}
+        </code>
       </div>
     </div>
   );

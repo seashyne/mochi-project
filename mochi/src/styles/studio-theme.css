@@ -8,15 +8,15 @@
 
 :root,
 .dark {
-  /* Surfaces - Pro 3D IDE 5-level obsidian-graphite hierarchy with crisp depth */
-  --studio-bg-rgb: 11 13 18;
-  --studio-surface-rgb: 18 22 30;
-  --studio-panel-rgb: 23 28 38;
-  --studio-ribbon-rgb: 15 18 25;
-  --studio-card-rgb: 31 38 52;
-  --studio-border-rgb: 48 58 76;
-  --studio-muted-rgb: 154 166 188;
-  --studio-text-rgb: 243 246 252;
+  /* Surfaces - Neutral Pro 3D IDE graphite hierarchy with soft hairline depth */
+  --studio-bg-rgb: 14 16 20;
+  --studio-surface-rgb: 20 22 28;
+  --studio-panel-rgb: 25 28 35;
+  --studio-ribbon-rgb: 17 19 24;
+  --studio-card-rgb: 33 37 46;
+  --studio-border-rgb: 44 49 60;
+  --studio-muted-rgb: 148 157 174;
+  --studio-text-rgb: 241 244 249;
   --studio-accent-rgb: 59 130 246;
 
   /* Crisp semantic states - high contrast for instant tool legibility */

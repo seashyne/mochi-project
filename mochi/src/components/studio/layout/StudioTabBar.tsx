@@ -66,10 +66,10 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
           }
         }}
         onPointerDown={(e) => onStartDragTab(tab, e)}
-        className={`group flex items-center gap-2 h-full px-3.5 text-xs cursor-pointer transition-studio-transform duration-fast ease-studio-out border-e border-studio-border/60 shrink-0 ${
+        className={`group flex items-center gap-1.5 h-full px-3 text-[11.5px] cursor-pointer transition-studio-transform duration-fast ease-studio-out border-e border-studio-border/45 shrink-0 ${
           isActive
-            ? 'bg-studio-panel text-studio-text border-t-2 border-studio-accent font-bold'
-            : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70 font-medium'
+            ? 'bg-studio-panel text-studio-text border-t-2 border-studio-accent font-semibold'
+            : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60 font-medium'
         }`}
       >
         {PANEL_ICONS[tab]}

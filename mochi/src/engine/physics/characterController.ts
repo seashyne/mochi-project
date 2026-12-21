@@ -289,6 +289,7 @@ export class CharacterPhysicsController {
         return;
       }
     }
+    if (this.body.velocity.y < 0) this.body.velocity.y = 0;
     this.isGrounded = true;
     this.standingOnBodyId = bodyId;
     this.coyoteTimer = this.config.coyoteDurationSec;

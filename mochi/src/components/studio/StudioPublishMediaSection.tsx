@@ -114,20 +114,20 @@ export const StudioPublishMediaSection: React.FC<StudioPublishMediaSectionProps>
   return (
     <div
       data-testid="studio-publish-media"
-      className="bg-studio-panel border border-studio-border rounded-2xl p-5 space-y-4 shadow-sm"
+      className="bg-studio-panel border border-studio-border/55 rounded-xl p-4 space-y-4"
     >
-      <div className="flex items-center gap-2 border-b border-studio-border pb-3">
+      <div className="flex items-center gap-2 border-b border-studio-border/50 pb-2.5">
         <ImageIcon className="w-4 h-4 text-studio-accent" />
-        <h3 className="text-sm font-bold text-studio-text">{studioT.publishMediaTitle}</h3>
+        <h3 className="text-xs font-bold text-studio-text">{studioT.publishMediaTitle}</h3>
       </div>
 
       {mediaError && (
-        <div className="p-2.5 rounded-xl bg-studio-danger/10 border border-studio-danger/30 text-xs text-studio-danger">
+        <div className="p-2.5 rounded-lg bg-studio-danger/10 border border-studio-danger/30 text-xs text-studio-danger">
           {mediaError}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
         {/* Cover Image (16:9) */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">

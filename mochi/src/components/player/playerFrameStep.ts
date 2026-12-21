@@ -48,6 +48,8 @@ export interface PlayerFrameContext {
   onFallRespawn?: () => void;
   onFallCountdown?: (sec: number) => void;
   emote?: { current: ActiveEmoteRuntime | null };
+  /** Interpolated display position (prevPos -> currPos by alpha) to eliminate 60Hz/120Hz visual jitter. */
+  renderPos?: { x: number; y: number; z: number };
 }
 
 function lerpAngle(current: number, target: number, factor: number): number {
@@ -110,13 +112,14 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
   }
 
   const pos = controller.getPosition();
+  const displayPos = ctx.renderPos ?? pos;
   localPos.set(pos.x, pos.y, pos.z);
   const targetYaw = !seated && effectiveLockMode === 'shift_lock' ? followCamera.getYaw() : controller.getFacingAngle();
   const smoothYaw = effectiveLockMode === 'shift_lock'
     ? targetYaw
-    : lerpAngle(avatar.root.rotation.y, targetYaw, dt * 14);
+    : lerpAngle(avatar.root.rotation.y, targetYaw, 1 - Math.exp(-16 * Math.min(dt, 0.05)));
   if (!seated) {
-    avatar.root.position.set(pos.x, pos.y - 0.6, pos.z);
+    avatar.root.position.set(displayPos.x, displayPos.y - 0.6, displayPos.z);
     avatar.root.rotation.y = smoothYaw;
     const walkSpeed = caps?.walkSpeed ?? 7.5;
     const sprintSpeed = walkSpeed * (caps?.sprintMultiplier ?? 1.55);
@@ -127,12 +130,12 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
       stepEmoteAnimation(avatar, emote.id, emote.elapsed, emote.clips);
     } else {
       if (emote && ctx.emote) ctx.emote.current = null;
-      if (!controller.getGrounded()) avatar.setJumpPose(true);
+      if (!controller.getGrounded() && Math.abs(playerBody.velocity.y) > 0.6) avatar.setJumpPose(true);
       else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? sprintSpeed : walkSpeed), dt);
     }
   }
 
-  followCamera.setTarget(pos);
+  followCamera.setTarget(displayPos);
   multiplayer.updateLocalPlayer(localPos, smoothYaw);
   runtime?.audio.setListener(pos, followCamera.getYaw());
   runtime?.update(dt);

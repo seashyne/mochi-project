@@ -48,18 +48,18 @@ export const StudioRibbon: React.FC<{
 }> = ({ activeTab, onTab, actions, compact = false, onToggleCompact }) => {
   const Groups = GROUPS[activeTab];
   return (
-    <div className="bg-studio-ribbon border-b border-studio-border/70 shrink-0 animate-studio-fade-in">
-      <div className="studio-ribbon-tabs flex items-center gap-1 px-3 border-b border-studio-border/50">
+    <div className="bg-studio-ribbon border-b border-studio-border/60 shrink-0 animate-studio-fade-in">
+      <div className="studio-ribbon-tabs flex items-center gap-0.5 px-3 h-8 border-b border-studio-border/40">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => onTab(tab.id)}
             data-testid={`studio-ribbon-tab-${tab.id}`}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-studio-transform duration-fast ease-studio-out ${
+            className={`h-full px-3 text-[11.5px] font-semibold border-b-2 transition-studio-transform duration-fast ease-studio-out flex items-center ${
               activeTab === tab.id
-                ? 'text-studio-text bg-studio-card border border-studio-border/75 shadow-sm'
-                : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/50'
+                ? 'border-studio-accent text-studio-text'
+                : 'border-transparent text-studio-muted hover:text-studio-text'
             }`}
           >
             {tab.label}
@@ -73,16 +73,16 @@ export const StudioRibbon: React.FC<{
               onClick={onToggleCompact}
               title={compact ? 'Expand ribbon tools' : 'Collapse ribbon tools for larger 3D viewport'}
               aria-label={compact ? 'Expand ribbon' : 'Collapse ribbon'}
-              className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card border border-transparent hover:border-studio-border/60 transition-studio-transform duration-fast ease-studio-out"
+              className="p-1 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-studio-transform duration-fast ease-studio-out"
             >
-              {compact ? <ChevronDown className="w-4 h-4" strokeWidth={2.2} /> : <ChevronUp className="w-4 h-4" strokeWidth={2.2} />}
+              {compact ? <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.2} /> : <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.2} />}
             </button>
           )}
         </div>
       </div>
 
       {!compact && (
-        <div key={activeTab} className="flex items-stretch gap-2 px-3 py-2 bg-studio-surface/80 overflow-x-auto studio-scroll animate-studio-fade-in">
+        <div key={activeTab} className="flex items-stretch gap-1 px-3 py-1.5 bg-studio-surface/90 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden animate-studio-fade-in">
           <Groups a={actions} />
         </div>
       )}

@@ -32,6 +32,7 @@ pub struct PlayerBody {
     pub rotation: f32,
     pub pending_target: Option<[f32; 3]>,
     pub pending_dt_ms: f32,
+    pub last_move_ms: u64,
     pub violations: u32,
     pub last_corrected: bool,
 }
@@ -149,6 +150,7 @@ impl AuthoritativeRoom {
                 rotation: 0.0,
                 pending_target: None,
                 pending_dt_ms: FIXED_DT_SEC * 1000.0,
+                last_move_ms: 0,
                 violations: 0,
                 last_corrected: false,
             },

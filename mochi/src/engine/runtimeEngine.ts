@@ -60,6 +60,7 @@ export class RuntimeEngine {
   private readonly fpsMeter = new FpsMeter();
   private capabilities: RendererCapabilities | null = null;
   private beforePhysicsListeners: Set<(dt: number) => void> = new Set();
+  private beforeRenderListeners: Set<(deltaSec: number, alpha: number) => void> = new Set();
 
   /**
    * `showcase` builds the demo scene - lights, meshes, particle stars, a physics
@@ -89,13 +90,9 @@ export class RuntimeEngine {
     if (options.showcase !== false) this.buildProceduralScene();
   }
 
-  public getRenderer(): THREE.WebGLRenderer | null {
-    return this.renderer;
-  }
-
-  public getPostProcessingPipeline(): PostProcessingPipeline | null {
-    return this.pipeline;
-  }
+  public getRenderer(): THREE.WebGLRenderer | null { return this.renderer; }
+  public getPostProcessingPipeline(): PostProcessingPipeline | null { return this.pipeline; }
+  public getScene(): THREE.Scene | null { return this.scene; }
 
   private buildProceduralScene(): void {
     if (!this.scene) return;
@@ -153,6 +150,7 @@ export class RuntimeEngine {
     this.physicsWorld.clear();
     this.fpsMeter.clear();
     this.beforePhysicsListeners.clear();
+    this.beforeRenderListeners.clear();
   }
 
   public resize(width: number, height: number): void {
@@ -161,10 +159,6 @@ export class RuntimeEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
     this.pipeline?.setSize(width, height);
-  }
-
-  public getScene(): THREE.Scene | null {
-    return this.scene;
   }
 
   public getCamera(): THREE.PerspectiveCamera | null { return this.camera; }
@@ -182,6 +176,12 @@ export class RuntimeEngine {
   public onBeforePhysics(listener: (dt: number) => void): () => void {
     this.beforePhysicsListeners.add(listener);
     return () => this.beforePhysicsListeners.delete(listener);
+  }
+
+  /** Runs right before each WebGL render frame, for smooth camera/avatar interpolation. */
+  public onBeforeRender(listener: (deltaSec: number, alpha: number) => void): () => void {
+    this.beforeRenderListeners.add(listener);
+    return () => this.beforeRenderListeners.delete(listener);
   }
 
   public getState(): EngineState {
@@ -220,8 +220,11 @@ export class RuntimeEngine {
 
     // Display interpolation alpha in range [0, 1] for 120Hz display refresh
     const alpha = this.accumulator / this.FIXED_STEP;
-    this.render(alpha);
+    for (const listener of this.beforeRenderListeners) {
+      try { listener(deltaSec, alpha); } catch (err) { console.error('beforeRender listener failed:', err); }
+    }
     this.multiplayerManager?.update(deltaSec);
+    this.render(alpha, deltaSec);
 
     // Frame metrics
     this.fpsMeter.sample(deltaSec);
@@ -249,7 +252,7 @@ export class RuntimeEngine {
     }
   }
 
-  private render(alpha: number): void {
+  private render(alpha: number, deltaSec: number): void {
     if (!this.renderer || !this.scene || !this.camera) return;
 
     // Interpolate primary mesh rotation
@@ -266,9 +269,9 @@ export class RuntimeEngine {
       this.orbitingMesh.rotation.y += 0.02;
     }
 
-    // Camera follow update or default showcase breathe
+    // Camera follow update uses real frame deltaSec (never sawtooth accumulator alpha)
     if (this.followCamera && this.camera) {
-      this.followCamera.update(this.camera, alpha * this.FIXED_STEP);
+      this.followCamera.update(this.camera, deltaSec);
     } else if (this.camera) {
       const camTime = this.simTime + alpha * this.FIXED_STEP;
       this.camera.position.x = Math.sin(camTime * 0.2) * 2;

@@ -157,7 +157,9 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     };
   }
 
-  update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
+  private lastSeated = false;
+
+  stepInput(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
     const forward =
       (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) -
       (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
@@ -168,19 +170,30 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     const seated = Boolean(
       seats?.stepSeatedFrame(dt, { x: strafe, y: forward }, this.jumpQueued, this.controller, null)
     );
+    this.lastSeated = seated;
     if (!seated) {
       this.controller.update({ x: strafe, y: forward }, this.jumpQueued, this.keys.has('shift'), dt, cameraYaw);
     }
     this.jumpQueued = false;
+  }
 
+  syncVisual(dt: number): void {
     const p = this.controller.getPosition();
     this.mesh.position.set(p.x, p.y, p.z);
-    this.mesh.rotation.y = this.controller.getFacingAngle();
-    if (!seated) {
+    const targetYaw = this.controller.getFacingAngle();
+    let diff = ((targetYaw - this.mesh.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    this.mesh.rotation.y += diff * (1 - Math.exp(-16 * Math.min(Math.max(dt, 0.001), 0.05)));
+    if (!this.lastSeated) {
       const horizSpeed = Math.hypot(this.body.velocity.x, this.body.velocity.z);
-      if (Math.abs(this.body.velocity.y) > 2.0) this.avatar.setJumpPose(true);
+      if (!this.controller.getGrounded() && Math.abs(this.body.velocity.y) > 0.6) this.avatar.setJumpPose(true);
       else this.avatar.stepWalkCycle(horizSpeed, dt);
     }
+  }
+
+  update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
+    this.stepInput(dt, cameraYaw, seats);
+    this.syncVisual(dt);
   }
 
   dispose(): void {

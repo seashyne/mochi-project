@@ -82,10 +82,10 @@ export const StudioPublishForm: React.FC<StudioPublishFormProps> = ({
   };
 
   return (
-    <div className="bg-studio-panel border border-studio-border rounded-2xl p-5 space-y-4 shadow-sm transition-studio-transform duration-fast ease-studio-out">
-      <div className="flex items-center gap-x-2 border-b border-studio-border pb-3">
+    <div className="bg-studio-panel border border-studio-border/55 rounded-xl p-4 space-y-3.5 transition-studio-transform duration-fast ease-studio-out">
+      <div className="flex items-center gap-x-2 border-b border-studio-border/50 pb-2.5">
         <UploadCloud className="w-4 h-4 text-studio-accent" />
-        <h2 className="text-sm font-bold text-studio-text">{studioT.publishTitle}</h2>
+        <h2 className="text-xs font-bold text-studio-text">{studioT.publishTitle}</h2>
       </div>
 
       {publishNotice && (

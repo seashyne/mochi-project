@@ -242,10 +242,13 @@ export class PlaytestRuntime {
     (this.deps?.playerApi as { pollSignals?: () => void } | undefined)?.pollSignals?.();
     this.contexts.forEach((context) => context.advance());
     world.applyAuthoritativeTransforms();
+    // Apply player input & character velocity BEFORE physics.step so jumps/moves integrate cleanly on the same frame
+    player.stepInput(dt, bundle.followCamera.getYaw(), this.seats);
     const tPhys0 = performance.now();
     this.physics.step(dt);
     world.syncFromPhysics();
     const physicsMs = performance.now() - tPhys0;
+    player.syncVisual(dt);
     this.navigation?.update(dt);
     this.agents?.update(dt);
     this.features?.update(dt);
@@ -260,7 +263,8 @@ export class PlaytestRuntime {
       dt, player, followCamera: bundle.followCamera, seats: this.seats, features: this.features,
       fallRespawn: this.fallRespawn, capabilities: this.experienceCapabilities,
       onRespawn: () => this.respawn('Respawned after falling'),
-      onCountdown: (sec) => this.state.notify(`Respawning in ${Math.ceil(sec)}s`, Math.min(sec, 3))
+      onCountdown: (sec) => this.state.notify(`Respawning in ${Math.ceil(sec)}s`, Math.min(sec, 3)),
+      skipPlayerUpdate: true
     });
     this.backpack?.step(dt);
     const position = player.getPosition();

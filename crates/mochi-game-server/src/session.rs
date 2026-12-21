@@ -6,7 +6,7 @@ use crate::manifest::{apply_manifest_json, fetch_published_manifest};
 use crate::protocol::{
     decode_player_state_frame, encode_player_state_frame, now_ms, IncomingEvent, OutgoingEvent,
 };
-use crate::world::{AuthoritativeRoom, FIXED_DT_SEC};
+use crate::world::AuthoritativeRoom;
 use crate::ws::{read_ws_frame, write_ws_binary, write_ws_text, WsFrame};
 use serde_json::json;
 use std::collections::HashMap;
@@ -226,18 +226,33 @@ fn handle_client_event(
             });
             let _ = tx.send(OutboundMsg::Text(out.to_string()));
         }
+        "player_respawn" => {
+            let x = ev.data.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let y = ev.data.get("y").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+            let z = ev.data.get("z").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let rot = ev.data.get("rotation").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let mut map = rooms.lock().expect("rooms lock");
+            if let Some(p) = map.get_mut(room_id).and_then(|r| r.players.get_mut(player_id)) {
+                p.pos = [x, y, z]; p.vel = [0.0; 3]; p.rotation = rot;
+                p.pending_target = None; p.last_move_ms = now_ms(); p.last_corrected = false;
+            }
+        }
         "player_state" => {
             let x = ev.data.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             let y = ev.data.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             let z = ev.data.get("z").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             let rot = ev.data.get("rotation").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let now = now_ms();
             let (pos, tick, corrected) = {
                 let mut map = rooms.lock().expect("rooms lock");
                 let Some(room) = map.get_mut(room_id) else { return };
-                if let Some(p) = room.players.get_mut(player_id) {
+                let elapsed_ms = room.players.get_mut(player_id).map(|p| {
                     p.rotation = rot;
-                }
-                room.submit_move(player_id, [x, y, z], FIXED_DT_SEC * 1000.0);
+                    let dt = if p.last_move_ms == 0 { 50.0 } else { now.saturating_sub(p.last_move_ms).clamp(16, 250) as f32 };
+                    p.last_move_ms = now;
+                    dt
+                }).unwrap_or(50.0);
+                room.submit_move(player_id, [x, y, z], elapsed_ms);
                 room.step_tick();
                 let p = &room.players[player_id];
                 (p.pos, room.tick as u32, p.last_corrected)

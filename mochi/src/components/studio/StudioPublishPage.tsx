@@ -175,23 +175,19 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
       role="region"
       aria-label={studioT.publishPageTitle}
       data-testid="studio-publish-page"
-      className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full overflow-y-auto studio-scroll bg-studio-bg"
+      className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full overflow-hidden bg-studio-bg"
     >
-      <div className="w-full max-w-3xl mx-auto rounded-2xl bg-studio-panel border border-studio-border shadow-2xl overflow-hidden flex flex-col my-4">
-        <StudioPublishHeader
-          t={studioT}
-          tab={tab}
-          onTabChange={setTab}
-          saveVersion={effectiveSaveVersion}
-          publishVersion={effectivePublishVersion}
-          snapshotCount={snapshots.length}
-          releaseCount={releases.length}
-          draftSaving={draftSaving}
-          onSaveDraftOnly={onSaveDraftNow ? () => void handleSaveDraftOnly() : undefined}
-          onClose={onClose}
-        />
+      <StudioPublishHeader
+        t={studioT} tab={tab} onTabChange={setTab}
+        saveVersion={effectiveSaveVersion} publishVersion={effectivePublishVersion}
+        snapshotCount={snapshots.length} releaseCount={releases.length}
+        draftSaving={draftSaving}
+        onSaveDraftOnly={onSaveDraftNow ? () => void handleSaveDraftOnly() : undefined}
+        onClose={onClose}
+      />
 
-        <div className="p-5 overflow-y-auto studio-scroll space-y-4 flex-1 min-h-0">
+      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-5">
+        <div className="w-full max-w-5xl mx-auto space-y-4">
           {error && (
             <div className="p-3 bg-studio-danger/10 border border-studio-danger/30 rounded-xl text-xs text-studio-danger">
               {studioT.publishErrorPrefix} {error}
@@ -204,64 +200,61 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
           )}
 
           <StudioPublishStatusBar
-            t={studioT}
-            saveVersion={effectiveSaveVersion}
-            gameVersion={effectiveGameVersion}
-            publishVersion={effectivePublishVersion}
-            publishedVersionId={effectivePublishedVersionId}
-            gameId={effectiveGameId}
-            isDirty={isDirty}
+            t={studioT} saveVersion={effectiveSaveVersion} gameVersion={effectiveGameVersion}
+            publishVersion={effectivePublishVersion} publishedVersionId={effectivePublishedVersionId}
+            gameId={effectiveGameId} isDirty={isDirty}
           />
 
           {tab === 'publish' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-studio-card/60 border border-studio-border flex-wrap">
-                <span className="text-xs text-studio-muted">{studioT.gameVersionQuickBump}</span>
-                <div className="flex items-center gap-1.5">
-                  {(['patch', 'minor', 'major'] as const).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => onVersionChange(bumpSemanticVersion(effectiveGameVersion, kind))}
-                      className="px-2.5 py-1 rounded-lg bg-studio-bg hover:bg-studio-accent/20 border border-studio-border text-[11px] font-mono font-semibold text-studio-text hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
-                    >
-                      +{kind} ({bumpSemanticVersion(effectiveGameVersion, kind)})
-                    </button>
-                  ))}
-                </div>
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+              <div className="xl:col-span-5 space-y-4">
+                <StudioPublishMediaSection
+                  token={token} slug={slug} coverUrl={coverUrl} previewVideoUrl={previewVideoUrl}
+                  onCoverChange={(url) => { mediaTouchedRef.current.cover = true; setCoverUrl(url); }}
+                  onPreviewVideoChange={(url) => { mediaTouchedRef.current.video = true; setPreviewVideoUrl(url); }}
+                  onCaptureThumbnail={onCaptureThumbnail}
+                />
               </div>
 
-              <StudioPublishMediaSection
-                token={token}
-                slug={slug}
-                coverUrl={coverUrl}
-                previewVideoUrl={previewVideoUrl}
-                onCoverChange={(url) => { mediaTouchedRef.current.cover = true; setCoverUrl(url); }}
-                onPreviewVideoChange={(url) => { mediaTouchedRef.current.video = true; setPreviewVideoUrl(url); }}
-                onCaptureThumbnail={onCaptureThumbnail}
-              />
+              <div className="xl:col-span-7 space-y-3">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-studio-panel border border-studio-border/55 flex-wrap">
+                  <span className="text-[11px] font-medium text-studio-muted">{studioT.gameVersionQuickBump}</span>
+                  <div className="flex items-center gap-1.5">
+                    {(['patch', 'minor', 'major'] as const).map((kind) => (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => onVersionChange(bumpSemanticVersion(effectiveGameVersion, kind))}
+                        className="px-2 py-1 rounded-md bg-studio-bg hover:bg-studio-accent/20 border border-studio-border/60 text-[10.5px] font-mono font-semibold text-studio-text hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
+                      >
+                        +{kind} ({bumpSemanticVersion(effectiveGameVersion, kind)})
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-              <StudioPublishForm
-                title={title}
-                slug={slug}
-                versionNumber={effectiveGameVersion}
-                description={description}
-                changelog={changelog}
-                isRepublish={Boolean(effectiveGameId)}
-                publishedGameId={effectiveGameId}
-                objects={objects}
-                publishNotice={notice}
-                isPublishing={isPublishing}
-                publishProgress={progress}
-                onTitleChange={onTitleChange}
-                onSlugChange={onSlugChange}
-                onVersionChange={onVersionChange}
-                onDescChange={onDescriptionChange}
-                onChangelogChange={onChangelogChange}
-                onSubmit={(e) => onSubmit(e, { thumbnailUrl: mediaTouchedRef.current.cover ? coverUrl : (coverUrl ?? undefined), previewVideoUrl: mediaTouchedRef.current.video ? previewVideoUrl : (previewVideoUrl ?? undefined) })}
-                onExportMochi={onExportMochi}
-                onImportMochiClick={onImportMochi}
-              />
+                <StudioPublishForm
+                  title={title}
+                  slug={slug}
+                  versionNumber={effectiveGameVersion}
+                  description={description}
+                  changelog={changelog}
+                  isRepublish={Boolean(effectiveGameId)}
+                  publishedGameId={effectiveGameId}
+                  objects={objects}
+                  publishNotice={notice}
+                  isPublishing={isPublishing}
+                  publishProgress={progress}
+                  onTitleChange={onTitleChange}
+                  onSlugChange={onSlugChange}
+                  onVersionChange={onVersionChange}
+                  onDescChange={onDescriptionChange}
+                  onChangelogChange={onChangelogChange}
+                  onSubmit={(e) => onSubmit(e, { thumbnailUrl: mediaTouchedRef.current.cover ? coverUrl : (coverUrl ?? undefined), previewVideoUrl: mediaTouchedRef.current.video ? previewVideoUrl : (previewVideoUrl ?? undefined) })}
+                  onExportMochi={onExportMochi}
+                  onImportMochiClick={onImportMochi}
+                />
+              </div>
             </div>
           )}
 
