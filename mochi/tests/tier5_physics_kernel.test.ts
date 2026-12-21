@@ -25,6 +25,7 @@ const EXPECTED_EXPORTS = [
   'alloc_f32_buffer',
   'free_f32_buffer',
   'integrate_body',
+  'convex_cast',
   'ray_intersect_aabb',
   'ray_intersect_aabb_normal',
   'resolve_character_box_collision',

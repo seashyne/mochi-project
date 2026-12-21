@@ -1,4 +1,5 @@
 // 3D Physics World: rigid bodies, iterative contact solving, triggers, ray queries.
+import { advanceContinuous, type CcdMode } from './continuous';
 
 import { CollisionManifold, PhysicsVec3, RaycastHit, TriggerEvent } from './types';
 import { computeSubSteps } from './substeps';
@@ -35,6 +36,8 @@ export class PhysicsWorld {
   /** A body may travel at most this far (metres) inside one substep. */
   public maxSubStepDistance = 0.25;
   public maxSubSteps = 16;
+  /** Auto casts fast movers. Always also casts slow and grazing trajectories. */
+  public ccdMode: CcdMode = 'auto';
 
   private bodies: Map<string, RigidBody> = new Map();
   private triggerListeners: Set<TriggerListener> = new Set();
@@ -124,7 +127,7 @@ export class PhysicsWorld {
     const bodiesList = this.list();
 
     for (const body of bodiesList) body.integrateVelocity(dt, this.gravity, last);
-    for (const body of bodiesList) body.integratePosition(dt, first);
+    advanceContinuous(bodiesList, dt, first, overlaps, this.allowPlayerCollisions, this.restitutionThreshold, this.ccdMode);
     this.constraintSolver.solve(this.bodies, dt, this.constraintIterations);
 
     const manifolds: CollisionManifold[] = [];

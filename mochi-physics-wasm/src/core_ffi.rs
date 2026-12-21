@@ -142,3 +142,12 @@ pub extern "C" fn smooth_nav_path(
         blocked_ptr, width, height, in_xy, in_len, simplify_collinear, out_xy, max_out,
     )
 }
+
+/// One packed pair (32 doubles), followed by the four output doubles.
+/// Safety: the caller owns an aligned, writable record in linear memory.
+#[no_mangle]
+pub unsafe extern "C" fn convex_cast(record: *mut f64) {
+    let data = std::slice::from_raw_parts_mut(record, 36);
+    let hit = mochi_kernel::ccd::cast(&data[..32]);
+    data[32..].copy_from_slice(&hit);
+}

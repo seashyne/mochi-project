@@ -71,6 +71,7 @@ if (bytes >= MAX_WASM_BYTES) {
 // Fail fast if the kernel is missing an expected export.
 const expected = [
   'vec3_length',
+  'convex_cast',
   'test_aabb_aabb',
   'test_sphere_aabb',
   'ray_intersect_aabb',

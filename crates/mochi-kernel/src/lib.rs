@@ -5,6 +5,7 @@
 
 pub mod animation;
 pub mod broadphase;
+pub mod ccd;
 pub mod constraints;
 pub mod csg;
 pub mod culling;

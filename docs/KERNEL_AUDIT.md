@@ -138,3 +138,20 @@ than that loses by moving. The working test:
   vector length, a dot product.
 - **Measure it** either way. Three of the ten paths above went the wrong direction,
   and none of them were obvious before timing.
+
+## Convex CCD
+
+Run `cd mochi && npx vitest run tests/physics_ccd.test.ts --reporter=verbose`.
+On this Linux host, 10,000 sphere casts into a rotated thin box after 500
+warmups took 38.80 ms in TypeScript and 12.96 ms through WASM including
+packing. This measures one contact query, not whole-frame throughput.
+PhysicsWorld uses convex_cast for swept candidates whenever the kernel is
+loaded. Its 36-double scratch record holds two shapes and one impact result.
+The real-time loop stays in process on desktop and web. The fallback mirrors
+support mapping, simplex reduction and conservative advancement. Auto mode
+activates at one quarter of the moving collider's inner radius per substep,
+including a bound on angular travel. Use world.ccdMode = 'always' for slow
+grazing contacts or 'off' for the discrete path. A substep stops at the last
+safe pose after 32 impact groups. Driven rotation uses a conservative speed
+bound and dynamic rotation stops at impact. This is not an angular momentum
+solver. Constraint projection and direct teleports are outside the sweep.

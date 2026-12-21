@@ -19,13 +19,17 @@ export function computeSubSteps(
       (v.y + (f.y * invMass + gravity.y) * h) ** 2 +
       (v.z + (f.z * invMass + gravity.z) * h) ** 2
     ));
-    const radius = shape.type === 'box'
-      ? Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z)
-      : shape.type === 'sphere' ? shape.radius
-      : Math.min(shape.radius, shape.radiusZ ?? shape.radius, shape.halfHeight);
+    const radius = innerRadius(shape);
     const stride = Math.max(1e-6, Math.min(radius, maxSubStepDistance));
     steps = Math.max(steps, Math.ceil(speed * dt / stride));
     if (steps >= limit) return limit;
   }
   return steps;
+}
+
+export function innerRadius(shape: RigidBody['shape']): number {
+  return shape.type === 'box'
+    ? Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z)
+    : shape.type === 'sphere' ? shape.radius
+    : Math.min(shape.radius, shape.radiusZ ?? shape.radius, shape.halfHeight);
 }

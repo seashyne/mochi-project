@@ -7,6 +7,7 @@
 
 export interface WasmPhysicsExports {
   memory: WebAssembly.Memory;
+  convex_cast: (record: number) => void;
   alloc_f32_buffer: (count: number) => number;
   free_f32_buffer: (ptr: number, count: number) => void;
   alloc_u8_buffer: (count: number) => number;
