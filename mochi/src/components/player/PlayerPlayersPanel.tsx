@@ -1,9 +1,11 @@
 // Live in-world player roster, server instance info + invite copy, and quick Mute/Report actions
 
 import React, { useState } from 'react';
-import { Users, Copy, Check, Flag, VolumeX, Volume2, Crown, Radio } from 'lucide-react';
+import { Users, Copy, Check, Flag, VolumeX, Volume2, Crown, Radio, UserPlus, UserCheck, Loader2 } from 'lucide-react';
 import type { PlayerPresence } from '../../api/types';
 import { useI18n } from '../../i18n/context';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useSocialStore } from '../../store/useSocialStore';
 
 export interface PlayerPlayersPanelProps {
   peers: PlayerPresence[];
@@ -29,7 +31,18 @@ export const PlayerPlayersPanel: React.FC<PlayerPlayersPanelProps> = ({
   onReportPlayer
 }) => {
   const { t } = useI18n();
+  const token = useAuthStore((s) => s.token);
+  const friends = useSocialStore((s) => s.friends);
+  const addCloudFriend = useSocialStore((s) => s.addCloudFriend);
   const [copied, setCopied] = useState(false);
+  const [addingPeerId, setAddingPeerId] = useState<string | null>(null);
+
+  const handleAddPeerFriend = async (peer: PlayerPresence) => {
+    if (!token || addingPeerId) return;
+    setAddingPeerId(peer.id);
+    await addCloudFriend(peer.id || peer.username, token);
+    setAddingPeerId(null);
+  };
 
   const copyInvite = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -117,7 +130,32 @@ export const PlayerPlayersPanel: React.FC<PlayerPlayersPanelProps> = ({
               </div>
 
               {!isSelf && (
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {token && (() => {
+                    const isFriend = friends.some(
+                      (f) => f.id === peer.id || (f.username && f.username.toLowerCase() === peer.username.toLowerCase())
+                    );
+                    return isFriend ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t.pages.friendsTitle}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={addingPeerId === peer.id}
+                        onClick={() => void handleAddPeerFriend(peer)}
+                        className="mochi-hud-btn px-2.5 text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30"
+                      >
+                        {addingPeerId === peer.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>{t.pages.add}</span>
+                      </button>
+                    );
+                  })()}
                   <button
                     type="button"
                     onClick={() => onToggleMutePeer(peer.id)}

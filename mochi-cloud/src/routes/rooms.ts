@@ -119,7 +119,24 @@ roomsRouter.get('/:id/assign', async (c) => {
     Number.isFinite(requested) && requested > 0
       ? requested
       : game?.maxPlayers ?? DEFAULT_ROOM_CAPACITY;
-  const shard = await pickRoomShard(c.env, roomId.toLowerCase().trim(), capacity);
+  const baseRoomId = roomId.toLowerCase().trim();
+  const requestedShard = c.req.query('shard');
+  const shard =
+    requestedShard !== undefined && /^\d+$/.test(requestedShard)
+      ? {
+          roomId: shardRoomId(baseRoomId.split('#')[0], Number(requestedShard)),
+          shard: Number(requestedShard),
+          players: 0,
+          capacity
+        }
+      : baseRoomId.includes('#')
+        ? {
+            roomId: baseRoomId,
+            shard: Number.isFinite(Number(baseRoomId.split('#')[1])) ? Number(baseRoomId.split('#')[1]) : 0,
+            players: 0,
+            capacity
+          }
+        : await pickRoomShard(c.env, baseRoomId, capacity);
   const preferDedicated = c.req.query('prefer') === 'dedicated';
   const regionHint = c.req.query('region') || c.req.header('cf-ipcountry') || null;
   const routing = resolveRoomTransport(c.env, {

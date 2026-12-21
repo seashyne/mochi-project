@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildRoomInviteUrl, RealtimeRoomClient } from '../../api/rooms';
+import { communitySocialApi } from '../../api/communitySocial';
 import type { PlayerPresence, RoomEvent } from '../../api/types';
 import { useAuthStore } from '../../store/useAuthStore';
 
@@ -53,6 +54,7 @@ export function mergeRosterWithSelf(
 
 export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRosterState {
   const localUser = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
   const [rawPeers, setRawPeers] = useState<PlayerPresence[]>([]);
   const [selfId, setSelfId] = useState<string | null>(null);
   const [shard, setShard] = useState<number | null>(null);
@@ -137,6 +139,20 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
 
     return roomClient.subscribe(handleEvent);
   }, [roomClient]);
+
+  // Publish live in_game presence with the resolved room shard so friends can 1-click Join the exact instance
+  useEffect(() => {
+    if (!roomClient || !token || shard === null) return;
+    const baseRoom = roomClient.roomId.split('#')[0].replace(/^room_/, '') || 'lobby';
+    const report = () => {
+      void communitySocialApi
+        .sendPresence({ status: 'in_game', gameId: baseRoom, shard }, token)
+        .catch(() => {});
+    };
+    report();
+    const timer = window.setInterval(report, 25_000);
+    return () => window.clearInterval(timer);
+  }, [roomClient, token, shard]);
 
   const toggleMutePeer = useCallback((peerId: string) => {
     setMutedPeerIds((prev) => {

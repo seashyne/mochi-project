@@ -34,10 +34,14 @@ export function useM29PortalSync(params: {
   useEffect(() => {
     if (!token) return;
     const report = () => {
-      const shard = typeof window !== 'undefined' ? readShardParam(window.location.search) : null;
-      const status = activeTab === 'player' ? 'in_game' : 'online';
+      const parsedShard = typeof window !== 'undefined' ? readShardParam(window.location.search) : undefined;
+      const inGame = activeTab === 'player';
+      const status = inGame ? 'in_game' : 'online';
       void communitySocialApi
-        .sendPresence({ status, gameId: activeTab === 'player' ? activeGameId : null, shard }, token)
+        .sendPresence(
+          { status, gameId: inGame ? (activeGameId || 'lobby') : null, shard: inGame ? (parsedShard ?? 0) : null },
+          token
+        )
         .catch(() => {});
     };
 

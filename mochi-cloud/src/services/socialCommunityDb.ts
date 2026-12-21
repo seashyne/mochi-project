@@ -95,11 +95,12 @@ export async function attachFriendPresence(
       if (!row) return { ...f, presence: 'offline' };
       const fresh = now - Date.parse(row.updated_at) <= PRESENCE_STALE_MS;
       const presence: PresenceStatus = fresh ? row.status : 'offline';
+      const fallbackTitle = row.game_id === 'lobby' ? 'Mochi Hub Lobby' : row.game_id;
       return {
         ...f,
         presence,
         currentGameId: presence === 'in_game' ? row.game_id : null,
-        currentGameTitle: presence === 'in_game' ? row.game_title : null,
+        currentGameTitle: presence === 'in_game' ? (row.game_title || fallbackTitle) : null,
         currentShard: presence === 'in_game' ? row.room_shard : null
       };
     });

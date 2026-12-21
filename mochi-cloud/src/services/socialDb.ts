@@ -103,6 +103,7 @@ export async function listFriends(db: D1Database, userId: string): Promise<Frien
 
 export async function addFriendship(db: D1Database, userId: string, friend: User): Promise<FriendRecord> {
   const now = new Date().toISOString();
+  // Mutual friendship: both accounts immediately see each other and can Join/Follow each other
   await db
     .prepare(
       `INSERT OR IGNORE INTO friendships (user_id, friend_id, created_at)
@@ -110,11 +111,19 @@ export async function addFriendship(db: D1Database, userId: string, friend: User
     )
     .bind(userId, friend.id, now)
     .run();
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO friendships (user_id, friend_id, created_at)
+       VALUES (?, ?, ?)`
+    )
+    .bind(friend.id, userId, now)
+    .run();
 
   return {
     id: friend.id,
     username: friend.username,
     displayName: friend.displayName,
+    avatarUrl: friend.avatarUrl ?? null,
     numericId: friend.numericId,
     role: friend.role,
     addedAt: now
@@ -123,6 +132,7 @@ export async function addFriendship(db: D1Database, userId: string, friend: User
 
 export async function removeFriendship(db: D1Database, userId: string, friendId: string): Promise<void> {
   await db.prepare(`DELETE FROM friendships WHERE user_id = ? AND friend_id = ?`).bind(userId, friendId).run();
+  await db.prepare(`DELETE FROM friendships WHERE user_id = ? AND friend_id = ?`).bind(friendId, userId).run();
 }
 
 export async function listMessageThreads(db: D1Database, userId: string): Promise<MessageThreadSummary[]> {

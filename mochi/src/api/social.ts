@@ -3,6 +3,16 @@
 import { defaultApiClient } from './client';
 import type { ChatMessage, SocialPresence, TradeStatus } from '../store/socialTypes';
 
+export interface CloudPlayerSearchResult {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl?: string | null;
+  numericId: number;
+  role: string;
+  isFriend: boolean;
+}
+
 export interface CloudFriend {
   id: string;
   username: string;
@@ -47,6 +57,16 @@ function authHeader(token?: string): RequestInit | undefined {
 }
 
 export const socialApi = {
+  async searchPlayers(query: string, token?: string): Promise<CloudPlayerSearchResult[]> {
+    const clean = query.trim();
+    if (!clean) return [];
+    const res = await defaultApiClient.get<{ players: CloudPlayerSearchResult[] }>(
+      `/api/v1/social/search?q=${encodeURIComponent(clean)}`,
+      authHeader(token)
+    );
+    return res.players || [];
+  },
+
   async listFriends(token?: string): Promise<CloudFriend[]> {
     const res = await defaultApiClient.get<{ friends: CloudFriend[] }>('/api/v1/social/friends', authHeader(token));
     return res.friends || [];

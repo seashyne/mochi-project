@@ -8,6 +8,7 @@ mod manifest;
 mod protocol;
 mod rigidbody;
 mod session;
+mod session_events;
 mod udp;
 mod world;
 mod ws;
@@ -23,7 +24,7 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use world::{AuthoritativeRoom, FIXED_TICK_HZ};
-use ws::write_ws_handshake;
+use ws::{percent_decode, write_ws_handshake};
 
 fn parse_query_param(query: &str, key: &str) -> Option<String> {
     for pair in query.split('&') {
@@ -31,7 +32,7 @@ fn parse_query_param(query: &str, key: &str) -> Option<String> {
         if it.next() == Some(key) {
             if let Some(val) = it.next() {
                 if !val.is_empty() {
-                    return Some(val.to_string());
+                    return Some(percent_decode(val));
                 }
             }
         }
@@ -44,10 +45,10 @@ fn extract_room_id(path: &str) -> String {
     let parts: Vec<&str> = trimmed.split('/').collect();
     // Supports /api/v1/rooms/:id/ws AND /rooms/:id
     if parts.len() >= 4 && parts[0] == "api" && parts[2] == "rooms" {
-        return parts[3].replace("%23", "#");
+        return percent_decode(parts[3]);
     }
     if parts.len() >= 2 && parts[0] == "rooms" {
-        return parts[1].replace("%23", "#");
+        return percent_decode(parts[1]);
     }
     "lobby#0".to_string()
 }
@@ -156,10 +157,10 @@ pub fn spawn_60hz_ticker(rooms: RoomMap, buses: BusMap) {
                         "data": { "tick": tick, "entries": deltas, "removed": [] }
                     })
                     .to_string();
-                    let _ = tx.send(OutboundMsg::Text(text));
+                    let _ = tx.send(OutboundMsg::TextNonBinary { exclude: None, text });
                 }
                 for ev_text in vm_events {
-                    let _ = tx.send(OutboundMsg::Text(ev_text));
+                    let _ = tx.send(OutboundMsg::Text { exclude: None, only: None, text: ev_text });
                 }
             }
         }

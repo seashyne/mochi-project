@@ -21,12 +21,13 @@ export interface RoomAssignmentPlan {
 /** Asks the control plane whether to connect to Edge DO or a regional 60 Hz Rust node. */
 export async function resolveRoomAssignment(
   roomId: string,
-  options?: { baseUrl?: string; preferDedicated?: boolean; region?: string }
+  options?: { baseUrl?: string; preferDedicated?: boolean; region?: string; shard?: number }
 ): Promise<RoomAssignmentPlan | null> {
   const base = (options?.baseUrl || resolveDefaultApiUrl()).trim().replace(/\/+$/, '');
   const qs = new URLSearchParams();
   if (options?.preferDedicated) qs.set('prefer', 'dedicated');
   if (options?.region) qs.set('region', options.region);
+  if (options?.shard !== undefined) qs.set('shard', String(options.shard));
   const query = qs.toString();
   try {
     const res = await fetch(`${base}/api/v1/rooms/${encodeURIComponent(roomId)}/assign${query ? `?${query}` : ''}`);
@@ -40,7 +41,7 @@ export async function resolveRoomAssignment(
 /** Converts an assigned transport endpoint (Edge DO relative path or Dedicated Rust URL) into a ws/wss URL. */
 export function buildAssignedWebSocketUrl(
   plan: Pick<RoomAssignmentPlan, 'endpoint'>,
-  params: { token?: string; playerId?: string; binary?: boolean; gameId?: string; accessCode?: string; fallbackBaseUrl?: string }
+  params: { token?: string; playerId?: string; username?: string; binary?: boolean; gameId?: string; accessCode?: string; fallbackBaseUrl?: string }
 ): string {
   const raw = plan.endpoint.trim();
   const absolute = /^https?:\/\//i.test(raw) || /^wss?:\/\//i.test(raw)
@@ -49,6 +50,7 @@ export function buildAssignedWebSocketUrl(
   const url = new URL(absolute.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:'));
   if (params.token) url.searchParams.set('token', params.token);
   if (params.playerId) url.searchParams.set('playerId', params.playerId);
+  if (params.username?.trim()) url.searchParams.set('username', params.username.trim());
   if (params.binary) url.searchParams.set('binary', '1');
   if (params.gameId) url.searchParams.set('gameId', params.gameId);
   if (params.accessCode?.trim()) url.searchParams.set('accessCode', params.accessCode.trim());
@@ -63,7 +65,8 @@ export function getRoomWebSocketUrl(
   binary?: boolean,
   gameId?: string,
   shard?: number,
-  accessCode?: string
+  accessCode?: string,
+  username?: string
 ): string {
   const base = (customBaseUrl || resolveDefaultApiUrl()).trim().replace(/\/+$/, '');
   const isSecure = base.startsWith('https:');
@@ -74,6 +77,7 @@ export function getRoomWebSocketUrl(
   const searchParams = new URLSearchParams();
   if (token) searchParams.set('token', token);
   if (playerId) searchParams.set('playerId', playerId);
+  if (username?.trim()) searchParams.set('username', username.trim());
   if (binary) searchParams.set('binary', '1');
   if (gameId) searchParams.set('gameId', gameId);
   if (shard !== undefined) searchParams.set('shard', String(shard));
@@ -123,7 +127,8 @@ export class RealtimeRoomClient {
     private gameId?: string,
     private shard?: number,
     private accessCode?: string,
-    private explicitEndpoint?: string
+    private explicitEndpoint?: string,
+    private username?: string
   ) {}
 
   public getTransportPlan(): RoomAssignmentPlan | null {
@@ -188,42 +193,24 @@ export class RealtimeRoomClient {
 
   public async connect(): Promise<void> {
     const fallbackUrl = getRoomWebSocketUrl(
-      this.roomId,
-      this.token,
-      this.playerId,
-      this.baseUrl,
-      this.binary,
-      this.gameId,
-      this.shard,
-      this.accessCode
+      this.roomId, this.token, this.playerId, this.baseUrl, this.binary, this.gameId, this.shard, this.accessCode, this.username
     );
 
     if (this.explicitEndpoint) {
       const target = buildAssignedWebSocketUrl(
         { endpoint: this.explicitEndpoint },
-        {
-          token: this.token,
-          playerId: this.playerId,
-          binary: this.binary,
-          gameId: this.gameId,
-          accessCode: this.accessCode,
-          fallbackBaseUrl: this.baseUrl
-        }
+        { token: this.token, playerId: this.playerId, username: this.username, binary: this.binary, gameId: this.gameId, accessCode: this.accessCode, fallbackBaseUrl: this.baseUrl }
       );
       return this.openSocket(target, 6000);
     }
 
     // Consult the control plane hybrid router when not joining a private accessCode room
     if (!this.accessCode && typeof fetch === 'function') {
-      const plan = await resolveRoomAssignment(this.roomId, { baseUrl: this.baseUrl });
+      const plan = await resolveRoomAssignment(this.roomId, { baseUrl: this.baseUrl, shard: this.shard });
       if (plan && plan.transport === 'dedicated-rust' && plan.endpoint) {
         this.assignedPlan = plan;
         const dedicatedUrl = buildAssignedWebSocketUrl(plan, {
-          token: this.token,
-          playerId: this.playerId,
-          binary: this.binary,
-          gameId: this.gameId,
-          fallbackBaseUrl: this.baseUrl
+          token: this.token, playerId: this.playerId, username: this.username, binary: this.binary, gameId: this.gameId, fallbackBaseUrl: this.baseUrl
         });
         try {
           await this.openSocket(dedicatedUrl, 4500);

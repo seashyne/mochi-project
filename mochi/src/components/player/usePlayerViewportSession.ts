@@ -122,7 +122,19 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     const input = new InputController();
     const multiplayer = new MultiplayerManager();
     const playerId = userId || `player_${Math.random().toString(36).substring(2, 7)}`;
-    const roomClient = new RealtimeRoomClient(roomId, token || undefined, playerId, undefined, true, activeGame?.id, readShardParam(), readAccessCodeParam());
+    multiplayer.setLocalPlayerId(playerId);
+    const roomClient = new RealtimeRoomClient(
+      roomId,
+      token || undefined,
+      playerId,
+      undefined,
+      true,
+      activeGame?.id,
+      readShardParam(),
+      readAccessCodeParam(),
+      undefined,
+      playerName
+    );
 
     const playerBody = createPlayerRigidBody(playerId);
     engine.getPhysicsWorld().addBody(playerBody);

@@ -6,72 +6,23 @@ import type { MochiEnv } from '../src/types/env';
 import { signToken } from '../src/middleware/auth';
 
 interface MemUser {
-  id: string;
-  numeric_id: number;
-  username: string;
-  email: string;
-  password_hash: string;
-  display_name: string | null;
-  role: string;
-  is_banned: number;
-  is_verified: number;
-  created_at: string;
-  updated_at: string;
+  id: string; numeric_id: number; username: string; email: string; password_hash: string;
+  display_name: string | null; role: string; is_banned: number; is_verified: number;
+  created_at: string; updated_at: string;
 }
 
 function createSocialDb(): D1Database {
   const users: MemUser[] = [
-    {
-      id: 'u_alice',
-      numeric_id: 10001,
-      username: 'alice',
-      email: 'alice@example.com',
-      password_hash: 'hash',
-      display_name: 'Alice',
-      role: 'creator',
-      is_banned: 0,
-      is_verified: 1,
-      created_at: '2026-11-20T00:00:00.000Z',
-      updated_at: '2026-11-20T00:00:00.000Z'
-    },
-    {
-      id: 'u_bob',
-      numeric_id: 10002,
-      username: 'bob',
-      email: 'bob@example.com',
-      password_hash: 'hash',
-      display_name: 'Bob Builder',
-      role: 'user',
-      is_banned: 0,
-      is_verified: 1,
-      created_at: '2026-11-20T00:00:00.000Z',
-      updated_at: '2026-11-20T00:00:00.000Z'
-    }
+    { id: 'u_alice', numeric_id: 10001, username: 'alice', email: 'alice@example.com', password_hash: 'hash', display_name: 'Alice', role: 'creator', is_banned: 0, is_verified: 1, created_at: '2026-11-20T00:00:00.000Z', updated_at: '2026-11-20T00:00:00.000Z' },
+    { id: 'u_bob', numeric_id: 10002, username: 'bob', email: 'bob@example.com', password_hash: 'hash', display_name: 'Bob Builder', role: 'user', is_banned: 0, is_verified: 1, created_at: '2026-11-20T00:00:00.000Z', updated_at: '2026-11-20T00:00:00.000Z' }
   ];
   const friendships: Array<{ user_id: string; friend_id: string; created_at: string }> = [];
-  const dms: Array<{
-    id: string;
-    sender_id: string;
-    recipient_id: string;
-    body: string;
-    is_read: number;
-    created_at: string;
-  }> = [];
+  const dms: Array<{ id: string; sender_id: string; recipient_id: string; body: string; is_read: number; created_at: string }> = [];
   const shopItems = [{ id: 'hat_crown', name: 'Royal Crown', slot: 'hat' }];
   const inventory: Array<{ user_id: string; item_id: string; acquired_at: string; price_paid: number }> = [
     { user_id: 'u_alice', item_id: 'hat_crown', acquired_at: '2026-11-20T00:00:00.000Z', price_paid: 120 }
   ];
-  const trades: Array<{
-    id: string;
-    sender_id: string;
-    recipient_id: string;
-    item_id: string;
-    item_name: string;
-    note: string | null;
-    status: string;
-    created_at: string;
-    updated_at: string;
-  }> = [];
+  const trades: Array<{ id: string; sender_id: string; recipient_id: string; item_id: string; item_name: string; note: string | null; status: string; created_at: string; updated_at: string }> = [];
 
   const exec = (sql: string, args: unknown[]) => {
     const q = sql.replace(/\s+/g, ' ').trim();
@@ -83,6 +34,23 @@ function createSocialDb(): D1Database {
     }
     if (q.startsWith('SELECT * FROM users WHERE LOWER(username) =') || q.startsWith('SELECT * FROM users WHERE username =')) {
       return { results: users.filter((u) => u.username.toLowerCase() === String(args[0]).toLowerCase()) };
+    }
+    if (q.includes('FROM users u') && q.includes('AS is_friend')) {
+      const viewerId = String(args[0]);
+      const term = String(args[2]).replace(/%/g, '').toLowerCase();
+      return {
+        results: users
+          .filter((u) => u.id !== viewerId && (u.username.toLowerCase().includes(term) || (u.display_name || '').toLowerCase().includes(term) || String(u.numeric_id).includes(term)))
+          .map((u) => ({
+            id: u.id,
+            username: u.username,
+            display_name: u.display_name,
+            avatar_url: null,
+            numeric_id: u.numeric_id,
+            role: u.role,
+            is_friend: friendships.some((f) => f.user_id === viewerId && f.friend_id === u.id) ? 1 : 0
+          }))
+      };
     }
     if (q.includes('FROM friendships f')) {
       const uid = args[0];
@@ -242,6 +210,21 @@ describe('Cloud Social & Trade Routes', () => {
     }, env);
     const data = (await list.json()) as { friends: Array<{ username: string }> };
     expect(data.friends.map((f) => f.username)).toEqual(['bob']);
+
+    // Mutual friendship: Bob also immediately sees Alice
+    const bobList = await app.request('/api/v1/social/friends', {
+      headers: { Authorization: `Bearer ${bobToken}` }
+    }, env);
+    const bobFriends = (await bobList.json()) as { friends: Array<{ username: string }> };
+    expect(bobFriends.friends.map((f) => f.username)).toEqual(['alice']);
+
+    // Live player search marks existing friend as isFriend=true
+    const searchRes = await app.request('/api/v1/social/search?q=bo', {
+      headers: { Authorization: `Bearer ${aliceToken}` }
+    }, env);
+    expect(searchRes.status).toBe(200);
+    const searchData = (await searchRes.json()) as { players: Array<{ username: string; isFriend: boolean }> };
+    expect(searchData.players).toEqual([expect.objectContaining({ username: 'bob', isFriend: true })]);
   });
 
   it('starts empty message threads with zero fake seeds and supports real DM exchange', async () => {
