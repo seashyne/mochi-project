@@ -2,6 +2,7 @@
 import { advanceContinuous, type CcdMode } from './continuous';
 
 import { CollisionManifold, PhysicsVec3, RaycastHit, TriggerEvent } from './types';
+import { sweptMove } from './sweptMove';
 import { computeSubSteps } from './substeps';
 import { RigidBody } from './body';
 import { ColliderUtils } from './collider';
@@ -41,6 +42,7 @@ export class PhysicsWorld {
 
   private bodies: Map<string, RigidBody> = new Map();
   private triggerListeners: Set<TriggerListener> = new Set();
+  private pendingTouches = new Set<string>();
   private triggers = new TriggerTracker();
   private constraintSolver = new ConstraintSolver();
   private broadphase = new SpatialHash();
@@ -64,6 +66,9 @@ export class PhysicsWorld {
 
   public removeBody(id: string): void {
     this.bodies.delete(id);
+    for (const key of this.pendingTouches) {
+      if (key.startsWith(id + '__') || key.endsWith('__' + id)) this.pendingTouches.delete(key);
+    }
     this.cachedList = null;
   }
 
@@ -100,6 +105,7 @@ export class PhysicsWorld {
     this.bodies.clear();
     this.bodyOrder.clear();
     this.cachedList = null;
+    this.pendingTouches.clear();
     this.triggers.clear();
     this.constraintSolver.clear();
     this.triggerListeners.clear();
@@ -107,12 +113,18 @@ export class PhysicsWorld {
     this.wasmBroadphase.dispose();
   }
 
+  /** Clip a scripted displacement at the first obstacle. Returns the fraction travelled. */
+  public moveSwept(body: RigidBody, delta: PhysicsVec3, ignoreBodyId?: string): number {
+    return sweptMove(body, delta, this.list(), ignoreBodyId, this.allowPlayerCollisions, this.pendingTouches);
+  }
+
   public step(dt: number): void {
     if (!Number.isFinite(dt) || dt <= 0) return;
     this.constraintSolver.captureAnchors(this.bodies);
     const steps = computeSubSteps(this.bodies.values(), dt, this.gravity, this.maxSubSteps, this.maxSubStepDistance);
     const h = dt / steps;
-    const overlaps = new Set<string>();
+    const overlaps = this.pendingTouches;
+    this.pendingTouches = new Set<string>();
 
     for (let i = 0; i < steps; i++) {
       this.substep(h, overlaps, i === 0, i === steps - 1);

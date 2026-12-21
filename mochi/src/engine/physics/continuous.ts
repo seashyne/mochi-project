@@ -1,10 +1,10 @@
 // Time-ordered world advancement. Recompute trajectories after every impact;
 // a ray along the original trajectory would incorrectly fire occluded triggers.
-import type { RigidBody } from './body';
+import { RigidBody } from './body';
 import { angularBound, convexCast, type Impact } from './convexCast';
 import { CollisionDetector } from './collision';
 import { Vec3Math as V } from './math';
-import { resolveVelocityContactTs } from './wasmSolver';
+import { approach, respond } from './impactResponse';
 import { innerRadius } from './substeps';
 import type { AABB } from './types';
 
@@ -64,8 +64,7 @@ function earliest(bodies: RigidBody[], dt: number, overlaps: Set<string>, player
         triggers.push([hit.time, a.isTrigger ? `${a.id}__${b.id}` : `${b.id}__${a.id}`]);
         continue;
       }
-      const closing = V.dot(V.subtract(a.velocity, b.velocity), hit.normal);
-      if (!hit.time && closing + angularBound(a) + angularBound(b) <= 1e-9) continue;
+      if (!hit.time && approach(a, b, hit.normal) <= 1e-9) continue;
       if (hit.time < first - 1e-12) hits.length = 0;
       first = Math.min(first, hit.time);
       hits.push({ ...hit, a, b });
@@ -75,39 +74,40 @@ function earliest(bodies: RigidBody[], dt: number, overlaps: Set<string>, player
   return hits;
 }
 
-function respond({ a, b, normal }: Contact, threshold: number) {
-  // The discrete solver uses centre impulses. Arrest rotating dynamic colliders
-  // at the safe orientation and let driven rotors push at their speed bound.
-  for (const body of [a, b]) {
-    if (body.type === 'dynamic' && angularBound(body)) V.set(body.angularVelocity, 0, 0, 0);
-  }
-  const spin = angularBound(a) + angularBound(b);
-  const closing = V.dot(V.subtract(a.velocity, b.velocity), normal);
-  if (spin && closing <= -spin + 1e-9) return;
-  resolveVelocityContactTs({
-    bodyA: a, bodyB: b, normal, depth: 0, contactPoint: V.lerp(a.position, b.position, 0.5)
-  }, true, threshold);
-  if (spin) {
-    const speed = V.dot(V.subtract(b.velocity, a.velocity), normal);
-    const impulse = V.scale(normal, Math.max(0, spin - speed) / (a.invMass + b.invMass));
-    a.applyImpulse(V.scale(impulse, -1));
-    b.applyImpulse(impulse);
-  }
-}
-
 export function advanceContinuous(
   bodies: RigidBody[], dt: number, first: boolean, overlaps: Set<string>,
   players: boolean, threshold: number, mode: CcdMode
 ): void {
   let remaining = dt;
-  // Fail closed for pathological impact chains rather than tunnelling through
-  // the final obstacle. Simultaneous contacts consume a single event.
-  for (let event = 0; event < 32 && remaining > 0; event++) {
-    const hits = mode === 'off' ? [] : earliest(bodies, remaining, overlaps, players, mode);
+  // Each mover has its own bound. An exhausted mover remains a stationary
+  // obstacle for the rest of this substep. Its live state resumes next step.
+  let active = bodies;
+  let counts: Map<RigidBody, number> | undefined;
+  let start = first;
+  while (remaining > 0) {
+    const hits = mode === 'off' ? [] : earliest(active, remaining, overlaps, players, mode);
     const fraction = hits.length ? Math.min(1, hits[0].time) : 1;
-    for (const body of bodies) body.integratePosition(remaining * fraction, first && event === 0);
+    for (const body of active) body.integratePosition(remaining * fraction, start);
     if (!hits.length) return;
-    for (const hit of hits) respond(hit, threshold);
+    start = false;
+    counts ??= new Map();
     remaining *= 1 - fraction;
+    const touched = new Set<RigidBody>();
+    for (const { a, b, normal } of hits) {
+      respond(a, b, normal, threshold);
+      if (a.type !== 'static') touched.add(a);
+      if (b.type !== 'static') touched.add(b);
+    }
+    for (const body of touched) {
+      const count = (counts.get(body) ?? 0) + 1;
+      counts.set(body, count);
+      if (count < 32 || !remaining) continue;
+      if (active === bodies) active = bodies.slice();
+      active[active.indexOf(body)] = new RigidBody({
+        id: body.id, type: 'static', position: body.position, rotation: body.rotation,
+        shape: body.shape, material: body.material, userData: body.userData,
+        canTouch: body.canTouch, canQuery: body.canQuery
+      });
+    }
   }
 }

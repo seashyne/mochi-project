@@ -124,10 +124,14 @@ export class CharacterPhysicsController {
 
     // Platform riding: inherit moving platform velocity if standing on one
     if (standingBody && standingBody.type === 'kinematic') {
-      this.body.position.x += standingBody.velocity.x * dt;
-      this.body.position.y += standingBody.velocity.y * dt;
-      this.body.position.z += standingBody.velocity.z * dt;
-      this.body.updateAABB();
+      const delta = Vec3Math.scale(standingBody.velocity, dt);
+      if (this.world.ccdMode === 'off') {
+        const p = Vec3Math.add(this.body.position, delta);
+        Vec3Math.set(this.body.position, p.x, p.y, p.z);
+        this.body.updateAABB();
+      } else if (Vec3Math.lengthSq(delta) > 0) {
+        this.world.moveSwept(this.body, delta, standingBody.id);
+      }
     }
 
     // Jump handling with coyote time and input buffering

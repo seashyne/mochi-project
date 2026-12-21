@@ -151,7 +151,11 @@ The real-time loop stays in process on desktop and web. The fallback mirrors
 support mapping, simplex reduction and conservative advancement. Auto mode
 activates at one quarter of the moving collider's inner radius per substep,
 including a bound on angular travel. Use world.ccdMode = 'always' for slow
-grazing contacts or 'off' for the discrete path. A substep stops at the last
-safe pose after 32 impact groups. Driven rotation uses a conservative speed
-bound and dynamic rotation stops at impact. This is not an angular momentum
-solver. Constraint projection and direct teleports are outside the sweep.
+grazing contacts or 'off' for the discrete path.
+Each mover pauses independently after 32 impact groups per substep.
+Rotating contacts use local surface speeds and scalar inverse inertia.
+A stationary pivot hitting fixed scenery without bounce loses only its
+blocked rotation. The event response stays inline in TypeScript, with
+convex casts in WASM. Platform carry uses PhysicsWorld.moveSwept against
+a snapshot and queues touch events for the next step. Direct teleports
+and constraint projection remain outside the sweep.
