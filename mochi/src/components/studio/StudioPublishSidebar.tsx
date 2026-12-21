@@ -20,18 +20,20 @@ export interface StudioPublishSidebarProps {
   gameVersion: string;
   publishVersion: string | null;
   gameId: string | null;
+  gameNumericId?: number | null;
   snapshotCount: number;
   releaseCount: number;
   objects: StudioObject[];
 }
 
 export const StudioPublishSidebar: React.FC<StudioPublishSidebarProps> = ({
-  t, tab, onTabChange, title, slug, coverUrl, gameVersion, publishVersion, gameId,
+  t, tab, onTabChange, title, slug, coverUrl, gameVersion, publishVersion, gameId, gameNumericId = null,
   snapshotCount, releaseCount, objects
 }) => {
   const [copied, setCopied] = useState(false);
   const hasSpawn = objects.some((o) => o.type === 'spawn');
-  const rawPlayUrl = gameId ? resolvePlayerExternalUrl(gameId) : null;
+  const shareTarget = gameNumericId ? String(gameNumericId) : gameId;
+  const rawPlayUrl = shareTarget ? resolvePlayerExternalUrl(shareTarget) : null;
   const playUrl = rawPlayUrl
     ? rawPlayUrl.startsWith('http')
       ? rawPlayUrl
@@ -84,7 +86,7 @@ export const StudioPublishSidebar: React.FC<StudioPublishSidebarProps> = ({
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-studio-text truncate">{title.trim() || 'Untitled Experience'}</h2>
             <p className="text-[11px] font-mono text-studio-muted truncate">
-              /{slug.trim() || 'experience'} · v{gameVersion || '1.0.0'}
+              {gameNumericId ? `ID #${gameNumericId}` : `/${slug.trim() || 'experience'}`} · v{gameVersion || '1.0.0'}
             </p>
           </div>
           {playUrl && (

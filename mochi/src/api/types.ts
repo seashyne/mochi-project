@@ -38,6 +38,7 @@ export type GamePlayability = 'public' | 'friends' | 'private';
 
 export interface GameSummary {
   id: string;
+  numericId?: number;
   slug: string;
   title: string;
   description: string | null;
@@ -87,6 +88,7 @@ export interface AdminUserItem {
 // Admin Backoffice game record returned by /api/v1/admin/games
 export interface AdminGameItem {
   id: string;
+  numericId?: number;
   slug: string;
   title: string;
   description: string | null;

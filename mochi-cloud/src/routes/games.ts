@@ -19,6 +19,7 @@ import {
   canAccessGamePlayability
 } from '../services/db';
 import { linkDraftPublishedVersion } from '../services/draftDb';
+import { allocateNextGameNumericId } from '../services/gameIdGen';
 import { canEditGroupProject, canManageGroupGame } from '../services/groupStudioDb';
 import { extractGameMetaFromSettings } from '../services/experienceSettingsValidation';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
@@ -116,8 +117,10 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       return c.json({ error: 'Forbidden: Only group owners or developers can create group games' }, 403);
     }
     const now = new Date().toISOString();
+    const numericId = await allocateNextGameNumericId(c.env.DB);
     const newGame: Game = {
-      id: crypto.randomUUID(),
+      id: String(numericId),
+      numericId,
       slug: finalSlug,
       title: title.trim(),
       description: typeof description === 'string' ? description.trim() || null : null,

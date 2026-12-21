@@ -76,6 +76,7 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
   const [tab, setTab] = useState<PublishManagerTabType>('publish');
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
+  const [linkedNumericId, setLinkedNumericId] = useState<number | null>(null);
   const mediaTouchedRef = React.useRef({ cover: false, video: false });
   const [snapshots, setSnapshots] = useState<StudioProjectSnapshot[]>([]);
   const [releases, setReleases] = useState<MergedPublishedRelease[]>([]);
@@ -117,6 +118,7 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
     try {
       const detail = await gamesApi.get(effectiveGameId, token).catch(() => null);
       if (seq !== reloadSeqRef.current) return;
+      if (typeof detail?.game?.numericId === 'number' && detail.game.numericId > 0) setLinkedNumericId(detail.game.numericId);
       if (!mediaTouchedRef.current.cover && detail?.game?.thumbnailUrl) setCoverUrl(detail.game.thumbnailUrl);
       if (!mediaTouchedRef.current.video && detail?.game?.previewVideoUrl) setPreviewVideoUrl(detail.game.previewVideoUrl);
       setReleases(
@@ -143,6 +145,8 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
   const effectiveSaveVersion = saveVersion ?? localMeta.saveVersion ?? 1;
   const effectiveGameVersion = gameVersion ?? versionNumber ?? '1.0.0';
   const effectiveGameId = gameId !== undefined ? gameId : (localMeta.gameId ?? null);
+  const effectiveNumericId =
+    linkedNumericId ?? (effectiveGameId && /^\d+$/.test(effectiveGameId) ? Number(effectiveGameId) : null);
   const effectivePublishVersion =
     publishVersion !== undefined
       ? publishVersion
@@ -190,7 +194,8 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <StudioPublishSidebar
           t={studioT} tab={tab} onTabChange={setTab} title={title} slug={slug} coverUrl={coverUrl}
-          gameVersion={effectiveGameVersion} publishVersion={effectivePublishVersion} gameId={effectiveGameId}
+          gameVersion={effectiveGameVersion} publishVersion={effectivePublishVersion}
+          gameId={effectiveGameId} gameNumericId={effectiveNumericId}
           snapshotCount={snapshots.length} releaseCount={releases.length} objects={objects}
         />
 
@@ -210,7 +215,7 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
             <StudioPublishStatusBar
               t={studioT} saveVersion={effectiveSaveVersion} gameVersion={effectiveGameVersion}
               publishVersion={effectivePublishVersion} publishedVersionId={effectivePublishedVersionId}
-              gameId={effectiveGameId} isDirty={isDirty}
+              gameId={effectiveGameId} gameNumericId={effectiveNumericId} isDirty={isDirty}
             />
 
             {tab === 'publish' && (
@@ -235,7 +240,8 @@ export const StudioPublishPage: React.FC<StudioPublishPageProps> = ({
                   <StudioPublishForm
                     title={title} slug={slug} versionNumber={effectiveGameVersion}
                     description={description} changelog={changelog}
-                    isRepublish={Boolean(effectiveGameId)} publishedGameId={effectiveGameId}
+                    isRepublish={Boolean(effectiveGameId)}
+                    publishedGameId={effectiveNumericId ? String(effectiveNumericId) : effectiveGameId}
                     objects={objects} publishNotice={notice} isPublishing={isPublishing}
                     publishProgress={progress} onTitleChange={onTitleChange} onSlugChange={onSlugChange}
                     onVersionChange={onVersionChange} onDescChange={onDescriptionChange}

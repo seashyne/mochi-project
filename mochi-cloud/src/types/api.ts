@@ -37,6 +37,7 @@ export type ExperiencePlayability = 'public' | 'friends' | 'private';
 
 export interface Game {
   id: string;
+  numericId?: number;
   slug: string;
   title: string;
   description: string | null;

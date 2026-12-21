@@ -178,6 +178,7 @@ export function useStudioPublish(
         const resolvedGame = pubVer.game ?? createdGame;
         const publishedGame: GameSummary = {
           id: resolvedGame?.id ?? targetGameId,
+          numericId: resolvedGame?.numericId ?? (/^\d+$/.test(targetGameId) ? Number(targetGameId) : undefined),
           slug: resolvedGame?.slug ?? gameSlug,
           title: resolvedGame?.title ?? input.title.trim(),
           description: resolvedGame?.description ?? (input.description.trim() || null),

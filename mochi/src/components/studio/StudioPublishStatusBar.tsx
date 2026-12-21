@@ -127,6 +127,7 @@ export interface StudioPublishStatusBarProps {
   publishVersion: string | null;
   publishedVersionId?: string | null;
   gameId: string | null;
+  gameNumericId?: number | null;
   isDirty?: boolean;
 }
 
@@ -137,6 +138,7 @@ export const StudioPublishStatusBar: React.FC<StudioPublishStatusBarProps> = ({
   publishVersion,
   publishedVersionId,
   gameId,
+  gameNumericId = null,
   isDirty = false
 }) => {
   const hasPendingChanges = Boolean(
@@ -187,7 +189,7 @@ export const StudioPublishStatusBar: React.FC<StudioPublishStatusBarProps> = ({
           data-testid="publish-linked-game-id"
           className="px-2.5 py-0.5 rounded-lg bg-studio-bg/80 border border-studio-border/50 text-[11px] text-studio-text font-mono truncate max-w-[260px]"
         >
-          {gameId || t.publishGameIdUnlinked}
+          {gameNumericId ? `ID #${gameNumericId}` : gameId || t.publishGameIdUnlinked}
         </code>
       </div>
     </div>
