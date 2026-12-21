@@ -135,9 +135,10 @@ export class CharacterPhysicsController {
       ? this.config.jumpBufferSec
       : Math.max(0, this.jumpBufferTimer - dt);
 
-    if (this.jumpBufferTimer > 0 && (this.isGrounded || this.coyoteTimer > 0)) {
+    if ((wantsJump || this.jumpBufferTimer > 0) && (this.isGrounded || this.coyoteTimer > 0)) {
       this.body.velocity.y = this.config.jumpVelocity;
       this.isGrounded = false;
+      this.standingOnBodyId = null;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
     }
@@ -238,39 +239,20 @@ export class CharacterPhysicsController {
   }
 
   private checkGrounded(dt: number): void {
-    const rising = this.body.velocity.y > 0.1;
-    const contact = this.probeGround();
-
-    if (contact && !rising) {
+    // One batch covers the ordinary probes and the extra ledge snap range.
+    const contact = this.body.velocity.y > 0.1 ? null : this.probeGround(this.config.groundSnapDistance);
+    if (contact) {
+      const drop = contact.distance - (this.config.groundRayLength + GROUND_SKIN);
+      if (drop > 0) {
+        this.body.position.y -= drop;
+        this.body.updateAABB();
+      }
       this.stand(contact.bodyId);
       return;
     }
-
-    // Walking off a small ledge: snap down instead of going airborne for a frame.
-    if (!rising && this.snapToGround()) return;
-
     this.isGrounded = false;
     this.standingOnBodyId = null;
     this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
-  }
-
-  private snapToGround(): boolean {
-    const contact = this.probeGround(this.config.groundSnapDistance);
-    if (!contact) return false;
-
-    const drop = contact.distance - (this.config.groundRayLength + GROUND_SKIN);
-    if (drop <= 0) {
-      this.stand(contact.bodyId);
-      return true;
-    }
-    if (drop > this.config.groundSnapDistance) return false;
-
-    const impact = Math.max(this.lastAirFallSpeed, -this.body.velocity.y);
-    this.body.position.y -= drop;
-    this.body.velocity.y = 0;
-    this.body.updateAABB();
-    this.stand(contact.bodyId, impact);
-    return true;
   }
 
   private stand(

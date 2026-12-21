@@ -178,7 +178,7 @@ export class RigidBody {
     return this.aabb;
   }
 
-  public integrateVelocity(dt: number, gravity: PhysicsVec3): void {
+  public integrateVelocity(dt: number, gravity: PhysicsVec3, finalStep = true): void {
     if (this.type !== 'dynamic') return;
 
     // Apply gravity acceleration
@@ -192,11 +192,6 @@ export class RigidBody {
     this.velocity.y *= dampingFactor;
     this.velocity.z *= dampingFactor;
 
-    // Clear accumulated external forces
-    this.force.x = 0;
-    this.force.y = 0;
-    this.force.z = 0;
-
     // Integrate torque and angular damping
     this.angularVelocity.x += this.torque.x * this.invInertia * dt;
     this.angularVelocity.y += this.torque.y * this.invInertia * dt;
@@ -205,15 +200,17 @@ export class RigidBody {
     this.angularVelocity.x *= angDamp;
     this.angularVelocity.y *= angDamp;
     this.angularVelocity.z *= angDamp;
-    this.torque.x = 0;
-    this.torque.y = 0;
-    this.torque.z = 0;
+    // External loads act for the entire world tick, including every substep.
+    if (finalStep) {
+      this.force.x = this.force.y = this.force.z = 0;
+      this.torque.x = this.torque.y = this.torque.z = 0;
+    }
   }
 
-  public integratePosition(dt: number): void {
+  public integratePosition(dt: number, firstStep = true): void {
     if (this.type === 'static') return;
 
-    this.prevPosition = Vec3Math.clone(this.position);
+    if (firstStep) this.prevPosition = Vec3Math.clone(this.position);
     this.position.x += this.velocity.x * dt;
     this.position.y += this.velocity.y * dt;
     this.position.z += this.velocity.z * dt;
