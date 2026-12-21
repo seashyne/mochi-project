@@ -100,7 +100,7 @@ export const StudioThemePicker: React.FC<StudioThemePickerProps> = ({
       </div>
 
       {/* 6 Visual Mini-IDE Surface Preview Cards */}
-      <div className={`grid gap-2.5 ${compact ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'}`}>
+      <div className={`studio-theme-grid grid gap-2.5 ${compact ? "studio-theme-compact" : ""}`}>
         {STUDIO_SURFACE_THEMES.map((item) => {
           const active = effectiveSurface === item.id;
           const p = item.preview;
@@ -111,9 +111,9 @@ export const StudioThemePicker: React.FC<StudioThemePickerProps> = ({
               data-testid={`studio-surface-card-${item.id}`}
               aria-pressed={active}
               onClick={() => handleSelectTheme(item)}
-              className={`group relative text-left rounded-xl p-2 border transition-studio-transform duration-fast ease-studio-out ${
+              className={`group relative text-start rounded-[var(--studio-radius-panel)] p-2 border transition-studio-transform duration-fast ease-studio-out ${
                 active
-                  ? 'border-studio-accent bg-studio-accent/12 ring-1 ring-studio-accent/45'
+                  ? 'border-studio-accent bg-studio-accent/[0.12] ring-1 ring-studio-accent/45'
                   : 'border-studio-border bg-studio-bg/80 hover:border-studio-accent/60 hover:bg-studio-card/70'
               }`}
             >
@@ -136,7 +136,7 @@ export const StudioThemePicker: React.FC<StudioThemePickerProps> = ({
                 </div>
                 <div className="flex-1 flex min-h-0">
                   <div
-                    className="w-6 p-1 flex flex-col gap-1 border-r"
+                    className="w-6 p-1 flex flex-col gap-1 border-e"
                     style={{ backgroundColor: p.sidebar, borderColor: p.border }}
                   >
                     <span className="h-1.5 w-full rounded-sm" style={{ backgroundColor: p.accent }} />

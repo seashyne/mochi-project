@@ -1,4 +1,4 @@
-// Roblox Creator Hub-inspired left navigation rail for the full-screen Studio Publish page:
+// Navigation rail for the full-screen Mochi Studio Publish page:
 // live storefront preview card, section navigation, quick player launch, and launch readiness checklist.
 
 import React, { useState } from 'react';
@@ -63,7 +63,7 @@ export const StudioPublishSidebar: React.FC<StudioPublishSidebarProps> = ({
   ];
 
   return (
-    <aside className="hidden lg:flex w-72 shrink-0 flex-col border-e border-studio-border/60 bg-studio-panel/60 p-4 gap-5 overflow-y-auto studio-scroll">
+    <aside className="studio-publish-rail hidden lg:flex w-72 shrink-0 flex-col border-e border-studio-border/60 bg-studio-panel/60 p-4 gap-5 overflow-y-auto studio-scroll">
       {/* Live Player Storefront Card Preview */}
       <div className="rounded-2xl bg-studio-card border border-studio-border/60 overflow-hidden">
         <div className="relative aspect-video w-full bg-studio-bg flex items-center justify-center overflow-hidden">
@@ -121,6 +121,7 @@ export const StudioPublishSidebar: React.FC<StudioPublishSidebarProps> = ({
             <button
               key={item.id}
               type="button"
+              aria-current={active ? "page" : undefined}
               onClick={() => onTabChange(item.id)}
               className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-studio-transform duration-fast ease-studio-out ${
                 active

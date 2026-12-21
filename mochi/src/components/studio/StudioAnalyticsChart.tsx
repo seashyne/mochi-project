@@ -54,7 +54,7 @@ export const StudioRevenueChart: React.FC<{
               <div className="w-full h-28 rounded-t-md bg-studio-bg/70 relative overflow-hidden flex items-end">
                 <div
                   style={{ height: `${point.grossCoins > 0 ? pct : 3}%` }}
-                  className={`w-full rounded-t-md transition-all ${
+                  className={`w-full rounded-t-md studio-revenue-bar ${
                     point.grossCoins > 0
                       ? isHover ? 'bg-studio-accent' : 'bg-studio-accent/55'
                       : 'bg-studio-border/60'

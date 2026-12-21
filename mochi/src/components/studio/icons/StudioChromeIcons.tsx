@@ -118,89 +118,50 @@ export const IconSvcTest: React.FC<StudioIconProps> = ({ className }) => (
   </svg>
 );
 
-// ---- Activity Rail, Dock Tabs & Viewport Aux Icons (bold 2px strokes for razor-sharp legibility) ----
-export const IconNavMap: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <path d="M3.5 6.2 9 4l6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2V6.2Z" fill={tint(T.accent, 0.28)} stroke={solid(T.accent)} strokeWidth="1.95" strokeLinejoin="round" />
-    <path d="M9 4v13.8M15 6.2V20" stroke={solid(T.accent)} strokeOpacity="0.8" strokeWidth="1.65" />
-    <circle cx="12" cy="11" r="2.2" fill={solid(T.warning)} />
-  </svg>
-);
+// ---- Activity Rail, Dock Tabs & Viewport Aux Icons ----
+function navigationIcon(name: string, color: string, outline: string, detail: string) {
+  const Icon: React.FC<StudioIconProps> = ({ className }) => (
+    <svg {...base(className)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={outline} fill={tint(color, 0.16)} stroke={solid(color)} />
+      <path d={detail} stroke={solid(T.text)} />
+    </svg>
+  );
+  Icon.displayName = name;
+  return Icon;
+}
 
-export const IconNavElements: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <polygon points="12,3 20.5,7.4 12,11.8 3.5,7.4" fill={tint(T.block, 0.48)} stroke={solid(T.block)} strokeWidth="1.95" strokeLinejoin="round" />
-    <path d="m3.5 12.2 8.5 4.4 8.5-4.4" stroke={solid(T.info)} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="m3.5 16.8 8.5 4.4 8.5-4.4" stroke={solid(T.accent)} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+export const IconNavMap = navigationIcon('Map', T.accent,
+  'M2.5 5.5 9 3l6 2.5L21.5 3v15.5L15 21l-6-2.5L2.5 21Z',
+  'M9 3v15.5m6-13V21');
 
-export const IconNavUpload: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <path d="M7.2 18.2h10a3.8 3.8 0 0 0 .6-7.5A5.4 5.4 0 0 0 7.4 9.5a3.8 3.8 0 0 0-.2 8.7Z" fill={tint(T.info, 0.28)} stroke={solid(T.info)} strokeWidth="1.95" strokeLinejoin="round" />
-    <path d="M12 16.2V10m0 0-2.6 2.6M12 10l2.6 2.6" stroke={solid(T.accent)} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+export const IconNavElements = navigationIcon('Elements', T.block,
+  'M12 2 22 7l-10 5L2 7Z', 'M3 12l9 4.5 9-4.5M3 17l9 4.5 9-4.5');
 
-export const IconNavAssets: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <rect x="3.5" y="3.5" width="7.4" height="7.4" rx="1.8" fill={tint(T.accent, 0.36)} stroke={solid(T.accent)} strokeWidth="1.95" />
-    <rect x="13.1" y="3.5" width="7.4" height="7.4" rx="1.8" fill={tint(T.violet, 0.34)} stroke={solid(T.violet)} strokeWidth="1.95" />
-    <rect x="3.5" y="13.1" width="7.4" height="7.4" rx="1.8" fill={tint(T.warning, 0.34)} stroke={solid(T.warning)} strokeWidth="1.95" />
-    <rect x="13.1" y="13.1" width="7.4" height="7.4" rx="1.8" fill={tint(T.info, 0.34)} stroke={solid(T.info)} strokeWidth="1.95" />
-  </svg>
-);
+export const IconNavUpload = navigationIcon('Upload', T.success,
+  'M3 14h4l2 3h6l2-3h4v5q0 2-2 2H5q-2 0-2-2Z', 'M12 13V3M7 8l5-5 5 5');
 
-export const IconNavScripts: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <rect x="3" y="4" width="18" height="16" rx="2.6" fill={tint(T.info, 0.24)} stroke={solid(T.info)} strokeWidth="1.95" />
-    <path d="m9.2 9.2-2.8 2.8 2.8 2.8M14.8 9.2l2.8 2.8-2.8 2.8M12.8 8.5l-1.6 7" stroke={solid(T.accent)} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+export const IconNavAssets = navigationIcon('Assets', T.warning,
+  'M3 4h7l2 3h9v12q0 1-1 1H4q-1 0-1-1Z', 'M8 14h8m-4-3v6');
 
-export const IconNavExplorer: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <rect x="3.5" y="3.5" width="6.5" height="4.8" rx="1.4" fill={tint(T.accent, 0.45)} stroke={solid(T.accent)} strokeWidth="1.9" />
-    <rect x="11.5" y="9.8" width="9" height="4.4" rx="1.4" fill={tint(T.info, 0.38)} stroke={solid(T.info)} strokeWidth="1.9" />
-    <rect x="11.5" y="16.2" width="9" height="4.4" rx="1.4" fill={tint(T.success, 0.35)} stroke={solid(T.success)} strokeWidth="1.9" />
-    <path d="M6.8 8.5v10h4.5M6.8 12h4.5" stroke={solid(T.text)} strokeOpacity="0.75" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+export const IconNavScripts = navigationIcon('Scripts', T.violet,
+  'M4 2.5h11l5 5v14H4ZM15 3v5h5', 'M10 11l-3 3 3 3m4-6 3 3-3 3');
 
-export const IconNavProperties: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <path d="M3.8 6.8h16.4M3.8 12h16.4M3.8 17.2h16.4" stroke={solid(T.text)} strokeOpacity="0.65" strokeWidth="1.95" strokeLinecap="round" />
-    <circle cx="8.8" cy="6.8" r="2.6" fill={solid(T.accent)} />
-    <circle cx="15.5" cy="12" r="2.6" fill={solid(T.info)} />
-    <circle cx="10.8" cy="17.2" r="2.6" fill={solid(T.warning)} />
-  </svg>
-);
+export const IconNavExplorer = navigationIcon('Explorer', T.info,
+  'M3 3h7v6H3ZM13 9h8v5h-8Zm0 8h8v5h-8Z', 'M6.5 9v10.5H13m-6.5-8H13');
 
-export const IconNavOutput: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <rect x="3" y="4" width="18" height="16" rx="2.6" fill={tint(T.muted, 0.2)} stroke={solid(T.text)} strokeOpacity="0.7" strokeWidth="1.95" />
-    <path d="m7 9.4 3.2 2.6L7 14.6" stroke={solid(T.success)} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M12.2 14.6h4.8" stroke={solid(T.accent)} strokeWidth="2.1" strokeLinecap="round" />
-  </svg>
-);
+export const IconNavProperties = navigationIcon('Properties', T.violet,
+  'M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9',
+  'M7 4h5v4H7Zm6 6h5v4h-5Zm-6 6h5v4H7Z');
 
-export const IconNavViewport: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <rect x="3" y="4" width="18" height="16" rx="2.6" fill={tint(T.accent, 0.18)} stroke={solid(T.accent)} strokeWidth="1.95" />
-    <polygon points="12,7.2 16.5,9.8 12,12.4 7.5,9.8" fill={tint(T.info, 0.55)} />
-    <path d="M12 7.2 16.5 9.8v4.6L12 17l-4.5-2.6V9.8L12 7.2Zm0 5.2V17" stroke={solid(T.info)} strokeWidth="1.85" strokeLinejoin="round" />
-  </svg>
-);
+export const IconNavOutput = navigationIcon('Output', T.success,
+  'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Z', 'M7 9l3 3-3 3m6 0h4');
 
-export const IconNavTheme: React.FC<StudioIconProps> = ({ className }) => (
-  <svg {...base(className)}>
-    <circle cx="12" cy="12" r="8.2" fill={tint(T.violet, 0.28)} stroke={solid(T.violet)} strokeWidth="1.95" />
-    <circle cx="8.6" cy="9.5" r="1.7" fill={solid(T.danger)} />
-    <circle cx="12.5" cy="7.8" r="1.7" fill={solid(T.warning)} />
-    <circle cx="16" cy="10.2" r="1.7" fill={solid(T.success)} />
-    <circle cx="14.5" cy="14.8" r="1.9" fill={solid(T.accent)} />
-  </svg>
-);
+export const IconNavViewport = navigationIcon('Viewport', T.accent,
+  'M12 2 21 7v10l-9 5-9-5V7Z', 'M3 7l9 5 9-5m-9 5v10');
+
+export const IconNavTheme = navigationIcon('Theme', T.violet,
+  'M12 2a10 10 0 1 0 0 20c5 0-2-7 5-7q5 0 5-4a10 10 0 0 0-10-9Z',
+  'M7 10h.6M11 6.5h.6M16 8h.6M6.5 15h.6');
 
 export const IconFlyCam: React.FC<StudioIconProps> = ({ className }) => (
   <svg {...base(className)}>

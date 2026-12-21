@@ -65,7 +65,7 @@ export const StudioHubTopBar: React.FC<StudioHubTopBarProps> = ({
               : 'Experience Hub';
 
   return (
-    <div className="h-14 px-6 border-b border-studio-border bg-studio-ribbon/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
+    <div className="studio-hub-header h-14 px-6 border-b border-studio-border bg-studio-ribbon/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="text-base font-bold tracking-tight text-studio-text truncate">{title}</span>
         {workspaceMode === 'group' && activeGroupName ? (

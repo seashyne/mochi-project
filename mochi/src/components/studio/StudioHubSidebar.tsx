@@ -60,7 +60,7 @@ export const StudioHubSidebar: React.FC<StudioHubSidebarProps> = ({
   const navBtn = (selected: boolean) =>
     `relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold transition-studio-transform duration-fast ease-studio-out ${
       selected
-        ? 'bg-studio-accent/15 text-studio-text font-bold'
+        ? 'studio-nav-active bg-studio-accent/15 text-studio-text font-bold'
         : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
     }`;
 

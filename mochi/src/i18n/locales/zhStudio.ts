@@ -54,6 +54,8 @@ export const zhStudio: StudioTranslations = {
   propsSelectionEditing: '正在编辑',
   propsSelectionPrimary: '主部件',
   propsSelectionSyncHint: '外观与行为将同步到所有选中部件',
+  objectPalette: '3D 对象面板',
+  componentCount: '{count} 个组件',
   authGateTitle: '登录后即可使用 Mochi Studio',
   authGateSubtitle: 'Mochi Studio 使用与 Mochi 网页门户相同的账号。登录后即可创建并发布 3D 体验。',
   authGateSignIn: '登录',

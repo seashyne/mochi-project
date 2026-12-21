@@ -2,6 +2,7 @@
 // 3D icon set so every modeling, sculpting, and scripting tool scans at a glance.
 
 import React from 'react';
+import { useOptionalI18n } from '@/i18n/context';
 import { Clapperboard, Grid3x3 } from 'lucide-react';
 import { useStudioPreferences } from '@/store/useStudioPreferences';
 import {
@@ -57,6 +58,12 @@ const RibbonGridToggle: React.FC = () => {
   );
 };
 
+function GameSettingsButton({ onClick }: { onClick: () => void }) {
+  const label = useOptionalI18n()?.t.pages.gameOpenSettings ?? 'Game Settings';
+  return <RibbonButton icon={<IconNavProperties className={sz} />} label={label}
+    onClick={onClick} testId="studio-ribbon-game-settings" />;
+}
+
 export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
     <RibbonGroup label="Tools">
@@ -105,13 +112,7 @@ export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
       <>
         <RibbonDivider />
         <RibbonGroup label="Experience">
-          <RibbonButton
-            icon={<IconNavProperties className={sz} />}
-            label="Settings"
-            onClick={a.onOpenExperienceSettings}
-            testId="studio-ribbon-game-settings"
-            title="Configure Experience Settings (Basic Info, Permissions, World Physics, Avatar, Security)"
-          />
+          <GameSettingsButton onClick={a.onOpenExperienceSettings} />
         </RibbonGroup>
       </>
     )}
@@ -234,7 +235,7 @@ export const PublishGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
       <RibbonButton icon={<IconNavUpload className={sz} />} label="Publish" onClick={a.onPublish} />
       <RibbonButton icon={<IconSave className={sz} />} label="Save" disabled={a.isSaving} onClick={a.onSave} />
       {a.onOpenExperienceSettings && (
-        <RibbonButton icon={<IconNavProperties className={sz} />} label="Game Settings" onClick={a.onOpenExperienceSettings} />
+        <GameSettingsButton onClick={a.onOpenExperienceSettings} />
       )}
     </RibbonGroup>
     <RibbonDivider />

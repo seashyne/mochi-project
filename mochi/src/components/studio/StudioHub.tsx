@@ -175,7 +175,7 @@ export const StudioHub: React.FC<StudioHubProps> = ({
     <div
       data-testid="studio-hub-landing"
       onContextMenu={(event) => event.preventDefault()}
-      className="h-full min-h-screen w-full bg-studio-bg text-studio-text border border-studio-border/40 flex overflow-hidden font-sans"
+      className="studio-hub h-full min-h-screen w-full bg-studio-bg text-studio-text border border-studio-border/40 flex overflow-hidden font-sans"
     >
       <StudioHubSidebar
         activeSection={activeSection} onSection={setActiveSection}

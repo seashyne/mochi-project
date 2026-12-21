@@ -1,0 +1,144 @@
+/* Portal, discovery and in-game chrome share the active theme's accent. */
+:root {
+  --mochi-tint: color-mix(in oklab, var(--mochi-blue) 12%, transparent);
+  --mochi-keyline: color-mix(in oklab, var(--mochi-blue) 46%, var(--mochi-border));
+  --mochi-depth: 0 8px 24px color-mix(in oklab, var(--mochi-text) 6%, transparent);
+}
+
+.mochi-theme-topbar {
+  background-image: linear-gradient(105deg, var(--mochi-tint), transparent 40%);
+  border-block-end-color: var(--mochi-border);
+}
+
+.mochi-theme-topbar input {
+  border-radius: 999px;
+}
+
+.mochi-sidebar-portal,
+.mochi-player-sidebar-drawer {
+  background-image: linear-gradient(var(--mochi-tint), transparent 16rem);
+  border-inline-end: 1px solid var(--mochi-border);
+}
+
+:is(.mochi-sidebar-portal, .mochi-player-sidebar-drawer) nav [aria-current='page'] {
+  background-color: var(--mochi-tint);
+  color: var(--mochi-text);
+  box-shadow: inset 0 0 0 1px var(--mochi-keyline);
+  font-weight: 700;
+}
+
+:is(.mochi-sidebar-portal, .mochi-player-sidebar-drawer) [aria-current='page'] svg {
+  color: var(--mochi-blue-hover);
+}
+
+.mochi-page,
+.mochi-game-lobby {
+  background-image: radial-gradient(ellipse 78% 16rem at 50% 0, var(--mochi-tint), transparent);
+}
+
+.mochi-page-head {
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--mochi-border);
+}
+
+.mochi-page-title,
+.landing-section-title {
+  font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.mochi-page :is(.mochi-panel, .mochi-card-soft),
+.mochi-game-card,
+.landing-game-card {
+  border-radius: var(--mochi-radius-lg);
+  border: 1px solid var(--mochi-border);
+  box-shadow: var(--mochi-depth);
+}
+
+.mochi-page .mochi-row {
+  border-radius: var(--mochi-radius-md);
+}
+
+.mochi-page .mochi-tab[data-active='true'] {
+  background-color: var(--mochi-tint);
+  color: var(--mochi-text);
+  box-shadow: inset 0 -2px var(--mochi-blue);
+}
+
+.mochi-game-card-body,
+.landing-game-meta {
+  background-image: linear-gradient(140deg, var(--mochi-tint), transparent 70%);
+}
+
+:is(.mochi-game-card, .landing-game-card, .mochi-card-soft):hover {
+  border-color: var(--mochi-keyline);
+}
+
+.landing-shell .landing-hero {
+  max-width: 1480px;
+  width: calc(100% - clamp(1rem, 4vw, 4rem));
+  margin: clamp(.5rem, 2vw, 2rem) auto 0;
+  border-radius: calc(var(--mochi-radius-lg) * 1.5);
+  border: 1px solid var(--mochi-border-light);
+  box-shadow: var(--mochi-depth);
+}
+
+.landing-hero .landing-title {
+  text-wrap: balance;
+  letter-spacing: -.025em;
+}
+
+.landing-hero .landing-badge {
+  border-radius: 999px;
+}
+
+.landing-actions :is(.landing-btn-primary, .landing-btn-secondary),
+.mochi-auth .mochi-auth-primary {
+  border-radius: var(--mochi-radius-md);
+  min-height: 44px;
+}
+
+.mochi-auth-card,
+.mochi-dialog-surface,
+.mochi-drawer-surface {
+  background-image: linear-gradient(150deg, var(--mochi-tint), transparent 15rem);
+  border-color: var(--mochi-border-light);
+}
+
+.mochi-auth-card,
+.mochi-dialog-surface {
+  border-radius: var(--mochi-radius-lg);
+}
+
+.mochi-hud-pill,
+.mochi-hud-btn {
+  box-shadow: inset 0 0 0 1px var(--player-hud-border);
+}
+
+.mochi-hud-btn[aria-pressed='true'] {
+  background-color: var(--player-active);
+  box-shadow: inset 0 0 0 1px var(--mochi-keyline);
+}
+
+:is(.mochi-theme-topbar, .mochi-sidebar-portal, .mochi-auth, .mochi-dialog-surface)
+  :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--mochi-blue);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .landing-hero .landing-wrap {
+    padding-inline: 1rem;
+  }
+
+  .landing-hero .landing-actions {
+    flex-wrap: wrap;
+  }
+
+  .landing-hero .landing-actions > * {
+    flex: 1 1 10rem;
+    padding-inline: .75rem;
+  }
+}

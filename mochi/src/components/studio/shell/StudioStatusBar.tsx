@@ -49,7 +49,7 @@ export const StudioStatusBar: React.FC<StudioStatusBarProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-3 h-7 px-3 bg-studio-ribbon border-t border-studio-border/55 shrink-0 overflow-hidden">
+    <div className="studio-status flex items-center gap-3 h-7 px-3 bg-studio-ribbon border-t border-studio-border/55 shrink-0 overflow-hidden">
       <form onSubmit={submit} className="flex items-center gap-2 flex-1 min-w-0">
         <Terminal className="w-3.5 h-3.5 text-studio-accent shrink-0" strokeWidth={2.2} />
         <input

@@ -130,6 +130,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
               key={item.id}
               type="button"
               onClick={() => onTab(item.id)}
+              aria-pressed={tab === item.id}
               title={item.label}
               className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[var(--studio-radius-control)] text-[var(--studio-text-xs)] font-medium transition-studio-transform duration-fast ease-studio-out ${
                 tab === item.id

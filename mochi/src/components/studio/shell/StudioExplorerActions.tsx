@@ -40,7 +40,7 @@ export const StudioExplorerActions: React.FC<StudioExplorerActionsProps> = ({
   onExpandAll,
   onCollapseAll
 }) => (
-  <div className="flex items-center gap-1 px-2 py-1.5 bg-studio-surface/80 border-b border-studio-border/60 overflow-x-auto studio-scroll shrink-0">
+  <div className="flex flex-wrap max-h-32 overflow-y-auto items-center gap-1 px-2 py-1.5 bg-studio-surface/80 border-b border-studio-border/60 overflow-x-auto studio-scroll shrink-0">
     {onOpenInsertPicker && (
       <button
         type="button"

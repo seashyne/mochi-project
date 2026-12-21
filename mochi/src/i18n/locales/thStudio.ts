@@ -54,6 +54,8 @@ export const thStudio: StudioTranslations = {
   propsSelectionEditing: 'กำลังแก้ไข',
   propsSelectionPrimary: 'ชิ้นหลัก',
   propsSelectionSyncHint: 'หน้าตาและพฤติกรรมจะถูกใช้กับทุกชิ้น',
+  objectPalette: 'วัตถุ 3 มิติ',
+  componentCount: '{count} รายการ',
   authGateTitle: 'เข้าสู่ระบบเพื่อใช้ Mochi Studio',
   authGateSubtitle: 'Mochi Studio ใช้บัญชีเดียวกับเว็บพอร์ทัล Mochi เข้าสู่ระบบเพื่อสร้างและเผยแพร่โลก 3D',
   authGateSignIn: 'เข้าสู่ระบบ',

@@ -2,22 +2,16 @@
 // clean primary daily rail + secondary More disclosure (no duplicated account items),
 // plus full categorized drawer in in-game overlay mode.
 
+import { Home, Compass, Shirt, Users, MessageSquare, ShoppingBag, StudioCube } from './portalIcons';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Home,
-  Compass,
   Newspaper,
-  Users,
-  MessageSquare,
   Globe2,
-  ShoppingBag,
   Palette,
   Package,
   ArrowLeftRight,
   Sparkles,
   Settings,
-  Shirt,
-  Hammer,
   Shield,
   Coins
 } from 'lucide-react';
@@ -48,7 +42,7 @@ export function buildPortalCoreItems(
     { id: 'friends', label: t.nav.friends, Icon: Users, badge: counts.friends },
     { id: 'messages', label: t.nav.messages, Icon: MessageSquare, badge: counts.unreadThreads },
     { id: 'shop', label: t.nav.marketplace, Icon: ShoppingBag },
-    { id: 'studio', label: t.nav.create, Icon: Hammer, highlight: 'studio' }
+    { id: 'studio', label: t.nav.create, Icon: StudioCube, highlight: 'studio' }
   ];
 }
 

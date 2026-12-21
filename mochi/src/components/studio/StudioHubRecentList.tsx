@@ -61,7 +61,7 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
 
   if (isLoading) {
     return (
-      <div data-testid="drafts-loading-state" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div data-testid="drafts-loading-state" className="studio-project-grid grid gap-4">
         {[1, 2, 3].map((n) => (
           <div key={n} className="h-28 rounded-xl bg-studio-panel/60 border border-studio-border/50 animate-pulse p-4 flex flex-col justify-between">
             <div className="h-4 bg-studio-border/60 rounded w-2/3" />
@@ -203,11 +203,11 @@ export const StudioHubRecentList: React.FC<StudioHubRecentListProps> = ({
   }
 
   return (
-    <div data-testid="drafts-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div data-testid="drafts-grid" className="studio-project-grid grid gap-4">
       {drafts.map((draft) => {
         const sourceLabel = draft.storageSource === 'synced' ? 'Synced' : draft.storageSource === 'local' ? 'Local' : draft.storageSource === 'cloud' ? 'Cloud' : null;
         return (
-          <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="group flex flex-col justify-between bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/70 rounded-xl p-4 transition-studio-transform duration-fast ease-studio-out duration-fast shadow-sm">
+          <div key={draft.id} data-testid={`draft-card-${draft.id}`} className="studio-project-card group flex flex-col justify-between bg-studio-panel hover:bg-studio-card border border-studio-border/80 hover:border-studio-accent/70 rounded-xl p-4 transition-studio-transform duration-fast ease-studio-out duration-fast shadow-sm">
             <div>
               {draft.thumbnailUrl && (
                 <div className="mb-3 -mx-1 -mt-1 rounded-lg overflow-hidden border border-studio-border/60 bg-studio-bg aspect-video">

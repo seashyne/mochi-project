@@ -11,17 +11,17 @@ export interface AppVersionInfo {
   description: string;
 }
 
-export const PLATFORM_VERSION = '26.2.13';
-export const PLATFORM_SEMVER = '0.2.14';
+export const PLATFORM_VERSION = '26.2.14';
+export const PLATFORM_SEMVER = '0.2.15';
 
 export const MOCHI_VERSIONS = {
   // Web Portal Application (tonnam.online)
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '26.2.13',
-    semver: '0.2.13',
-    buildTag: 'web-26.2.13-0.2.13',
+    version: '26.2.14',
+    semver: '0.2.15',
+    buildTag: 'web-26.2.14-0.2.15',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -30,9 +30,9 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '26.1.10-creator',
-    semver: '0.2.14',
-    buildTag: 'studio-26.1.10-0.2.14',
+    version: '26.1.11-creator',
+    semver: '0.2.15',
+    buildTag: 'studio-26.1.11-0.2.15',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Lua 5.4 editor, and physics simulator'
   },

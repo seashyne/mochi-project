@@ -2,6 +2,7 @@
 // Displays starter templates with Modern Gaming Clean charcoal/cobalt theming
 
 import React, { useState, useMemo, useCallback } from 'react';
+import { TemplatePreviewGraphic } from './TemplatePreviewGraphic';
 import type { StudioTemplateDefinition } from './templates/studioTemplates';
 
 export interface StudioHubTemplatesProps {
@@ -9,47 +10,6 @@ export interface StudioHubTemplatesProps {
   onUseTemplate: (template: StudioTemplateDefinition) => void;
   searchQuery?: string;
   isCreating?: boolean;
-}
-
-function TemplatePreviewGraphic({ type }: { type: string }) {
-  if (type === 'grid') {
-    return (
-      <svg className="w-full h-full" viewBox="0 0 120 80" fill="none" aria-hidden="true">
-        <rect width="120" height="80" fill="#141519" />
-        <path d="M10 60 L60 25 L110 60 L60 75 Z" fill="#22252b" stroke="#30333c" strokeWidth="1" />
-        <path d="M25 50 L60 25 L95 50" stroke="#30333c" strokeWidth="0.8" strokeDasharray="2 2" />
-        <path d="M35 65 L85 30" stroke="#30333c" strokeWidth="0.8" strokeDasharray="2 2" />
-        <rect x="52" y="44" width="16" height="12" rx="2" fill="#3b82f6" fillOpacity="0.9" stroke="#60a5fa" strokeWidth="1" />
-        <circle cx="60" cy="50" r="2.5" fill="#ffffff" />
-      </svg>
-    );
-  }
-  if (type === 'terrain') {
-    return (
-      <svg className="w-full h-full" viewBox="0 0 120 80" fill="none" aria-hidden="true">
-        <rect width="120" height="80" fill="#141519" />
-        <path d="M10 65 Q 40 40 60 55 T 110 50 L110 75 L10 75 Z" fill="#166534" fillOpacity="0.82" />
-        <path d="M20 58 Q 50 45 75 52 T 110 58 L110 75 L20 75 Z" fill="#15803d" />
-        <rect x="42" y="46" width="14" height="10" rx="2" fill="#3b82f6" fillOpacity="0.9" stroke="#60a5fa" strokeWidth="1" />
-        <circle cx="49" cy="51" r="2" fill="#ffffff" />
-        <circle cx="85" cy="35" r="7" fill="#14532d" fillOpacity="0.78" />
-        <rect x="83.5" y="42" width="3" height="6" fill="#64748b" />
-      </svg>
-    );
-  }
-  // Course / Obby preview graphic
-  return (
-    <svg className="w-full h-full" viewBox="0 0 120 80" fill="none" aria-hidden="true">
-      <rect width="120" height="80" fill="#141519" />
-      <rect x="10" y="58" width="100" height="18" fill="#ef4444" fillOpacity="0.22" stroke="#ef4444" strokeWidth="0.8" />
-      <rect x="15" y="52" width="18" height="8" rx="2" fill="#3b82f6" />
-      <rect x="40" y="44" width="12" height="6" rx="1.5" fill="#6366f1" />
-      <rect x="58" y="36" width="12" height="6" rx="1.5" fill="#60a5fa" />
-      <rect x="76" y="28" width="12" height="6" rx="1.5" fill="#22c55e" />
-      <rect x="92" y="20" width="16" height="12" rx="2" fill="#f59e0b" />
-      <polygon points="100,10 102,15 107,15 103,18 105,23 100,20 95,23 97,18 93,15 98,15" fill="#fbbf24" />
-    </svg>
-  );
 }
 
 export const StudioHubTemplates: React.FC<StudioHubTemplatesProps> = ({
@@ -107,7 +67,7 @@ export const StudioHubTemplates: React.FC<StudioHubTemplatesProps> = ({
   return (
     <div
       data-testid="template-chooser-grid"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+      className="studio-project-grid grid gap-4"
     >
       {filteredTemplates.map((tpl) => {
         const isBusy = busyTemplateId === tpl.id || isCreating;
@@ -115,9 +75,9 @@ export const StudioHubTemplates: React.FC<StudioHubTemplatesProps> = ({
           <div
             key={tpl.id}
             data-testid={`template-card-${tpl.id}`}
-            className="group flex flex-col bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-studio-accent/70 rounded-xl overflow-hidden transition-studio-transform duration-fast ease-studio-out studio-stagger shadow-sm"
+            className="studio-project-card group flex flex-col bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-studio-accent/70 rounded-xl overflow-hidden transition-studio-transform duration-fast ease-studio-out studio-stagger shadow-sm"
           >
-            <div className="relative h-32 w-full overflow-hidden border-b border-studio-border bg-studio-bg">
+            <div className="studio-template-art relative h-32 w-full overflow-hidden border-b border-studio-border bg-studio-bg">
               <TemplatePreviewGraphic type={tpl.previewType} />
               <div className="absolute top-2 end-2 px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-studio-panel/90 text-studio-muted border border-studio-border">
                 {tpl.previewType}

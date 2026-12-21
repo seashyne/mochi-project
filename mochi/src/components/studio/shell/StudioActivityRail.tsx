@@ -81,7 +81,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
     <aside
       aria-label="Studio tools rail"
       data-testid="studio-activity-rail"
-      className="w-12 shrink-0 h-full bg-studio-ribbon flex flex-col items-center justify-between py-2 px-1 select-none"
+      className="studio-tools-rail w-12 shrink-0 h-full bg-studio-ribbon flex flex-col items-center justify-between py-2 px-1 select-none"
     >
       <nav
         aria-label="Toolbox sections"

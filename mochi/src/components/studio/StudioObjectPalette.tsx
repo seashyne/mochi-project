@@ -2,6 +2,8 @@
 // components rendered with Mochi Studio's sculpted isometric/duotone icon set.
 
 import React, { useMemo, useState } from 'react';
+import { useOptionalI18n } from '../../i18n/context';
+import { enStudio } from '../../i18n/locales/enStudio';
 import { Plus, Search, X } from 'lucide-react';
 import { StudioObjectType, OBJECT_TYPE_DEFAULTS } from '../../engine/studio/types';
 import { objectTypeIcon } from './shell/objectIcons';
@@ -48,6 +50,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
 
 export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddObject }) => {
   const [query, setQuery] = useState('');
+  const copy = useOptionalI18n()?.t.studio ?? enStudio;
   const [category, setCategory] = useState<PaletteCategory>('all');
 
   const filtered = useMemo(() => {
@@ -61,7 +64,13 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
   }, [query, category]);
 
   return (
-    <div className="text-studio-text space-y-2.5">
+    <div className="text-studio-text space-y-2.5 bg-studio-panel">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h3 className="font-semibold text-[var(--studio-text-sm)]">{copy.objectPalette}</h3>
+        <span aria-live="polite" className="text-studio-muted text-[var(--studio-text-xs)] tabular-nums">
+          {copy.componentCount.replace('{count}', String(filtered.length))}
+        </span>
+      </div>
       <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-studio-bg/90 border border-studio-border/50 focus-within:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out">
         <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
         <input
@@ -81,13 +90,13 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
             <X className="w-3.5 h-3.5" />
           </button>
         )}
-        <span className="text-[10px] text-studio-muted tabular-nums shrink-0">{filtered.length}</span>
       </div>
 
       <div className="flex flex-wrap gap-1">
         {CATEGORIES.map((cat) => (
           <button
             key={cat.id}
+            aria-pressed={category === cat.id}
             type="button"
             data-testid={`studio-palette-cat-${cat.id}`}
             onClick={() => setCategory(cat.id)}
@@ -107,7 +116,7 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
           No matching components
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="studio-parts-grid grid gap-1.5">
           {filtered.map((item) => {
             const config = OBJECT_TYPE_DEFAULTS[item.type];
             return (
@@ -125,7 +134,7 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
                 }}
                 onDragEnd={() => clearStudioDropPayload()}
                 onClick={() => onAddObject(item.type)}
-                className="group p-2 rounded-lg bg-studio-card/55 hover:bg-studio-card border border-transparent hover:border-studio-accent/45 text-studio-text transition-studio-transform duration-fast ease-studio-out text-start flex items-center gap-2 cursor-grab active:cursor-grabbing"
+                className="group min-w-0 p-2 rounded-[var(--studio-radius-control)] bg-studio-card/55 hover:bg-studio-card border border-transparent hover:border-studio-accent/45 text-studio-text transition-studio-transform duration-fast ease-studio-out text-start flex items-center gap-2 cursor-grab active:cursor-grabbing"
               >
                 <div className="w-7 h-7 rounded-md bg-studio-bg/85 flex items-center justify-center shrink-0 group-hover:scale-105 transition-studio-transform duration-fast ease-studio-out">
                   {objectTypeIcon(item.type, 'w-[18px] h-[18px]')}

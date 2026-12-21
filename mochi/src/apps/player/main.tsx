@@ -18,6 +18,7 @@ import '../../styles/game-cards.css';
 import '../../styles/player-fullscreen.css';
 import '../../styles/player-dialog.css';
 import '../../styles/auth.css';
+import '../../styles/player-surfaces.css';
 
 const rootElement = document.getElementById('root');
 if (rootElement) {

@@ -80,7 +80,7 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
       : 'Select a service or part';
 
   return (
-    <div className="flex flex-col min-h-0 h-full bg-studio-panel">
+    <div className="studio-inspector flex flex-col min-h-0 h-full bg-studio-panel">
       <div className="px-3 py-2 space-y-2 border-b border-studio-border/45 bg-studio-surface/50 shrink-0">
         <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">

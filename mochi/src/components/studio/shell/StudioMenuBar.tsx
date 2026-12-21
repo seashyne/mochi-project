@@ -89,7 +89,7 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
         if ((e.target as HTMLElement | null)?.closest('button, input, nav, a')) return;
         void toggleMaximizeNativeWindow();
       }}
-      className="relative z-40 flex items-center justify-between gap-2.5 h-11 ps-3 bg-studio-ribbon border-b border-studio-border/65 shrink-0"
+      className="studio-menu relative z-40 flex items-center justify-between gap-2.5 h-11 ps-3 bg-studio-ribbon border-b border-studio-border/65 shrink-0"
     >
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center gap-1.5 pe-1">
@@ -97,7 +97,7 @@ export const StudioMenuBar: React.FC<StudioMenuBarProps> = ({
           <button
             type="button"
             onClick={actions.onOpenProjectManager}
-            title="Open Project File Manager, Switch Projects & Snapshots"
+            title="Mochi Studio — Open Project File Manager, Switch Projects & Snapshots"
             className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[13px] font-bold text-studio-text hover:text-studio-accent hover:bg-studio-card/85 whitespace-nowrap transition-studio-transform duration-fast ease-studio-out max-w-[200px]"
           >
             <span className="truncate">
