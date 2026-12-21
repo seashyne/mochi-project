@@ -11,6 +11,8 @@ export interface UserProfile {
   isVerified?: boolean;
   coins?: number;
   isBanned?: boolean;
+  presence?: 'online' | 'in_game' | 'studio' | 'offline';
+  currentGameId?: string | null; currentGameTitle?: string | null; currentShard?: number | null;
 }
 
 export interface AuthResponse {

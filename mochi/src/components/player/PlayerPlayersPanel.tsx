@@ -1,7 +1,7 @@
 // Live in-world player roster, server instance info + invite copy, and quick Mute/Report actions
 
 import React, { useState } from 'react';
-import { Users, Copy, Check, Flag, VolumeX, Volume2, Crown, Radio, UserPlus, UserCheck, Loader2 } from 'lucide-react';
+import { Users, Copy, Check, Flag, VolumeX, Volume2, Crown, Radio, UserPlus, UserCheck, UserRound, Loader2 } from 'lucide-react';
 import type { PlayerPresence } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -131,6 +131,16 @@ export const PlayerPlayersPanel: React.FC<PlayerPlayersPanelProps> = ({
 
               {!isSelf && (
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <a
+                    href={`/profile/${encodeURIComponent(peer.id || peer.username)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={t.pages.openProfile}
+                    className="mochi-hud-btn px-2.5 text-[11px] font-semibold bg-[color:var(--player-hover)] mochi-hud-text border border-[color:var(--player-hud-border)] mochi-hud-hover-strong"
+                  >
+                    <UserRound className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t.pages.navProfile}</span>
+                  </a>
                   {token && (() => {
                     const isFriend = friends.some(
                       (f) => f.id === peer.id || (f.username && f.username.toLowerCase() === peer.username.toLowerCase())

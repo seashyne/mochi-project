@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/context';
 import { GameSummary, UserProfile } from '../../api/types';
 import { authApi } from '../../api/auth';
 import { EmailVerificationCard } from '../profile/EmailVerificationCard';
+import { ExternalProfileActions } from '../profile/ExternalProfileActions';
 import { ProfileIdentityCard } from '../profile/ProfileIdentityCard';
 import { ProfileShareCard } from '../profile/ProfileShareCard';
 
@@ -15,6 +16,8 @@ export interface AccountProfileSectionProps {
   onSelectGame?: (game: GameSummary) => void;
   onOpenAvatar: () => void;
   onClearLookup?: () => void;
+  onFollowFriend?: (gameId: string, shard?: number | null) => void;
+  onOpenMessages?: (identifier: string) => void;
 }
 
 export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
@@ -22,7 +25,9 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
   lookupIdentifier,
   onSelectGame,
   onOpenAvatar,
-  onClearLookup
+  onClearLookup,
+  onFollowFriend,
+  onOpenMessages
 }) => {
   const { t } = useI18n();
   const p = t.pages;
@@ -146,7 +151,15 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
       </section>
 
       {displayUser ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="space-y-5">
+          {!isSelf && (
+            <ExternalProfileActions
+              profile={displayUser}
+              onFollowFriend={onFollowFriend}
+              onOpenMessages={onOpenMessages}
+            />
+          )}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           <div className="xl:col-span-7 space-y-5">
             <ProfileIdentityCard
               user={displayUser}
@@ -216,6 +229,7 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
                 <p className="mochi-page-sub">{t.profile.publishedGames}: 0</p>
               )}
             </section>
+          </div>
           </div>
         </div>
       ) : (

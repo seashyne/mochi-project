@@ -145,6 +145,8 @@ export const AppContent: React.FC<AppContentProps> = ({
           onSignOut={onSignOut}
           onOpenProfile={onOpenProfile}
           onOpenThemeStore={() => onNavigateTab('themes')}
+          onFollowFriend={onFollowFriend}
+          onOpenMessages={openMessages}
         />
       );
     }
@@ -158,6 +160,8 @@ export const AppContent: React.FC<AppContentProps> = ({
           onSignOut={onSignOut}
           onOpenProfile={onOpenProfile}
           onOpenThemeStore={() => onNavigateTab('themes')}
+          onFollowFriend={onFollowFriend}
+          onOpenMessages={openMessages}
         />
       );
     }
@@ -238,7 +242,13 @@ export const AppContent: React.FC<AppContentProps> = ({
           </div>
         );
       case 'friends':
-        return <FriendsPage onOpenMessages={openMessages} onFollowFriend={onFollowFriend} />;
+        return (
+          <FriendsPage
+            onOpenMessages={openMessages}
+            onFollowFriend={onFollowFriend}
+            onOpenProfile={onOpenCreator}
+          />
+        );
       case 'messages':
         return <MessagesPage key={messageFocus || 'inbox'} initialThreadId={messageFocus} />;
       case 'inventory':

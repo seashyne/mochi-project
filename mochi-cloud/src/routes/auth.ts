@@ -22,6 +22,7 @@ import {
 } from '../middleware/auth';
 import { resolveJwtSecret } from '../middleware/jwtSecret';
 import { clearSessionCookie, resolveSessionCookieDomain } from '../services/sessionCookie';
+import { getSingleUserPresence } from '../services/socialCommunityDb';
 import { createOtpRecord } from '../services/otpService';
 import { sendTransactionalEmail, buildOtpEmailTemplate } from '../services/emailService';
 import { fetchUserFlags, issueSessionForUser, sanitizeUser } from './authHelpers';
@@ -262,8 +263,14 @@ authRouter.get('/users/:identifier', async (c) => {
   if (!user) return c.json({ error: 'User not found' }, 404);
 
   const userRow = await fetchUserFlags(c.env.DB, user.id);
-  const gamesRes = await listGames(c.env.DB, { creatorId: user.id, limit: 12 });
-  return c.json({ user: sanitizeUser(user, userRow?.is_verified === 1, userRow), games: gamesRes.games }, 200);
+  const [gamesRes, presence] = await Promise.all([
+    listGames(c.env.DB, { creatorId: user.id, limit: 12 }),
+    getSingleUserPresence(c.env.DB, user.id)
+  ]);
+  return c.json(
+    { user: { ...sanitizeUser(user, userRow?.is_verified === 1, userRow), ...presence }, games: gamesRes.games },
+    200
+  );
 });
 
 // POST /api/v1/auth/logout - Clears the session cookie and revokes current sid if present.

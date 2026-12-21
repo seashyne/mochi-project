@@ -11,6 +11,10 @@ export interface CloudPlayerSearchResult {
   numericId: number;
   role: string;
   isFriend: boolean;
+  presence?: SocialPresence;
+  currentGameId?: string | null;
+  currentGameTitle?: string | null;
+  currentShard?: number | null;
 }
 
 export interface CloudFriend {
@@ -62,6 +66,14 @@ export const socialApi = {
     if (!clean) return [];
     const res = await defaultApiClient.get<{ players: CloudPlayerSearchResult[] }>(
       `/api/v1/social/search?q=${encodeURIComponent(clean)}`,
+      authHeader(token)
+    );
+    return res.players || [];
+  },
+
+  async discoverPlayers(token?: string, limit = 8): Promise<CloudPlayerSearchResult[]> {
+    const res = await defaultApiClient.get<{ players: CloudPlayerSearchResult[] }>(
+      `/api/v1/social/search?discover=1&limit=${limit}`,
       authHeader(token)
     );
     return res.players || [];

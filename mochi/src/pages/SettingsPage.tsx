@@ -25,6 +25,8 @@ export interface SettingsPageProps {
   onSignOut?: () => void;
   onOpenProfile?: () => void;
   onOpenThemeStore?: () => void;
+  onFollowFriend?: (gameId: string, shard?: number | null) => void;
+  onOpenMessages?: (identifier: string) => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -35,7 +37,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onClearLookup,
   onSignOut,
   onOpenProfile,
-  onOpenThemeStore
+  onOpenThemeStore,
+  onFollowFriend,
+  onOpenMessages
 }) => {
   const { t } = useI18n();
   const p = t.pages;
@@ -108,6 +112,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onSelectGame={onSelectGame}
               onOpenAvatar={() => setIsAvatarOpen(true)}
               onClearLookup={onClearLookup}
+              onFollowFriend={onFollowFriend}
+              onOpenMessages={onOpenMessages}
             />
           )}
 
