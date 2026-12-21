@@ -31,7 +31,7 @@ export const CLOTHING_PARTS: Record<ClothingSlot, HumanoidPart[]> = {
   pants: ['leftLeg', 'rightLeg']
 };
 
-/** Body box sizes (x, y, z), mirrored from avatarBuilder for the layout math. */
+/** Shared dimensions for the rounded body meshes and painted templates. */
 export const BODY_PART_SIZES: Record<HumanoidPart, [number, number, number]> = {
   head: [0.55, 0.55, 0.55],
   torso: [0.85, 0.95, 0.5],
@@ -151,26 +151,33 @@ export function buildClothingLayout(
 }
 
 /**
- * Writes the template UVs of one body part into a box geometry. BoxGeometry
- * emits each face as four corners in the order top-left, top-right,
- * bottom-left, bottom-right, and its top edge sits at v = 1, so an upright
- * drawing stays upright on every side.
+ * Both the original box and the rounded body have six consecutive sets of
+ * face-local UVs. Rounded edges add vertices that must stay in the same island.
  */
+export function applyPartUv<T extends THREE.BufferGeometry>(
+  geometry: T, part: HumanoidPart, layout: readonly ClothingRegion[]
+): T {
+  const uv = geometry.getAttribute('uv');
+  if (!uv || uv.itemSize !== 2 || uv.count < 24 || uv.count % 6) return geometry;
+  const perFace = uv.count / 6;
+  for (const region of layout) {
+    if (region.part !== part) continue;
+    const { u0, v0, u1, v1 } = region.rect;
+    const start = region.face * perFace;
+    for (let i = start; i < start + perFace; i++) {
+      uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+    }
+  }
+  uv.needsUpdate = true;
+  return geometry;
+}
+
 export function applyClothingUv<T extends THREE.BufferGeometry>(
   geometry: T,
   slot: ClothingSlot,
   part: HumanoidPart
 ): T {
-  const uv = geometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
-  if (!uv || uv.itemSize !== 2 || uv.count < 24) return geometry;
-  for (const region of buildClothingLayout(slot)) {
-    if (region.part !== part) continue;
-    const { u0, v0, u1, v1 } = region.rect;
-    const corners: Array<[number, number]> = [[u0, v1], [u1, v1], [u0, v0], [u1, v0]];
-    corners.forEach(([u, v], corner) => uv.setXY(region.face * 4 + corner, u, v));
-  }
-  uv.needsUpdate = true;
-  return geometry;
+  return applyPartUv(geometry, part, buildClothingLayout(slot));
 }
 
 /** A slightly inflated copy of a body box that carries the garment texture. */

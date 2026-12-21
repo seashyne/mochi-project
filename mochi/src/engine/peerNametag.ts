@@ -82,7 +82,7 @@ export function createPeerNametag(username: string): PeerNametagHandle {
 
   const sprite = new THREE.Sprite(material);
   sprite.name = 'peer_nametag';
-  sprite.position.set(0, 2.38, 0);
+  sprite.position.set(0, 2.72, 0);
   sprite.scale.set(2.1, 0.48, 1);
   sprite.renderOrder = 5;
 

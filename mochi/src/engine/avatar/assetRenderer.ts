@@ -3,6 +3,7 @@
 // loader; texture layers are painted garments mapped through the clothing
 // template. Appearance never touches the collider or the camera.
 
+import { coverExplorer } from './explorerLook';
 import { createAccessoryGroup } from './avatarAccessories';
 import { attachmentFrames } from './attachmentFrames';
 import { mountModel } from '../assets/modelLoader';
@@ -42,6 +43,7 @@ export function applyAppearance(
   descriptors: AvatarAssetDescriptor[]
 ): AppliedLayers {
   const disposers: Array<() => void> = [];
+  const slots: string[] = [];
 
   for (const descriptor of descriptors) {
     if (!descriptor.render) continue;
@@ -55,6 +57,7 @@ export function applyAppearance(
       applyTextureLayer(avatar, descriptor, disposers);
       continue;
     }
+    slots.push(descriptor.slot);
     const frames = attachmentFrames(avatar, descriptor.slot);
     for (const frame of frames) {
       if (descriptor.render.type === 'primitive') {
@@ -74,8 +77,10 @@ export function applyAppearance(
     }
   }
 
+  coverExplorer(avatar.parts, disposers, slots);
   return {
     dispose: () => {
+      coverExplorer(avatar.parts, disposers, []);
       for (const cancel of disposers) cancel();
       disposers.length = 0;
     }

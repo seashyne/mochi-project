@@ -28,11 +28,13 @@ describe('body part renderer', () => {
     expect(head.visible).toBe(true);
     setBodyPart(avatar, 'head', 'https://assets.test/head.glb');
     expect(head.visible).toBe(false);
+    expect(avatar.parts.head.getObjectByName('explorer_smile')?.visible).toBe(false);
     expect(arm.visible).toBe(true);
     await Promise.resolve();
     await Promise.resolve();
-    expect(avatar.parts.head.children).toHaveLength(3); // base mesh + visor + mounted part
+    expect(avatar.parts.head.children).toHaveLength(3); // base mesh + expression + mounted part
     clearBodyPart(avatar, 'head');
+    expect(avatar.parts.head.getObjectByName('explorer_smile')?.visible).toBe(true);
     expect(head.visible).toBe(true);
     expect(avatar.parts.head.children).toHaveLength(2);
   });
@@ -58,6 +60,7 @@ describe('body part renderer', () => {
     const head = baseMesh(avatar, 'head');
     const layers = applyAppearance(avatar, [descriptor]);
     expect(head.visible).toBe(false);
+    expect(avatar.parts.head.getObjectByName('explorer_smile')?.visible).toBe(false);
     layers.dispose();
     expect(head.visible).toBe(true);
   });

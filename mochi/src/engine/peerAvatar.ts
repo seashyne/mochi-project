@@ -61,7 +61,9 @@ export function stepPeerAvatarMotion(group: THREE.Group, deltaTime: number): voi
 
   const emote = group.userData.activeEmote as { id: string; elapsed: number; durationSec: number } | undefined;
   if (emote) {
-    emote.elapsed += dt;
+    // Smooth movement over a bounded step, but expire emotes on elapsed time
+    // even if the next frame arrived after a suspended browser tab resumed.
+    emote.elapsed += Number.isFinite(deltaTime) ? Math.max(0, deltaTime) : 0;
     if (emote.elapsed >= emote.durationSec) {
       group.userData.activeEmote = undefined;
       avatar.root.rotation.y = 0;

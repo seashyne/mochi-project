@@ -180,11 +180,11 @@ export function captureStagePortrait(stage: PortraitStageRef, options: PortraitC
 
     camera.aspect = width / height;
     if (isHead) {
-      camera.position.set(0, 2.24, 2.25);
-      camera.lookAt(0, 2.08, 0);
+      camera.position.set(0, 2.36, 2.64);
+      camera.lookAt(0, 2.22, 0);
     } else {
-      camera.position.set(0, 1.82, 5.45);
-      camera.lookAt(0, 1.32, 0);
+      camera.position.set(0, 1.92, 4.98);
+      camera.lookAt(0, 1.42, 0);
     }
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);

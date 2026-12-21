@@ -12,7 +12,7 @@ import { loadWorldFromManifest, parseManifestObjects, DEFAULT_STARTER_OBJECTS } 
 describe('Milestone 2 Player Engine & Controls Test Suite', () => {
   // 1. Procedural 3D Humanoid Avatar Rig
   describe('Avatar Rig & Animation (avatarBuilder.ts)', () => {
-    it('constructs all 6 core anatomical segments with cyber visor', () => {
+    it('constructs all 6 core anatomical segments with explorer expression', () => {
       const avatar = buildHumanoidAvatar();
       const parts = Object.keys(avatar.parts);
       ['head', 'torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'].forEach((p) => {
@@ -23,8 +23,8 @@ describe('Milestone 2 Player Engine & Controls Test Suite', () => {
       expect(avatar.parts.leftArm.position.x).toBeLessThan(0);
       expect(avatar.parts.rightArm.position.x).toBeGreaterThan(0);
 
-      const visor = avatar.parts.head.children.find((c) => c instanceof THREE.Mesh && c.position.z > 0.1);
-      expect(visor).toBeDefined();
+      const face = avatar.parts.head.children.find((c) => c instanceof THREE.Mesh && c.position.z > 0.1);
+      expect(face?.name).toBe('explorer_smile');
     });
 
     it('applies custom initial colors and supports dynamic updates', () => {

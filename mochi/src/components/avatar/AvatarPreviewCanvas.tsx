@@ -65,6 +65,8 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -72,17 +74,24 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
     camera.position.set(0, 2.1, 6);
     camera.lookAt(0, 1.3, 0);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x1e2230, 1.15));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    scene.add(new THREE.HemisphereLight(0xfffaff, 0xadaac9, 1.65));
+    const keyLight = new THREE.DirectionalLight(0xffeedc, 2.05);
     keyLight.position.set(3, 6, 4);
     keyLight.castShadow = true;
+    keyLight.shadow.normalBias = 0.018;
+    keyLight.shadow.bias = -0.0003;
+    Object.assign(keyLight.shadow.camera, { left: -2, right: 2, top: 3.5, bottom: -1, near: 0.1, far: 14 });
+    keyLight.shadow.camera.updateProjectionMatrix();
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    const rimLight = new THREE.DirectionalLight(0xb4d7ff, 2.05);
     rimLight.position.set(-3.5, 4, -3.5);
     scene.add(rimLight);
+    const fill = new THREE.DirectionalLight(0xd3e1ff, 0.63);
+    fill.position.set(-5, 1, 4);
+    scene.add(fill);
 
-    const podiumGeom = new THREE.CylinderGeometry(1.7, 1.7, 0.12, 40);
-    const podiumMat = new THREE.MeshStandardMaterial({ color: 0x262932, roughness: 0.88 });
+    const podiumGeom = new THREE.CylinderGeometry(1.12, 1.15, 0.12, 64);
+    const podiumMat = new THREE.MeshStandardMaterial({ color: 0x344261, roughness: 0.88 });
     const podium = new THREE.Mesh(podiumGeom, podiumMat);
     podium.position.y = -0.06;
     podium.receiveShadow = true;
@@ -92,7 +101,7 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
     avatarRef.current = avatar;
     scene.add(avatar.root);
 
-    let yaw = 0.36;
+    let yaw = 0.28;
     let dragging = false;
     let lastX = 0;
     let frameId = 0;
@@ -140,8 +149,9 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
       const isHead = cameraViewRef.current === 'head';
-      targetPos.set(0, isHead ? 2.26 : 2.1, isHead ? 2.5 : 6.0);
-      targetLook.set(0, isHead ? 2.08 : 1.3, 0);
+      const distance = isHead ? Math.max(2.73, 1.98 / camera.aspect) : Math.max(4.95, 2.97 / camera.aspect);
+      targetPos.set(0, isHead ? 2.38 : 2.04, distance);
+      targetLook.set(0, isHead ? 2.22 : 1.42, 0);
       const lerpAlpha = Math.min(1, delta * 7);
       camera.position.lerp(targetPos, lerpAlpha);
       currentLook.lerp(targetLook, lerpAlpha);
@@ -152,13 +162,11 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
         yaw += delta * 2.4;
         avatar.stepAnimation(elapsed, 'idle');
       } else if (pose === 'walk') {
-        if (!dragging) yaw += delta * 0.25;
         avatar.stepAnimation(elapsed, 'walk');
       } else if (pose === 'wave' || pose === 'dance' || pose === 'cheer') {
-        if (!dragging) yaw += delta * 0.12;
+        avatar.stepAnimation(elapsed, 'idle');
         stepEmoteAnimation(avatar, `emote_${pose}`, elapsed);
       } else {
-        if (!dragging) yaw += delta * 0.3;
         avatar.stepAnimation(elapsed, 'idle');
         avatar.parts.head.rotation.z = Math.sin(elapsed * 1.4) * 0.025;
         avatar.parts.torso.rotation.z = 0;

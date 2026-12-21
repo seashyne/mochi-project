@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { HumanoidPart } from './avatarBuilder';
-import { BODY_PART_SIZES, faceSize, sideOf, type RegionSide } from './clothingTemplate';
+import { applyPartUv, BODY_PART_SIZES, faceSize, sideOf, type RegionSide } from './clothingTemplate';
 
 export const SKIN_TEMPLATE_SIZE = 1024;
 export const SKIN_PARTS: readonly HumanoidPart[] = [
@@ -80,18 +80,9 @@ export function buildSkinLayout(): SkinRegion[] {
   return out;
 }
 
-/** Maps one body part's 24 BoxGeometry UV corners into its skin regions. */
+/** Map all face vertices, including the fillets around the edges. */
 export function applySkinUv<T extends THREE.BufferGeometry>(geometry: T, part: HumanoidPart): T {
-  const uv = geometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
-  if (!uv || uv.itemSize !== 2 || uv.count < 24) return geometry;
-  for (const region of buildSkinLayout()) {
-    if (region.part !== part) continue;
-    const { u0, v0, u1, v1 } = region.rect;
-    const corners: Array<[number, number]> = [[u0, v1], [u1, v1], [u0, v0], [u1, v0]];
-    corners.forEach(([u, v], corner) => uv.setXY(region.face * 4 + corner, u, v));
-  }
-  uv.needsUpdate = true;
-  return geometry;
+  return applyPartUv(geometry, part, buildSkinLayout());
 }
 
 /** A 2%-inflated body box carrying the skin texture, inside clothing shells. */

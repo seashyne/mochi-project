@@ -1,11 +1,14 @@
 // Procedural 3D Humanoid Avatar Rig Builder with 6-part anatomy and walk/jump animations
-// Constructs Head (cyber visor), Torso, Arms, and Legs with customizable color materials
+// Rounded explorer body with independently tintable materials and R6 pivots.
 
 import * as THREE from 'three';
 import { AccessoryKind, ResolvedAccessories } from '../../api/types';
 import { AccessoryInstance, createAccessoryGroup } from './avatarAccessories';
 import { applyHumanoidPose, createAvatarContactShadow } from './avatarLocomotion';
-import { TEXTURE_RENDER_STYLE } from './clothingTemplate';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { coverExplorer, dressExplorer } from './explorerLook';
+import { EXPLORER_HEAD_SCALE } from './explorerGeometry';
+import { BODY_PART_SIZES, TEXTURE_RENDER_STYLE } from './clothingTemplate';
 
 export type HumanoidPart = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
 export type AvatarAnimationState = 'idle' | 'walk' | 'jump';
@@ -60,44 +63,30 @@ export function buildHumanoidAvatar(
 
   // Materials for each anatomical part
   const materials: Record<HumanoidPart, THREE.MeshStandardMaterial> = {
-    head: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.headColor), roughness: 0.35, metalness: 0.1 }),
-    torso: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.torsoColor), roughness: 0.4, metalness: 0.1 }),
-    leftArm: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.leftArmColor), roughness: 0.35, metalness: 0.1 }),
-    rightArm: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.rightArmColor), roughness: 0.35, metalness: 0.1 }),
-    leftLeg: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.leftLegColor), roughness: 0.5, metalness: 0.1 }),
-    rightLeg: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.rightLegColor), roughness: 0.5, metalness: 0.1 })
+    head: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.headColor), roughness: 0.66 }),
+    torso: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.torsoColor), roughness: 0.78 }),
+    leftArm: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.leftArmColor), roughness: 0.66 }),
+    rightArm: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.rightArmColor), roughness: 0.66 }),
+    leftLeg: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.leftLegColor), roughness: 0.84 }),
+    rightLeg: new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.rightLegColor), roughness: 0.84 })
   };
 
-  // 1. Head Group and Mesh with Cyan Cyber Visor
+  // Scale the entire head frame, keeping face, hair and hat offsets in sync.
   const headGroup = new THREE.Group();
   headGroup.name = 'avatar_head';
   headGroup.position.set(0, 2.22, 0);
-
-  const headGeom = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+  headGroup.scale.setScalar(EXPLORER_HEAD_SCALE);
+  const headGeom = new RoundedBoxGeometry(...BODY_PART_SIZES.head, 3, 0.135);
   const headMesh = new THREE.Mesh(headGeom, materials.head);
   headMesh.castShadow = true;
-  headMesh.receiveShadow = true;
   headGroup.add(headMesh);
-
-  // Glowing Cyber Visor (catches subtle bloom and reflections)
-  const visorGeom = new THREE.BoxGeometry(0.58, 0.16, 0.2);
-  const visorMat = new THREE.MeshStandardMaterial({
-    color: 0x00e5ff,
-    emissive: 0x00d8ff,
-    emissiveIntensity: 0.75,
-    roughness: 0.15,
-    metalness: 0.35
-  });
-  const visorMesh = new THREE.Mesh(visorGeom, visorMat);
-  visorMesh.position.set(0, 0.05, 0.22);
-  headGroup.add(visorMesh);
 
   // 2. Torso Group and Mesh
   const torsoGroup = new THREE.Group();
   torsoGroup.name = 'avatar_torso';
   torsoGroup.position.set(0, 1.4, 0);
 
-  const torsoGeom = new THREE.BoxGeometry(0.85, 0.95, 0.5);
+  const torsoGeom = new RoundedBoxGeometry(...BODY_PART_SIZES.torso, 2, 0.105);
   const torsoMesh = new THREE.Mesh(torsoGeom, materials.torso);
   torsoMesh.castShadow = true;
   torsoMesh.receiveShadow = true;
@@ -106,9 +95,9 @@ export function buildHumanoidAvatar(
   // 3. Left Arm Group (pivot cleanly attached at torso shoulder)
   const leftArmGroup = new THREE.Group();
   leftArmGroup.name = 'avatar_left_arm';
-  leftArmGroup.position.set(-0.62, 1.84, 0);
+  leftArmGroup.position.set(-0.605, 1.84, 0);
 
-  const armGeom = new THREE.BoxGeometry(0.35, 0.85, 0.35);
+  const armGeom = new RoundedBoxGeometry(...BODY_PART_SIZES.leftArm, 2, 0.092);
   const leftArmMesh = new THREE.Mesh(armGeom, materials.leftArm);
   leftArmMesh.position.set(0, -0.4, 0);
   leftArmMesh.castShadow = true;
@@ -117,7 +106,7 @@ export function buildHumanoidAvatar(
   // 4. Right Arm Group (pivot cleanly attached at torso shoulder)
   const rightArmGroup = new THREE.Group();
   rightArmGroup.name = 'avatar_right_arm';
-  rightArmGroup.position.set(0.62, 1.84, 0);
+  rightArmGroup.position.set(0.605, 1.84, 0);
 
   const rightArmMesh = new THREE.Mesh(armGeom, materials.rightArm);
   rightArmMesh.position.set(0, -0.4, 0);
@@ -129,7 +118,7 @@ export function buildHumanoidAvatar(
   leftLegGroup.name = 'avatar_left_leg';
   leftLegGroup.position.set(-0.22, 0.92, 0);
 
-  const legGeom = new THREE.BoxGeometry(0.38, 0.9, 0.38);
+  const legGeom = new RoundedBoxGeometry(...BODY_PART_SIZES.leftLeg, 2, 0.074);
   const leftLegMesh = new THREE.Mesh(legGeom, materials.leftLeg);
   leftLegMesh.position.set(0, -0.45, 0);
   leftLegMesh.castShadow = true;
@@ -165,6 +154,11 @@ export function buildHumanoidAvatar(
     leftLeg: leftLegGroup,
     rightLeg: rightLegGroup
   };
+
+  const disposeLook = dressExplorer(parts, {
+    head: headMesh, torso: torsoMesh, leftArm: leftArmMesh, rightArm: rightArmMesh,
+    leftLeg: leftLegMesh, rightLeg: rightLegMesh
+  }, materials.torso);
 
   const accessorySlots: Partial<Record<Exclude<AccessoryKind, 'pants' | 'wrist'>, THREE.Group>> = {
     hat: headGroup, hair: headGroup, face: headGroup, shirt: torsoGroup, back: torsoGroup, waist: torsoGroup
@@ -205,6 +199,7 @@ export function buildHumanoidAvatar(
       }
       equippedKeys[kind] = key;
     }
+    coverExplorer(parts, equipped, Object.keys(equipped));
   };
 
   setAccessories(accessories || {});
@@ -247,8 +242,7 @@ export function buildHumanoidAvatar(
       Object.values(equipped).forEach((list) => list?.forEach((acc) => acc.dispose()));
       contactShadow.dispose();
       headGeom.dispose();
-      visorGeom.dispose();
-      visorMat.dispose();
+      disposeLook();
       torsoGeom.dispose();
       armGeom.dispose();
       legGeom.dispose();

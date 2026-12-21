@@ -2,6 +2,7 @@
 // The procedural mesh is hidden while the replacement is mounted inside the
 // same part group, so clothing shells and animation pivots keep working.
 
+import { coverExplorer } from './explorerLook';
 import * as THREE from 'three';
 import type { HumanoidAvatarInstance, HumanoidPart } from './avatarBuilder';
 import { loadModelAsset } from '../assets/modelLoader';
@@ -51,6 +52,7 @@ export function setBodyPart(avatar: HumanoidAvatarInstance, part: HumanoidPart, 
   if (base) base.visible = false;
   const layer: PartLayer = { url, cancelled: false, model: null };
   state.layers[part] = layer;
+  coverExplorer(avatar.parts, layer, [part]);
   void loadModelAsset(url).then((model) => {
     if (layer.cancelled || state.layers[part] !== layer) return;
     layer.model = model;
@@ -65,6 +67,7 @@ export function clearBodyPart(avatar: HumanoidAvatarInstance, part: HumanoidPart
   const layer = states.get(avatar)?.layers[part];
   if (!layer) return;
   layer.cancelled = true;
+  coverExplorer(avatar.parts, layer, []);
   layer.model?.removeFromParent();
   const base = baseMesh(avatar, part);
   if (base) base.visible = true;

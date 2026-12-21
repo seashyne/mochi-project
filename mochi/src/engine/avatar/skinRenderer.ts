@@ -2,6 +2,7 @@
 // shells underneath the 6%-inflated shirt/pants shells, so garments layer over
 // the skin. Transparent skin pixels reveal the part's own colour.
 
+import { coverExplorer } from './explorerLook';
 import * as THREE from 'three';
 import type { HumanoidAvatarInstance, HumanoidPart } from './avatarBuilder';
 import { SKIN_PARTS, createSkinShellGeometry } from './skinTemplate';
@@ -76,6 +77,7 @@ export function setSkin(avatar: HumanoidAvatarInstance, source: SkinSource | nul
     shells.push(shell);
   }
   holder.current = { sourceKey, shells, material };
+  coverExplorer(avatar.parts, material, ['skin']);
 }
 
 /** Removes the skin layer, restoring the part colours underneath. */
@@ -87,6 +89,7 @@ export function clearSkin(avatar: HumanoidAvatarInstance): void {
     shell.removeFromParent();
     shell.geometry.dispose();
   }
+  coverExplorer(avatar.parts, entry.material, []);
   entry.material.dispose();
   if (holder) holder.current = null;
 }

@@ -53,6 +53,9 @@ function renderHatMarkup(hatId?: string): string {
   return '<path d="M18 19 C18 9 46 9 46 19 Z" fill="#38bdf8"/><rect x="16" y="17" width="32" height="4.5" rx="2.25" fill="#0284c7"/>';
 }
 
+export const EXPLORER_FRINGE = 'M18 29Q13 24 16 18Q14 11 23 10Q24 5 31 7L29 4Q34 4 35 7Q42 3 39 8Q48 8 48 15Q53 21 46 29L44 21Q40 21 38 17Q35 22 31 21L32 18Q28 22 24 21L24 20L20 23Z';
+export const EXPLORER_PINS = 'M41 17L44 16M42 19L45 18';
+
 function renderHairMarkup(hairId?: string): string {
   if (!hairId) return '';
   if (hairId.includes('ponytail')) {
@@ -89,7 +92,8 @@ export function buildAvatarSnapshotSvg(
     avatar?.hairId ?? '',
     avatar?.faceId ?? '',
     avatar?.backId ?? '',
-    avatar?.shirtId ?? ''
+    avatar?.shirtId ?? '',
+    avatar?.skinId, avatar?.headDecalId, avatar?.partIds?.head, avatar?.partIds?.torso, avatar?.waistId
   ].join(':');
   const cached = snapshotCache.get(key);
   if (cached) return cached;
@@ -101,6 +105,8 @@ export function buildAvatarSnapshotSvg(
   const [bgA, bgB, glow] = BACKDROPS[hashSeed(seedName || 'mochi') % BACKDROPS.length];
   const gid = `g${hashSeed(key).toString(36).slice(0, 6)}`;
 
+  const hair = !avatar?.hairId && !avatar?.hatId && !avatar?.skinId && !avatar?.headDecalId && !avatar?.partIds?.head;
+  const jacket = !avatar?.shirtId && !avatar?.skinId && !avatar?.partIds?.torso && !avatar?.waistId;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
     <defs>
       <linearGradient id="${gid}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bgA}"/><stop offset="100%" stop-color="${bgB}"/></linearGradient>
@@ -116,10 +122,17 @@ export function buildAvatarSnapshotSvg(
     <rect x="17" y="42" width="30" height="25" rx="6" fill="url(#${gid}s)"/>
     ${avatar?.shirtId ? '<rect x="28" y="42" width="8" height="24" rx="2" fill="#ffffff" opacity="0.2"/>' : ''}
     <rect x="27" y="38" width="10" height="6" rx="2" fill="${head}" opacity="0.88"/>
+    ${jacket ? `<rect x="8" y="44" width="11" height="17" rx="4" fill="${torso}"/>
+    <rect x="45" y="44" width="11" height="17" rx="4" fill="${torso}"/>
+    <path d="M32 44V64" stroke="#fff7de" stroke-width="1.5"/>
+    ${avatar?.backId ? '' : '<path d="M22 44L19 62M42 44L45 62" stroke="#553040" stroke-width="3"/>'}
+    <circle cx="38" cy="52" r="3" fill="#143b47" stroke="#fff7de"/>
+    <path d="M37 54L39 50" stroke="#ffb438" stroke-width="1.4"/>
+    <path d="M21 42H43M27 43L23 51" stroke="#ff6535" stroke-width="6" stroke-linecap="round"/>` : ''}
     <rect x="19" y="16" width="26" height="24" rx="7" fill="${head}" stroke="#ffffff38" stroke-width="1.2"/>
     <rect x="19" y="16" width="26" height="24" rx="7" fill="url(#${gid}s)"/>
     ${renderFaceMarkup(avatar?.faceId)}
-    ${renderHairMarkup(avatar?.hairId)}
+    ${hair ? `<path d="${EXPLORER_FRINGE}" fill="#562e36"/><path d="${EXPLORER_PINS}" stroke="#ffb438" stroke-linecap="round"/>` : renderHairMarkup(avatar?.hairId)}
     ${renderHatMarkup(avatar?.hatId)}
   </svg>`;
 

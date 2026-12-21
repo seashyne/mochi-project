@@ -4,6 +4,7 @@
 // and an ambient-occlusion contact disc under the feet.
 
 import * as THREE from 'three';
+import { blinkExplorer } from './explorerLook';
 import type { AvatarAnimationState, HumanoidAvatarInstance } from './avatarBuilder';
 
 const BASE_TORSO_Y = 1.4;
@@ -63,8 +64,12 @@ export function applyHumanoidPose(
   speedHint = 0
 ): void {
   avatar.state = state;
+  blinkExplorer(avatar.parts, state === 'idle' ? timeSeconds : 0);
   const { head, torso, leftArm, rightArm, leftLeg, rightLeg } = avatar.parts;
 
+  // Clear residual tilt from a wave or dance when returning to locomotion.
+  torso.rotation.z = 0;
+  head.rotation.z = 0;
   if (state === 'walk') {
     const sprintFactor = Math.min(1, Math.max(0, (speedHint - 5.5) / 5.5));
     const swingAmp = 0.48 + sprintFactor * 0.12;

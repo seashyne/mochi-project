@@ -2,6 +2,7 @@
 // painted, on a 4% shell above the skin (2%) and below accessories. The same UV
 // layout means one texture can be a skin, a face paint, or both layered.
 
+import { coverExplorer } from './explorerLook';
 import * as THREE from 'three';
 import type { HumanoidAvatarInstance } from './avatarBuilder';
 import { buildSkinLayout, createSkinShellGeometry, SKIN_TEMPLATE_SIZE } from './skinTemplate';
@@ -91,6 +92,7 @@ export function setHeadDecal(avatar: HumanoidAvatarInstance, source: HeadDecalSo
   avatar.parts.head.add(shell);
   state.sourceKey = sourceKey;
   state.shell = shell;
+  coverExplorer(avatar.parts, state, ['headDecal']);
   state.material = material;
 }
 
@@ -98,6 +100,7 @@ export function setHeadDecal(avatar: HumanoidAvatarInstance, source: HeadDecalSo
 export function clearHeadDecal(avatar: HumanoidAvatarInstance): void {
   const state = states.get(avatar);
   if (!state) return;
+  coverExplorer(avatar.parts, state, []);
   state.shell?.removeFromParent();
   state.shell?.geometry.dispose();
   state.material?.dispose();

@@ -4,6 +4,7 @@
 // same shoulder/hip pivots as the parts they sit on. Appearance never touches
 // the collider or the camera.
 
+import { coverExplorer } from './explorerLook';
 import * as THREE from 'three';
 import type { HumanoidAvatarInstance, HumanoidPart } from './avatarBuilder';
 import {
@@ -110,6 +111,7 @@ export function setClothing(avatar: HumanoidAvatarInstance, slot: ClothingSlot, 
     shells.push(shell);
   }
   state.slots[slot] = { sourceKey, shells, material };
+  coverExplorer(avatar.parts, material, [slot]);
 }
 
 /** Removes one garment, or every garment when no slot is given. */
@@ -123,6 +125,7 @@ export function clearClothing(avatar: HumanoidAvatarInstance, slot?: ClothingSlo
       shell.removeFromParent();
       shell.geometry.dispose();
     }
+    coverExplorer(avatar.parts, entry.material, []);
     entry.material.dispose();
     delete state.slots[target];
   }
