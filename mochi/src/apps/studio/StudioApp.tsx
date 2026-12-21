@@ -14,6 +14,7 @@ import {
   isStudioSubdomain
 } from '../../routes/studioRouting';
 import { useAppBootstrap } from '../shared/useAppBootstrap';
+import { useAuthStore } from '../../store/useAuthStore';
 import { AppLoadingScreen } from '../shared/AppLoadingScreen';
 import { consumePendingDeepLink } from '../../native/tauriBridge';
 import { useDesktopShellGuard } from '../../native/useDesktopShellGuard';
@@ -87,20 +88,21 @@ export const StudioApp: React.FC = () => {
     if (isInitialized && !user) setIsAuthOpen(true);
   }, [isInitialized, user]);
 
-  const handleCloseAuth = () => {
-    // The workbench stays locked until the shared account session exists,
-    // so dismissing the modal on the unauthenticated screen is a no-op —
-    // the same AuthModal the Player portal opens cannot be closed into
-    // an unlocked Studio.
-    if (!user) return;
-    setIsAuthOpen(false);
+  const clearAuthHash = () => {
     if (typeof window !== 'undefined' && window.location.hash && getAuthModeFromHash(window.location.hash)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   };
 
+  const handleCloseAuth = () => {
+    if (!user && !useAuthStore.getState().user) return;
+    setIsAuthOpen(false);
+    clearAuthHash();
+  };
+
   const handleAuthSuccess = (_authenticatedUser: UserProfile) => {
-    handleCloseAuth();
+    setIsAuthOpen(false);
+    clearAuthHash();
   };
 
   const handleOpenMap = (nextId: string) => {
