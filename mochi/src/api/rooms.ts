@@ -4,6 +4,57 @@ import { resolveDefaultApiUrl } from './client';
 import { decodeRoomFrame } from './roomBinary';
 import { RoomEvent } from './types';
 
+export interface RoomAssignmentPlan {
+  baseRoomId: string;
+  roomId: string;
+  shard: number;
+  players: number;
+  capacity: number;
+  transport: 'edge-do' | 'dedicated-rust';
+  protocol: 'ws' | 'webtransport+ws';
+  tickRate: 20 | 60;
+  authority: '3d-obb-collision' | 'rust-kernel-60hz';
+  region: string;
+  endpoint: string;
+}
+
+/** Asks the control plane whether to connect to Edge DO or a regional 60 Hz Rust node. */
+export async function resolveRoomAssignment(
+  roomId: string,
+  options?: { baseUrl?: string; preferDedicated?: boolean; region?: string }
+): Promise<RoomAssignmentPlan | null> {
+  const base = (options?.baseUrl || resolveDefaultApiUrl()).trim().replace(/\/+$/, '');
+  const qs = new URLSearchParams();
+  if (options?.preferDedicated) qs.set('prefer', 'dedicated');
+  if (options?.region) qs.set('region', options.region);
+  const query = qs.toString();
+  try {
+    const res = await fetch(`${base}/api/v1/rooms/${encodeURIComponent(roomId)}/assign${query ? `?${query}` : ''}`);
+    if (!res.ok) return null;
+    return (await res.json()) as RoomAssignmentPlan;
+  } catch {
+    return null;
+  }
+}
+
+/** Converts an assigned transport endpoint (Edge DO relative path or Dedicated Rust URL) into a ws/wss URL. */
+export function buildAssignedWebSocketUrl(
+  plan: Pick<RoomAssignmentPlan, 'endpoint'>,
+  params: { token?: string; playerId?: string; binary?: boolean; gameId?: string; accessCode?: string; fallbackBaseUrl?: string }
+): string {
+  const raw = plan.endpoint.trim();
+  const absolute = /^https?:\/\//i.test(raw) || /^wss?:\/\//i.test(raw)
+    ? raw
+    : `${(params.fallbackBaseUrl || resolveDefaultApiUrl()).trim().replace(/\/+$/, '')}${raw.startsWith('/') ? raw : `/${raw}`}`;
+  const url = new URL(absolute.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:'));
+  if (params.token) url.searchParams.set('token', params.token);
+  if (params.playerId) url.searchParams.set('playerId', params.playerId);
+  if (params.binary) url.searchParams.set('binary', '1');
+  if (params.gameId) url.searchParams.set('gameId', params.gameId);
+  if (params.accessCode?.trim()) url.searchParams.set('accessCode', params.accessCode.trim());
+  return url.toString();
+}
+
 export function getRoomWebSocketUrl(
   roomId: string,
   token?: string,
@@ -75,6 +126,7 @@ export class RealtimeRoomClient {
   private socket: WebSocket | null = null;
   private handlers: Set<RoomEventHandler> = new Set();
   private pingIntervalId: ReturnType<typeof setInterval> | null = null;
+  private assignedPlan: RoomAssignmentPlan | null = null;
 
   constructor(
     public readonly roomId: string,
@@ -84,21 +136,38 @@ export class RealtimeRoomClient {
     private binary?: boolean,
     private gameId?: string,
     private shard?: number,
-    private accessCode?: string
+    private accessCode?: string,
+    private explicitEndpoint?: string
   ) {}
+
+  public getTransportPlan(): RoomAssignmentPlan | null {
+    return this.assignedPlan;
+  }
 
   public connect(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const url = getRoomWebSocketUrl(
-        this.roomId,
-        this.token,
-        this.playerId,
-        this.baseUrl,
-        this.binary,
-        this.gameId,
-        this.shard,
-        this.accessCode
-      );
+      const url = this.explicitEndpoint
+        ? buildAssignedWebSocketUrl(
+            { endpoint: this.explicitEndpoint },
+            {
+              token: this.token,
+              playerId: this.playerId,
+              binary: this.binary,
+              gameId: this.gameId,
+              accessCode: this.accessCode,
+              fallbackBaseUrl: this.baseUrl
+            }
+          )
+        : getRoomWebSocketUrl(
+            this.roomId,
+            this.token,
+            this.playerId,
+            this.baseUrl,
+            this.binary,
+            this.gameId,
+            this.shard,
+            this.accessCode
+          );
       try {
         this.socket = new WebSocket(url);
         this.socket.binaryType = 'arraybuffer';
