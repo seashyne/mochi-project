@@ -1,16 +1,13 @@
-// Modal host for StudioPage: Team Create controls, Project File Manager, and
+// Modal host for StudioPage: Project File Manager, and
 // per-Experience Settings dialog kept out of StudioPage to stay within SRP limits.
 
 import React from 'react';
-import { StudioTeamControls } from '../../components/studio/team/StudioTeamControls';
-import type { TeamCreateApi } from '../../components/studio/team/useTeamCreate';
 import { StudioProjectManagerModal } from '../../components/studio/StudioProjectManagerModal';
 import { ExperienceSettingsModal } from '../../components/studio/shell/ExperienceSettingsModal';
 import type { ExperienceSettings } from '../../engine/studio/experienceSettings';
 import type { StudioArchivePayload } from './studioArchiveIo';
 
 export interface StudioModalsProps {
-  team: TeamCreateApi;
   projectId: string | null;
   title: string;
   slug: string;
@@ -40,7 +37,7 @@ export interface StudioModalsProps {
 }
 
 export const StudioModals: React.FC<StudioModalsProps> = ({
-  team, projectId, title, slug, versionNumber, saveVersion, publishVersion, gameId, description, objectCount,
+  projectId, title, slug, versionNumber, saveVersion, publishVersion, gameId, description, objectCount,
   isProjectManagerOpen, onCloseProjectManager,
   isExperienceSettingsOpen, onCloseExperienceSettings,
   experienceSettings, onUpdateExperienceSettings, onResetExperienceSettings,
@@ -48,7 +45,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
   onImportFile, onExportFile, onOpenProject, onOpenPublish, onOpenAnalytics
 }) => (
   <>
-    <StudioTeamControls team={team} />
     <StudioProjectManagerModal
       isOpen={isProjectManagerOpen}
       onClose={onCloseProjectManager}

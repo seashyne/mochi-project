@@ -13,6 +13,7 @@ import { useI18n } from '../i18n/context';
 import { StudioScene } from '../engine/studio/studioScene';
 import { DEFAULT_LUA_SCRIPT, INITIAL_STUDIO_OBJECTS } from '../components/studio/studioDefaults';
 import { useStudioTeamBridge } from '../components/studio/team/useStudioTeamBridge';
+import { StudioTeamControls } from '../components/studio/team/StudioTeamControls';
 import { StudioTeamPresence } from '../components/studio/team/StudioTeamPresence';
 import { useStudioPublish } from '../components/studio/useStudioPublish';
 import { useStudioDocument } from '../components/studio/useStudioDocument';
@@ -22,15 +23,15 @@ import { useStudioShortcuts } from '../components/studio/useStudioShortcuts';
 import { useStudioEnvironment } from '../components/studio/useStudioEnvironment';
 import { useServerManifest } from '../components/studio/useServerManifest';
 import { StudioShell } from '../components/studio/shell/StudioShell';
-import type { StudioToolboxTab } from '../components/studio/shell/StudioToolboxPanel';
+import { useStudioPanels } from './studio/useStudioPanels';
 import type { StudioOutputFilter } from '../components/studio/shell/StudioOutputPanel';
-import { DEFAULT_PANELS, type StudioPanelName, type StudioRibbonTab } from '../components/studio/shell/StudioRibbon';
+import type { StudioRibbonTab } from '../components/studio/shell/StudioRibbon';
 import { useStudioSystemLog } from '../components/studio/shell/useStudioSystemLog';
 import { STUDIO_SERVICES, type StudioServiceId } from '../engine/studio/services';
 import { clockTimeFromEnvironment, formatClockTime } from '../engine/environment/timeOfDay';
 import { getSkyboxPreset } from '../engine/environment/skyboxPresets';
 import type { GizmoMode } from '../engine/studio/transformGizmo';
-import { DEFAULT_TERRAIN_BRUSH, type TerrainBrush, type TerrainData } from '../engine/studio/advancedTypes';
+import { useStudioTerrainBrush } from './studio/useStudioTerrainBrush';
 import { DEFAULT_EXPERIENCE_SETTINGS, normalizeExperienceSettings, type ExperienceSettings } from '../engine/studio/experienceSettings';
 import { StudioViewport, VIEW_BY_TAB } from './studio/StudioViewport';
 import { StudioModals } from './studio/StudioModals';
@@ -58,16 +59,12 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   const activeMapId = mapId || initialProjectId || null;
 
   const [ribbonTab, setRibbonTab] = useState<StudioRibbonTab>('home');
-  const [panels, setPanels] = useState<Record<StudioPanelName, boolean>>(DEFAULT_PANELS);
-  const [toolboxTab, setToolboxTab] = useState<StudioToolboxTab>('map');
   const [outputFilter, setOutputFilter] = useState<StudioOutputFilter>('all');
   const [outputCollapsed, setOutputCollapsed] = useState(false);
   const [gizmoMode, setGizmoMode] = useState<GizmoMode>('translate');
   const [snapping, setSnapping] = useState(false);
   const [selectedService, setSelectedService] = useState<StudioServiceId | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [brush, setBrush] = useState<TerrainBrush>(DEFAULT_TERRAIN_BRUSH);
-  const [isSculpting, setIsSculpting] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(activeMapId);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -85,6 +82,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   }, []);
 
   const doc = useStudioDocument(sceneEngine, INITIAL_STUDIO_OBJECTS);
+  const { brush, activeBrush, isSculpting, setIsSculpting, handleBrushChange, handleTerrainEdit, onBrushKey } = useStudioTerrainBrush(doc);
   const animation = useStudioAnimations(sceneEngine, doc.objects);
   const {
     objects, selectedIds, selectedId, isDirty, markSaved, updateObject,
@@ -141,8 +139,10 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
   });
 
   useStudioShortcuts({
+    playtestEnabled: !isPlaying && view !== 'publish' && !isProjectManagerOpen && !isExperienceSettingsOpen,
     enabled: view === 'builder' && !isPlaying && !isProjectManagerOpen && !isExperienceSettingsOpen,
     selectedId, selectedIds,
+    onBrushKey,
     onDuplicate: duplicateObjects, onDelete: deleteObjects, onGroup: groupSelected,
     onToggleAnchor: toggleAnchor, onUndo: undo, onRedo: redo, onSelectAll: selectAll,
     onCopy: doc.copyObjects, onCut: doc.cutObjects, onPaste: () => doc.pasteObjects(),
@@ -153,19 +153,15 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     onPlaytest: () => { setIsPlaying(true); log.push('info', 'Test', 'Playtest session started'); }
   });
 
-  const togglePanel = useCallback((panel: StudioPanelName) => setPanels((prev) => ({ ...prev, [panel]: !prev[panel] })), []);
-  const openToolboxTab = useCallback((tab: string) => { setToolboxTab(tab as StudioToolboxTab); setPanels((prev) => ({ ...prev, toolbox: true })); }, []);
   const handleSelectService = useCallback((id: StudioServiceId) => { setSelectedService(id); select([]); }, [select]);
   const handleSelectObject = useCallback((id: string) => { setSelectedService(null); select([id]); }, [select]);
   const handleToggleObjectSelect = useCallback((id: string) => { setSelectedService(null); toggleSelect(id); }, [toggleSelect]);
   const handleCanvasSelect = useCallback((id: string | null) => { if (id) setSelectedService(null); }, []);
-  const handleBrushChange = useCallback((patch: Partial<TerrainBrush>) => setBrush((prev) => ({ ...prev, ...patch })), []);
-  const handleTerrainEdit = useCallback((id: string, terrain: TerrainData) => updateObject(id, { terrain }, { mergeKey: `terrain:${id}` }), [updateObject]);
-
   const mapDesigner = useStudioMapDesigner({
     doc, sceneEngine, setTitle: versioning.setTitle, setDescription: versioning.setDescription, updateEnvironment,
     onExitSculpting: () => setIsSculpting(false), logPush: log.push
   });
+  const { panels, togglePanel, toolboxTab, openToolboxTab, resetPanels } = useStudioPanels(setIsSculpting, mapDesigner.cancelPlacement);
   const partOps = useStudioPartOps({ doc, logPush: log.push });
   const viewportMenu = useStudioViewportMenu({ doc, sceneEngine, onOpenInScriptEditor: handleOpenInScriptEditor });
 
@@ -174,7 +170,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
       sceneEngine={sceneEngine} variant="docked"
       onSelect={handleCanvasSelect} onSelectionSet={select}
       onTransform={transformObject} onTransformSet={doc.transformMany}
-      environment={environment} brush={isSculpting ? brush : null} onTerrainEdit={handleTerrainEdit}
+      environment={environment} brush={activeBrush} onTerrainEdit={handleTerrainEdit}
       gizmoMode={gizmoMode} onGizmoModeChange={(m) => { setGizmoMode(m); setIsSculpting(false); mapDesigner.cancelPlacement(); }}
       snapping={snapping} onSnappingChange={setSnapping} objects={objects} selectedIds={selectedIds}
       onCopy={() => doc.copyObjects(selectedIds)} onCut={() => doc.cutObjects(selectedIds)} onPaste={() => doc.pasteObjects()} clipboardCount={doc.clipboardCount}
@@ -228,11 +224,11 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
         outputFilter={outputFilter} onOutputFilter={setOutputFilter} outputCollapsed={outputCollapsed}
         onToggleOutputCollapse={() => setOutputCollapsed((prev) => !prev)}
         panels={panels} onTogglePanel={togglePanel} ribbonTab={ribbonTab} onRibbonTab={setRibbonTab}
-        toolboxTab={toolboxTab} onToolboxTab={setToolboxTab} onOpenToolboxTab={openToolboxTab}
+        toolboxTab={toolboxTab} onToolboxTab={openToolboxTab} onOpenToolboxTab={openToolboxTab}
         gizmoMode={gizmoMode} onGizmoMode={(m) => { setGizmoMode(m); setIsSculpting(false); mapDesigner.cancelPlacement(); }}
         snapping={snapping} onToggleSnap={() => setSnapping((prev) => !prev)}
         brush={brush} onBrushChange={handleBrushChange} isSculpting={isSculpting}
-        onToggleSculpting={() => setIsSculpting((prev) => { if (!prev) mapDesigner.cancelPlacement(); return !prev; })}
+        onToggleSculpting={() => { mapDesigner.cancelPlacement(); setIsSculpting(prev => !prev); }}
         selectedService={selectedService} onSelectService={handleSelectService}
         onSelectObject={handleSelectObject} onToggleObjectSelect={handleToggleObjectSelect}
         onCreateConstraint={handleCreateConstraint} onSave={() => void persistence.saveDraft()}
@@ -247,14 +243,14 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
           const activeTarget = activeScriptTargetId ? objects.find((o) => o.id === activeScriptTargetId) : null;
           void scriptRunner.runTest(activeTarget ? (activeTarget.luaScript ?? '') : scriptCode, activeTarget?.id ?? null);
         }}
-        onCommand={handleCommand} onResetPanels={() => setPanels(DEFAULT_PANELS)}
+        onCommand={handleCommand} onResetPanels={resetPanels}
         onFocusSelection={() => sceneEngine.focusSelection?.()} onExit={onExit}
-        teamAccessory={<StudioTeamPresence team={team} />} viewport={viewport}
+        teamAccessory={<><StudioTeamPresence team={team} /><StudioTeamControls team={team} /></>} viewport={viewport}
         clockLabel={formatClockTime(clockHours)} skyLabel={skybox.label}
         mapDesigner={mapDesigner} partOps={partOps.actions}
       />
       <StudioModals
-        team={team} projectId={activeMapId || draftId} {...versioning.metaSnapshot} objectCount={objects.length}
+        projectId={activeMapId || draftId} {...versioning.metaSnapshot} objectCount={objects.length}
         isProjectManagerOpen={isProjectManagerOpen} onCloseProjectManager={() => setIsProjectManagerOpen(false)}
         isExperienceSettingsOpen={isExperienceSettingsOpen} onCloseExperienceSettings={() => setIsExperienceSettingsOpen(false)}
         experienceSettings={experienceSettings}

@@ -2,6 +2,7 @@
 // out of StudioPage so the editor shell only needs one line of JSX.
 
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Users } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import type { TeamCreateApi } from './useTeamCreate';
@@ -18,15 +19,15 @@ export const StudioTeamControls: React.FC<StudioTeamControlsProps> = ({ team }) 
     <>
       <button
         type="button"
-        data-testid="team-create-open"
+        data-testid="team-create-open" title={t.team.buttonLabel} aria-label={t.team.buttonLabel} aria-expanded={isOpen}
         onClick={() => setIsOpen(true)}
-        className={`fixed bottom-4 end-4 z-[70] px-3 py-2 rounded-xl border text-xs font-bold shadow-lg flex items-center gap-2 transition-studio-transform duration-fast ease-studio-out ${team.isLive ? 'bg-studio-success/15 border-studio-success/50 text-studio-success' : 'bg-studio-card border-studio-border text-studio-text hover:border-studio-accent'}`}
+        className={`h-8 px-2 rounded-[var(--studio-radius-control)] border text-xs font-bold shadow-lg flex items-center gap-2 transition-studio-transform duration-fast ease-studio-out ${team.isLive ? 'bg-studio-success/15 border-studio-success/50 text-studio-success' : 'bg-studio-card border-studio-border text-studio-text hover:border-studio-accent'}`}
       >
         <Users className="w-3.5 h-3.5" />
-        {t.team.buttonLabel}
+        <span className="hidden 2xl:inline">{t.team.buttonLabel}</span>
         {team.collaborators.length > 0 && <span className="font-mono">{team.collaborators.length}</span>}
       </button>
-      {isOpen && <StudioTeamPanel team={team} onClose={() => setIsOpen(false)} />}
+      {isOpen && createPortal(<StudioTeamPanel team={team} onClose={() => setIsOpen(false)} />, document.body)}
     </>
   );
 };

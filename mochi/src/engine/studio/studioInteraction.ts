@@ -2,6 +2,7 @@
 // and object picking. Extracted so StudioScene can stay within the SRP line ceiling.
 
 import type * as THREE from 'three';
+import { isEditableTerrain } from './terrainTarget';
 import type { StudioObject } from './types';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
 import { createTerrainData, decodeTerrainGrid, terrainCellAt } from './terrainCodec';
@@ -30,10 +31,10 @@ function meshesOf(entries: Map<string, StudioEntry>): THREE.Object3D[] {
   return out;
 }
 
-function terrainMeshesOf(entries: Map<string, StudioEntry>): THREE.Object3D[] {
+function terrainMeshesOf(entries: Map<string, StudioEntry>, targetId?: string): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
   for (const entry of entries.values()) {
-    if (entry.data.type === 'terrain') out.push(entry.mesh);
+    if ((!targetId || entry.data.id === targetId) && isEditableTerrain(entry.data)) out.push(entry.mesh);
   }
   return out;
 }
@@ -44,10 +45,11 @@ export function hoverTerrainAt(
   entries: Map<string, StudioEntry>,
   canvas: HTMLCanvasElement,
   clientX: number,
-  clientY: number
+  clientY: number,
+  targetId?: string
 ): { worldX: number; worldY: number; worldZ: number; cellSize: number } | null {
   if (!camera) return null;
-  const targets = terrainMeshesOf(entries);
+  const targets = terrainMeshesOf(entries, targetId);
   if (targets.length === 0) return null;
   const pick = pickStudioObject(camera, targets, canvas, clientX, clientY);
   const id = pick?.root.userData.id as string | undefined;
@@ -71,13 +73,15 @@ export function sculptTerrainAt(
   canvas: HTMLCanvasElement,
   clientX: number,
   clientY: number,
-  brush: TerrainBrush | null
+  brush: TerrainBrush | null,
+  targetId = brush?.targetId
 ): SculptHit | null {
   if (!camera || !brush) return null;
-  const targets = terrainMeshesOf(entries);
+  const targets = terrainMeshesOf(entries, targetId);
+  if (!targets.length) return null;
   const pick = pickStudioObject(
     camera,
-    targets.length > 0 ? targets : meshesOf(entries),
+    targets,
     canvas,
     clientX,
     clientY

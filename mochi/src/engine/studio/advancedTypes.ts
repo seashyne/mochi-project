@@ -41,6 +41,8 @@ export type TerrainTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'paint' | '
 export const TERRAIN_TOOLS: TerrainTool[] = ['raise', 'lower', 'smooth', 'flatten', 'paint', 'erase', 'cave', 'water'];
 
 export interface TerrainBrush {
+  /** Editor-only layer filter, never serialized in terrain data. */
+  targetId?: string;
   tool: TerrainTool;
   radius: number;
   strength: number;

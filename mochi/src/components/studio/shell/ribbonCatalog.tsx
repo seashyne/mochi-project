@@ -2,6 +2,7 @@
 // gizmo tools used across multiple ribbon tabs.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
 import type { GizmoMode } from '@/engine/studio/transformGizmo';
@@ -86,12 +87,21 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
   onAddObject
 }) => {
   const [open, setOpen] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ left: 0, top: 0 });
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return undefined;
+    const align = () => {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (rect) setPosition({ left: Math.max(4, Math.min(rect.left, window.innerWidth - 200)), top: rect.bottom + 4 });
+    };
+    align();
+    window.addEventListener('resize', align);
+    window.addEventListener('scroll', align, true);
     const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
@@ -99,6 +109,8 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
     document.addEventListener('mousedown', onPointer);
     document.addEventListener('keydown', onKey);
     return () => {
+      window.removeEventListener('resize', align);
+      window.removeEventListener('scroll', align, true);
       document.removeEventListener('mousedown', onPointer);
       document.removeEventListener('keydown', onKey);
     };
@@ -114,7 +126,7 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
             ? 'border-studio-accent/65 bg-studio-accent/18 text-studio-text font-semibold shadow-sm'
             : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/85 hover:border-studio-border/65'
         }`}
-        title="Insert a part"
+        aria-expanded={open} data-testid="studio-ribbon-part" title="Insert a part"
       >
         <span className="flex items-center justify-center w-9 h-9 rounded-lg border bg-studio-bg/65 border-studio-border/55 group-hover:bg-studio-bg group-hover:border-studio-border group-hover:scale-[1.05] transition-studio-transform duration-fast ease-studio-out">
           <IconBlock className="w-[22px] h-[22px]" />
@@ -124,8 +136,8 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
           <ChevronDown className="w-3 h-3 opacity-80" strokeWidth={2.2} />
         </span>
       </button>
-      {open && (
-        <div className="absolute start-0 top-full mt-1.5 w-48 max-h-80 overflow-y-auto studio-scroll p-1 rounded-xl bg-studio-panel border border-studio-border shadow-2xl z-50">
+      {open && createPortal(
+        <div ref={popupRef} data-testid="studio-part-options" style={position} className="fixed w-48 max-h-80 overflow-y-auto studio-scroll p-1 rounded-xl bg-studio-panel border border-studio-border shadow-2xl z-50">
           {PART_MENU.map((item) => (
             <button
               key={item.type}
@@ -140,7 +152,7 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
               <span className="truncate">{item.label}</span>
             </button>
           ))}
-        </div>
+        </div>, document.body
       )}
     </div>
   );

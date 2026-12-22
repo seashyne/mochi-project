@@ -105,7 +105,7 @@ export const StudioPartScriptsSection: React.FC<StudioPartScriptsSectionProps> =
 
   return (
     <div className="mx-2.5 mt-2 rounded-[var(--studio-radius-control)] border border-studio-border/55 bg-studio-surface/55 overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-studio-border/45 bg-studio-card/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-b border-studio-border/45 bg-studio-card/40">
         <div className="flex items-center gap-1.5 min-w-0">
           <FileCode2 className="w-3.5 h-3.5 text-studio-accent shrink-0" />
           <span className="text-[11px] font-semibold text-studio-text">Scripts</span>
@@ -135,7 +135,7 @@ export const StudioPartScriptsSection: React.FC<StudioPartScriptsSectionProps> =
         </div>
       </div>
 
-      <div className="p-1.5 space-y-1">
+      <div className="studio-children p-1.5 space-y-1">
         {childScripts.map((scr) => {
           const disabled = scr.type !== 'module_script' && scr.visible === false;
           return (
@@ -160,7 +160,7 @@ export const StudioPartScriptsSection: React.FC<StudioPartScriptsSectionProps> =
         })}
 
         {childScripts.length === 0 && !hasLegacyInline && (
-          <div className="px-2 py-1.5 text-[10px] text-studio-muted/85 leading-relaxed">
+          <div className="studio-empty-scripts px-2 py-1.5 text-[10px] text-studio-muted/85 leading-relaxed">
             No child scripts attached. Click <span className="text-studio-text font-medium">+ Script</span> to add a Script object in Explorer.
           </div>
         )}

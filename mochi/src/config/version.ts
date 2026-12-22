@@ -30,9 +30,9 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '26.1.28-creator',
-    semver: '0.2.39',
-    buildTag: 'studio-26.1.28-0.2.39',
+    version: '26.1.29-creator',
+    semver: '0.2.40',
+    buildTag: 'studio-26.1.29-0.2.40',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Luau editor, and physics simulator'
   },

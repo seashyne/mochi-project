@@ -2,7 +2,9 @@
 // + creator's own uploaded textures (usable once they have an access id).
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Cloud, Layers, RefreshCw, Search, X } from 'lucide-react';
+import { Check, Cloud, RefreshCw, X } from 'lucide-react';
+import { FavoriteButton, LibraryEmpty, LibraryFilters, useLibrary } from './StudioLibraryControls';
+import { useStudioCopy } from './useStudioCopy';
 import { MATERIAL_PRESETS, resolveMaterialUrl, type MaterialPreset } from '../../engine/materials/materialPresets';
 import {
   loadCachedCdnMaterials,
@@ -21,6 +23,7 @@ export type { ActivePbrMaps, MaterialSelection };
 
 export interface StudioMaterialLibraryPanelProps {
   token?: string | null;
+  targetName?: string;
   activeTexture?: string | null;
   activeAccessId?: string | null;
   activePbr?: ActivePbrMaps;
@@ -33,20 +36,9 @@ export interface StudioMaterialLibraryPanelProps {
 
 type LibraryEntry = MaterialPreset & { thumb?: string; remote?: boolean };
 
-const CATEGORY_TABS = [
-  { id: 'all', label: 'All' },
-  { id: 'stone', label: 'Stone' },
-  { id: 'wood', label: 'Wood' },
-  { id: 'metal', label: 'Metal' },
-  { id: 'masonry', label: 'Wall' },
-  { id: 'concrete', label: 'Road' },
-  { id: 'nature', label: 'Nature' },
-  { id: 'fabric', label: 'Fabric' }
-] as const;
-
 export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProps> = ({
   token,
-  activeTexture,
+  targetName, activeTexture,
   activeAccessId,
   activePbr,
   uploads = [],
@@ -59,8 +51,12 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
   const hasSelection = Boolean(
     activeTexture || activeAccessId || activePbr?.normalUrl || activePbr?.roughnessUrl || activePbr?.metalnessUrl || activePbr?.aoUrl
   );
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<string>('all');
+  const t = useStudioCopy();
+  const library = useLibrary('materials');
+  const groups: Record<string, string> = {
+    all: t.libraryAll, stone: t.libraryStone, wood: t.libraryWood, metal: t.libraryMetal,
+    masonry: t.libraryWall, concrete: t.libraryRoad, nature: t.libraryNature, fabric: t.libraryFabric
+  };
   const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'cdn'>('all');
   const [cdnPresets, setCdnPresets] = useState<CdnMaterialPreset[]>(() => loadCachedCdnMaterials());
   const [syncingCdn, setSyncingCdn] = useState(false);
@@ -94,161 +90,62 @@ export const StudioMaterialLibraryPanel: React.FC<StudioMaterialLibraryPanelProp
     return [...MATERIAL_PRESETS, ...cdnPresets];
   }, [cdnPresets, sourceFilter]);
 
-  const filteredPresets = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return allPresets.filter((preset) => {
-      if (category !== 'all' && preset.category !== category) return false;
-      if (!needle) return true;
-      return (
-        preset.name.toLowerCase().includes(needle) ||
-        preset.id.toLowerCase().includes(needle) ||
-        preset.category.toLowerCase().includes(needle)
-      );
-    });
-  }, [allPresets, query, category]);
+  const filtered = allPresets.filter(preset => library.matches(preset.id, preset.category,
+    `${preset.name} ${groups[preset.category] ?? ''}`));
 
   return (
-    <div className={`p-3 rounded-xl bg-studio-panel border border-studio-border space-y-2.5 ${
-      disabled ? 'opacity-60' : ''
-    }`}>
-      <div className="flex items-center justify-between gap-1">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Layers className="w-4 h-4 text-studio-accent shrink-0" />
-          <h3 className="text-xs font-bold text-studio-text">Materials</h3>
-          <span className="text-[10px] font-mono text-studio-muted">
-            {filteredPresets.length === allPresets.length
-              ? allPresets.length
-              : `${filteredPresets.length}/${allPresets.length}`}
+    <div className="studio-library" data-testid="studio-materials">
+      <div className="studio-library-header">
+        <div className="flex gap-1 items-center">
+          <span className="flex-1 min-w-0 truncate font-semibold" title={targetName}>
+            {targetName ? `${t.libraryTarget} · ${targetName}` : t.libraryMaterials}
           </span>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={handleRefreshCdn}
-            disabled={syncingCdn}
-            title={cdnPresets.length > 0 ? `CDN synced (${cdnPresets.length} online PBR)` : 'Sync online CDN catalog'}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono text-studio-muted hover:text-studio-text hover:bg-studio-card/60"
-          >
-            {syncingCdn ? (
-              <RefreshCw className="w-3 h-3 animate-spin text-studio-accent" />
-            ) : (
-              <Cloud className={`w-3 h-3 ${cdnPresets.length > 0 ? 'text-studio-success' : 'text-studio-muted'}`} />
-            )}
-            <span>{cdnPresets.length > 0 ? `CDN +${cdnPresets.length}` : 'CDN'}</span>
-          </button>
           {hasSelection && !disabled && (
-            <button
-              type="button"
-              onClick={() => onApply({ presetId: null, accessId: null, url: null })}
-              title="Clear texture"
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono text-studio-muted hover:text-studio-text hover:bg-studio-card/60"
-            >
-              <X className="w-3 h-3" />
-              <span>Clear</span>
+            <button type="button" title={t.libraryClear} aria-label={t.libraryClear}
+              className="studio-library-action" onClick={() => onApply({ presetId: null, accessId: null, url: null })}>
+              <X size={15} />
             </button>
           )}
-        </div>
-      </div>
-
-      {disabled && (
-        <p className="text-[10px] font-mono text-studio-muted">
-          Select an object to apply a material.
-        </p>
-      )}
-
-      <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/60">
-        <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search PBR materials..."
-          aria-label="Search PBR materials"
-          className="flex-1 min-w-0 bg-transparent text-xs text-studio-text placeholder:text-studio-muted focus:outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Clear material search"
-            className="text-studio-muted hover:text-studio-text"
-          >
-            <X className="w-3 h-3" />
+          <button type="button" onClick={handleRefreshCdn} disabled={syncingCdn}
+            title={t.libraryCloud} className="studio-library-action px-1">
+            {syncingCdn ? <RefreshCw size={13} className="animate-spin" /> : <Cloud size={13} />}
+            {cdnPresets.length ? `CDN +${cdnPresets.length}` : 'CDN'}
           </button>
-        )}
-      </div>
-
-      {cdnPresets.length > 0 && (
-        <div className="flex items-center gap-1">
-          {(['all', 'local', 'cdn'] as const).map((src) => (
-            <button
-              key={src}
-              type="button"
-              onClick={() => setSourceFilter(src)}
-              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
-                sourceFilter === src
-                  ? 'bg-studio-accent/20 text-studio-accent font-semibold'
-                  : 'bg-studio-card/50 text-studio-muted hover:text-studio-text'
-              }`}
-            >
-              {src === 'all' ? 'All Sources' : src === 'local' ? `Local (${MATERIAL_PRESETS.length})` : `CDN (${cdnPresets.length})`}
-            </button>
-          ))}
         </div>
-      )}
-
-      <div className="flex flex-wrap gap-1">
-        {CATEGORY_TABS.map((tab) => {
-          const active = category === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setCategory(tab.id)}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
-                active
-                  ? 'bg-studio-accent/20 text-studio-accent font-semibold'
-                  : 'bg-studio-card/60 text-studio-muted hover:text-studio-text'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+        {disabled && <p className="text-studio-muted">{t.librarySelect}</p>}
+        <LibraryFilters library={library} groups={groups} count={filtered.length}>
+          {(cdnPresets.length > 0 || sourceFilter !== 'all') && (
+            <select value={sourceFilter} aria-label={t.librarySource}
+              onChange={e => setSourceFilter(e.target.value as typeof sourceFilter)}
+              className="studio-catalog-group studio-source">
+              <option value="all">{t.libraryAllSources}</option>
+              <option value="local">{t.libraryLocal}</option>
+              <option value="cdn">{t.libraryCloud}</option>
+            </select>
+          )}
+        </LibraryFilters>
       </div>
-
-      <div className="grid grid-cols-4 gap-1.5">
-        {filteredPresets.map((preset) => {
+      {!filtered.length && <LibraryEmpty reset={() => { library.reset(); setSourceFilter('all'); }} />}
+      <div className="studio-library-results studio-materials" data-list={library.list}>
+        {filtered.map(preset => {
           const selected = activeTexture === preset.id;
           const previewSrc = preset.thumb ?? resolveMaterialUrl(preset.maps.color, assetBase);
           return (
-            <button
-              key={preset.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onApply({ presetId: preset.id, accessId: null, url: null })}
-              title={`${preset.name} (${preset.category}${preset.remote ? ' - CDN 1K' : ''})`}
-              className={`relative aspect-square rounded-md overflow-hidden border transition-studio-transform duration-fast ease-studio-out group ${
-                selected
-                  ? 'border-studio-accent ring-1 ring-studio-accent/60'
-                  : 'border-studio-border hover:border-studio-muted'
-              } ${disabled ? 'cursor-not-allowed' : ''}`}
-            >
-              <img
-                src={previewSrc}
-                alt={preset.name}
-                loading="lazy"
-                className="w-full h-full object-cover group-hover:scale-105 transition-studio-transform duration-fast ease-studio-out"
-              />
-              {preset.remote && (
-                <span className="absolute top-0.5 end-0.5 px-1 rounded bg-studio-overlay/75 text-[7px] font-mono text-studio-accent">
-                  CDN
+            <div key={preset.id} className="studio-library-item" data-active={selected}>
+              <button type="button" disabled={disabled} aria-pressed={selected}
+                aria-label={preset.name} data-testid={`studio-material-${preset.id}`}
+                onClick={() => onApply({ presetId: preset.id, accessId: null, url: null })}
+                title={`${preset.name} (${groups[preset.category] ?? preset.category}${preset.remote ? ' - CDN' : ''})`}
+                className={`studio-swatch ${disabled ? 'opacity-60 cursor-not-allowed' : ''} ${selected ? 'ring-1 ring-studio-accent' : ''}`}>
+                <img src={previewSrc} alt={preset.name} loading="lazy" draggable={false} />
+                <span className="studio-library-name">
+                  <strong>{preset.name}</strong>
+                  {library.list && <span>{groups[preset.category] ?? preset.category}</span>}
                 </span>
-              )}
-              <span className="absolute inset-x-0 bottom-0 bg-studio-overlay/75 text-[8px] font-medium text-studio-text truncate px-1 py-0.5">
-                {preset.name}
-              </span>
-            </button>
+                {selected && <Check size={17} className="studio-swatch-check" />}
+              </button>
+              <FavoriteButton library={library} id={preset.id} name={preset.name} />
+            </div>
           );
         })}
       </div>

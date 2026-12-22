@@ -57,7 +57,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
 
   const sculptAt = (clientX: number, clientY: number) => {
     const brush = host.getBrush();
-    const hit = sculptTerrainAt(host.getCamera(), host.getEntries(), canvas, clientX, clientY, brush);
+    const hit = sculptTerrainAt(host.getCamera(), host.getEntries(), canvas, clientX, clientY, brush, brush?.targetId);
     if (!hit) return;
     updateTerrainBrushCursor(host.getScene(), hit.cursor, brush);
     host.onTerrainUpdate(hit.id, hit.terrain);
@@ -73,7 +73,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
 
     const brush = host.getBrush();
     if (brush) {
-      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY);
+      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY, brush.targetId);
       updateTerrainBrushCursor(host.getScene(), hover, brush);
       return;
     }

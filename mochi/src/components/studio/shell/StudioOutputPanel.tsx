@@ -54,8 +54,8 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
   }, [visible.length]);
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-studio-panel">
-      <div className="flex items-center gap-2 px-2.5 h-8 border-b border-studio-border bg-studio-surface/70 shrink-0">
+    <div data-output-collapsed={collapsed} className="flex flex-col h-full min-h-0 bg-studio-panel">
+      <div className="studio-log-bar flex items-center gap-2 px-2.5 h-8 border-b border-studio-border bg-studio-surface/70 shrink-0">
         <div className="flex items-center gap-1">
           {FILTERS.map((item) => (
             <button
@@ -95,7 +95,7 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
           {onToggleCollapse && (
             <button
               type="button"
-              onClick={onToggleCollapse}
+              aria-expanded={!collapsed} onClick={onToggleCollapse}
               title={collapsed ? 'Expand output' : 'Collapse output'}
               className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
             >

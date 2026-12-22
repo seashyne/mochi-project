@@ -202,6 +202,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           token={token}
           onAddObject={doc.addObject}
           selectedObject={selectedObject}
+          onSelectTerrain={onSelectObject}
           objects={objects}
           brush={brush}
           onBrushChange={onBrushChange}

@@ -72,8 +72,8 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
   ];
 
   return (
-    <>
-      <div className="absolute top-2.5 start-2.5 flex flex-col gap-1.5">
+    <div className="studio-view-tools absolute inset-0 pointer-events-none">
+      <div className="studio-transform-tools flex flex-col gap-1.5 items-start">
         <div
           role="toolbar"
           aria-label="Viewport transform controls"
@@ -109,7 +109,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
           <button
             type="button"
             aria-expanded={showSnap}
-            onClick={() => setShowSnap((prev) => !prev)}
+            onClick={() => { setShowViews(false); setShowSnap((prev) => !prev); }}
             title="Snap step settings"
             aria-label="Snap settings"
             className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card/75 transition-studio-transform duration-fast ease-studio-out"
@@ -169,7 +169,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
         </div>
 
         {showSnap && (
-          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-studio-panel/92 border border-studio-border/55 backdrop-blur-md shadow-xl text-xs text-studio-muted">
+          <div className="flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-xl bg-studio-panel/92 border border-studio-border/55 backdrop-blur-md shadow-xl text-xs text-studio-muted">
             <span className="font-medium">Grid</span>
             <input
               type="number" min="0.1" max="16" step="0.5" value={snapConfig.translation}
@@ -192,7 +192,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
         )}
       </div>
 
-      <div className="absolute top-2.5 end-2.5 flex flex-col gap-1.5 items-end">
+      <div className="studio-camera-tools flex flex-col gap-1.5 items-end">
         <div
           role="toolbar"
           aria-label="Viewport camera and grid controls"
@@ -204,7 +204,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
             data-testid="viewport-camera-views-btn"
             aria-haspopup="menu"
             aria-expanded={showViews}
-            onClick={() => setShowViews((prev) => !prev)}
+            onClick={() => { setShowSnap(false); setShowViews((prev) => !prev); }}
             title="Camera view presets"
             className={`${pillBtn} ${showViews ? activeBtn : idleBtn}`}
           >
@@ -293,6 +293,6 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 };

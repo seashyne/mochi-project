@@ -109,17 +109,19 @@ export function useStudioCanvasLifecycle(opts: StudioCanvasLifecycleOptions): { 
     if (resizeObserver && (containerRef.current || canvas)) resizeObserver.observe(containerRef.current ?? canvas);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !canvas.getClientRects().length || document.querySelector('dialog[open]')) return;
       const target = document.activeElement;
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target as HTMLElement)?.isContentEditable) return;
       if (e.key === 'Escape') {
         if (placementRef.current) cancelPlacementRef.current?.();
         else sceneEngine.clearSelection();
-      } else if (placementRef.current && (e.key === 'r' || e.key === 'R')) {
+      } else if (!e.ctrlKey && !e.metaKey && placementRef.current && (e.key === 'r' || e.key === 'R')) {
         rotatePlacementRef.current?.();
       } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'l' || e.key === 'L')) {
         e.preventDefault();
         onToggleSpaceRef.current?.();
-      } else if (!e.repeat && !sceneEngine.isCameraNavigating?.() && !flyModeRef.current && (e.key === 'w' || e.key === 'W')) handleSetGizmoMode('translate');
+      } else if (e.ctrlKey || e.metaKey || e.altKey) return;
+      else if (!e.repeat && !sceneEngine.isCameraNavigating?.() && !flyModeRef.current && (e.key === 'w' || e.key === 'W')) handleSetGizmoMode('translate');
       else if (!e.repeat && !sceneEngine.isCameraNavigating?.() && !flyModeRef.current && (e.key === 'e' || e.key === 'E')) handleSetGizmoMode('rotate');
       else if (!e.repeat && !sceneEngine.isCameraNavigating?.() && !flyModeRef.current && (e.key === 'r' || e.key === 'R')) handleSetGizmoMode('scale');
     };

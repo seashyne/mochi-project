@@ -5,6 +5,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { StudioObject } from '@/engine/studio/types';
 import { useStudioUiTokens } from '@/store/useStudioUiTokens';
 import { useStudioPreferences } from '@/store/useStudioPreferences';
+import { MOCHI_VERSIONS } from '@/config/version';
+import { NativeWindowBar } from '../../common/NativeWindowBar';
 import { StudioMenuBar, type StudioMenuActions } from './StudioMenuBar';
 import {
   StudioRibbon,
@@ -190,6 +192,7 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
       }}
       className="studio-shell-root h-full w-full flex flex-col overflow-hidden bg-studio-bg text-studio-text select-none"
     >
+      {isFullscreenPublish && <NativeWindowBar appMode="studio" version={MOCHI_VERSIONS.studio.version} subtitle={documentName} />}
       {!isFullscreenPublish && (
         <StudioMenuBar
           documentName={documentName}
@@ -229,6 +232,7 @@ export const StudioEditorShell: React.FC<StudioEditorShellProps> = ({
         <StudioDockContainer
           slots={slots}
           panels={effectivePanels}
+          toolboxTab={toolboxTab}
           chromelessViewport={isFullscreenPublish}
           resetSignal={resetSignal}
           layoutOverride={layoutOverride}

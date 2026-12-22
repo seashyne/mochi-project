@@ -7,6 +7,7 @@ import { environmentPatchForClockTime } from '../../engine/environment/timeOfDay
 import type { StudioObject, StudioObjectType } from '../../engine/studio/types';
 import { isSharedFieldKey } from '../../engine/studio/sharedPropertyFields';
 import type { TerrainBiomeId, TerrainData, TerrainMaterialId } from '../../engine/studio/advancedTypes';
+import { terrainTarget } from '../../engine/studio/terrainTarget';
 import { createTerrainData } from '../../engine/studio/terrainCodec';
 import { fillTerrainMaterial, generateTerrainBiome, sampleTerrainWorld } from '../../engine/studio/terrainBiomesAndWater';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
@@ -87,16 +88,13 @@ export function buildShellTerrainActions(
   isSculpting: boolean,
   onToggleSculpting: () => void
 ) {
-  const activeTerrainObj =
-    (doc.selectedObject?.type === 'terrain' ? doc.selectedObject : null) ??
-    doc.objects.find((o) => o.type === 'terrain') ??
-    null;
+  const activeTerrainObj = terrainTarget(doc.objects, doc.selectedId);
 
-  const ensureAndMutate = (mutate: (prev: TerrainData) => TerrainData) => {
+  const ensureAndMutate = (mutate: (prev: TerrainData) => TerrainData, options?: { mergeKey: string }) => {
     const nextTerrain = mutate(activeTerrainObj?.terrain ?? createTerrainData(24, 24));
     const terrainPos = activeTerrainObj?.position ?? { x: 0, y: 0, z: 0 };
     if (activeTerrainObj) {
-      doc.updateObject(activeTerrainObj.id, { terrain: nextTerrain });
+      doc.updateObject(activeTerrainObj.id, { terrain: nextTerrain }, options);
     } else {
       doc.addObject('terrain', { name: 'Terrain', position: terrainPos, terrain: nextTerrain });
     }
@@ -126,7 +124,7 @@ export function buildShellTerrainActions(
       }
       onToggleSculpting();
     },
-    handleWaterLevelChange: (waterLevel: number) => ensureAndMutate((prev) => ({ ...prev, waterLevel })),
+    handleWaterLevelChange: (waterLevel: number) => ensureAndMutate((prev) => ({ ...prev, waterLevel }), { mergeKey: `water:${activeTerrainObj?.id}` }),
     handleGenerateBiome: (biome: TerrainBiomeId) =>
       ensureAndMutate((prev) => generateTerrainBiome(biome, prev.width, prev.depth, prev.cellSize, prev.voxelHeight)),
     handleFillMaterial: (material: TerrainMaterialId) => ensureAndMutate((prev) => fillTerrainMaterial(prev, material))

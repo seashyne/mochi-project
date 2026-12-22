@@ -6,16 +6,14 @@ import { StudioMarketplacePanel } from '../assets/StudioMarketplacePanel';
 import { resolveAssetUrl } from '@/engine/assets/assetResolver';
 import { createModelObjectFromLibrary } from '@/engine/studio/modelObject';
 import {
-  IconBlock,
   IconNavAssets,
   IconNavElements,
   IconNavMap,
   IconNavScripts,
   IconNavUpload,
-  IconSvcMaterial,
   IconSvcWorkspace,
-  IconTerrain
 } from '../icons';
+import { IconModels, IconLandscape, IconSwatches } from '../icons/StudioLibraryIcons';
 import { StudioAssetLibraryPanel } from '../assets/StudioAssetLibraryPanel';
 import { StudioObjectPalette } from '../StudioObjectPalette';
 import { StudioPublicToolboxPanel } from '../StudioPublicToolboxPanel';
@@ -24,6 +22,9 @@ import { StudioMaterialLibraryPanel, type MaterialSelection } from '../StudioMat
 import { StudioServerScriptsPanel } from '../StudioServerScriptsPanel';
 import { StudioModelImport } from '../StudioModelImport';
 import { StudioMapDesignerPanel } from '../StudioMapDesignerPanel';
+import { isEditableTerrain } from '@/engine/studio/terrainTarget';
+import { getMapKitItem } from '@/engine/studio/mapKitCatalog';
+import { useStudioCopy } from '../useStudioCopy';
 import { StudioModelsPanel } from '../StudioModelsPanel';
 import type { StudioMapDesignerController } from '@/pages/studio/useStudioMapDesigner';
 import { useUploadedTextures } from '../assets/useUploadedTextures';
@@ -62,6 +63,7 @@ export interface StudioToolboxPanelProps {
   onGenerateBiome?: (biome: TerrainBiomeId) => void;
   onFillMaterial?: (material: TerrainMaterialId) => void;
   selectedIds?: string[];
+  onSelectTerrain?: (id: string) => void;
   mapDesigner?: StudioMapDesignerController;
   onInsertScript?: (luaSnippet: string, name?: string) => void;
   onOpenInScriptEditor?: (objectId: string) => void;
@@ -71,9 +73,9 @@ export interface StudioToolboxPanelProps {
 const TABS: { id: StudioToolboxTab; label: string; title: string; icon: React.ReactNode }[] = [
   { id: 'map', label: 'Map', title: 'Templates & Map Kit', icon: <IconNavMap className="w-4 h-4" /> },
   { id: 'insert', label: 'Insert', title: 'Elements & Parts', icon: <IconNavElements className="w-4 h-4" /> },
-  { id: 'models', label: 'Models', title: '3D Models Library', icon: <IconBlock className="w-4 h-4" /> },
-  { id: 'terrain', label: 'Terrain', title: 'Terrain Sculpt', icon: <IconTerrain className="w-4 h-4" /> },
-  { id: 'materials', label: 'Material', title: 'Materials', icon: <IconSvcMaterial className="w-4 h-4" /> },
+  { id: 'models', label: 'Models', title: '3D Models Library', icon: <IconModels className="w-4 h-4" /> },
+  { id: 'terrain', label: 'Terrain', title: 'Terrain Sculpt', icon: <IconLandscape className="w-4 h-4" /> },
+  { id: 'materials', label: 'Material', title: 'Materials', icon: <IconSwatches className="w-4 h-4" /> },
   { id: 'assets', label: 'Assets', title: 'My Assets', icon: <IconNavAssets className="w-4 h-4" /> },
   { id: 'market', label: 'Market', title: 'Creator Marketplace', icon: <IconNavAssets className="w-4 h-4" /> },
   { id: 'community', label: 'Toolbox', title: 'Community Toolbox', icon: <IconSvcWorkspace className="w-4 h-4" /> },
@@ -102,13 +104,14 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   onWaterLevelChange,
   onGenerateBiome,
   onFillMaterial,
-  selectedIds = [],
+  selectedIds = [], onSelectTerrain,
   mapDesigner,
   onInsertScript,
   onOpenInScriptEditor,
   hideTabStrip = false
 }) => {
   const { uploads, hiddenPrivateCount, refresh } = useUploadedTextures(token);
+  const t = useStudioCopy();
   const activeMeta = TABS.find((item) => item.id === tab) ?? TABS[0];
 
   return (
@@ -120,7 +123,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
         >
           <span className="text-studio-accent">{activeMeta.icon}</span>
           <span className="text-[var(--studio-text-sm)] font-semibold text-studio-text tracking-tight truncate">
-            {activeMeta.title}
+            {tab === 'models' ? t.libraryModels : tab === 'materials' ? t.libraryMaterials : tab === 'terrain' ? t.libraryTerrain : activeMeta.title}
           </span>
         </div>
       ) : (
@@ -145,7 +148,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto studio-scroll p-[var(--studio-pad-md)]">
+      <div key={tab} className="flex-1 min-h-0 overflow-y-auto studio-scroll p-[var(--studio-pad-sm)]">
         {tab === 'map' && mapDesigner && (
           <StudioMapDesignerPanel
             objects={objects ?? []}
@@ -164,6 +167,12 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             token={token}
             onAddObject={onAddObject}
             onOpenImport={() => onTab('import')}
+            onPlace={mapDesigner ? payload => mapDesigner.handleDropAsset(payload, { x: 0, y: 0, z: 0 }) : undefined}
+            stampId={mapDesigner?.placement?.kitId}
+            onActivateStamp={mapDesigner ? kitId => {
+              const gridSnap = getMapKitItem(kitId)?.gridSize ?? 1;
+              mapDesigner.setPlacement(mapDesigner.placement?.kitId === kitId ? null : { kitId, rotationDeg: 0, gridSnap });
+            } : undefined}
           />
         )}
         {tab === 'assets' && (
@@ -201,6 +210,9 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
         {tab === 'insert' && <StudioObjectPalette onAddObject={onAddObject} />}
         {tab === 'terrain' && (
           <StudioTerrainTools
+            layers={objects?.filter(isEditableTerrain)}
+            selectedId={selectedObject?.id}
+            onSelectTerrain={onSelectTerrain}
             brush={brush}
             onBrushChange={onBrushChange}
             isSculpting={isSculpting}
@@ -218,6 +230,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
         {tab === 'materials' && (
           <StudioMaterialLibraryPanel
             token={token}
+            targetName={selectionCount > 1 ? selectionCount + ' ' + t.propsSelectionParts : selectedObject?.name}
             activeTexture={activeTexture}
             activeAccessId={activeAccessId}
             activePbr={selectedObject ? {

@@ -42,7 +42,7 @@ export const RibbonButton: React.FC<RibbonButtonProps> = ({
     <span className="flex items-center justify-center w-6 h-6 transition-studio-transform duration-fast ease-studio-out group-hover:scale-105">
       {icon}
     </span>
-    <span className="truncate max-w-[68px]">{label}</span>
+    <span className="truncate max-w-[112px]">{label}</span>
   </button>
 );
 

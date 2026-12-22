@@ -18,6 +18,8 @@ import '../../src/styles/studio-presets.css';
 import '../../src/styles/studio-tokens.css';
 import '../../src/styles/auth.css';
 import '../../src/styles/studio-workspace.css';
+import '../../src/styles/studio-desktop.css';
+import '../../src/styles/studio-library.css';
 
 // Sync the theme & UI design-token stores with the document attributes already hydrated.
 useThemeStore.getState().initTheme();

@@ -3,8 +3,8 @@
 // active indicator pill mirror modern 3D creative tools.
 
 import React from 'react';
+import { useStudioCopy } from '../useStudioCopy';
 import {
-  IconBlock,
   IconFolder,
   IconNavAssets,
   IconNavElements,
@@ -15,10 +15,9 @@ import {
   IconNavScripts,
   IconNavTheme,
   IconNavUpload,
-  IconSvcMaterial,
   IconSvcWorkspace,
-  IconTerrain
 } from '../icons';
+import { IconModels, IconLandscape, IconSwatches } from '../icons/StudioLibraryIcons';
 import type { StudioPanelName } from './ribbonTypes';
 import type { StudioToolboxTab } from './StudioToolboxPanel';
 
@@ -29,15 +28,15 @@ export interface StudioToolboxTabMeta {
   icon: React.ReactNode;
 }
 
-const navSz = 'w-[18px] h-[18px]';
+const navSz = 'w-5 h-5';
 const utilSz = 'w-[17px] h-[17px]';
 
 export const STUDIO_TOOLBOX_TABS: StudioToolboxTabMeta[] = [
   { id: 'map', label: 'Map', fullTitle: 'Templates & Map Blueprints', icon: <IconNavMap className={navSz} /> },
   { id: 'insert', label: 'Parts', fullTitle: 'Elements & 3D Parts', icon: <IconNavElements className={navSz} /> },
-  { id: 'models', label: 'Models', fullTitle: '3D Models Library (Drag to Scene)', icon: <IconBlock className={navSz} /> },
-  { id: 'terrain', label: 'Terrain', fullTitle: 'Terrain Sculpt & Biomes', icon: <IconTerrain className={navSz} /> },
-  { id: 'materials', label: 'Material', fullTitle: 'Materials & Textures', icon: <IconSvcMaterial className={navSz} /> },
+  { id: 'models', label: 'Models', fullTitle: '3D Models Library (Drag to Scene)', icon: <IconModels className={navSz} /> },
+  { id: 'terrain', label: 'Terrain', fullTitle: 'Terrain Sculpt & Biomes', icon: <IconLandscape className={navSz} /> },
+  { id: 'materials', label: 'Material', fullTitle: 'Materials & Textures', icon: <IconSwatches className={navSz} /> },
   { id: 'import', label: 'Upload', fullTitle: 'Uploads & Import GLB', icon: <IconNavUpload className={navSz} /> },
   { id: 'assets', label: 'Assets', fullTitle: 'My Asset Library', icon: <IconNavAssets className={navSz} /> },
   { id: 'community', label: 'Public', fullTitle: 'Community Prefabs', icon: <IconSvcWorkspace className={navSz} /> },
@@ -69,6 +68,13 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
   onOpenProjectManager,
   onOpenCustomizer
 }) => {
+  const t = useStudioCopy();
+  const labels = {
+    map: t.railMap, insert: t.railParts, models: t.railModels, terrain: t.railTerrain,
+    materials: t.railMaterials, assets: t.railAssets, community: t.railCommunity,
+    scripts: t.railScripts, import: t.railImport, market: t.marketSearchTitle,
+    explorer: t.railLayers, properties: t.railProps, output: t.railLogs
+  };
   const handleToolClick = (tabId: StudioToolboxTab) => {
     if (toolboxOpen && activeTab === tabId) {
       onTogglePanel('toolbox');
@@ -117,7 +123,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
                   isActive ? 'font-bold text-studio-text' : 'font-medium'
                 }`}
               >
-                {item.label}
+                {labels[item.id]}
               </span>
             </button>
           );
@@ -135,7 +141,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
             className="w-full py-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card/70 flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconFolder className={utilSz} />
-            <span className="text-[9px] font-medium leading-none">Files</span>
+            <span className="text-[9px] font-medium leading-none">{t.railProjects}</span>
           </button>
         )}
 
@@ -163,7 +169,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
                 />
               )}
               {dock.icon}
-              <span className="text-[9px] font-medium leading-none">{dock.shortLabel}</span>
+              <span className="text-[9px] font-medium leading-none">{labels[dock.id]}</span>
             </button>
           );
         })}
@@ -178,7 +184,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
             className="w-full py-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card/70 flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
           >
             <IconNavTheme className={utilSz} />
-            <span className="text-[9px] font-medium leading-none">Theme</span>
+            <span className="text-[9px] font-medium leading-none">{t.railTheme}</span>
           </button>
         )}
       </div>

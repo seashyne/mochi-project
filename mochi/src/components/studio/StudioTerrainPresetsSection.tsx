@@ -1,7 +1,8 @@
 // Biome preset generator cards, base material quick-fill swatches, quick object
 // insertion, and physics joint creation controls for StudioTerrainTools.
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { terrainLabel, useStudioCopy } from './useStudioCopy';
 import {
   CONSTRAINT_KINDS,
   ConstraintKind,
@@ -13,6 +14,7 @@ import { TERRAIN_BIOMES } from '../../engine/studio/terrainBiomesAndWater';
 import { IconConstraint, IconParticle, IconTerrain } from './icons';
 
 export interface StudioTerrainPresetsSectionProps {
+  layerName?: string;
   onAddTerrain: () => void;
   onAddParticle: () => void;
   onCreateConstraint: (kind: ConstraintKind) => void;
@@ -44,17 +46,43 @@ const BIOME_SWATCH: Record<TerrainBiomeId, [TerrainMaterialId, TerrainMaterialId
 const sectionLabel = 'text-[11px] font-semibold text-studio-muted tracking-tight';
 
 export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionProps> = ({
-  onAddTerrain,
+  layerName, onAddTerrain,
   onAddParticle,
   onCreateConstraint,
   selectionCount,
   onGenerateBiome,
   onFillMaterial
-}) => (
+}) => {
+  const t = useStudioCopy();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState<{ biome: TerrainBiomeId } | { material: TerrainMaterialId } | null>(null);
+  const apply = (value: NonNullable<typeof pending>) => {
+    if ('biome' in value) onGenerateBiome?.(value.biome);
+    else onFillMaterial?.(value.material);
+  };
+  const request = (value: NonNullable<typeof pending>) => {
+    if (layerName === undefined) return apply(value);
+    setPending(value);
+  };
+  React.useEffect(() => {
+    if (pending && !dialog.current?.open) dialog.current?.showModal();
+  }, [pending]);
+  return (
   <>
+    <dialog ref={dialog} className="studio-dialog" style={{ maxWidth: 'min(360px, 90vw)' }}
+      aria-labelledby="terrain-confirm" onClose={() => setPending(null)}>
+      {pending && <form method="dialog" className="p-4 space-y-3 text-studio-text text-sm">
+        <p id="terrain-confirm">{('biome' in pending ? t.terrainReplace : t.terrainRepaint).replace('{name}', layerName ?? '')}</p>
+        <strong>{terrainLabel(t, 'biome' in pending ? pending.biome : pending.material)}</strong>
+        <div className="flex justify-end gap-2">
+          <button className="studio-library-action px-3">{t.terrainCancel}</button>
+          <button className="studio-library-action studio-model-add px-3" onClick={() => apply(pending)}>{t.terrainApply}</button>
+        </div>
+      </form>}
+    </dialog>
     {onGenerateBiome && (
-      <div className="p-3 rounded-xl bg-studio-surface/65 border border-studio-border/50 space-y-2">
-        <div className={sectionLabel}>Generate Biome</div>
+      <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border/50 space-y-2">
+        <div className={sectionLabel}>{t.terrainGenerate}</div>
         <div className="grid grid-cols-2 gap-1.5">
           {TERRAIN_BIOMES.map((b) => {
             const [primary, secondary] = BIOME_SWATCH[b.id];
@@ -62,7 +90,7 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
               <button
                 key={b.id}
                 type="button"
-                onClick={() => onGenerateBiome(b.id)}
+                data-testid={`studio-biome-${b.id}`} onClick={() => request({ biome: b.id })}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text text-start transition-studio-transform duration-fast ease-studio-out"
               >
                 <span
@@ -72,7 +100,7 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
                     background: `linear-gradient(135deg, ${TERRAIN_MATERIAL_COLORS[primary]} 50%, ${TERRAIN_MATERIAL_COLORS[secondary]} 50%)`
                   }}
                 />
-                <span className="truncate">{b.label}</span>
+                <span className="leading-tight">{terrainLabel(t, b.id)}</span>
               </button>
             );
           })}
@@ -81,14 +109,14 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
     )}
 
     {onFillMaterial && (
-      <div className="p-3 rounded-xl bg-studio-surface/65 border border-studio-border/50 space-y-2">
-        <div className={sectionLabel}>Fill Base Surface</div>
-        <div className="grid grid-cols-3 gap-1.5">
+      <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border/50 space-y-2">
+        <div className={sectionLabel}>{t.terrainFill}</div>
+        <div className="grid grid-cols-2 gap-1.5">
           {QUICK_FILL_MATERIALS.map((m) => (
             <button
               key={m.id}
               type="button"
-              onClick={() => onFillMaterial(m.id)}
+              onClick={() => request({ material: m.id })}
               className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text transition-studio-transform duration-fast ease-studio-out"
             >
               <span
@@ -96,21 +124,21 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
                 className="w-2.5 h-2.5 rounded-full ring-1 ring-studio-border/80 shrink-0"
                 style={{ backgroundColor: TERRAIN_MATERIAL_COLORS[m.id] }}
               />
-              <span className="truncate">{m.label}</span>
+              <span className="leading-tight">{terrainLabel(t, m.id)}</span>
             </button>
           ))}
         </div>
       </div>
     )}
 
-    <div className="p-3 rounded-xl bg-studio-surface/65 border border-studio-border/50 space-y-2.5">
+    <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border/50 space-y-2.5">
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button" onClick={onAddTerrain}
           className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
         >
           <IconTerrain className="w-4 h-4" />
-          <span>Terrain</span>
+          <span>{t.terrainNew}</span>
         </button>
         <button
           type="button" onClick={onAddParticle}
@@ -128,7 +156,7 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
             {selectionCount >= 2 ? `${selectionCount} selected` : 'Needs 2 parts'}
           </span>
         </div>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-3 gap-1">
           {CONSTRAINT_KINDS.map((kind: ConstraintKind) => (
             <button
               key={kind}
@@ -146,4 +174,5 @@ export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionPr
       </div>
     </div>
   </>
-);
+  );
+};

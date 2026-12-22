@@ -2,7 +2,7 @@
   "name": "mochi",
   "private": true,
   "license": "UNLICENSED",
-  "version": "0.2.39",
+  "version": "0.2.40",
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.player.config.ts",

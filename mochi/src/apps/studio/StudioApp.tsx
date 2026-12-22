@@ -19,6 +19,7 @@ import { AppLoadingScreen } from '../shared/AppLoadingScreen';
 import { consumePendingDeepLink } from '../../native/tauriBridge';
 import { useDesktopShellGuard } from '../../native/useDesktopShellGuard';
 import { NativeUpdateBanner } from '../../components/common/NativeUpdateBanner';
+import { MOCHI_VERSIONS } from '../../config/version';
 import { NativeWindowBar } from '../../components/common/NativeWindowBar';
 
 // The editor viewport, gizmos and asset panels only load once a map is opened,
@@ -128,8 +129,8 @@ export const StudioApp: React.FC = () => {
       onContextMenu={(event) => event.preventDefault()}
       className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none"
     >
-      {!mapId && (
-        <NativeWindowBar appMode="studio" subtitle={needsSignIn ? 'Sign In' : 'Project Workbench'} />
+      {(!mapId || needsSignIn) && (
+        <NativeWindowBar appMode="studio" version={MOCHI_VERSIONS.studio.version} subtitle={needsSignIn ? 'Sign In' : 'Project Workbench'} />
       )}
       {!needsSignIn && <NativeUpdateBanner />}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
