@@ -7,7 +7,8 @@ import { PhysicsVec3 } from './types';
 import { RigidBody } from './body';
 import { PhysicsWorld } from './world';
 import { Vec3Math } from './math';
-import { CONTACT_EPSILON, GROUND_SKIN, probeCharacterGround } from './characterGround';
+import { platformDisplacement } from './characterPlatform';
+import { CONTACT_EPSILON, probeCharacterGround } from './characterGround';
 import {
   computeBounceVelocityY,
   computeCameraRelativeVelocity,
@@ -120,9 +121,9 @@ export class CharacterPhysicsController {
     this.body.velocity.x += (targetVx - this.body.velocity.x) * Math.min(1.0, accelRate * dt);
     this.body.velocity.z += (targetVz - this.body.velocity.z) * Math.min(1.0, accelRate * dt);
 
-    // Platform riding: inherit moving platform velocity if standing on one
+    // Carry the rider along with the standing platform’s next pose.
     if (standingBody && standingBody.type === 'kinematic') {
-      const delta = Vec3Math.scale(standingBody.velocity, dt);
+      const delta = platformDisplacement(this.body.position, standingBody, dt);
       if (this.world.ccdMode === 'off') {
         const p = Vec3Math.add(this.body.position, delta);
         Vec3Math.set(this.body.position, p.x, p.y, p.z);
@@ -228,7 +229,7 @@ export class CharacterPhysicsController {
       this.world, this.body, this.halfHeight(), this.horizontalRadius(), reach, this.config.minGroundNormalY
     );
     if (contact) {
-      const drop = contact.distance - GROUND_SKIN;
+      const { drop } = contact;
       if (!this.isGrounded || drop <= CONTACT_EPSILON || this.snapToGround(drop)) {
         this.stand(contact.bodyId);
         return;

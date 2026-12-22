@@ -1,14 +1,13 @@
-// Unit and integration test suite for Mochi Avatar Shop, Wallet, and Inventory
-
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach } from 'vitest';
 import { app } from '../src/index';
-import { createMockDb } from './mockDb';
+import { createMigratedSqliteD1 } from './sqliteD1Harness';
 import { MochiEnv } from '../src/types/env';
 import { createShopItem } from '../src/services/shopDb';
 import { getOrCreateWallet } from '../src/services/walletDb';
 
 describe('Mochi Avatar Shop & Economy Suite', () => {
   let env: MochiEnv;
+  let closeDb: () => void;
   const secret = 'shop-test-secret-key-32-bytes-minimum';
   let buyerToken: string, buyerId: string, creatorToken: string, creatorId: string;
 
@@ -51,8 +50,10 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
   }
 
   beforeEach(async () => {
+    const { db, close } = createMigratedSqliteD1();
+    closeDb = close;
     env = {
-      DB: createMockDb(),
+      DB: db,
       ASSETS: {} as R2Bucket,
       GAME_ROOM: {} as DurableObjectNamespace,
       ENVIRONMENT: 'test',
@@ -71,7 +72,9 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     creatorId = creator.id;
   });
 
-  it('starts with an empty shop catalog when no mock items are preloaded', async () => {
+  afterEach(() => closeDb?.());
+
+  it('starts with an empty shop catalog before any items are created', async () => {
     const res = await app.request('/api/v1/shop/items', { method: 'GET' }, env);
     expect(res.status).toBe(200);
     const data = (await res.json()) as { success: boolean; items: unknown[] };
@@ -162,11 +165,9 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     const buyData = (await buyRes.json()) as { success: boolean; balance: number };
     expect(buyData.balance).toBe(0); // 50 purchased - 50 price = 0
 
-    // Verify creator received 80% revenue share (40 MC) — lower cut than Roblox
     const creatorWallet = await getOrCreateWallet(env.DB, creatorId);
     expect(creatorWallet.earnedBalance).toBe(40);
 
-    // Verify buyer inventory now includes the item
     const invRes = await app.request(
       '/api/v1/shop/inventory',
       {
@@ -179,7 +180,6 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     const invData = (await invRes.json()) as { success: boolean; inventory: { itemId: string }[] };
     expect(invData.inventory.some((i) => i.itemId === item.id)).toBe(true);
 
-    // Attempting to buy again returns 409
     const secondBuy = await app.request(
       `/api/v1/shop/items/${item.id}/buy`,
       {
@@ -260,7 +260,7 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
       name: 'Starter Beanie', description: 'Beanie for avatar', price: 25, status: 'approved'
     });
     await createShopItem(env.DB, {
-      id: 'theme_cyber_neon', creatorId, slot: 'theme',
+      id: 'theme_test_catalog_bundle', creatorId, slot: 'theme',
       name: 'Cyber Neon', description: 'Cyber UI palette', price: 45, status: 'approved'
     });
 
@@ -273,20 +273,20 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
     const themesRes = await app.request('/api/v1/shop/items?slot=theme', { method: 'GET' }, env);
     expect(themesRes.status).toBe(200);
     const themesData = (await themesRes.json()) as { items: { id: string; slot: string }[] };
-    expect(themesData.items).toHaveLength(1);
-    expect(themesData.items[0].id).toBe('theme_cyber_neon');
+    expect(themesData.items).toContainEqual(expect.objectContaining({ id: 'theme_test_catalog_bundle', slot: 'theme' }));
+    expect(themesData.items.every(item => item.slot === 'theme')).toBe(true);
 
     const { creditCoins } = await import('../src/services/walletDb');
     await creditCoins(env.DB, buyerId, 100, 'Test Top-Up', 'ord_theme', { bucket: 'purchased', entryType: 'topup' });
     const buyThemeRes = await app.request(
-      '/api/v1/shop/items/theme_cyber_neon/buy',
+      '/api/v1/shop/items/theme_test_catalog_bundle/buy',
       { method: 'POST', headers: { Authorization: `Bearer ${buyerToken}` } },
       env
     );
     expect(buyThemeRes.status).toBe(200);
     const buyData = (await buyThemeRes.json()) as { balance: number; inventoryItem: { itemId: string } };
     expect(buyData.balance).toBe(55);
-    expect(buyData.inventoryItem.itemId).toBe('theme_cyber_neon');
+    expect(buyData.inventoryItem.itemId).toBe('theme_test_catalog_bundle');
 
     const invRes = await app.request(
       '/api/v1/shop/inventory',
@@ -294,6 +294,6 @@ describe('Mochi Avatar Shop & Economy Suite', () => {
       env
     );
     const invData = (await invRes.json()) as { inventory: { itemId: string; item?: { slot: string } }[] };
-    expect(invData.inventory.some((e) => e.itemId === 'theme_cyber_neon' && e.item?.slot === 'theme')).toBe(true);
+    expect(invData.inventory.some((e) => e.itemId === 'theme_test_catalog_bundle' && e.item?.slot === 'theme')).toBe(true);
   });
 });

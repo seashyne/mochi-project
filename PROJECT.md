@@ -220,7 +220,7 @@ The web client builds as two independent apps that share one engine and one API 
 - `PhysicsWorld.raycast(origin, direction, maxDistance, options?)`: `options.ignoreBodyId` skips the caster and `options.includeTriggers` opts trigger volumes into the query (default off).
 - Solver tuning lives on the world: `solverIterations` (velocity passes), `positionIterations` (depth-converging passes), `restitutionThreshold`, `linearSlop`, `maxSubStepDistance`.
 - `RigidBody.rotation` is Euler XYZ in radians. A non-zero rotation on a box switches narrowphase to `oriented.ts` (SAT box-box, sphere-OBB, OBB raycast); `setRotation()` refreshes the world AABB.
-- `CharacterPhysicsController` probes five ground rays spread by `horizontalRadius * 0.6`, accepts surfaces with `normal.y >= minGroundNormalY` (0.7), and snaps down ledges up to `groundSnapDistance`.
+- `CharacterPhysicsController` probes five ground rays spread by `horizontalRadius * 0.6`, accepts surfaces with `normal.y >= minGroundNormalY` (0.7), checks the sphere against the finite top of level boxes, and snaps down ledges up to `groundSnapDistance` when supported. A stationary rider follows the platform’s Euler rotation and translation through the existing swept move.
 
 ## Advanced Authoring Contracts
 

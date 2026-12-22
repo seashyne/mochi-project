@@ -88,7 +88,8 @@ describe('ground detection', () => {
       position: { x: 0, y: 0, z: 0 },
       shape: { type: 'box', halfExtents: { x: 0.5, y: 0.5, z: 0.5 } }
     }));
-    const { controller } = player(world, 0.75, 1.0, 0);
+    const contactY = 0.5 + Math.sqrt(0.5 ** 2 - 0.25 ** 2);
+    const { controller } = player(world, 0.75, contactY, 0);
     controller.update({ x: 0, y: 0 }, false, false, 1 / 60);
     expect(controller.getGrounded()).toBe(true);
   });
