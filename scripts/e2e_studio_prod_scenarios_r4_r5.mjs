@@ -1,6 +1,7 @@
 // Tier 4 Playwright scenarios R4-R5: Experience Settings, Dedicated Publish Page,
 // Separate Versioning, Lua Scripting, Playtest, and Published Player Runtime.
 
+import assert from 'node:assert/strict';
 import { sampleCanvasPixels, setCodeMirrorContent } from './e2e_studio_prod_helpers.mjs';
 
 async function leavePublishView(page, publishSurface) {
@@ -19,10 +20,20 @@ export async function scenarioR4SettingsPublishAndVersioning(page, context, apiS
   await page.locator('[data-testid="exp-settings-save-btn"]').click();
   await page.locator('[data-testid="experience-settings-modal"]').waitFor({ state: 'hidden', timeout: 5000 });
 
+  // Follow the same terrain data from the editor through reload, publish and the player.
+  await page.getByTestId('studio-ribbon-tab-terrain').click();
+  await page.getByTestId('studio-terrain-create').click();
+  await page.getByTestId('studio-biome-island').click();
+  await page.getByTestId('studio-terrain-generate').click();
+  const layerId = await page.locator('.studio-terrain select.studio-catalog-group').inputValue();
+  await page.getByTestId('studio-ribbon-tab-home').click();
+
   const savesBefore = apiState ? apiState.draftSaves.length : 0;
   await page.locator('[data-testid="studio-topbar-save"]').click();
   await page.waitForTimeout(500);
   const savesAfterFirst = apiState ? apiState.draftSaves.length : 1;
+  const terrain = apiState?.draftSaves.at(-1)?.parsed.objects.find(o => o.id === layerId)?.terrain;
+  if (apiState) assert.ok(terrain?.heights && terrain?.materials && terrain?.waterLevel > 0, 'Missing island in draft');
   const saveV1 = apiState?.draftSaves[savesAfterFirst - 1]?.saveVersion ?? 0;
 
   if (apiState) {
@@ -93,6 +104,8 @@ export async function scenarioR4SettingsPublishAndVersioning(page, context, apiS
   await page.waitForTimeout(500);
   const saveV2 = apiState?.draftSaves[apiState.draftSaves.length - 1]?.saveVersion ?? 0;
   if (apiState) {
+    const saved = apiState.draftSaves.at(-1).parsed.objects.find(o => o.id === layerId);
+    assert.deepEqual(saved?.terrain, terrain, 'Terrain changed after reloading the draft');
     if (saveV2 <= saveV1) failures.push(`Draft save after publish did not increment saveVersion (${saveV1} -> ${saveV2})`);
     if (apiState.gameVersions.size !== 1) failures.push(`Draft save altered gameVersions count (${apiState.gameVersions.size})`);
   }
@@ -177,6 +190,11 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
     throw new Error('Latest published manifest does not contain the R5 script');
   }
 
+  const published = JSON.parse(latestVer.manifestJson).objects.find(o => o.type === 'terrain');
+  const draft = apiState.draftSaves.at(-1).parsed.objects.find(o => o.id === published?.id);
+  assert.ok(draft?.terrain, 'Published map is missing the terrain layer');
+  assert.deepEqual(published.terrain, draft.terrain, 'Publishing changed the terrain grid');
+
   if (ensurePlayerReady) await ensurePlayerReady();
   const playerPage = await context.newPage();
   const runtimeErrors = [];
@@ -193,7 +211,7 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
     const fetchedGame = apiState.requests.some((r) => r === `GET /api/v1/games/${publishedGame.id}`);
     if (!fetchedGame) throw new Error(`Player Runtime did not fetch GET /api/v1/games/${publishedGame.id}`);
     if (runtimeErrors.length > 0) throw new Error(`Player Runtime pageerror: ${runtimeErrors.join('; ')}`);
-    return `scriptOutput=E2E_LUA_OK:true, published=${latestVer.versionNumber}, playtestBuckets=${playPx.uniqueBuckets}, playerBuckets=${runtimePx.uniqueBuckets}`;
+    return `scriptOutput=E2E_LUA_OK:true, terrain=${published.terrain.width}x${published.terrain.depth}, published=${latestVer.versionNumber}, playtestBuckets=${playPx.uniqueBuckets}, playerBuckets=${runtimePx.uniqueBuckets}`;
   } finally {
     await playerPage.close();
   }

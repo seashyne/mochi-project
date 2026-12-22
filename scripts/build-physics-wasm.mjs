@@ -111,6 +111,8 @@ const expected = [
   'audit_accessory_mesh',
   'generate_terrain_chunk',
   'apply_terrain_brush',
+  'rasterize_terrain',
+  'mix_biomes',
   'astar_find_path',
   'sample_animation_batch',
   'cull_and_lod_batch',

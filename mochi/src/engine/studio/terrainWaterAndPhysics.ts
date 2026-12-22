@@ -5,8 +5,6 @@
 import * as THREE from 'three';
 import {
   TERRAIN_MATERIALS,
-  TERRAIN_MATERIAL_COLORS,
-  type TerrainBrush,
   type TerrainData,
   type TerrainMaterialId
 } from './advancedTypes';
@@ -14,7 +12,7 @@ import { decodeTerrainGrid, terrainCellAt, terrainMaterialAt, terrainOrigin } fr
 import type { StudioObject } from './types';
 
 export const WATER_MESH_NAME = 'TerrainWaterSurface';
-const BRUSH_CURSOR_NAME = 'TerrainBrushCursor';
+export { updateTerrainBrushCursor } from './terrainCursor';
 
 function matIdx(id: TerrainMaterialId): number {
   const idx = TERRAIN_MATERIALS.indexOf(id);
@@ -187,42 +185,6 @@ export function animateTerrainWater(root: THREE.Object3D | null, timeSec: number
     animatedMeshes += 1;
   });
   return animatedMeshes;
-}
-
-/** Updates a live 3D ring cursor showing the terrain brush footprint in the Studio viewport. */
-export function updateTerrainBrushCursor(
-  scene: THREE.Scene | null,
-  hit: { worldX: number; worldY: number; worldZ: number; cellSize: number } | null,
-  brush: TerrainBrush | null
-): void {
-  if (!scene) return;
-  let ring = scene.getObjectByName(BRUSH_CURSOR_NAME) as THREE.Mesh | undefined;
-  if (!hit || !brush) {
-    if (ring) ring.visible = false;
-    return;
-  }
-  if (!ring) {
-    const geom = new THREE.RingGeometry(0.86, 1.0, 32);
-    geom.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false
-    });
-    ring = new THREE.Mesh(geom, mat);
-    ring.name = BRUSH_CURSOR_NAME;
-    ring.renderOrder = 10;
-    scene.add(ring);
-  }
-  const colorHex =
-    brush.tool === 'paint' ? TERRAIN_MATERIAL_COLORS[brush.material]
-      : brush.tool === 'water' ? '#2f89d8'
-      : brush.tool === 'raise' ? '#10b981'
-      : brush.tool === 'lower' || brush.tool === 'erase' ? '#f59e0b'
-      : '#38bdf8';
-  if (ring.material instanceof THREE.MeshBasicMaterial) ring.material.color.set(colorHex);
-  const worldRadius = Math.max(0.5, brush.radius * hit.cellSize);
-  ring.position.set(hit.worldX, hit.worldY + 0.08, hit.worldZ);
-  ring.scale.set(worldRadius, 1, worldRadius);
-  ring.visible = true;
 }
 
 export function resolveTerrainBrushHit(

@@ -14,7 +14,7 @@ mod window_ctrl;
 use cache::{mochi_cache_clear, mochi_cache_fetch, mochi_cache_stats, AssetCache};
 use compute::{
     mochi_bake_lightmap, mochi_build_terrain_colliders, mochi_build_terrain_mesh,
-    mochi_generate_terrain_chunk, mochi_generate_terrain_chunks_batch, mochi_pack_lightmap_atlas,
+    mochi_mix_biomes, mochi_rasterize_terrain, mochi_generate_terrain_chunk, mochi_generate_terrain_chunks_batch, mochi_pack_lightmap_atlas,
     mochi_simplify_mesh,
 };
 use compute_csg::mochi_csg_boolean;
@@ -91,6 +91,8 @@ pub fn run() {
             mochi_bake_lightmap,
             mochi_build_terrain_mesh,
             mochi_build_terrain_colliders,
+            mochi_mix_biomes,
+            mochi_rasterize_terrain,
             mochi_generate_terrain_chunk,
             mochi_generate_terrain_chunks_batch,
             mochi_simplify_mesh,

@@ -4,8 +4,8 @@ import { DEFAULT_PANELS, type StudioPanelName } from '@/components/studio/shell/
 
 // Closing the toolbox should never leave a hidden brush or model stamp editing the scene.
 export function useStudioPanels(setSculpting: (active: boolean) => void, cancelPlacement: () => void) {
-  const [panels, setPanels] = useState<Record<StudioPanelName, boolean>>(DEFAULT_PANELS);
-  const [toolboxTab, setToolboxTab] = useState<StudioToolboxTab>('map');
+  const [panels, setPanels] = useState<Record<StudioPanelName, boolean>>({ ...DEFAULT_PANELS, output: false });
+  const [toolboxTab, setToolboxTab] = useState<StudioToolboxTab>('terrain');
 
   const togglePanel = useCallback((panel: StudioPanelName) => {
     if (panel === 'toolbox') {
@@ -22,5 +22,6 @@ export function useStudioPanels(setSculpting: (active: boolean) => void, cancelP
     setPanels(prev => prev.toolbox ? prev : { ...prev, toolbox: true });
   }, [setSculpting, cancelPlacement]);
 
-  return { panels, togglePanel, toolboxTab, openToolboxTab, resetPanels: () => setPanels(DEFAULT_PANELS) };
+  const showOutput = useCallback(() => setPanels(prev => prev.output ? prev : { ...prev, output: true }), []);
+  return { panels, showOutput, togglePanel, toolboxTab, openToolboxTab, resetPanels: () => setPanels(DEFAULT_PANELS) };
 }

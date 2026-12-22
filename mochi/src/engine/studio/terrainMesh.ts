@@ -7,6 +7,7 @@ import { TERRAIN_MATERIAL_COLORS } from './advancedTypes';
 import { decodeTerrainGrid, terrainMaterialAt, TerrainGrid } from './terrainCodec';
 import type { TerrainData } from './advancedTypes';
 import { mergeCaveOverhangGeometry, prepareBaseGridForCaveMeshing } from './terrainCaveMesh';
+import { addTerrainGrain } from './terrainSurface';
 import { buildTerrainMeshAsync, buildTerrainMeshWasm } from './terrainWasm';
 
 const MAX_QUADS = 60_000;
@@ -259,10 +260,10 @@ export async function buildTerrainGeometryAsync(
 }
 
 export function createTerrainMaterial(): THREE.Material {
-  return new THREE.MeshStandardMaterial({
+  return addTerrainGrain(new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.92,
     metalness: 0.02,
     flatShading: true
-  });
+  }));
 }

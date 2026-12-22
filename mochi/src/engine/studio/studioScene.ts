@@ -8,6 +8,7 @@ import { TransformGizmoController, GizmoMode, GizmoSpace, GizmoTransformEvent, G
 import { SelectionOverlay } from './selectionOverlay';
 import { StudioCameraRig } from './studioViewportInput';
 import { captureRendererThumbnail } from './studioInteraction';
+import { previewRegion } from './terrainSelection';
 import { animateTerrainWater, updateTerrainBrushCursor } from './terrainWaterAndPhysics';
 import type { TransformUpdate } from './multiTransform';
 import { GizmoTransformBroker } from './gizmoBroker';
@@ -110,8 +111,11 @@ export class StudioScene {
   }
 
   public setTerrainBrush(brush: TerrainBrush | null): void {
+    const changed = Boolean(this.brush) !== Boolean(brush);
     this.brush = brush;
-    if (!brush) updateTerrainBrushCursor(this.scene, null, null);
+    if (changed) this.selectObjects(this.selectedIds, true);
+    previewRegion(this.scene, this.objectEntries.get(brush?.targetId ?? ''), brush);
+    if (!brush || brush.mode) updateTerrainBrushCursor(this.scene, null, null);
   }
   public setMapPlacement(config: MapPlacementConfig | null): void {
     this.mapPlacement = config;
@@ -143,6 +147,7 @@ export class StudioScene {
     this.clearAll(true);
     objects.forEach((obj) => this.addObjectInternal(obj, false));
     const meshes = [...this.objectEntries.values()].map((entry) => entry.mesh);
+    if (this.brush?.mode) previewRegion(this.scene, this.objectEntries.get(this.brush.targetId ?? ''), this.brush);
     if (!this.hasFramedScene && this.cameraRig) this.hasFramedScene = frameObjects(this.cameraRig, meshes);
   }
 
@@ -154,7 +159,8 @@ export class StudioScene {
 
   public updateObject(id: string, updates: Partial<StudioObject>): void {
     if (!this.scene) return;
-    updateSceneObjectEntry(this.scene, this.objectEntries, this.fx, this.gizmo, this.overlay, this.selectedIds, id, updates);
+    updateSceneObjectEntry(this.scene, this.objectEntries, this.fx, this.gizmo, this.overlay, this.brush ? [] : this.selectedIds, id, updates);
+    if (this.brush?.mode && id === this.brush.targetId) previewRegion(this.scene, this.objectEntries.get(id), this.brush);
   }
 
   public removeObject(id: string): void {
@@ -175,10 +181,10 @@ export class StudioScene {
     this.selectedIds = unique;
 
     const targets = unique.map((id) => this.objectEntries.get(id)?.mesh).filter((mesh): mesh is THREE.Object3D => Boolean(mesh));
-    this.overlay.show(targets);
+    this.overlay.show(this.brush ? [] : targets);
 
     const primary = unique[0] ? this.objectEntries.get(unique[0])?.mesh : null;
-    if (primary) this.gizmo.attach(primary);
+    if (primary && !this.brush) this.gizmo.attach(primary);
     else this.gizmo.detach();
     this.syncFaceHandles();
 
@@ -206,7 +212,7 @@ export class StudioScene {
   public isGizmoSnapping(): boolean { return this.gizmo.isSnapping(); }
 
   private syncFaceHandles(): void {
-    syncSceneFaceHandles(this.objectEntries, this.selectedIds, this.gizmo, this.faceHandles, this.camera);
+    syncSceneFaceHandles(this.objectEntries, this.brush ? [] : this.selectedIds, this.gizmo, this.faceHandles, this.camera);
   }
 
   public exportSnapshot(title: string): StudioSceneSnapshot {
@@ -234,6 +240,7 @@ export class StudioScene {
     this.detachPointer?.(); this.detachPointer = null;
     this.gizmoMovedIds.clear();
     this.faceHandles.dispose(this.scene); this.gizmo.dispose(this.scene);
+    previewRegion(this.scene);
     this.clearAll(true); this.overlay.dispose();
     this.pipeline?.dispose(); this.pipeline = null;
     this.renderer?.dispose(); this.scene?.clear();
@@ -266,7 +273,7 @@ export class StudioScene {
       onNavigationStateChange: (active) => { this.rmbNavigating = active; },
       onSelectSingle: (id) => this.selectObjects([id]), onToggleSelect: (id) => this.toggleSelection(id),
       onClearSelect: () => this.clearSelection(),
-      onTerrainUpdate: (id, terrain) => { this.onTerrainEdit?.(id, terrain); this.updateObject(id, { terrain }); }
+      onTerrainUpdate: (id, terrain) => { if (this.onTerrainEdit) this.onTerrainEdit(id, terrain); else this.updateObject(id, { terrain }); }
     });
   }
 

@@ -200,6 +200,9 @@ export interface WasmPhysicsExports {
     biome: number, seed: number, waterLevel: number,
     outHeightsPtr: number, outMaterialsPtr: number
   ) => number;
+  mix_biomes?: (a: number, b: number, width: number, depth: number, band: number, seed: number, out: number) => number;
+  rasterize_terrain?: (pixels: number, colors: number, palette: number, count: number,
+    peak: number, base: number, out: number) => number;
   apply_terrain_brush?: (
     heightsPtr: number, materialsPtr: number,
     caveFloorsPtr: number, caveCeilingsPtr: number,

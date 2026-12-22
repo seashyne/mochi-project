@@ -1,6 +1,6 @@
 {
   "productName": "Mochi Studio",
-  "version": "26.1.29-creator",
+  "version": "26.1.30-creator",
   "mainBinaryName": "mochi-studio",
   "identifier": "com.mochi.studio",
   "build": {

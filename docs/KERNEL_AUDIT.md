@@ -175,3 +175,24 @@ second pull against the same plate still detects contact. Reproduce with
 For 10,000 off-centre sphere casts starting flush against a thin box, the
 median of five samples after 500 warmups was 15.48 ms in TypeScript and
 6.31 ms through WASM including packing. These figures cover the cast only.
+
+## Terrain Editor 26.1.30
+
+Run `cd mochi && npx vitest run tests/studio_terrain_editor.test.ts --reporter=verbose`.
+On the Linux x64 development machine, Node 26.13.1, 15 warm-ups and 100 timed calls
+on a 64 × 64 grid produced these mean times in milliseconds.
+
+| Operation | WASM | TypeScript |
+| --- | ---: | ---: |
+| Convert RGBA height and material maps, including buffer copies | 0.067 | 0.128 |
+| Mix two packed biomes, including buffer copies | 0.028 | 0.082 |
+| Box smooth, radius 32, 80% strength, including RLE | 0.201 | 0.257 |
+
+The raw box brush took 0.188 ms through the scratch arena. Real-time editing
+uses the existing in-process brush ABI in web and desktop. Import and blend
+use safe Tokio workers and Rayon on desktop, with WASM and TS fallback.
+The figures exclude image decoding, IPC, WebGL rendering and mesh rebuilds.
+A user-triggered 90 degree region rotation with merge and RLE took 0.338 ms.
+This bounded clipboard operation stays in TypeScript and runs only on Apply.
+Local palette previews use Canvas. Surface grain uses the GPU. No CPU mesh
+pass is added. The kernel build verified 48 required exports at 113,478 bytes.

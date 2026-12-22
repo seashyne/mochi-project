@@ -9,15 +9,15 @@
 :root,
 .dark {
   /* Surfaces - Neutral Pro 3D IDE graphite hierarchy with soft hairline depth */
-  --studio-bg-rgb: 14 16 20;
-  --studio-surface-rgb: 20 22 28;
-  --studio-panel-rgb: 25 28 35;
-  --studio-ribbon-rgb: 17 19 24;
-  --studio-card-rgb: 33 37 46;
-  --studio-border-rgb: 44 49 60;
-  --studio-muted-rgb: 148 157 174;
-  --studio-text-rgb: 241 244 249;
-  --studio-accent-rgb: 59 130 246;
+  --studio-bg-rgb: 24 25 28;
+  --studio-surface-rgb: 32 33 37;
+  --studio-panel-rgb: 36 38 42;
+  --studio-ribbon-rgb: 31 32 36;
+  --studio-card-rgb: 46 48 54;
+  --studio-border-rgb: 61 64 72;
+  --studio-muted-rgb: 173 180 192;
+  --studio-text-rgb: 236 239 244;
+  --studio-accent-rgb: 68 133 213;
 
   /* Crisp semantic states - high contrast for instant tool legibility */
   --studio-success-rgb: 34 197 94;

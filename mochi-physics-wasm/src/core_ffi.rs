@@ -2,6 +2,41 @@
 // terrain brush sculpting, generation-stamped Grid A*, animation track batching,
 // and SoA frustum/distance LOD culling.
 
+/// # Safety
+/// The caller supplies disjoint scratch allocations for the RGBA inputs, RGB palette and output.
+#[no_mangle]
+pub unsafe extern "C" fn rasterize_terrain(
+    pixels: *const u8, colors: *const u8, palette: *const u8,
+    count: usize, peak: u8, base: u8, out: *mut u8,
+) -> usize {
+    if count == 0 || count > 4096 || pixels.is_null() || palette.is_null() || out.is_null() {
+        return 0;
+    }
+    let colors = if colors.is_null() { &[] } else { std::slice::from_raw_parts(colors, count * 4) };
+    mochi_kernel::terrain::rasterize(
+        std::slice::from_raw_parts(pixels, count * 4), colors, std::slice::from_raw_parts(palette, 33),
+        peak, base, std::slice::from_raw_parts_mut(out, count * 2),
+    );
+    count
+}
+
+/// # Safety
+/// A, B and output point to disjoint scratch grids with four channels per cell.
+#[no_mangle]
+pub unsafe extern "C" fn mix_biomes(
+    a: *const u8, b: *const u8, width: usize, depth: usize, band: u32, seed: u32, out: *mut u8,
+) -> usize {
+    if width == 0 || depth == 0 || width > 64 || depth > 64 || a.is_null() || b.is_null() || out.is_null() {
+        return 0;
+    }
+    let len = width * depth * 4;
+    mochi_kernel::terrain::mix_biomes(
+        std::slice::from_raw_parts(a, len), std::slice::from_raw_parts(b, len), width, band, seed,
+        std::slice::from_raw_parts_mut(out, len),
+    );
+    len
+}
+
 #[no_mangle]
 pub extern "C" fn generate_terrain_chunk(
     start_x: i32,

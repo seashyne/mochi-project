@@ -9,7 +9,7 @@ import { isSharedFieldKey } from '../../engine/studio/sharedPropertyFields';
 import type { TerrainBiomeId, TerrainData, TerrainMaterialId } from '../../engine/studio/advancedTypes';
 import { terrainTarget } from '../../engine/studio/terrainTarget';
 import { createTerrainData } from '../../engine/studio/terrainCodec';
-import { fillTerrainMaterial, generateTerrainBiome, sampleTerrainWorld } from '../../engine/studio/terrainBiomesAndWater';
+import { fillTerrainMaterial, generateTerrainBiome } from '../../engine/studio/terrainBiomesAndWater';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
 import { isTauri } from '../../native/tauriBridge';
 import {
@@ -92,39 +92,19 @@ export function buildShellTerrainActions(
 
   const ensureAndMutate = (mutate: (prev: TerrainData) => TerrainData, options?: { mergeKey: string }) => {
     const nextTerrain = mutate(activeTerrainObj?.terrain ?? createTerrainData(24, 24));
-    const terrainPos = activeTerrainObj?.position ?? { x: 0, y: 0, z: 0 };
-    if (activeTerrainObj) {
-      doc.updateObject(activeTerrainObj.id, { terrain: nextTerrain }, options);
-    } else {
-      doc.addObject('terrain', { name: 'Terrain', position: terrainPos, terrain: nextTerrain });
-    }
-    const probeObj: StudioObject = activeTerrainObj
-      ? { ...activeTerrainObj, terrain: nextTerrain }
-      : {
-          id: 'probe', name: 'Terrain', type: 'terrain',
-          position: terrainPos, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 },
-          color: '#4f9a4a', terrain: nextTerrain
-        };
-    for (const obj of doc.objects) {
-      if (obj.type !== 'spawn') continue;
-      const sample = sampleTerrainWorld(probeObj, obj.position.x, obj.position.z);
-      if (sample.inBounds && obj.position.y < sample.groundY) {
-        doc.updateObject(obj.id, {
-          position: { x: obj.position.x, y: sample.groundY + 0.1, z: obj.position.z }
-        });
-      }
-    }
+    doc.commitTerrain(activeTerrainObj?.id, nextTerrain, options?.mergeKey);
   };
 
   return {
     waterLevel: activeTerrainObj?.terrain?.waterLevel ?? 0,
     handleToggleSculpting: () => {
       if (!isSculpting && !activeTerrainObj) {
-        doc.addObject('terrain', { name: 'Terrain', position: { x: 0, y: 0, z: 0 }, terrain: createTerrainData(24, 24) });
+        doc.commitTerrain(undefined, createTerrainData(24, 24));
       }
       onToggleSculpting();
     },
     handleWaterLevelChange: (waterLevel: number) => ensureAndMutate((prev) => ({ ...prev, waterLevel }), { mergeKey: `water:${activeTerrainObj?.id}` }),
+    handleApplyTerrain: (next: TerrainData) => ensureAndMutate(() => next),
     handleGenerateBiome: (biome: TerrainBiomeId) =>
       ensureAndMutate((prev) => generateTerrainBiome(biome, prev.width, prev.depth, prev.cellSize, prev.voxelHeight)),
     handleFillMaterial: (material: TerrainMaterialId) => ensureAndMutate((prev) => fillTerrainMaterial(prev, material))

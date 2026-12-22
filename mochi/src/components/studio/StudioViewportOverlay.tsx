@@ -9,6 +9,7 @@ import { useStudioPreferences } from '../../store/useStudioPreferences';
 import type { GizmoMode, GizmoSnapConfig, GizmoSpace } from '../../engine/studio/transformGizmo';
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
 import { VIEW_PRESETS } from '../../engine/studio/studioCameraRig';
+import { TerrainHud } from './terrain/TerrainHud';
 import type { TerrainBrush } from '../../engine/studio/advancedTypes';
 import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
 import { getMapKitItem } from '../../engine/studio/mapKitCatalog';
@@ -18,7 +19,6 @@ import {
   IconGizmoRotate,
   IconGizmoScale,
   IconSnapGrid,
-  IconTerrain,
   IconWeld
 } from './icons';
 
@@ -279,13 +279,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
           </div>
         )}
 
-        {brush && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-panel/90 border border-studio-success/45 backdrop-blur-md text-studio-success text-xs font-semibold shadow-lg">
-            <IconTerrain className="w-4 h-4" />
-            <span>Sculpt: {brush.tool.toUpperCase()}</span>
-            <span className="text-studio-success/80 tabular-nums">r{brush.radius}</span>
-          </div>
-        )}
+        {brush && <TerrainHud brush={brush} />}
 
         {flyMode && (
           <div className="px-2.5 py-1 rounded-lg bg-studio-panel/85 border border-studio-border/50 backdrop-blur-md text-[11px] text-studio-muted shadow-md">

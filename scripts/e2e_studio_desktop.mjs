@@ -34,7 +34,7 @@ async function checkViewport(page, width, height, tool) {
   assert.ok(row.y + row.height <= tree.y + tree.height + 1, 'Explorer first item must be visible');
   if (process.argv.includes('--shots')) {
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `artifacts/studio-26.1.29/${theme}-${tool}-${width}.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-${tool}-${width}.png` });
   }
   console.log(theme, width, tool, 'viewport', Math.round(size.width), Math.round(size.height));
 }
@@ -100,6 +100,7 @@ async function checkTerrain(page, api) {
   const byId = id => page.getByTestId('studio-' + id);
   await byId('rail-terrain').click();
   await byId('biome-flat').click();
+  await byId('terrain-generate').click();
   const layers = page.locator('.studio-terrain select.studio-catalog-group');
   await layers.waitFor();
   const layerId = await layers.inputValue();
@@ -114,15 +115,23 @@ async function checkTerrain(page, api) {
   const flat = terrain(await save());
   const dialog = page.locator('dialog[open]');
   await byId('biome-island').click();
+  await byId('terrain-generate').click();
   await dialog.locator('button').first().click();
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await layers.inputValue(), layerId);
   assert.deepEqual(terrain(await save()), flat);
   await byId('biome-island').click();
+  if (process.argv.includes('--shots')) {
+    await page.setViewportSize({ width: 1600, height: 940 });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-create.png` });
+  }
+  await byId('terrain-generate').click();
   await dialog.locator('button').last().click();
+  await byId('terrain-edit').click();
   await dialog.waitFor({ state: 'hidden' });
-  await byId('brush-raise').click();
-  const radius = page.locator('.studio-terrain input[type="number"]').first();
+  await byId('brush-sculpt').click();
+  const radius = page.locator('.studio-terrain .terrain-range input[type="number"]').first();
   const before = Number(await radius.inputValue());
   await page.keyboard.press(']');
   assert.equal(Number(await radius.inputValue()), before + 1);
@@ -132,12 +141,93 @@ async function checkTerrain(page, api) {
   assert.notEqual(terrain(objects).heights, flat.heights);
   if (process.argv.includes('--shots')) {
     await page.setViewportSize({ width: 1600, height: 900 });
-    await byId('brush-raise').click();
+    await byId('brush-sculpt').click();
     await page.locator('canvas.cursor-crosshair').hover();
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `artifacts/studio-26.1.29/${theme}-island-1600.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-island-1600.png` });
     await page.keyboard.press('Escape');
   }
+  const canvas = page.locator('canvas.cursor-crosshair');
+  const regionClick = async () => {
+    const bounds = await canvas.boundingBox();
+    const cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
+    await page.mouse.move(cx - 42, cy - 12);
+    await page.mouse.down();
+    await page.mouse.move(cx + 50, cy + 37, { steps: 6 });
+    await page.mouse.up();
+  };
+  await byId('brush-select').click();
+  await regionClick();
+  const fields = page.locator('.studio-terrain .terrain-row input[type=number]:visible');
+  await page.waitForFunction(() => [...document.querySelectorAll('.studio-terrain .terrain-row input[type=number]')]
+    .filter(el => el.offsetWidth).some(el => Number(el.value) > 0 && Number(el.value) < 40));
+  assert.equal(await fields.count(), 4);
+  if (process.argv.includes('--shots')) {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-selection.png` });
+  }
+  await byId('brush-fill').click();
+  await byId('material-snow').click();
+  await byId('region-fill').click();
+  const snow = terrain(await save());
+  assert.notEqual(snow.materials, terrain(objects).materials);
+  await page.keyboard.press('Control+z');
+  assert.equal(terrain(await save()).materials, terrain(objects).materials);
+  await byId('brush-select').click();
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+v');
+  assert.equal(await byId('brush-transform').getAttribute('aria-pressed'), 'true');
+  const sizeOfRegion = async () => (await fields.evaluateAll(nodes => nodes.map(n => Number(n.value)))).slice(2);
+  const originalSize = await sizeOfRegion();
+  await regionClick();
+  assert.deepEqual(await sizeOfRegion(), originalSize, 'translating a pasted selection must preserve dimensions');
+  await page.keyboard.press('Escape');
+  assert.equal(await byId('brush-select').getAttribute('aria-pressed'), 'true');
+  await byId('brush-draw').click();
+  await byId('shape-box').click();
+  await canvas.click();
+  assert.notEqual(terrain(await save()).heights, terrain(objects).heights);
+  await page.keyboard.press('Control+z');
+  await byId('terrain-create').click();
+  assert.ok(await byId('terrain-within').isChecked());
+  await byId('biome-mix').selectOption('mountains');
+  await byId('terrain-generate').click();
+  await dialog.locator('canvas').waitFor();
+  if (process.argv.includes('--shots')) {
+    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-preview.png` });
+  }
+  await dialog.locator('button').last().click();
+  await dialog.waitFor({ state: 'hidden' });
+  const mixed = terrain(await save());
+  assert.notEqual(mixed.heights, terrain(objects).heights);
+  assert.equal(mixed.width, terrain(objects).width);
+  await page.keyboard.press('Control+z');
+  assert.deepEqual(terrain(await save()), terrain(objects));
+  await byId('terrain-within').uncheck();
+  await byId('heightmap-tab').click();
+  const image = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 8;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0,0,8,8);
+    return c.toDataURL().split(',')[1];
+  });
+  await page.locator('.terrain-file input').first().setInputFiles({
+    name: 'height.png', mimeType: 'image/png', buffer: Buffer.from(image,'base64')
+  });
+  await byId('terrain-generate').click();
+  await dialog.locator('button').last().click();
+  await page.locator('.studio-terrain fieldset:enabled').waitFor();
+  assert.equal(terrain(await save()).heights, '12*1600');
+  await byId('clear-layer').click();
+  await dialog.locator('button').last().click();
+  assert.equal(terrain(await save()).heights, '0*1600');
+  await page.keyboard.press('Control+z');
+  assert.equal(terrain(await save()).heights, '12*1600');
+  await page.keyboard.press('Control+z');
+  assert.deepEqual(terrain(await save()), terrain(objects));
+  console.log('Region drag, fill, clipboard, draw, raster import, clear and undo passed');
   assert.ok(objects.some(o => o.materialTexture === 'brick_red'));
   assert.equal(objects.filter(o => o.type === 'terrain').length, 1);
   assert.ok(objects.find(o => o.id === layerId)?.terrain?.heights);

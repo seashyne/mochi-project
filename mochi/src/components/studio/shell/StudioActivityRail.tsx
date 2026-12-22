@@ -2,21 +2,14 @@
 // Concise non-truncating labels, custom duotone icons, and a crisp start-edge
 // active indicator pill mirror modern 3D creative tools.
 
+import {
+  Folder as IconFolder, FolderOpen as IconNavAssets, Layers3 as IconNavElements,
+  ListTree as IconNavExplorer, Map as IconNavMap, SquareTerminal as IconNavOutput,
+  SlidersHorizontal as IconNavProperties, FileCode2 as IconNavScripts, Palette as IconNavTheme,
+  Upload as IconNavUpload, Globe as IconSvcWorkspace
+} from 'lucide-react';
 import React from 'react';
 import { useStudioCopy } from '../useStudioCopy';
-import {
-  IconFolder,
-  IconNavAssets,
-  IconNavElements,
-  IconNavExplorer,
-  IconNavMap,
-  IconNavOutput,
-  IconNavProperties,
-  IconNavScripts,
-  IconNavTheme,
-  IconNavUpload,
-  IconSvcWorkspace,
-} from '../icons';
 import { IconModels, IconLandscape, IconSwatches } from '../icons/StudioLibraryIcons';
 import type { StudioPanelName } from './ribbonTypes';
 import type { StudioToolboxTab } from './StudioToolboxPanel';
@@ -100,7 +93,7 @@ export const StudioActivityRail: React.FC<StudioActivityRailProps> = ({
               key={item.id}
               type="button"
               data-testid={`studio-rail-${item.id}`}
-              aria-pressed={isActive}
+              aria-pressed={isActive} aria-label={labels[item.id]}
               title={isActive ? `${item.fullTitle} (click to close)` : item.fullTitle}
               onClick={() => handleToolClick(item.id)}
               className={`group relative w-full py-1.5 px-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out ${

@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
 import type { StudioObject, StudioVec3 } from './types';
 import { StudioCameraRig, attachStudioPointer, type StudioDragEndMeta } from './studioViewportInput';
-import { hoverTerrainAt, sculptTerrainAt, selectionIdAt } from './studioInteraction';
+import { modifiedBrush } from './terrainBrushOptions';
+import { createTerrainPointer } from './terrainPointer';
+import { hoverTerrainAt, selectionIdAt } from './studioInteraction';
 import { updateTerrainBrushCursor } from './terrainWaterAndPhysics';
 import { raycastMapSurface, updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
 import type { FaceResizeHandlesController } from './faceResizeHandles';
@@ -55,13 +57,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
   } | null = null;
   let pendingClick: { kind: 'select' | 'toggle' | 'clear'; id: string | null } | null = null;
 
-  const sculptAt = (clientX: number, clientY: number) => {
-    const brush = host.getBrush();
-    const hit = sculptTerrainAt(host.getCamera(), host.getEntries(), canvas, clientX, clientY, brush, brush?.targetId);
-    if (!hit) return;
-    updateTerrainBrushCursor(host.getScene(), hit.cursor, brush);
-    host.onTerrainUpdate(hit.id, hit.terrain);
-  };
+  const sculptAt = createTerrainPointer(host);
 
   const onMove = (e: PointerEvent) => {
     const handles = host.getFaceHandles?.();
@@ -73,8 +69,9 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
 
     const brush = host.getBrush();
     if (brush) {
+      if (brush.mode) return;
       const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY, brush.targetId);
-      updateTerrainBrushCursor(host.getScene(), hover, brush);
+      updateTerrainBrushCursor(host.getScene(), hover, modifiedBrush(brush, e));
       return;
     }
     const placement = host.getMapPlacement?.();
@@ -96,7 +93,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
         return true;
       }
       if (host.getBrush()) {
-        sculptAt(event.clientX, event.clientY);
+        sculptAt(event, true);
         return true;
       }
       const placement = host.getMapPlacement?.();
@@ -180,7 +177,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
         return;
       }
       if (host.getBrush()) {
-        sculptAt(event.clientX, event.clientY);
+        sculptAt(event);
         return;
       }
       if (!directDrag || !host.onDirectDrag) return;

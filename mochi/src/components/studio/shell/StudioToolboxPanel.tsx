@@ -31,7 +31,7 @@ import { useUploadedTextures } from '../assets/useUploadedTextures';
 import type { ServerManifestController } from '../useServerManifest';
 import type {
   ConstraintKind,
-  TerrainBiomeId,
+  TerrainData, TerrainBiomeId,
   TerrainBrush,
   TerrainMaterialId
 } from '@/engine/studio/advancedTypes';
@@ -60,6 +60,7 @@ export interface StudioToolboxPanelProps {
   onApplyMaterial: (selection: MaterialSelection) => void;
   waterLevel?: number;
   onWaterLevelChange?: (level: number) => void;
+  onApplyTerrain?: (data: TerrainData) => void;
   onGenerateBiome?: (biome: TerrainBiomeId) => void;
   onFillMaterial?: (material: TerrainMaterialId) => void;
   selectedIds?: string[];
@@ -102,7 +103,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
   onApplyMaterial,
   waterLevel,
   onWaterLevelChange,
-  onGenerateBiome,
+  onApplyTerrain, onGenerateBiome,
   onFillMaterial,
   selectedIds = [], onSelectTerrain,
   mapDesigner,
@@ -223,7 +224,7 @@ export const StudioToolboxPanel: React.FC<StudioToolboxPanelProps> = ({
             selectionCount={selectionCount}
             waterLevel={waterLevel}
             onWaterLevelChange={onWaterLevelChange}
-            onGenerateBiome={onGenerateBiome}
+            onGenerateBiome={onGenerateBiome} onApplyTerrain={onApplyTerrain}
             onFillMaterial={onFillMaterial}
           />
         )}

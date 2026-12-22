@@ -1,32 +1,16 @@
-// Modern terrain sculpt inspector: duotone brush tiles, brand-consistent range
-// sliders, water level control, and biome/fill presets.
-
-import React from 'react';
+import { useEffect, useState } from 'react';
+import { BoxSelect, Scaling, PaintBucket, Waves, PenLine, Mountain, Blend, Paintbrush,
+  AlignVerticalJustifyCenter, Eraser, Droplets, MountainSnow, Layers3 } from 'lucide-react';
 import type { StudioObject } from '@/engine/studio/types';
+import { drainLayer } from '@/engine/studio/terrainRegions';
 import { terrainTarget } from '@/engine/studio/terrainTarget';
-import { terrainLabel, useStudioCopy } from './useStudioCopy';
-import {
-  ConstraintKind,
-  TERRAIN_MATERIAL_COLORS,
-  TERRAIN_MATERIALS,
-  TERRAIN_TOOLS,
-  TerrainBiomeId,
-  TerrainBrush,
-  TerrainMaterialId,
-  TerrainTool
-} from '../../engine/studio/advancedTypes';
-import {
-  IconBrushCave,
-  IconBrushErase,
-  IconBrushFlatten,
-  IconBrushLower,
-  IconBrushPaint,
-  IconBrushRaise,
-  IconBrushSmooth,
-  IconBrushWater,
-  IconTerrain
-} from './icons';
+import { CONSTRAINT_KINDS, type ConstraintKind, type TerrainBiomeId, type TerrainBrush,
+  type TerrainData, type TerrainMaterialId } from '@/engine/studio/advancedTypes';
+import { useStudioCopy } from './useStudioCopy';
 import { StudioTerrainPresetsSection } from './StudioTerrainPresetsSection';
+import { TerrainBrushTools } from './terrain/TerrainBrushTools';
+import { TerrainRegionTools } from './terrain/TerrainRegionTools';
+import { TerrainRange } from './terrain/TerrainFields';
 
 export interface StudioTerrainToolsProps {
   layers?: StudioObject[];
@@ -42,183 +26,89 @@ export interface StudioTerrainToolsProps {
   selectionCount: number;
   waterLevel?: number;
   onWaterLevelChange?: (level: number) => void;
+  onApplyTerrain?: (data: TerrainData) => void;
   onGenerateBiome?: (biome: TerrainBiomeId) => void;
   onFillMaterial?: (material: TerrainMaterialId) => void;
 }
 
-const bSz = 'w-[18px] h-[18px]';
-const TOOL_ICONS: Record<TerrainTool, React.ReactNode> = {
-  raise: <IconBrushRaise className={bSz} />,
-  lower: <IconBrushLower className={bSz} />,
-  smooth: <IconBrushSmooth className={bSz} />,
-  flatten: <IconBrushFlatten className={bSz} />,
-  paint: <IconBrushPaint className={bSz} />,
-  erase: <IconBrushErase className={bSz} />,
-  cave: <IconBrushCave className={bSz} />,
-  water: <IconBrushWater className={bSz} />
-};
-
-const sliderVars = (value: number, min: number, max: number): React.CSSProperties =>
-  ({ '--control-value': value, '--attr-min': min, '--attr-max': max }) as React.CSSProperties;
-
-const sectionLabel = 'text-[11px] font-semibold text-studio-muted tracking-tight';
-const fieldInput =
-  'w-full px-2 py-1.5 text-xs rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/70 text-studio-text focus:outline-none focus:border-studio-accent transition-studio-transform duration-fast ease-studio-out';
-
-export const StudioTerrainTools: React.FC<StudioTerrainToolsProps> = ({
-  layers = [], selectedId, onSelectTerrain,
-  brush, onBrushChange,
-  isSculpting,
-  onToggleSculpting,
-  onAddTerrain,
-  onAddParticle,
-  onCreateConstraint,
-  selectionCount,
-  waterLevel = 0,
-  onWaterLevelChange,
-  onGenerateBiome,
-  onFillMaterial
-}) => {
+export function StudioTerrainTools(props: StudioTerrainToolsProps) {
+  const { brush, onBrushChange: change, layers = [], selectedId, onSelectTerrain, isSculpting,
+    onToggleSculpting, onWaterLevelChange, waterLevel = 0 } = props;
   const t = useStudioCopy();
   const layer = terrainTarget(layers, selectedId ?? null);
-  return (
-  <div className="studio-terrain space-y-2 text-studio-text">
-    <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <span className="flex gap-1 items-center font-semibold">
-          <IconTerrain className="w-4 h-4" />
-          {t.terrainTarget}
-        </span>
-        <button
-          type="button" aria-pressed={isSculpting} data-testid="studio-brush-toggle"
-          onClick={onToggleSculpting}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-studio-transform duration-fast ease-studio-out shrink-0 ${
-            isSculpting
-              ? 'bg-studio-success/18 border-studio-success/55 text-studio-success shadow-sm'
-              : 'bg-studio-card/80 border-studio-border/70 text-studio-muted hover:text-studio-text'
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`w-1.5 h-1.5 rounded-full ${isSculpting ? 'bg-studio-success' : 'bg-studio-muted/60'}`}
-          />
-          <span>{isSculpting ? t.terrainOn : t.terrainOff}</span>
+  const [editing, setEdit] = useState(isSculpting || !!layer);
+  useEffect(() => { if (isSculpting) setEdit(true); }, [isSculpting]);
+  const selected = brush.mode ?? (['raise', 'lower'].includes(brush.tool) ? brush.draw ? 'draw' : 'sculpt' : brush.tool);
+  const tools = [
+    ['select', BoxSelect, t.terrainSelect], ['transform', Scaling, t.terrainTransform],
+    ['fill', PaintBucket, t.terrainFlood], ['sea', Waves, t.terrainSea],
+    ['draw', PenLine, t.terrainDraw], ['sculpt', Mountain, t.terrainSculpt],
+    ['smooth', Blend, t.terrainSmooth], ['paint', Paintbrush, t.terrainPaint],
+    ['flatten', AlignVerticalJustifyCenter, t.terrainFlatten], ['erase', Eraser, t.terrainErase],
+    ['cave', MountainSnow, t.terrainCave], ['water', Droplets, t.terrainWater]
+  ] as const;
+  const enter = (id: typeof tools[number][0]) => {
+    if (id === 'select' || id === 'transform' || id === 'fill' || id === 'sea') change({ mode: id });
+    else change({ mode: undefined, draw: id === 'draw', tool: id === 'draw' || id === 'sculpt' ? 'raise' : id,
+      ...(id === 'draw' ? { tint: true } : {}) });
+    if (!isSculpting) onToggleSculpting();
+  };
+  return <div className="studio-terrain terrain-stack text-studio-text">
+    <div className="terrain-tabs">
+      <button type="button" data-testid="studio-terrain-create" aria-pressed={!editing}
+        onClick={() => { if (isSculpting) onToggleSculpting(); setEdit(false); }}>{t.terrainCreate}</button>
+      <button type="button" data-testid="studio-terrain-edit" aria-pressed={editing}
+        onClick={() => setEdit(true)}>{t.terrainEdit}</button>
+    </div>
+    {layer && <div className="terrain-row">
+      <Layers3 size={16} />
+      <select className="studio-catalog-group" value={layer.id} aria-label={t.terrainTarget}
+        onChange={event => onSelectTerrain?.(event.target.value)}>
+        {layers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+      {layer.terrain && <span>{layer.terrain.width} × {layer.terrain.depth}</span>}
+    </div>}
+    <div hidden={editing}><StudioTerrainPresetsSection key={layer?.id} layer={layer} {...props} /></div>
+    {editing && <>
+      <div className="terrain-row">
+        <strong>{tools.find(([id]) => id === selected)?.[2]}</strong>
+        <button type="button" data-testid="studio-brush-toggle" aria-pressed={isSculpting} onClick={onToggleSculpting}>
+          <i />{isSculpting ? t.terrainOn : t.terrainOff}
         </button>
       </div>
-
-      {layer && (
-        <div className="flex gap-1 items-center">
-          <select className="studio-catalog-group" aria-label={t.terrainTarget} value={layer.id}
-            onChange={event => onSelectTerrain?.(event.target.value)}>
-            {layers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          {layer.terrain && <span className="text-studio-muted tabular-nums">{layer.terrain.width} × {layer.terrain.depth}</span>}
-        </div>
-      )}
-      {(!layer || isSculpting) && <p className="text-studio-muted">{isSculpting ? t.terrainHelp : t.terrainEmpty}</p>}
-      <div className="studio-brush-grid grid gap-1">
-        {TERRAIN_TOOLS.map((tool) => {
-          const selected = brush.tool === tool;
-          return (
-            <button
-              key={tool} data-testid={`studio-brush-${tool}`} aria-pressed={selected && isSculpting}
-              type="button"
-              onClick={() => {
-                onBrushChange({ tool });
-                if (!isSculpting) onToggleSculpting();
-              }}
-              className={`group py-1.5 px-1 rounded-[var(--studio-radius-control)] border flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-studio-transform duration-fast ease-studio-out ${
-                selected && isSculpting
-                  ? 'bg-studio-accent/16 border-studio-accent/55 text-studio-text font-semibold shadow-sm'
-                  : 'bg-studio-card/65 border-studio-border/45 text-studio-muted hover:text-studio-text hover:bg-studio-card'
-              }`}
-            >
-              <span className="transition-studio-transform duration-fast ease-studio-out group-hover:scale-105">{TOOL_ICONS[tool]}</span>
-              <span className="leading-tight">{terrainLabel(t, tool)}</span>
-            </button>
-          );
-        })}
+      {!layer && <p>{t.terrainEmpty}</p>}
+      <div className="studio-brush-grid grid">
+        {tools.map(([id, Icon, label]) =>
+          <button key={id} type="button" data-testid={'studio-brush-' + id} aria-pressed={id === selected && isSculpting}
+            title={label} onClick={() => enter(id)}>
+            <Icon aria-hidden="true"/><span>{label}</span>
+          </button>)}
       </div>
-
-      <div className="space-y-1">
-        <TerrainRange label={t.terrainRadius} value={brush.radius} min={1} max={16}
-          onChange={radius => onBrushChange({ radius })} />
-        {['raise', 'lower', 'cave'].includes(brush.tool) && (
-          <TerrainRange label={t.terrainStrength} value={brush.strength} min={1} max={8}
-            onChange={strength => onBrushChange({ strength })} />
-        )}
-        {onWaterLevelChange && (
-          <TerrainRange label={t.terrainWaterLevel} value={waterLevel} min={0} max={10} step={0.2}
-            onChange={onWaterLevelChange} />
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-studio-border/40">
-        <label className="space-y-1">
-          <span className={sectionLabel}>{t.terrainMaterial}</span>
-          <div className="relative flex items-center">
-            <span
-              aria-hidden="true"
-              className="w-2.5 h-2.5 rounded-full ring-1 ring-studio-border shrink-0 absolute start-2 pointer-events-none"
-              style={{ backgroundColor: TERRAIN_MATERIAL_COLORS[brush.material] }}
-            />
-            <select
-              value={brush.material}
-              onChange={(e) => onBrushChange({ material: e.target.value as TerrainMaterialId })}
-              className={`${fieldInput} ps-6 capitalize`}
-            >
-              {TERRAIN_MATERIALS.map((id) => (
-                <option key={id} value={id}>{terrainLabel(t, id)}</option>
-              ))}
-            </select>
+      {brush.mode && brush.mode !== 'sea' && layer?.terrain &&
+        <TerrainRegionTools key={layer.id} data={layer.terrain} {...props} />}
+      {!brush.mode && <TerrainBrushTools {...props}/>}
+      {onWaterLevelChange && (!brush.mode || brush.mode === 'sea') &&
+        <details open={brush.mode === 'sea' || brush.tool === 'water'}>
+          <summary>{t.terrainSea} · {waterLevel.toFixed(1)}</summary>
+          <div className="terrain-stack">
+            <p>{t.terrainSeaHelp}</p>
+            <TerrainRange label={t.terrainWaterLevel} min={0} max={32} step={0.1} value={waterLevel} onChange={onWaterLevelChange} />
+            <button disabled={!layer?.terrain} onClick={() => {
+              if (layer?.terrain && props.onApplyTerrain) props.onApplyTerrain(drainLayer(layer.terrain));
+              else onWaterLevelChange(0);
+            }}>{t.terrainDrain}</button>
           </div>
-        </label>
-        <label className="space-y-1">
-          <span className={sectionLabel}>{t.terrainHeight}</span>
-          <input
-            type="number" min="0" max="32" step="1" value={brush.flattenHeight}
-            onChange={(e) => onBrushChange({ flattenHeight: Math.max(0, Math.min(32, Math.round(Number(e.target.value)))) })}
-            className={`${fieldInput} tabular-nums`}
-          />
-        </label>
+        </details>}
+    </>}
+    <details><summary>{t.terrainExtra}</summary>
+      <div className="terrain-stack">
+        <button onClick={props.onAddParticle}>{t.terrainParticle}</button>
+        <span>{t.terrainJoints} · {props.selectionCount >= 2 ? props.selectionCount : t.terrainNeeds}</span>
+        <div className="terrain-joints">
+          {CONSTRAINT_KINDS.map(kind => <button key={kind} disabled={props.selectionCount < 2}
+            onClick={() => props.onCreateConstraint(kind)}>{kind}</button>)}
+        </div>
       </div>
-    </div>
-
-    <StudioTerrainPresetsSection
-      key={layer?.id} layerName={layer?.name}
-      onAddTerrain={onAddTerrain}
-      onAddParticle={onAddParticle}
-      onCreateConstraint={onCreateConstraint}
-      selectionCount={selectionCount}
-      onGenerateBiome={onGenerateBiome}
-      onFillMaterial={onFillMaterial}
-    />
-  </div>
-  );
-};
-
-function TerrainRange({ label, value, min, max, step = 1, onChange }: {
-  label: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void;
-}) {
-  const formatted = value.toFixed(step < 1 ? 1 : 0);
-  return (
-    <div className="grid grid-cols-[1fr_56px] gap-x-2 items-center">
-      <span className={sectionLabel}>{label}</span>
-      <input key={formatted} type="number" aria-label={label} min={min} max={max} step={step}
-        defaultValue={formatted} className={fieldInput + ' py-0.5 tabular-nums'}
-        onKeyDown={event => {
-          if (event.key === 'Escape') event.currentTarget.value = formatted;
-          if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
-        }}
-        onBlur={event => {
-          const raw = event.currentTarget.valueAsNumber;
-          const next = Number.isFinite(raw) ? Math.max(min, Math.min(max, Math.round(raw / step) * step)) : value;
-          event.currentTarget.value = next.toFixed(step < 1 ? 1 : 0);
-          if (next !== value) onChange(Number(event.currentTarget.value));
-        }} />
-      <input type="range" aria-label={label} min={min} max={max} step={step} value={value}
-        style={sliderVars(value, min, max)} onChange={e => onChange(e.target.valueAsNumber)}
-        className={`studio-slider col-span-2 ${step < 1 ? 'studio-slider-info' : ''}`} />
-    </div>
-  );
+    </details>
+  </div>;
 }

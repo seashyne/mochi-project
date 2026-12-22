@@ -1,6 +1,7 @@
 // Advanced authoring contracts: voxel terrain, physics constraints, particle emitters, world UI.
 // Kept separate from types.ts so each module stays within the SRP line ceiling.
 
+import type { TerrainBrushOptions } from './terrainBrushOptions';
 import type { TerrainStreamingConfig } from './terrainStreamingTypes';
 export type { TerrainStreamingConfig, TerrainStreamingStats } from './terrainStreamingTypes';
 export { DEFAULT_TERRAIN_STREAMING, normalizeTerrainStreaming } from './terrainStreamingTypes';
@@ -40,7 +41,7 @@ export type TerrainTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'paint' | '
 
 export const TERRAIN_TOOLS: TerrainTool[] = ['raise', 'lower', 'smooth', 'flatten', 'paint', 'erase', 'cave', 'water'];
 
-export interface TerrainBrush {
+export interface TerrainBrush extends TerrainBrushOptions {
   /** Editor-only layer filter, never serialized in terrain data. */
   targetId?: string;
   tool: TerrainTool;

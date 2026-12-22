@@ -1,0 +1,139 @@
+.studio-terrain {
+  --studio-terrain-active: rgb(var(--studio-accent-rgb) / .18);
+  --studio-terrain-corner: min(var(--studio-radius-control), 6px);
+  --studio-terrain-line: 1px solid var(--studio-line);
+  padding-bottom: var(--studio-pad-md);
+  font-size: var(--studio-text-sm);
+}
+.terrain-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.studio-terrain fieldset { padding: 0; margin: 0; }
+.studio-terrain p { color: rgb(var(--studio-muted-rgb)); font-size: var(--studio-text-xs); line-height: 1.6; }
+.studio-terrain strong { font-weight: 600; }
+.studio-terrain button, .studio-terrain input[type='number'], .studio-terrain select {
+  color: inherit;
+  background: rgb(var(--studio-card-rgb));
+  border: 1px solid transparent;
+  border-radius: var(--studio-terrain-corner);
+  font: inherit;
+  font-size: var(--studio-text-xs);
+  min-width: 0;
+  min-height: 29px;
+  padding: 4px 6px;
+}
+.studio-terrain button, .studio-terrain label, .terrain-row, .terrain-tabs, .terrain-segments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+.studio-terrain button { line-height: 1.3; transition: background-color .12s; }
+.studio-terrain button:disabled { opacity: .46; cursor: not-allowed; }
+.studio-terrain button:hover:enabled { background-color: rgb(var(--studio-text-rgb) / .12); }
+.studio-terrain button[aria-pressed="true"] {
+  background: var(--studio-terrain-active);
+  border-color: rgb(var(--studio-accent-rgb) / .7);
+}
+.studio-terrain button.terrain-primary {
+  background: rgb(var(--studio-accent-rgb));
+  color: rgb(var(--studio-on-accent-rgb));
+  font-weight: 600;
+  font-size: var(--studio-text-sm);
+  min-height: 33px;
+}
+.studio-terrain button.terrain-primary:enabled:hover { background: rgb(var(--studio-accent-rgb) / .85); }
+.studio-terrain .studio-dialog {
+  color: rgb(var(--studio-text-rgb));
+  background: rgb(var(--studio-panel-rgb));
+  border: var(--studio-terrain-line);
+  min-width: min(320px, 90vw);
+  max-width: min(420px, 92vw);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.studio-terrain .studio-dialog::backdrop { background: rgb(var(--studio-overlay-rgb) / .56); }
+.studio-terrain .terrain-actions {
+  position: sticky;
+  bottom: 0;
+  background: rgb(var(--studio-panel-rgb));
+  padding-block: 4px;
+  display: grid;
+}
+.terrain-tabs { border-bottom: var(--studio-terrain-line); gap: 0; }
+.terrain-tabs button { flex: 1; background: transparent; font-size: inherit; color: rgb(var(--studio-muted-rgb)); }
+.terrain-tabs button[aria-pressed=true] {
+  background: none;
+  border-color: transparent;
+  border-radius: 0;
+  color: rgb(var(--studio-text-rgb));
+  box-shadow: inset 0 -2px rgb(var(--studio-accent-rgb));
+  font-weight: 600;
+}
+.terrain-row { justify-content: space-between; gap: 6px; }
+.terrain-row > span { font-size: var(--studio-text-xs); color: rgb(var(--studio-muted-rgb)); flex-shrink: 0; }
+.terrain-row > label, .terrain-row > button, .terrain-segments button { flex: 1; }
+.terrain-row > button:only-of-type { flex: 0 1 auto; }
+.terrain-segments { background: rgb(var(--studio-bg-rgb)); padding: 3px; border-radius: var(--studio-terrain-corner); gap: 2px; }
+.terrain-segments button { background: transparent; min-width: 30px; padding: 4px; }
+.terrain-segments button[aria-pressed=true] { border-color: transparent; background: rgb(var(--studio-border-rgb)); }
+.terrain-row > button svg, .terrain-segments svg { width: 16px; height: 16px; flex-shrink: 0; }
+.studio-terrain button i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--studio-muted-rgb)); }
+.studio-terrain button[aria-pressed=true] i { background: rgb(var(--studio-success-rgb)); }
+.studio-terrain .studio-brush-grid, .terrain-palette, .terrain-joints, .terrain-biomes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 4px;
+}
+.studio-terrain .studio-brush-grid { padding-bottom: 9px; border-bottom: var(--studio-terrain-line); }
+.studio-brush-grid button, .terrain-palette button { flex-direction: column; padding: 5px 2px; }
+.studio-brush-grid button svg { width: 22px; height: 22px; stroke-width: 1.65; }
+.studio-brush-grid button[aria-pressed=true] svg { color: rgb(var(--studio-accent-rgb)); }
+.terrain-palette button { background: transparent; }
+.terrain-palette button > span {
+  display: block;
+  width: 85%;
+  height: 25px;
+  border-radius: var(--studio-terrain-corner);
+  background-image: linear-gradient(135deg, rgb(var(--studio-on-accent-rgb) / .15), transparent 60%),
+    linear-gradient(0deg, rgb(var(--studio-overlay-rgb) / .18), transparent 34%);
+}
+.terrain-biomes { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.terrain-biomes button { display: block; overflow: hidden; padding: 0; }
+.terrain-biomes button[aria-pressed=true] { box-shadow: 0 0 0 1px rgb(var(--studio-accent-rgb)); }
+.terrain-biomes svg { width: 100%; height: clamp(35px, 16cqw, 64px); display: block; }
+.terrain-biomes span { display: block; padding: 5px 2px; }
+.studio-terrain input[type=number], .studio-terrain select {
+  font-variant-numeric: tabular-nums;
+  border: var(--studio-terrain-line);
+  background: rgb(var(--studio-bg-rgb));
+}
+.studio-terrain input[type=number] { width: 100%; max-width: 70px; }
+.studio-terrain label:not(.terrain-row) { justify-content: start; font-size: var(--studio-text-xs); }
+.studio-terrain input[type=checkbox] { accent-color: rgb(var(--studio-accent-rgb)); }
+.studio-terrain .terrain-file { flex-direction: column; align-items: stretch; }
+.terrain-file input { max-width: 100%; }
+.terrain-file input::file-selector-button {
+  background: rgb(var(--studio-card-rgb));
+  color: rgb(var(--studio-text-rgb));
+  border: var(--studio-terrain-line);
+  padding: 6px;
+  cursor: pointer;
+}
+.terrain-range { display: grid; grid-template-columns: 28% minmax(0, 1fr) 54px; gap: 9px; align-items: center; }
+.terrain-range span { font-size: var(--studio-text-xs); }
+.terrain-range input { min-width: 0; width: 100%; }
+.studio-terrain details { border-top: var(--studio-terrain-line); padding-block: 5px; }
+.studio-terrain summary { padding: 3px; color: rgb(var(--studio-muted-rgb)); cursor: pointer; }
+.studio-terrain details[open] summary { margin-bottom: 8px; }
+@container studio-pane (max-width: 277px) {
+  .studio-terrain { font-size: var(--studio-text-xs); gap: 7px; }
+  .studio-terrain button { font-size: calc(10.5px * var(--studio-font-scale)); }
+  .terrain-row { gap: 4px; flex-wrap: wrap; }
+  .studio-terrain .studio-brush-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .terrain-range { gap: 4px; }
+}
+@container studio-pane (max-width: 208px) {
+  .studio-terrain .studio-brush-grid, .terrain-palette { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .terrain-segments { flex-wrap: wrap; }
+  .terrain-row > span { flex-shrink: 1; }
+}

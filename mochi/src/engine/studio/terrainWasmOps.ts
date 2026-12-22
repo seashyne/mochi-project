@@ -106,7 +106,7 @@ export function applyTerrainBrushWasm(
       ? grid.heights[centreZ * grid.width + centreX]
       : 2;
 
-  kernel.apply_terrain_brush(
+  const count = kernel.apply_terrain_brush(
     hPtr,
     mPtr,
     cfPtr,
@@ -115,9 +115,13 @@ export function applyTerrainBrushWasm(
     grid.depth,
     centreX | 0,
     centreZ | 0,
-    toolCode,
+    toolCode | (brush.shape === 'box' ? 16 : brush.shape === 'cylinder' ? 32 : 0)
+      | (brush.direction === 'up' ? 64 : brush.direction === 'down' ? 128 : 0)
+      | (brush.tint && brush.tool === 'raise' ? 256 : 0)
+      | (brush.source ? (TERRAIN_MATERIALS.indexOf(brush.source) + 1) << 9 : 0)
+      | (brush.draw ? 8192 : 0) | (brush.opacity != null ? 16384 : 0),
     brush.radius | 0,
-    brush.strength,
+    (brush.tool === 'flatten' || brush.tool === 'smooth') ? brush.opacity ?? 1 : brush.strength,
     materialIndex,
     brush.flattenHeight
   );
@@ -129,7 +133,7 @@ export function applyTerrainBrushWasm(
     grid.caveFloors.set(new Uint8Array(afterMem, cfPtr, total));
     grid.caveCeilings.set(new Uint8Array(afterMem, ccPtr, total));
   }
-  if (brush.tool === 'paint' && brush.material === 'water' && (!grid.waterLevel || grid.waterLevel <= 0)) {
+  if (count > 0 && brush.tool === 'paint' && brush.material === 'water' && (!grid.waterLevel || grid.waterLevel <= 0)) {
     grid.waterLevel = Math.max(2.2, centreH);
   }
   return true;

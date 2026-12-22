@@ -1,178 +1,151 @@
-// Biome preset generator cards, base material quick-fill swatches, quick object
-// insertion, and physics joint creation controls for StudioTerrainTools.
-
-import React, { useRef, useState } from 'react';
+// Biome presets and local raster import use the same layer replacement transaction.
+import { useEffect, useRef, useState } from 'react';
+import { Dices, ImageUp, MountainSnow, Plus, Trash2 } from 'lucide-react';
+import { TERRAIN_BIOMES, generateTerrainBiome } from '@/engine/studio/terrainBiomesAndWater';
+import { readTerrainImage, terrainFromPixels } from '@/engine/studio/terrainImage';
+import { blendTerrain } from '@/engine/studio/terrainBlend';
+import { TerrainPreview } from './terrain/TerrainPreview';
+import { editRegion, replaceRegion, clampRect } from '@/engine/studio/terrainRegions';
+import type { TerrainBiomeId, TerrainData } from '@/engine/studio/advancedTypes';
+import type { StudioObject } from '@/engine/studio/types';
 import { terrainLabel, useStudioCopy } from './useStudioCopy';
-import {
-  CONSTRAINT_KINDS,
-  ConstraintKind,
-  TERRAIN_MATERIAL_COLORS,
-  TerrainBiomeId,
-  TerrainMaterialId
-} from '../../engine/studio/advancedTypes';
-import { TERRAIN_BIOMES } from '../../engine/studio/terrainBiomesAndWater';
-import { IconConstraint, IconParticle, IconTerrain } from './icons';
+import { Landscape } from './terrain/TerrainArtwork';
+import { Axes, Materials, NumberField, TerrainRange } from './terrain/TerrainFields';
+import type { StudioTerrainToolsProps } from './StudioTerrainTools';
 
-export interface StudioTerrainPresetsSectionProps {
-  layerName?: string;
-  onAddTerrain: () => void;
-  onAddParticle: () => void;
-  onCreateConstraint: (kind: ConstraintKind) => void;
-  selectionCount: number;
-  onGenerateBiome?: (biome: TerrainBiomeId) => void;
-  onFillMaterial?: (material: TerrainMaterialId) => void;
-}
-
-const QUICK_FILL_MATERIALS: { id: TerrainMaterialId; label: string }[] = [
-  { id: 'grass', label: 'Grass' },
-  { id: 'dirt', label: 'Dirt' },
-  { id: 'sand', label: 'Sand' },
-  { id: 'rock', label: 'Rock' },
-  { id: 'water', label: 'Water' },
-  { id: 'asphalt', label: 'Ground' }
-];
-
-const BIOME_SWATCH: Record<TerrainBiomeId, [TerrainMaterialId, TerrainMaterialId]> = {
-  hills: ['grass', 'dirt'],
-  flat: ['grass', 'asphalt'],
-  island: ['water', 'sand'],
-  river: ['water', 'grass'],
-  lake: ['ice', 'rock'],
-  mountains: ['snow', 'rock'],
-  dunes: ['sand', 'water'],
-  cavern: ['basalt', 'rock']
-};
-
-const sectionLabel = 'text-[11px] font-semibold text-studio-muted tracking-tight';
-
-export const StudioTerrainPresetsSection: React.FC<StudioTerrainPresetsSectionProps> = ({
-  layerName, onAddTerrain,
-  onAddParticle,
-  onCreateConstraint,
-  selectionCount,
-  onGenerateBiome,
-  onFillMaterial
-}) => {
+export function StudioTerrainPresetsSection({ layer, onApplyTerrain, onAddTerrain, onGenerateBiome, brush, onBrushChange }:
+  StudioTerrainToolsProps & { layer?: StudioObject }) {
   const t = useStudioCopy();
+  const data = layer?.terrain;
+  const [biome, setBiome] = useState<TerrainBiomeId>('island');
+  const [width, setWidth] = useState(data?.width ?? 40);
+  const [depth, setDepth] = useState(data?.depth ?? 40);
+  const [cell, setCell] = useState(data?.cellSize ?? 2);
+  const [seed, setSeed] = useState(0);
+  const [peak, setPeak] = useState(12);
+  const [importing, setImport] = useState(false);
+  const [heightmap, setHeight] = useState<File>();
+  const [colors, setColors] = useState<File>();
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [second, setSecond] = useState<TerrainBiomeId | ''>('');
+  const [band, setBand] = useState(8);
+  const [within, setWithin] = useState(true);
+  const area = data && brush.region && within ? clampRect(data, brush.region) : undefined;
+  const w = area?.width ?? width, d = area?.depth ?? depth;
+  const unit = area && data ? data.cellSize : cell;
+  const [pending, setPending] = useState<{ next: TerrainData; clear: boolean }>();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [pending, setPending] = useState<{ biome: TerrainBiomeId } | { material: TerrainMaterialId } | null>(null);
-  const apply = (value: NonNullable<typeof pending>) => {
-    if ('biome' in value) onGenerateBiome?.(value.biome);
-    else onFillMaterial?.(value.material);
-  };
-  const request = (value: NonNullable<typeof pending>) => {
-    if (layerName === undefined) return apply(value);
-    setPending(value);
-  };
-  React.useEffect(() => {
-    if (pending && !dialog.current?.open) dialog.current?.showModal();
-  }, [pending]);
-  return (
-  <>
-    <dialog ref={dialog} className="studio-dialog" style={{ maxWidth: 'min(360px, 90vw)' }}
-      aria-labelledby="terrain-confirm" onClose={() => setPending(null)}>
-      {pending && <form method="dialog" className="p-4 space-y-3 text-studio-text text-sm">
-        <p id="terrain-confirm">{('biome' in pending ? t.terrainReplace : t.terrainRepaint).replace('{name}', layerName ?? '')}</p>
-        <strong>{terrainLabel(t, 'biome' in pending ? pending.biome : pending.material)}</strong>
-        <div className="flex justify-end gap-2">
-          <button className="studio-library-action px-3">{t.terrainCancel}</button>
-          <button className="studio-library-action studio-model-add px-3" onClick={() => apply(pending)}>{t.terrainApply}</button>
-        </div>
-      </form>}
-    </dialog>
-    {onGenerateBiome && (
-      <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border/50 space-y-2">
-        <div className={sectionLabel}>{t.terrainGenerate}</div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {TERRAIN_BIOMES.map((b) => {
-            const [primary, secondary] = BIOME_SWATCH[b.id];
-            return (
-              <button
-                key={b.id}
-                type="button"
-                data-testid={`studio-biome-${b.id}`} onClick={() => request({ biome: b.id })}
-                className="flex items-center gap-2 px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text text-start transition-studio-transform duration-fast ease-studio-out"
-              >
-                <span
-                  aria-hidden="true"
-                  className="w-3 h-3 rounded-full shrink-0 ring-1 ring-studio-border/70"
-                  style={{
-                    background: `linear-gradient(135deg, ${TERRAIN_MATERIAL_COLORS[primary]} 50%, ${TERRAIN_MATERIAL_COLORS[secondary]} 50%)`
-                  }}
-                />
-                <span className="leading-tight">{terrainLabel(t, b.id)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    )}
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  useEffect(() => { if (pending) dialog.current?.showModal(); }, [pending]);
+  useEffect(() => {
+    setWidth(data?.width ?? 40);
+    setDepth(data?.depth ?? 40);
+    setCell(data?.cellSize ?? 2);
+  }, [data?.width, data?.depth, data?.cellSize]);
 
-    {onFillMaterial && (
-      <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border/50 space-y-2">
-        <div className={sectionLabel}>{t.terrainFill}</div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {QUICK_FILL_MATERIALS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => request({ material: m.id })}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/70 hover:bg-studio-card border border-studio-border/45 hover:border-studio-accent/55 text-[11px] font-medium text-studio-text transition-studio-transform duration-fast ease-studio-out"
-            >
-              <span
-                aria-hidden="true"
-                className="w-2.5 h-2.5 rounded-full ring-1 ring-studio-border/80 shrink-0"
-                style={{ backgroundColor: TERRAIN_MATERIAL_COLORS[m.id] }}
-              />
-              <span className="leading-tight">{terrainLabel(t, m.id)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    )}
-
-    <div className="p-2 rounded-[var(--studio-radius-control)] bg-studio-surface/65 border border-studio-border/50 space-y-2.5">
-      <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button" onClick={onAddTerrain}
-          className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
-        >
-          <IconTerrain className="w-4 h-4" />
-          <span>{t.terrainNew}</span>
-        </button>
-        <button
-          type="button" onClick={onAddParticle}
-          className="py-1.5 px-2 rounded-[var(--studio-radius-control)] bg-studio-card/75 hover:bg-studio-card border border-studio-border/50 hover:border-studio-accent/50 text-xs font-medium text-studio-text flex items-center justify-center gap-1.5 transition-studio-transform duration-fast ease-studio-out"
-        >
-          <IconParticle className="w-4 h-4" />
-          <span>Emitter</span>
-        </button>
-      </div>
-
-      <div className="space-y-1.5 pt-2 border-t border-studio-border/40">
-        <div className="flex items-center justify-between">
-          <span className={sectionLabel}>Physics Joint</span>
-          <span className="text-[10px] text-studio-muted">
-            {selectionCount >= 2 ? `${selectionCount} selected` : 'Needs 2 parts'}
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          {CONSTRAINT_KINDS.map((kind: ConstraintKind) => (
-            <button
-              key={kind}
-              type="button"
-              disabled={selectionCount < 2}
-              onClick={() => onCreateConstraint(kind)}
-              title={`Create ${kind} joint`}
-              className="py-1.5 px-1 rounded-[var(--studio-radius-control)] bg-studio-card/75 border border-studio-border/50 text-[10px] font-medium capitalize text-studio-text hover:border-studio-violet/60 hover:text-studio-violet disabled:opacity-35 disabled:cursor-not-allowed flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out"
-            >
-              <IconConstraint className="w-3.5 h-3.5" />
-              <span className="truncate max-w-full">{kind}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+  async function request(action: 'generate' | 'import' | 'clear') {
+    setError(false);
+    setBusy(true);
+    try {
+      const clear = action === 'clear';
+      let next: TerrainData;
+      if (clear && data) {
+        next = { ...editRegion(data, clampRect(data), { kind: 'delete' }), waterLevel: 0 };
+      } else if (action === 'import' && heightmap) {
+        const x = Math.max(2,w), z = Math.max(2,d);
+        const map = await readTerrainImage(heightmap, x, z);
+        const rgb = colors && await readTerrainImage(colors, x, z);
+        next = await terrainFromPixels(x, z, unit, peak, brush.material, map, rgb, data?.voxelHeight);
+      } else {
+        const make = (id: TerrainBiomeId) => generateTerrainBiome(id, w, d, unit, data?.voxelHeight, seed);
+        next = make(biome);
+        if (second) next = await blendTerrain(next, make(second), band, seed);
+      }
+      if (!active.current) return;
+      if (area && data && !clear) next = replaceRegion(data, area, next);
+      if (layer) setPending({ next, clear });
+      else if (onApplyTerrain) onApplyTerrain(next);
+      else onGenerateBiome?.(biome);
+    } catch {
+      setError(true);
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }
+  const action = importing ? t.terrainImport : t.terrainBuild;
+  return <div className="terrain-stack">
+    <div className="terrain-segments">
+      <button aria-pressed={!importing} onClick={() => { setImport(false); setError(false); }}><MountainSnow />{t.terrainBuild}</button>
+      <button data-testid="studio-heightmap-tab" aria-pressed={importing} onClick={() => setImport(true)}><ImageUp />{t.terrainImport}</button>
     </div>
-  </>
-  );
-};
+    <fieldset disabled={busy} className="terrain-stack">
+      {brush.region && data && <label>
+        <input type="checkbox" data-testid="studio-terrain-within" checked={within} onChange={event => setWithin(event.target.checked)} />
+        {t.terrainWithin} · {brush.region.width} × {brush.region.depth}
+      </label>}
+      {importing ? <>
+        {([t.terrainMap, t.terrainColorMap]).map((label, i) =>
+          <label key={label} className="terrain-file">{label}
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
+              setError(false);
+              (i ? setColors : setHeight)(event.target.files?.[0]);
+            }} />
+          </label>)}
+        <p>{t.terrainMapHelp}</p>
+        <TerrainRange label={t.terrainPeak} value={peak} min={1} max={32} onChange={setPeak} />
+        {!colors && <Materials value={brush.material} onChange={material => onBrushChange({ material })} />}
+      </> : <>
+        <div className="terrain-row"><strong>{t.terrainGenerate}</strong><span>{terrainLabel(t, biome)}</span></div>
+        <div className="terrain-biomes">
+          {TERRAIN_BIOMES.map(({ id }) =>
+            <button key={id} data-testid={'studio-biome-' + id} aria-pressed={biome === id} onClick={() => { setBiome(id); if (second === id) setSecond(''); }}>
+              <Landscape id={id}/><span>{terrainLabel(t,id)}</span>
+            </button>)}
+        </div>
+        <label className="terrain-row">{t.terrainBlend}
+          <select data-testid="studio-biome-mix" value={second} onChange={event => setSecond(event.target.value as TerrainBiomeId | '')}>
+            <option value="">{t.terrainNone}</option>
+            {TERRAIN_BIOMES.filter(b => b.id !== biome).map(({ id }) =>
+              <option key={id} value={id}>{terrainLabel(t,id)}</option>)}
+          </select>
+        </label>
+        {second && <TerrainRange label={t.terrainSoftness} value={band} min={1} max={64} onChange={setBand}/>}
+      </>}
+      {!area && <Axes label={t.terrainSize} min={4} maxX={64} maxZ={64} x={width} z={depth}
+        change={(x,z) => { setWidth(x); setDepth(z); }} />}
+      <div className="terrain-row">
+        {!area && <label>{t.terrainCell}<NumberField label={t.terrainCell} min={0.5} max={16} step={0.5} value={cell} onChange={setCell}/></label>}
+        {!importing && (biome !== 'flat' || second) && <>
+          <label>{t.terrainSeed}<NumberField label={t.terrainSeed} min={0} max={9999} value={seed} onChange={setSeed}/></label>
+          <button aria-label={t.terrainSeed} onClick={() => setSeed(Math.floor(Math.random() * 10000))}><Dices /></button>
+        </>}
+      </div>
+      {error && <p role="alert" className="text-studio-danger">{t.terrainImageError}</p>}
+      <div className="terrain-actions"><button data-testid="studio-terrain-generate" className="terrain-primary" disabled={importing && !heightmap}
+        onClick={() => request(importing ? 'import' : 'generate')}>{busy ? '…' : action} · {w * unit} × {d * unit}</button></div>
+      {layer && <div className="terrain-row">
+        <button onClick={onAddTerrain}><Plus />{t.terrainNew}</button>
+        <button data-testid="studio-clear-layer" onClick={() => request('clear')} disabled={!data}><Trash2 />{t.terrainClear}</button>
+      </div>}
+    </fieldset>
+    <dialog className="studio-dialog" ref={dialog} aria-labelledby="terrain-confirm" onClose={() => setPending(undefined)}>
+      <form method="dialog" className="terrain-stack p-4">
+        <strong id="terrain-confirm">{pending?.clear ? t.terrainClear + ' · ' + layer?.name : (area ? t.terrainConfirmArea : t.terrainReplace).replace('{name}', layer?.name ?? '')}</strong>
+        {pending && !pending.clear && <>
+          <TerrainPreview data={pending.next} />
+          <span>{importing ? heightmap?.name : terrainLabel(t,biome) + (second ? ' + ' + terrainLabel(t,second) : '')} · {w} × {d}</span>
+        </>}
+        <div className="terrain-row"><button>{t.terrainCancel}</button>
+          <button className="terrain-primary" onClick={() => {
+            if (pending && onApplyTerrain) onApplyTerrain(pending.next);
+            else onGenerateBiome?.(biome);
+          }}>{t.terrainApply}</button></div>
+      </form>
+    </dialog>
+  </div>;
+}

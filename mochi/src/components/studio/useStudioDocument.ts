@@ -9,6 +9,7 @@ import { collectClipboard, offsetClipboard, remapClipboard } from '../../engine/
 import type { TransformUpdate } from '../../engine/studio/multiTransform';
 import { createStudioObjectInstance } from './studioObjectFactory';
 import { buildGroupedModel, collectWithDescendants } from './studioDocumentHelpers';
+import { useTerrainTransaction } from './useTerrainTransaction';
 import { useStudioPatchHistory, type CommitOptions } from './useStudioPatchHistory';
 
 export { collectWithDescendants };
@@ -19,6 +20,7 @@ export interface StudioDocumentApi {
   selectedId: string | null;
   selectedObject: StudioObject | null;
   isDirty: boolean;
+  commitTerrain: ReturnType<typeof useTerrainTransaction>;
   canUndo: boolean;
   canRedo: boolean;
   clipboardCount: number;
@@ -273,10 +275,11 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
 
   const handleUndo = useCallback(() => { if (undo()) setIsDirty(true); }, [undo]);
   const handleRedo = useCallback(() => { if (redo()) setIsDirty(true); }, [redo]);
+  const commitTerrain = useTerrainTransaction(commit, sceneEngine, nextObjectId, setSelectedIds, setIsDirty);
   const markSaved = useCallback(() => setIsDirty(false), []);
 
   return {
-    objects, selectedIds,
+    objects, selectedIds, commitTerrain,
     selectedId: selectedIds[0] ?? null,
     selectedObject: objects.find((o) => o.id === selectedIds[0]) ?? null,
     isDirty, canUndo, canRedo, clipboardCount, markSaved,

@@ -35,7 +35,7 @@ export function applyTerrainBrushTypeScript(
   const grid = decodeTerrainGrid(data);
   if (!grid) return data;
 
-  const radius = Math.max(1, Math.min(24, brush.radius));
+  const radius = Math.max(1, Math.min(32, brush.radius | 0));
   const strength = Math.max(0, Math.min(8, brush.strength));
   const materialIndex = Math.max(0, TERRAIN_MATERIALS.indexOf(brush.material));
   const rockIndex = Math.max(0, TERRAIN_MATERIALS.indexOf('rock'));
@@ -56,18 +56,22 @@ export function applyTerrainBrushTypeScript(
       const dx = x - centreX;
       const dz = z - centreZ;
       const distSq = dx * dx + dz * dz;
-      if (distSq > radiusSq) continue;
-      const falloff = 1 - Math.sqrt(distSq) / radius;
+      if (brush.shape !== 'box' && distSq > radiusSq) continue;
+      const falloff = brush.shape === 'box' || brush.shape === 'cylinder' ? 1
+        : brush.draw ? Math.fround(Math.sqrt(Math.fround(1 - Math.fround(distSq / radiusSq))))
+        : Math.fround(1 - Math.fround(Math.fround(Math.sqrt(distSq)) / radius));
+      const mix = (delta: number, factor = 1) =>
+        Math.round(Math.fround(current + Math.fround(Math.fround(delta * falloff) * Math.fround(factor))));
       const index = z * grid.width + x;
       const current = originalHeights[index];
 
       let nextHeight = grid.heights[index];
       switch (brush.tool) {
         case 'raise':
-          nextHeight = Math.round(current + strength * falloff);
+          nextHeight = mix(strength);
           break;
         case 'lower':
-          nextHeight = Math.round(current - strength * falloff);
+          nextHeight = mix(-strength);
           break;
         case 'erase':
           nextHeight = 0;
@@ -86,7 +90,9 @@ export function applyTerrainBrushTypeScript(
           break;
         }
         case 'flatten':
-          nextHeight = Math.round(current + (brush.flattenHeight - current) * falloff);
+          if (brush.direction === 'up' && current > brush.flattenHeight) continue;
+          if (brush.direction === 'down' && current < brush.flattenHeight) continue;
+          nextHeight = mix(brush.flattenHeight - current, brush.opacity);
           break;
         case 'smooth': {
           const average = neighbourhoodAverage(
@@ -94,13 +100,14 @@ export function applyTerrainBrushTypeScript(
             x,
             z
           );
-          nextHeight = Math.round(current + (average - current) * falloff);
+          nextHeight = mix(Math.fround(average) - current, brush.opacity);
           break;
         }
         case 'paint':
+          if (brush.source && TERRAIN_MATERIALS[grid.materials[index]] !== brush.source) continue;
           grid.materials[index] = materialIndex;
           if (brush.material === 'water' && (!grid.waterLevel || grid.waterLevel <= 0)) {
-            grid.waterLevel = Math.max(2.2, current);
+            grid.waterLevel = Math.max(2.2, originalHeights[centreZ * grid.width + centreX] ?? 2);
           }
           break;
         case 'water':
@@ -110,6 +117,7 @@ export function applyTerrainBrushTypeScript(
         default:
           break;
       }
+      if (brush.tint && brush.tool === 'raise' && nextHeight > current) grid.materials[index] = materialIndex;
       grid.heights[index] = Math.min(
         TERRAIN_MAX_HEIGHT,
         Math.max(0, nextHeight)
@@ -117,7 +125,12 @@ export function applyTerrainBrushTypeScript(
     }
   }
 
-  return encodeTerrainGrid(grid);
+  return encodeEditedTerrain(data, grid);
+}
+
+export function encodeEditedTerrain(data: TerrainData, grid: TerrainGrid): TerrainData {
+  const { caveFloors, caveCeilings, ...base } = data;
+  return { ...base, ...encodeTerrainGrid(grid) };
 }
 
 /** Applies a radial brush via Rust/WASM kernel with TypeScript fallback. */
@@ -130,7 +143,7 @@ export function applyTerrainBrush(
   const grid = decodeTerrainGrid(data);
   if (!grid) return data;
   if (applyTerrainBrushWasm(grid, centreX, centreZ, brush)) {
-    return encodeTerrainGrid(grid);
+    return encodeEditedTerrain(data, grid);
   }
   return applyTerrainBrushTypeScript(data, centreX, centreZ, brush);
 }

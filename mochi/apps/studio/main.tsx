@@ -20,6 +20,8 @@ import '../../src/styles/auth.css';
 import '../../src/styles/studio-workspace.css';
 import '../../src/styles/studio-desktop.css';
 import '../../src/styles/studio-library.css';
+import '../../src/styles/studio-authoring.css';
+import '../../src/styles/studio-terrain.css';
 
 // Sync the theme & UI design-token stores with the document attributes already hydrated.
 useThemeStore.getState().initTheme();

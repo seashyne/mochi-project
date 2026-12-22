@@ -5,6 +5,10 @@ mod chunk_gen;
 mod colliders;
 mod greedy;
 mod sculpt;
+mod raster;
+mod biome_mix;
+pub use biome_mix::mix_biomes;
+pub use raster::rasterize;
 
 pub use chunk_gen::{evaluate_world_cell, generate_terrain_chunk};
 pub use colliders::build_terrain_colliders;

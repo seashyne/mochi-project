@@ -8,6 +8,7 @@ import type { TerrainBrush, TerrainData } from './advancedTypes';
 import { createTerrainData, decodeTerrainGrid, terrainCellAt } from './terrainCodec';
 import { applyTerrainBrush } from './terrainEdit';
 import { resolveTerrainBrushHit } from './terrainWaterAndPhysics';
+import { pickTerrainFloor } from './terrainSelection';
 import { pickStudioObject } from './studioViewportInput';
 
 export interface StudioEntry {
@@ -47,23 +48,17 @@ export function hoverTerrainAt(
   clientX: number,
   clientY: number,
   targetId?: string
-): { worldX: number; worldY: number; worldZ: number; cellSize: number } | null {
+): ReturnType<typeof resolveTerrainBrushHit> {
   if (!camera) return null;
   const targets = terrainMeshesOf(entries, targetId);
   if (targets.length === 0) return null;
-  const pick = pickStudioObject(camera, targets, canvas, clientX, clientY);
+  const pick = pickStudioObject(camera, targets, canvas, clientX, clientY)
+    ?? (targetId ? pickTerrainFloor(camera, targets[0], canvas, clientX, clientY) : null);
   const id = pick?.root.userData.id as string | undefined;
   const entry = id ? entries.get(id) : undefined;
   if (!id || !entry || entry.data.type !== 'terrain' || !pick) return null;
   const data = entry.data.terrain ?? createTerrainData();
-  const hit = resolveTerrainBrushHit(entry.mesh, data, pick.point);
-  if (!hit) return null;
-  return {
-    worldX: hit.worldX,
-    worldY: hit.worldY,
-    worldZ: hit.worldZ,
-    cellSize: hit.cellSize
-  };
+  return resolveTerrainBrushHit(entry.mesh, data, pick.point);
 }
 
 /** Ray-picks a Terrain object and applies one brush stroke. Returns null on miss. */
@@ -79,13 +74,8 @@ export function sculptTerrainAt(
   if (!camera || !brush) return null;
   const targets = terrainMeshesOf(entries, targetId);
   if (!targets.length) return null;
-  const pick = pickStudioObject(
-    camera,
-    targets,
-    canvas,
-    clientX,
-    clientY
-  );
+  const pick = pickStudioObject(camera, targets, canvas, clientX, clientY)
+    ?? (targetId ? pickTerrainFloor(camera, targets[0], canvas, clientX, clientY) : null);
   const id = pick?.root.userData.id as string | undefined;
   const entry = id ? entries.get(id) : undefined;
   if (!id || !entry || entry.data.type !== 'terrain' || !pick) return null;

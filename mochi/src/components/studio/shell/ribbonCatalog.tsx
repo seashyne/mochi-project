@@ -1,30 +1,25 @@
 // Shared ribbon data: the 3D part catalog, terrain sculpt brushes, and tri-axis
 // gizmo tools used across multiple ribbon tabs.
 
+import {
+  Move as IconGizmoMove, Rotate3D as IconGizmoRotate, Scaling as IconGizmoScale,
+  MountainSnow as IconBrushCave, Eraser as IconBrushErase, AlignVerticalJustifyCenter as IconBrushFlatten,
+  ArrowDownToLine as IconBrushLower, Paintbrush as IconBrushPaint, ArrowUpFromLine as IconBrushRaise,
+  Blend as IconBrushSmooth, Droplets as IconBrushWater
+} from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { Box, ChevronDown } from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
 import type { GizmoMode } from '@/engine/studio/transformGizmo';
 import type { TerrainTool } from '@/engine/studio/advancedTypes';
 import {
   IconAgent,
   IconBlock,
-  IconBrushCave,
-  IconBrushErase,
-  IconBrushFlatten,
-  IconBrushLower,
-  IconBrushPaint,
-  IconBrushRaise,
-  IconBrushSmooth,
-  IconBrushWater,
   IconCoin,
   IconConstraint,
   IconCylinder,
   IconFolder,
-  IconGizmoMove,
-  IconGizmoRotate,
-  IconGizmoScale,
   IconHazard,
   IconJumpPad,
   IconLight3D,
@@ -129,7 +124,7 @@ export const PartMenuButton: React.FC<{ onAddObject: (type: StudioObjectType) =>
         aria-expanded={open} data-testid="studio-ribbon-part" title="Insert a part"
       >
         <span className="flex items-center justify-center w-9 h-9 rounded-lg border bg-studio-bg/65 border-studio-border/55 group-hover:bg-studio-bg group-hover:border-studio-border group-hover:scale-[1.05] transition-studio-transform duration-fast ease-studio-out">
-          <IconBlock className="w-[22px] h-[22px]" />
+          <Box className="w-[22px] h-[22px]" />
         </span>
         <span className="flex items-center gap-0.5">
           Part

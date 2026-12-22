@@ -50,7 +50,8 @@ export function generateTerrainBiome(
   width = 24,
   depth = 24,
   cellSize = 2,
-  voxelHeight = 2
+  voxelHeight = 2,
+  seed = 0
 ): TerrainData {
   const w = Math.min(TERRAIN_MAX_WIDTH, Math.max(4, Math.round(width)));
   const d = Math.min(TERRAIN_MAX_DEPTH, Math.max(4, Math.round(depth)));
@@ -60,6 +61,7 @@ export function generateTerrainBiome(
   const caveCeilings = biome === 'cavern' ? new Uint8Array(w * d) : undefined;
   let waterLevel = 0;
 
+  const phase = (seed | 0) * 2.3999632297;
   const cx = (w - 1) / 2;
   const cz = (d - 1) / 2;
   const maxR = Math.max(1, Math.min(cx, cz));
@@ -71,8 +73,8 @@ export function generateTerrainBiome(
       const nz = (z - cz) / maxR;
       const radial = Math.sqrt(nx * nx + nz * nz);
       const wave =
-        Math.sin(x * 0.38) * Math.cos(z * 0.35) +
-        0.5 * Math.sin((x + z) * 0.22);
+        Math.sin(x * 0.38 + phase) * Math.cos(z * 0.35 - phase) +
+        0.5 * Math.sin((x + z) * 0.22 + phase);
 
       switch (biome) {
         case 'flat': {
@@ -81,21 +83,22 @@ export function generateTerrainBiome(
           break;
         }
         case 'island': {
-          waterLevel = 2.2;
-          const dome = Math.max(0, 1.18 - radial * 1.15);
-          const h = Math.round(1 + dome * 5.2 + wave * 0.8);
+          waterLevel = 1.65;
+          const coast = 1.06 - radial * 1.21 + wave * 0.11;
+          const dome = Math.max(0, coast);
+          const h = Math.round(1 + dome * 6.1 + wave * Math.min(0.85, dome));
           const clamped = Math.min(TERRAIN_MAX_HEIGHT, Math.max(1, h));
           heights[idx] = clamped;
           if (clamped <= 1) materials[idx] = matIdx('water');
           else if (clamped === 2) materials[idx] = matIdx('sand');
-          else if (clamped === 3) materials[idx] = matIdx('dirt');
+          else if (clamped === 3 && wave < -0.55) materials[idx] = matIdx('dirt');
           else if (clamped >= 6) materials[idx] = matIdx('rock');
           else materials[idx] = matIdx('grass');
           break;
         }
         case 'river': {
           waterLevel = 2.2;
-          const meander = Math.sin(z * 0.32) * 0.28;
+          const meander = Math.sin(z * 0.32 + phase) * 0.28;
           const distToRiver = Math.abs(nx - meander);
           const bank = Math.min(1, distToRiver * 2.4);
           const h = Math.round(1 + bank * 4.2 + Math.max(0, wave) * 1.1);
@@ -122,7 +125,7 @@ export function generateTerrainBiome(
           break;
         }
         case 'mountains': {
-          const ridge = Math.abs(Math.sin(x * 0.28 + z * 0.19)) * 4.5;
+          const ridge = Math.abs(Math.sin(x * 0.28 + z * 0.19 + phase)) * 4.5;
           const h = Math.round(2 + (1.2 - Math.min(1, radial * 0.7)) * 4 + ridge + wave);
           const clamped = Math.min(TERRAIN_MAX_HEIGHT, Math.max(1, h));
           heights[idx] = clamped;
@@ -134,7 +137,7 @@ export function generateTerrainBiome(
         }
         case 'dunes': {
           waterLevel = 1.6;
-          const dune = Math.sin(x * 0.45 + Math.cos(z * 0.3) * 1.5) * 1.8;
+          const dune = Math.sin(x * 0.45 + Math.cos(z * 0.3 + phase) * 1.5) * 1.8;
           const oasis = radial < 0.32 ? -2.2 : 0;
           const h = Math.round(3 + dune + oasis);
           const clamped = Math.min(TERRAIN_MAX_HEIGHT, Math.max(1, h));

@@ -238,15 +238,6 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
 
         {!service && selectedObject && (
           <>
-            {!NON_SCRIPTABLE_OBJECT_TYPES.has(selectedObject.type) && (
-              <StudioPartScriptsSection
-                object={selectedObject}
-                objects={objects}
-                onAddObject={onAddObject}
-                onUpdateObject={onUpdateObject}
-                onOpenInScriptEditor={onOpenInScriptEditor}
-              />
-            )}
             {!NON_SPATIAL_OBJECT_TYPES.has(selectedObject.type) && (
               <StudioPartQuickBar object={selectedObject} onUpdate={onUpdateObject} mixedKeys={mixedKeys} />
             )}
@@ -257,6 +248,15 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
               onOpenMaterialLibrary={onOpenToolboxTab ? () => onOpenToolboxTab('materials') : undefined}
               mixedKeys={mixedKeys}
             />
+            {!NON_SCRIPTABLE_OBJECT_TYPES.has(selectedObject.type) && (
+              <StudioPartScriptsSection
+                object={selectedObject}
+                objects={objects}
+                onAddObject={onAddObject}
+                onUpdateObject={onUpdateObject}
+                onOpenInScriptEditor={onOpenInScriptEditor}
+              />
+            )}
             <StudioPartProInspector object={selectedObject} onUpdate={onUpdateObject} filter={filter} mixedKeys={mixedKeys} />
             <div className="px-2 pb-2">
               <StudioAdvancedInspector

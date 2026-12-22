@@ -161,7 +161,11 @@ export const StudioPage: React.FC<StudioPageProps> = ({ onGamePublished, initial
     doc, sceneEngine, setTitle: versioning.setTitle, setDescription: versioning.setDescription, updateEnvironment,
     onExitSculpting: () => setIsSculpting(false), logPush: log.push
   });
-  const { panels, togglePanel, toolboxTab, openToolboxTab, resetPanels } = useStudioPanels(setIsSculpting, mapDesigner.cancelPlacement);
+  const { panels, togglePanel, toolboxTab, openToolboxTab, resetPanels, showOutput } = useStudioPanels(setIsSculpting, mapDesigner.cancelPlacement);
+  useEffect(() => {
+    if (ribbonTab === 'script') showOutput();
+    if (isPlaying || view !== 'builder') setIsSculpting(false);
+  }, [ribbonTab, isPlaying, view, showOutput, setIsSculpting]);
   const partOps = useStudioPartOps({ doc, logPush: log.push });
   const viewportMenu = useStudioViewportMenu({ doc, sceneEngine, onOpenInScriptEditor: handleOpenInScriptEditor });
 
