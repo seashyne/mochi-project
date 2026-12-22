@@ -8,7 +8,7 @@ import { buildHumanoidAvatar } from '../src/engine/avatar/avatarBuilder';
 import type { MochiAnimationClip } from '../src/engine/animation/clip';
 import type { AvatarAssetDescriptor } from '../src/api/avatarAssetsTypes';
 import { buildPlayerEmotes, emoteLabel } from '../src/components/player/playerEmotes';
-import { stepPlayerFrame } from '../src/components/player/playerFrameStep';
+import { stepPlayerFrame } from './playerFrameFixture';
 import { EmoteWheelOverlay } from '../src/components/player/EmoteWheelOverlay';
 import type { MultiplayerManager } from '../src/engine/multiplayerManager';
 import { EMPTY_INPUT, makePlayerRig } from './experienceSettingsRuntimeHelpers';

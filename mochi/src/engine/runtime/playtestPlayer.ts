@@ -13,6 +13,15 @@ import { RuntimePlayerHandle, RuntimeVec3 } from './types';
 
 export const PLAYER_BODY_ID = 'playtest_player';
 
+const MOVEMENT_KEYS: Readonly<Record<string, string>> = {
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', Space: ' ',
+  ShiftLeft: 'shiftleft', ShiftRight: 'shiftright'
+};
+
+function gameplayKey(event: KeyboardEvent): string {
+  return MOVEMENT_KEYS[event.code] ?? event.key.toLowerCase();
+}
+
 export class PlaytestPlayer implements RuntimePlayerHandle {
   readonly id = PLAYER_BODY_ID;
   readonly name: string;
@@ -161,25 +170,17 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   private lastSeated = false;
 
   stepInput(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
-    const forward =
-      (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) -
-      (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
-    const strafe =
-      (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) -
-      (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
-
-    const seated = Boolean(
-      seats?.stepSeatedFrame(dt, { x: strafe, y: forward }, this.jumpQueued, this.controller, null)
-    );
+    const axes = this.getMoveAxes();
+    const seated = Boolean(seats?.stepSeatedFrame(dt, axes, this.jumpQueued, this.controller, null));
     this.lastSeated = seated;
     if (!seated) {
-      this.controller.update({ x: strafe, y: forward }, this.jumpQueued, this.keys.has('shift'), dt, cameraYaw);
+      const sprint = this.keys.has('shiftleft') || this.keys.has('shiftright') || this.keys.has('shift');
+      this.controller.update(axes, this.jumpQueued, sprint, dt, cameraYaw);
     }
     this.jumpQueued = false;
   }
 
-  syncVisual(dt: number): void {
-    const p = this.controller.getPosition();
+  syncVisual(dt: number, p = this.controller.getPosition()): void {
     this.mesh.position.set(p.x, p.y, p.z);
     const targetYaw = this.controller.getFacingAngle();
     let diff = ((targetYaw - this.mesh.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -215,7 +216,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable) {
       return;
     }
-    const key = event.key.toLowerCase();
+    const key = gameplayKey(event);
     if (key === ' ' || key.startsWith('arrow')) event.preventDefault();
     if (key === ' ' && !this.keys.has(' ')) this.jumpQueued = true;
     if (this.backpackRef && key >= '1' && key <= '9') this.backpackRef.equipSlot(Number(key) - 1);
@@ -225,6 +226,6 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   };
 
   private handleKeyUp = (event: KeyboardEvent): void => {
-    this.keys.delete(event.key.toLowerCase());
+    this.keys.delete(gameplayKey(event));
   };
 }

@@ -29,6 +29,7 @@ import type { GameSummary } from '../../api/types';
 import type { GameLaunchPhase } from './GameLaunchOverlay';
 import type { PlayerPerfSnapshot } from './PlayerPerfStatsBar';
 import type { ActiveEmoteRuntime } from './playerFrameStep';
+import { bindPlayerFrameLoop } from './playerFrameLoop';
 import { applyGameSettingsToSession, type ComputedRenderProfile } from './applyGameSettings';
 import { mountPlayableWorldSession, type MountedWorldHandle } from './playWorldLoader';
 import {
@@ -37,7 +38,6 @@ import {
   createPlayerRigidBody,
   handleRespawnPlayer,
   observeViewportResize,
-  stepPlayerFrame,
   summarizeInput,
   type InputLabels
 } from './viewportHelpers';
@@ -96,7 +96,7 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
   const {
     stageContainer, canvas, engine: engineRef, followCamera: followCameraRef, runtime: runtimeRef,
     controller: controllerRef, input: inputRef, capabilities: expCapsRef, settings: settingsRef,
-    profile: profileRef, invertCameraY: invertCameraYRef, voice: voiceRef, emote: emoteRef
+    profile: profileRef, voice: voiceRef, emote: emoteRef
   } = options.refs;
 
   const {
@@ -154,17 +154,11 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     const scene = engine.getScene();
     const { avatar, dispose: disposeAvatar } = bindPlayerAvatar();
     let worldHandle: MountedWorldHandle | null = null;
-    let pausedVelocity: { x: number; y: number; z: number } | null = null;
     playerBody.type = 'kinematic';
     let cancelled = false;
     let readyTimer: number | null = null;
     const fallbackTimer = window.setTimeout(() => { if (!cancelled) onLoadPhase('ready'); }, LOAD_FALLBACK_MS);
     let runtime: GameRuntime | null = null;
-    let unsubscribeBeforePhysics = () => {};
-    let unsubscribeBeforeRender = () => {};
-    const prevPlayerPos = { x: playerBody.position.x, y: playerBody.position.y, z: playerBody.position.z };
-    const interpPlayerPos = { x: playerBody.position.x, y: playerBody.position.y, z: playerBody.position.z };
-
     if (scene) {
       consoleSession.clear();
       const session = createPlayerSession({
@@ -174,13 +168,6 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
       runtime = session.runtime;
       runtimeRef.current = runtime;
       onHudState(runtime.state);
-      unsubscribeBeforePhysics = engine.onBeforePhysics((dt) => {
-        prevPlayerPos.x = playerBody.position.x;
-        prevPlayerPos.y = playerBody.position.y;
-        prevPlayerPos.z = playerBody.position.z;
-        runtime?.prePhysics();
-        worldHandle?.tick(dt);
-      });
       scene.add(avatar.root);
       onLoadPhase('connecting');
 
@@ -227,43 +214,24 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     roomClient.connect().then(() => {
       if (!cancelled && worldHandle) multiplayer.notifyRespawn(controller.getPosition(), controller.getFacingAngle());
     }).catch(() => {});
-    engine.start();
     if (activeGame?.id) gamesApi.recordPlay(activeGame.id, token).catch(() => {});
     const telemetry = createSessionTelemetryTracker(activeGame?.id ?? activeGame?.slug, userId);
 
     let lastHudUpdate = 0;
-    let lastPolledState = input.poll();
-
-    unsubscribeBeforeRender = engine.onBeforeRender((deltaSec, alpha) => {
-      const state = input.poll();
-      lastPolledState = state;
-      const dt = Math.max(0.001, Math.min(0.05, deltaSec));
-      const curr = playerBody.position;
-      const distSq = (curr.x - prevPlayerPos.x) ** 2 + (curr.y - prevPlayerPos.y) ** 2 + (curr.z - prevPlayerPos.z) ** 2;
-      if (distSq > 9) {
-        interpPlayerPos.x = curr.x; interpPlayerPos.y = curr.y; interpPlayerPos.z = curr.z;
-      } else {
-        interpPlayerPos.x = prevPlayerPos.x + (curr.x - prevPlayerPos.x) * alpha;
-        interpPlayerPos.y = prevPlayerPos.y + (curr.y - prevPlayerPos.y) * alpha;
-        interpPlayerPos.z = prevPlayerPos.z + (curr.z - prevPlayerPos.z) * alpha;
-      }
-      pausedVelocity = stepPlayerFrame({
-        state, dt, worldReady: worldHandle?.isReady() ?? true,
-        worldUpdate: (pos) => worldHandle?.update(pos) ?? true,
-        playerBody, controller, followCamera, avatar,
-        localPos: localPosRef.current, multiplayer, runtime, pausedVelocity,
-        invertCameraY: invertCameraYRef.current, cameraLockMode: settingsRef.current.cameraLockMode, voiceClient: voiceRef.current,
-        experienceCapabilities: expCapsRef.current, fallRespawn: fallRespawnRef.current, onFallRespawn: () => respawnRef.current?.(),
-        emote: emoteRef, renderPos: interpPlayerPos
-      });
+    const frameLoop = bindPlayerFrameLoop(engine, input, {
+      playerBody, controller, followCamera, avatar, localPos: localPosRef.current, multiplayer, runtime,
+      getWorld: () => worldHandle, getCapabilities: () => expCapsRef.current,
+      getCameraMode: () => settingsRef.current.cameraLockMode, getVoiceClient: () => voiceRef.current,
+      fallRespawn: fallRespawnRef.current, onFallRespawn: () => respawnRef.current?.(), emote: emoteRef,
     });
+    engine.start(frameLoop.readInput);
 
     const unsubscribeFps = engine.onFpsUpdate((currentFps, currentFrameMs) => {
       const now = performance.now();
       if (now - lastHudUpdate >= HUD_INTERVAL_MS) {
         lastHudUpdate = now;
         worldHandle?.syncRuntime(runtime);
-        onInputSummary(summarizeInput(lastPolledState, controller.getGrounded(), inputLabels));
+        onInputSummary(summarizeInput(frameLoop.state, controller.getGrounded(), inputLabels));
         onPerfStats(buildPerfSnapshot(engine, currentFps, currentFrameMs, profileRef.current));
         telemetry.recordFps(currentFps);
       }
@@ -283,7 +251,7 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
       stopResize();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       window.removeEventListener('pagehide', handlePageHide);
-      unsubscribeFps(); unsubscribeBeforePhysics(); unsubscribeBeforeRender(); input.detach(); multiplayer.detach();
+      unsubscribeFps(); frameLoop.dispose(); input.detach(); multiplayer.detach();
       runtime?.dispose(); runtimeRef.current = null; controllerRef.current = null; followCameraRef.current = null; respawnRef.current = null;
       onHudState(null); roomClient.disconnect(); worldHandle?.dispose();
       if (scene) scene.remove(avatar.root);

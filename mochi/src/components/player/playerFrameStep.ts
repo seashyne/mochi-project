@@ -1,5 +1,4 @@
-// Per-frame player physics/camera/avatar step and ExperienceSettings application
-// extracted from viewportHelpers.ts to keep every file strictly <= 300 lines.
+// Player movement, camera controls and visual frame updates.
 
 import * as THREE from 'three';
 import type { NormalizedInputState } from '../../engine/inputController';
@@ -39,8 +38,7 @@ export interface PlayerFrameContext {
   localPos: THREE.Vector3;
   multiplayer: MultiplayerManager;
   runtime: GameRuntime | null;
-  pausedVelocity: { x: number; y: number; z: number } | null;
-  invertCameraY?: boolean;
+  pausedVelocity: THREE.Vector3Like | null;
   cameraLockMode?: CameraLockMode;
   voiceClient?: VoiceChatClient | null;
   experienceCapabilities?: RuntimeExperienceCapabilities;
@@ -58,14 +56,10 @@ function lerpAngle(current: number, target: number, factor: number): number {
   return current + diff * Math.min(1, Math.max(0, factor));
 }
 
-export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number; z: number } | null {
-  const {
-    state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar,
-    localPos, multiplayer, runtime, cameraLockMode, voiceClient, experienceCapabilities: caps,
-    fallRespawn, onFallRespawn, onFallCountdown
-  } = ctx;
-  let pausedVelocity = ctx.pausedVelocity;
-
+export function applyPlayerCameraInput(ctx: Pick<PlayerFrameContext,
+  'state' | 'dt' | 'followCamera' | 'cameraLockMode' | 'experienceCapabilities'
+>): CameraLockMode {
+  const { state, dt, followCamera, cameraLockMode, experienceCapabilities: caps } = ctx;
   const disallowShiftLock = caps !== undefined && !caps.allowShiftLock;
   const rawMode: CameraLockMode =
     disallowShiftLock && cameraLockMode === 'shift_lock' ? 'free' : (cameraLockMode ?? 'free');
@@ -78,7 +72,8 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
 
   followCamera.shoulderOffset = effectiveLockMode === 'shift_lock' ? 1.25 : 0;
 
-  if ((state.pointer.isDown || state.pointer.isLocked) && (state.pointer.dx !== 0 || state.pointer.dy !== 0)) {
+  // A drag may have ended since its last motion event. Consume the sampled delta once.
+  if (state.pointer.dx !== 0 || state.pointer.dy !== 0) {
     followCamera.orbit(state.pointer.dx, state.pointer.dy);
   } else if (effectiveLockMode === 'follow' && Math.abs(state.axes.x) > 0.25) {
     followCamera.theta -= state.axes.x * dt * 1.15;
@@ -86,6 +81,18 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
   if (state.pointer.wheelDelta !== 0) {
     followCamera.zoom(state.pointer.wheelDelta);
   }
+  return effectiveLockMode;
+}
+
+export function stepPlayerControls(ctx: Pick<PlayerFrameContext,
+  'state' | 'dt' | 'worldReady' | 'worldUpdate' | 'playerBody' | 'controller' |
+  'followCamera' | 'avatar' | 'runtime' | 'pausedVelocity' | 'fallRespawn' | 'onFallRespawn' | 'onFallCountdown'
+>, jump = ctx.state.actions.jump): { seated: boolean; pausedVelocity: PlayerFrameContext['pausedVelocity'] } {
+  const {
+    state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar,
+    runtime, fallRespawn, onFallRespawn, onFallCountdown
+  } = ctx;
+  let pausedVelocity = ctx.pausedVelocity;
   const terrainReady = worldReady && worldUpdate(controller.getPosition());
   if (!terrainReady && playerBody.type === 'dynamic') {
     pausedVelocity = { ...playerBody.velocity };
@@ -105,12 +112,21 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
 
   const seated = Boolean(
     terrainReady && !isRespawning &&
-      runtime?.seats.stepSeatedFrame(dt, state.axes, state.actions.jump, controller, avatar)
+      runtime?.seats.stepSeatedFrame(dt, state.axes, jump, controller, avatar)
   );
   if (terrainReady && !isRespawning && !seated) {
-    controller.update(state.axes, state.actions.jump, state.actions.sprint, dt, followCamera.getYaw());
+    controller.update(state.axes, jump, state.actions.sprint, dt, followCamera.getYaw());
   }
 
+  return { seated, pausedVelocity };
+}
+
+export function renderPlayerFrame(ctx: Pick<PlayerFrameContext,
+  'dt' | 'playerBody' | 'controller' | 'followCamera' | 'avatar' | 'localPos' |
+  'multiplayer' | 'runtime' | 'voiceClient' | 'experienceCapabilities' | 'emote' | 'renderPos'
+>, effectiveLockMode: CameraLockMode, seated: boolean): void {
+  const { dt, playerBody, controller, followCamera, avatar, localPos, multiplayer,
+    runtime, voiceClient, experienceCapabilities: caps } = ctx;
   const pos = controller.getPosition();
   const displayPos = ctx.renderPos ?? pos;
   localPos.set(pos.x, pos.y, pos.z);
@@ -121,9 +137,7 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
   if (!seated) {
     avatar.root.position.set(displayPos.x, displayPos.y - 0.6, displayPos.z);
     avatar.root.rotation.y = smoothYaw;
-    const walkSpeed = caps?.walkSpeed ?? 7.5;
-    const sprintSpeed = walkSpeed * (caps?.sprintMultiplier ?? 1.55);
-    const moveMag = Math.hypot(state.axes.x, state.axes.y);
+    const speed = Math.hypot(playerBody.velocity.x, playerBody.velocity.z);
     const emote = ctx.emote?.current ?? null;
     if (emote && emote.elapsed < emote.durationSec) {
       emote.elapsed += dt;
@@ -131,7 +145,7 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
     } else {
       if (emote && ctx.emote) ctx.emote.current = null;
       if (!controller.getGrounded() && Math.abs(playerBody.velocity.y) > 0.6) avatar.setJumpPose(true);
-      else avatar.stepWalkCycle(moveMag * (state.actions.sprint ? sprintSpeed : walkSpeed), dt);
+      else avatar.stepWalkCycle(speed, dt);
     }
   }
 
@@ -142,7 +156,6 @@ export function stepPlayerFrame(ctx: PlayerFrameContext): { x: number; y: number
   if (caps?.voiceChatEnabled !== false) {
     voiceClient?.updateSpatial(pos, followCamera.getYaw(), multiplayer.getPeerPositions());
   }
-  return pausedVelocity;
 }
 
 export function applyWorldExperienceSettings(params: {

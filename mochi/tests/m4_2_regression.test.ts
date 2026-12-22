@@ -16,7 +16,7 @@ import { resolveExperienceCapabilities } from '../src/engine/runtime/experienceS
 import { PhysicsWorld } from '../src/engine/physics';
 import { FollowCamera } from '../src/engine/camera/followCamera';
 import { buildHumanoidAvatar } from '../src/engine/avatar/avatarBuilder';
-import { stepPlayerFrame } from '../src/components/player/playerFrameStep';
+import { stepPlayerFrame } from './playerFrameFixture';
 import { mountPlayableWorldSession } from '../src/components/player/playWorldLoader';
 import * as attachWorldMod from '../src/engine/scene/attachWorld';
 import type { MultiplayerManager } from '../src/engine/multiplayerManager';

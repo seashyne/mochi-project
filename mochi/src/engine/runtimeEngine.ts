@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MultiplayerManager } from './multiplayerManager';
 import { PhysicsWorld } from './physics';
+import { PHYSICS_STEP_SECONDS } from './physics/fixedStep';
 import { FollowCamera } from './camera/followCamera';
 import { configureModelLoader } from './assets/modelLoader';
 import { buildShowcaseScene } from './scene/showcaseScene';
@@ -44,7 +45,7 @@ export class RuntimeEngine {
   private animationFrameId: number | null = null;
   private lastTime = 0;
   private accumulator = 0;
-  private readonly FIXED_STEP = 1 / 60; // 60Hz physics tick
+  private readFrameInput?: (dt: number) => void;
   private readonly frameLimiter = new FrameLimiter();
 
   // Physics state variables
@@ -102,8 +103,9 @@ export class RuntimeEngine {
     this.dynamicLight = showcase.orbitingLight;
   }
 
-  public start(): void {
+  public start(readFrameInput?: (dt: number) => void): void {
     if (this.isRunning) return;
+    this.readFrameInput = readFrameInput;
     this.isRunning = true;
     this.isPaused = false;
     this.lastTime = performance.now();
@@ -149,6 +151,7 @@ export class RuntimeEngine {
     this.scene?.clear();
     this.physicsWorld.clear();
     this.fpsMeter.clear();
+    this.readFrameInput = undefined;
     this.beforePhysicsListeners.clear();
     this.beforeRenderListeners.clear();
   }
@@ -208,18 +211,19 @@ export class RuntimeEngine {
     const deltaSec = Math.min((currentTime - this.lastTime) / 1000, 0.25);
     this.lastTime = currentTime;
     this.accumulator += deltaSec;
+    try { this.readFrameInput?.(deltaSec); } catch (err) { console.error('Frame input failed:', err); }
 
     // Fixed timestep 60Hz physics accumulation
-    while (this.accumulator >= this.FIXED_STEP) {
+    while (this.accumulator >= PHYSICS_STEP_SECONDS) {
       this.prevRotation.copy(this.primaryRotation);
       this.prevOrbitAngle = this.orbitAngle;
 
-      this.stepPhysics(this.FIXED_STEP);
-      this.accumulator -= this.FIXED_STEP;
+      this.stepPhysics(PHYSICS_STEP_SECONDS);
+      this.accumulator -= PHYSICS_STEP_SECONDS;
     }
 
     // Display interpolation alpha in range [0, 1] for 120Hz display refresh
-    const alpha = this.accumulator / this.FIXED_STEP;
+    const alpha = this.accumulator / PHYSICS_STEP_SECONDS;
     for (const listener of this.beforeRenderListeners) {
       try { listener(deltaSec, alpha); } catch (err) { console.error('beforeRender listener failed:', err); }
     }
@@ -273,7 +277,7 @@ export class RuntimeEngine {
     if (this.followCamera && this.camera) {
       this.followCamera.update(this.camera, deltaSec);
     } else if (this.camera) {
-      const camTime = this.simTime + alpha * this.FIXED_STEP;
+      const camTime = this.simTime + alpha * PHYSICS_STEP_SECONDS;
       this.camera.position.x = Math.sin(camTime * 0.2) * 2;
       this.camera.position.y = 4 + Math.cos(camTime * 0.3) * 0.5;
       this.camera.lookAt(0, 0, 0);

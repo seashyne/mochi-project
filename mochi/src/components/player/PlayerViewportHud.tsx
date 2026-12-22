@@ -115,7 +115,10 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       onCloseChat={onCloseChat} onCloseTabRoster={onCloseTabRoster}
       onToggleMutePeer={onToggleMutePeer} onReportPeer={onOpenReportPeer}
       onVirtualMove={(vec) => inputRef.current?.setVirtualJoystick(vec.x, vec.y)}
-      onVirtualAction={(action, active) => inputRef.current?.setVirtualAction(action, active)}
+      onVirtualAction={(action, active) => {
+        if (action === 'jump' && active) inputRef.current?.queueTouchJump();
+        inputRef.current?.setVirtualAction(action, active);
+      }}
     />
     <PlayerSettingsModal
       isOpen={isSettingsOpen} gameTitle={title} gameId={displayGame?.id} roomId={roomId}

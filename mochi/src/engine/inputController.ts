@@ -1,6 +1,9 @@
 // Unified Input Controller for Keyboard, Mouse/Pointer-Lock, Wheel Zoom, Touch, and Gamepad.
 // Protects against stuck keys on blur, chat input bleed, and browser right-click menus.
 
+import { readGamepadInput } from './gamepadInput';
+import { isTypingTarget } from './inputTarget';
+
 export interface NormalizedInputState {
   axes: {
     x: number;
@@ -26,13 +29,9 @@ const GAMEPLAY_PREVENT_DEFAULT_KEYS = new Set([
   'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
 ]);
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
-
 export class InputController {
+  private keyboardJumpQueued = false;
+  private queuedJump = false;
   private activeKeys = new Set<string>();
   private pointerDown = false;
   private activePointerId: number | null = null;
@@ -59,6 +58,7 @@ export class InputController {
 
   private clearInputs = () => {
     this.activeKeys.clear();
+    this.keyboardJumpQueued = false;
     this.pointerDown = false;
     this.activePointerId = null;
     this.pointerDeltaX = 0;
@@ -69,6 +69,7 @@ export class InputController {
   private onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return;
     if (GAMEPLAY_PREVENT_DEFAULT_KEYS.has(e.code)) e.preventDefault();
+    if (e.code === 'Space' && !e.repeat) this.keyboardJumpQueued = true;
     this.activeKeys.add(e.code);
   };
 
@@ -222,14 +223,24 @@ export class InputController {
     if (action === 'sprint') this.virtualSprint = active;
   }
 
+  public queueTouchJump(): void { this.queuedJump = true; }
+
   public resetVirtualControls(): void {
+    this.queuedJump = false;
     this.virtualJoystickX = 0;
     this.virtualJoystickY = 0;
     this.virtualJump = false;
     this.virtualSprint = false;
   }
 
-  public poll(): NormalizedInputState {
+  public takeQueuedJump(): boolean {
+    const queued = this.keyboardJumpQueued || this.queuedJump;
+    this.queuedJump = false;
+    this.keyboardJumpQueued = false;
+    return queued;
+  }
+
+  public poll(consumeJump = true): NormalizedInputState {
     let axisX = 0;
     let axisY = 0;
 
@@ -241,7 +252,8 @@ export class InputController {
     axisX += this.virtualJoystickX;
     axisY += this.virtualJoystickY;
 
-    let jump = this.activeKeys.has('Space') || this.virtualJump;
+    const tappedJump = consumeJump && this.takeQueuedJump();
+    let jump = tappedJump || this.activeKeys.has('Space') || this.virtualJump;
     let sprint = this.activeKeys.has('ShiftLeft') || this.activeKeys.has('ShiftRight') || this.virtualSprint;
     let pause = this.activeKeys.has('Escape');
 
@@ -250,26 +262,12 @@ export class InputController {
     if (this.activeKeys.has('KeyO')) zoomDelta += 0.25;
     this.wheelDelta = 0;
 
-    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
-      try {
-        const gamepads = navigator.getGamepads();
-        for (let i = 0; i < gamepads.length; i++) {
-          const pad = gamepads[i];
-          if (!pad || !pad.connected) continue;
-          if (pad.axes.length >= 2) {
-            const padX = pad.axes[0];
-            const padY = -pad.axes[1];
-            if (Math.abs(padX) > 0.15) axisX += padX;
-            if (Math.abs(padY) > 0.15) axisY += padY;
-          }
-          if (pad.buttons.length > 0 && pad.buttons[0]?.pressed) jump = true;
-          if (pad.buttons.length > 10 && pad.buttons[10]?.pressed) sprint = true;
-          if (pad.buttons.length > 9 && pad.buttons[9]?.pressed) pause = true;
-        }
-      } catch {
-        /* ignore gamepad error */
-      }
-    }
+    const pad = readGamepadInput();
+    axisX += pad.x;
+    axisY += pad.y;
+    jump ||= pad.jump;
+    sprint ||= pad.sprint;
+    pause ||= pad.pause;
 
     const dx = this.pointerDeltaX;
     const dy = this.pointerDeltaY;

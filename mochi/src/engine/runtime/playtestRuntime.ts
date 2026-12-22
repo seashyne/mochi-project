@@ -31,6 +31,7 @@ import { BackpackRuntime } from './backpackRuntime';
 import { SeatRuntime } from './seatRuntime';
 import { WorldUiRuntime } from './worldUiRuntime';
 import { PlaytestSoundLoop } from './playtestSoundLoop';
+import { PlaytestPhysicsStep } from './playtestPhysicsStep';
 import { PlaytestProfiler, type PlaytestPerfStats } from './playtestProfiler';
 import { animateSceneLights } from '../studio/lightTypes';
 
@@ -51,6 +52,7 @@ export class PlaytestRuntime {
   private readonly sounds = new PlaytestSoundLoop(this.audio);
   private readonly profiler = new PlaytestProfiler();
   private readonly physics = new PhysicsWorld();
+  private readonly playerPhysics = new PlaytestPhysicsStep();
   private readonly options: PlaytestRuntimeOptions;
   private readonly contexts: ScriptContext[] = [];
   private bundle: PlaytestSceneBundle | null = null;
@@ -174,6 +176,7 @@ export class PlaytestRuntime {
 
     this.running = true;
     this.lastTime = performance.now();
+    this.playerPhysics.reset(player);
     this.frame = requestAnimationFrame(this.tick);
     this.logSink('info', `Session live — ${world.count()} objects, ${this.contexts.length} scripts`, 'runtime');
   }
@@ -193,6 +196,7 @@ export class PlaytestRuntime {
       player: this.player, audio: this.audio, state: this.state, fallbackSpawn: this.spawnPoint,
       notifyMessage, onSyncVisual: (pos) => this.player?.mesh.position.set(pos.x, pos.y, pos.z)
     });
+    this.playerPhysics.reset(this.player);
   }
 
   /** Applies shared Player/Studio user settings (audio buses, spatial audio, camera, graphics). */
@@ -242,14 +246,10 @@ export class PlaytestRuntime {
     const tScript0 = performance.now();
     (this.deps?.playerApi as { pollSignals?: () => void } | undefined)?.pollSignals?.();
     this.contexts.forEach((context) => context.advance());
-    world.applyAuthoritativeTransforms();
-    // Apply player input & character velocity BEFORE physics.step so jumps/moves integrate cleanly on the same frame
-    player.stepInput(dt, bundle.followCamera.getYaw(), this.seats);
     const tPhys0 = performance.now();
-    this.physics.step(dt);
-    world.syncFromPhysics();
+    this.playerPhysics.advance(dt, this.physics, world, player, bundle.followCamera.getYaw(), this.seats);
     const physicsMs = performance.now() - tPhys0;
-    player.syncVisual(dt);
+    player.syncVisual(dt, this.playerPhysics.displayPosition);
     this.navigation?.update(dt);
     this.agents?.update(dt);
     this.features?.update(dt);
@@ -271,7 +271,7 @@ export class PlaytestRuntime {
     const position = player.getPosition();
     this.features?.updateStreamingFocus(position.x, position.z);
     this.sounds.update(dt, position);
-    bundle.followCamera.setTarget(position);
+    bundle.followCamera.setTarget(this.playerPhysics.displayPosition);
     this.audio.setListener(position, bundle.followCamera.getYaw());
     bundle.followCamera.update(bundle.camera, dt);
     bundle.environment.update(dt, bundle.camera.position, position);

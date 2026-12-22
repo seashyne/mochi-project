@@ -13,7 +13,6 @@ import { ComputedRenderProfile } from './applyGameSettings';
 
 export {
   applyWorldExperienceSettings,
-  stepPlayerFrame,
   type PlayerFrameContext
 } from './playerFrameStep';
 
