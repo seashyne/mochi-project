@@ -229,6 +229,7 @@ export const GraphicsSettingsPanel: React.FC<GraphicsSettingsPanelProps> = ({
               </button>
             ))}
           </div>
+          <p className="text-[11px] leading-snug mochi-hud-text-sub">{t.pages.gfxFpsLimitHint}</p>
         </div>
 
         <div className="px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-1.5">

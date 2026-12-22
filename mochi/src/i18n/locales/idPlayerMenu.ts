@@ -37,6 +37,8 @@ export const idPlayerMenu: PlayerMenuPagesTranslations = {
   gfxBloomIntensity: 'Intensitas Bloom',
   gfxTargetFps: 'Batas FPS',
   gfxFpsAuto: 'Tanpa Batas',
+  gfxBrowserFps: 'Bingkai browser',
+  gfxFpsLimitHint: '120 FPS memerlukan layar dengan refresh rate tinggi, dukungan browser, dan adegan yang mampu dirender perangkat secepat itu.',
   cameraSmoothing: 'Kehalusan Kamera',
   invertCameraX: 'Balik Kamera Horizontal (X)',
   cameraLockFollow: 'Kamera Ikuti Arah Karakter',

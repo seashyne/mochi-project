@@ -37,6 +37,8 @@ export const enPlayerMenu: PlayerMenuPagesTranslations = {
   gfxBloomIntensity: 'Bloom Intensity',
   gfxTargetFps: 'Frame Rate Limit',
   gfxFpsAuto: 'Unlimited',
+  gfxBrowserFps: 'Browser frames',
+  gfxFpsLimitHint: '120 FPS requires a high-refresh screen, browser support, and a scene your device can render at that speed.',
   cameraSmoothing: 'Camera Smoothing',
   invertCameraX: 'Invert Camera Horizontal (X)',
   cameraLockFollow: 'Auto-Follow Camera Behind',

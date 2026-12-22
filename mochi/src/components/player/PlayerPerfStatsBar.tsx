@@ -2,9 +2,11 @@
 
 import React from 'react';
 import { Activity } from 'lucide-react';
+import { useOptionalI18n } from '../../i18n/context';
 
 export interface PlayerPerfSnapshot {
   fps: number;
+  browserFps?: number;
   frameTimeMs: number;
   drawCalls: number;
   triangles: number;
@@ -18,6 +20,7 @@ export interface PlayerPerfStatsBarProps {
 }
 
 export const PlayerPerfStatsBar: React.FC<PlayerPerfStatsBarProps> = ({ visible, stats }) => {
+  const label = useOptionalI18n()?.t.pages.gfxBrowserFps ?? "Browser frames";
   if (!visible) return null;
 
   const fpsColor =
@@ -33,6 +36,7 @@ export const PlayerPerfStatsBar: React.FC<PlayerPerfStatsBarProps> = ({ visible,
         <Activity className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
         <span className={`font-extrabold tabular-nums ${fpsColor}`}>{Math.round(stats.fps)} FPS</span>
       </span>
+      {!!stats.browserFps && <span className="tabular-nums mochi-hud-text-sub">{label} {stats.browserFps}</span>}
       <span className="mochi-hud-text-sub opacity-70" aria-hidden="true">|</span>
       <span className="tabular-nums mochi-hud-text">{stats.frameTimeMs.toFixed(1)} ms</span>
       <span className="mochi-hud-text-sub opacity-70 hidden sm:inline" aria-hidden="true">|</span>

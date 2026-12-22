@@ -37,6 +37,8 @@ export const thPlayerMenu: PlayerMenuPagesTranslations = {
   gfxBloomIntensity: 'ความเข้มแสงฟุ้ง (Bloom)',
   gfxTargetFps: 'จำกัดเฟรมเรต (FPS)',
   gfxFpsAuto: 'ไม่จำกัด',
+  gfxBrowserFps: 'เฟรมจากเบราว์เซอร์',
+  gfxFpsLimitHint: '120 FPS ต้องใช้จอรีเฟรชเรตสูง เบราว์เซอร์ที่รองรับ และฉากที่เครื่องวาดได้ทัน',
   cameraSmoothing: 'ความนุ่มนวลของกล้อง',
   invertCameraX: 'กลับด้านการหมุนกล้องซ้าย-ขวา (X)',
   cameraLockFollow: 'กล้องหมุนตามตัวละครอัตโนมัติ',

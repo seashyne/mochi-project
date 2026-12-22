@@ -37,6 +37,8 @@ export const zhPlayerMenu: PlayerMenuPagesTranslations = {
   gfxBloomIntensity: '泛光强度 (Bloom)',
   gfxTargetFps: '帧率上限 (FPS)',
   gfxFpsAuto: '无限制',
+  gfxBrowserFps: '浏览器帧率',
+  gfxFpsLimitHint: '120 FPS 需要高刷新率显示屏、浏览器支持，以及设备能以该速度渲染的场景。',
   cameraSmoothing: '镜头平滑度',
   invertCameraX: '反转镜头水平方向 (X)',
   cameraLockFollow: '镜头自动跟随移动方向',

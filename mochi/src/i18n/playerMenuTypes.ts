@@ -37,6 +37,8 @@ export interface PlayerMenuPagesTranslations {
   gfxBloomIntensity: string;
   gfxTargetFps: string;
   gfxFpsAuto: string;
+  gfxBrowserFps: string;
+  gfxFpsLimitHint: string;
   cameraSmoothing: string;
   invertCameraX: string;
   cameraLockFollow: string;

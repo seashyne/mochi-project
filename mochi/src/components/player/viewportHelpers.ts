@@ -168,6 +168,7 @@ export function buildPerfSnapshot(
   const diag = engine.renderDiagnostics.getStats();
   return {
     fps,
+    browserFps: engine.getBrowserFrameRate(),
     frameTimeMs,
     drawCalls: diag?.drawCalls ?? 0,
     triangles: diag?.triangles ?? 0,

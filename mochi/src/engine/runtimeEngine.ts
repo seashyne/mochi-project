@@ -10,8 +10,7 @@ import { buildShowcaseScene } from './scene/showcaseScene';
 import { updateDistanceCulling } from './scene/distanceCulling';
 import { updateOcclusionCulling } from './scene/occlusionCulling';
 import { RenderDiagnostics } from './scene/renderBudget';
-import { FpsMeter } from './scene/fpsMeter';
-import { FrameLimiter } from './scene/frameLimiter';
+import { FrameTiming } from './scene/frameTiming';
 import { detectRendererCapabilities, type RendererCapabilities } from './rendererCapabilities';
 import { PostProcessingPipeline } from './rendering/PostProcessingPipeline';
 
@@ -43,10 +42,9 @@ export class RuntimeEngine {
   private isRunning = false;
   private isPaused = false;
   private animationFrameId: number | null = null;
-  private lastTime = 0;
   private accumulator = 0;
   private readFrameInput?: (dt: number) => void;
-  private readonly frameLimiter = new FrameLimiter();
+  private readonly timing = new FrameTiming();
 
   // Physics state variables
   private simTime = 0;
@@ -58,7 +56,6 @@ export class RuntimeEngine {
   private prevOrbitAngle = 0;
 
   // FPS and performance monitoring
-  private readonly fpsMeter = new FpsMeter();
   private capabilities: RendererCapabilities | null = null;
   private beforePhysicsListeners: Set<(dt: number) => void> = new Set();
   private beforeRenderListeners: Set<(deltaSec: number, alpha: number) => void> = new Set();
@@ -108,10 +105,9 @@ export class RuntimeEngine {
     this.readFrameInput = readFrameInput;
     this.isRunning = true;
     this.isPaused = false;
-    this.lastTime = performance.now();
     this.accumulator = 0;
-    this.frameLimiter.reset(this.lastTime);
-    this.loop(this.lastTime);
+    this.timing.reset(performance.now());
+    this.animationFrameId = requestAnimationFrame(this.loop);
   }
 
   public pause(): void {
@@ -125,9 +121,8 @@ export class RuntimeEngine {
     }
     if (this.isPaused) {
       this.isPaused = false;
-      this.lastTime = performance.now();
       this.accumulator = 0;
-      this.frameLimiter.reset(this.lastTime);
+      this.timing.reset(performance.now());
     }
   }
 
@@ -150,7 +145,7 @@ export class RuntimeEngine {
     this.renderer?.dispose();
     this.scene?.clear();
     this.physicsWorld.clear();
-    this.fpsMeter.clear();
+    this.timing.clear();
     this.readFrameInput = undefined;
     this.beforePhysicsListeners.clear();
     this.beforeRenderListeners.clear();
@@ -169,10 +164,10 @@ export class RuntimeEngine {
   public getFollowCamera(): FollowCamera | null { return this.followCamera; }
   public getPhysicsWorld(): PhysicsWorld { return this.physicsWorld; }
   public setMultiplayerManager(mgr: MultiplayerManager | null): void { this.multiplayerManager = mgr; }
-  public setMaxFps(fps: number): void { this.frameLimiter.setMaxFps(fps); }
+  public setMaxFps(fps: number): void { this.timing.setMaxFps(fps); }
 
   public onFpsUpdate(cb: (fps: number, frameTimeMs: number) => void): () => void {
-    return this.fpsMeter.subscribe(cb);
+    return this.timing.rendered.subscribe(cb);
   }
 
   /** Runs right before each fixed physics step, for script-driven transforms. */
@@ -187,8 +182,10 @@ export class RuntimeEngine {
     return () => this.beforeRenderListeners.delete(listener);
   }
 
+  public getBrowserFrameRate(): number { return this.timing.browserFps; }
+
   public getState(): EngineState {
-    return { isRunning: this.isRunning, isPaused: this.isPaused, fps: this.fpsMeter.fps, frameTimeMs: this.fpsMeter.frameTimeMs };
+    return { isRunning: this.isRunning, isPaused: this.isPaused, fps: this.timing.rendered.fps, frameTimeMs: this.timing.rendered.frameTimeMs };
   }
   public async detectCapabilities(): Promise<RendererCapabilities> {
     return (this.capabilities ??= await detectRendererCapabilities());
@@ -200,18 +197,12 @@ export class RuntimeEngine {
 
     this.animationFrameId = requestAnimationFrame(this.loop);
 
-    if (this.isPaused) {
-      this.lastTime = currentTime;
-      this.frameLimiter.pause(currentTime);
-      return;
-    }
+    if (this.isPaused) return;
 
-    if (!this.frameLimiter.allow(currentTime)) return;
-
-    const deltaSec = Math.min((currentTime - this.lastTime) / 1000, 0.25);
-    this.lastTime = currentTime;
-    this.accumulator += deltaSec;
-    try { this.readFrameInput?.(deltaSec); } catch (err) { console.error('Frame input failed:', err); }
+    // Input and simulation run on each browser callback, even if rendering is capped.
+    const tickSec = this.timing.begin(currentTime);
+    this.accumulator += tickSec;
+    try { this.readFrameInput?.(tickSec); } catch (err) { console.error('Frame input failed:', err); }
 
     // Fixed timestep 60Hz physics accumulation
     while (this.accumulator >= PHYSICS_STEP_SECONDS) {
@@ -222,7 +213,11 @@ export class RuntimeEngine {
       this.accumulator -= PHYSICS_STEP_SECONDS;
     }
 
-    // Display interpolation alpha in range [0, 1] for 120Hz display refresh
+    const elapsedSec = this.timing.beginRender(currentTime);
+    if (elapsedSec === null) return;
+    const deltaSec = Math.min(elapsedSec, 0.25);
+
+    // Display interpolation alpha in range [0, 1].
     const alpha = this.accumulator / PHYSICS_STEP_SECONDS;
     for (const listener of this.beforeRenderListeners) {
       try { listener(deltaSec, alpha); } catch (err) { console.error('beforeRender listener failed:', err); }
@@ -231,7 +226,7 @@ export class RuntimeEngine {
     this.render(alpha, deltaSec);
 
     // Frame metrics
-    this.fpsMeter.sample(deltaSec);
+    this.timing.rendered.sample(elapsedSec);
   };
 
   private stepPhysics(dt: number): void {

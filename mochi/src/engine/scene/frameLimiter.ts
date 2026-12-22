@@ -17,7 +17,9 @@ export class FrameLimiter {
 
   /** 0 or a non-finite value means unlimited. Resetting avoids stale debt on a cap change. */
   public setMaxFps(fps: number): void {
-    this.maxFps = Number.isFinite(fps) && fps > 0 ? fps : 0;
+    const cap = Number.isFinite(fps) && fps > 0 ? fps : 0;
+    if (cap === this.maxFps) return;
+    this.maxFps = cap;
     this.debtMs = 0;
   }
 
@@ -53,7 +55,8 @@ export class FrameLimiter {
     }
     // Keep the remainder: it is what makes a fractional cap expressible.
     this.debtMs += delta;
-    if (this.debtMs < interval) return false;
+    // Browser timestamps can round 8.333 ms down on a 120 Hz display.
+    if (this.debtMs < interval - 0.2) return false;
     this.debtMs -= interval;
     return true;
   }

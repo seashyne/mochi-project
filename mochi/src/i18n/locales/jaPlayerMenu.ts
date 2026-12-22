@@ -37,6 +37,8 @@ export const jaPlayerMenu: PlayerMenuPagesTranslations = {
   gfxBloomIntensity: 'ブルーム強度',
   gfxTargetFps: 'フレームレート上限',
   gfxFpsAuto: '無制限',
+  gfxBrowserFps: 'ブラウザーのフレーム',
+  gfxFpsLimitHint: '120 FPS には、高リフレッシュレートの画面、ブラウザーの対応、端末がその速度で描画できるシーンが必要です。',
   cameraSmoothing: 'カメラ追従の滑らかさ',
   invertCameraX: 'カメラ水平反転 (X)',
   cameraLockFollow: '移動方向へカメラ自動追従',
