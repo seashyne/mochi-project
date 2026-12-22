@@ -74,18 +74,19 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
   observer?.observe(canvas);
 
   const attachControls = () => {
-    let dragging = false;
+    let pointerId: number | null = null;
     let lastX = 0;
     let lastY = 0;
 
     const onPointerDown = (event: PointerEvent) => {
-      dragging = true;
+      if (pointerId !== null || (event.button !== 0 && event.button !== 2)) return;
+      pointerId = event.pointerId;
       lastX = event.clientX;
       lastY = event.clientY;
       canvas.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (!dragging) return;
+      if (event.pointerId !== pointerId) return;
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
       lastX = event.clientX;
@@ -93,7 +94,8 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
       followCamera.orbit(dx, dy);
     };
     const onPointerUp = (event: PointerEvent) => {
-      dragging = false;
+      if (event.pointerId !== pointerId) return;
+      pointerId = null;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     const onWheel = (event: WheelEvent) => {
@@ -107,6 +109,7 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('lostpointercapture', onPointerUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     return () => {
@@ -115,6 +118,7 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('wheel', onWheel);
     };
   };

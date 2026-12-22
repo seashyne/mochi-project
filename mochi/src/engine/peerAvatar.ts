@@ -7,6 +7,7 @@ import { buildHumanoidAvatar, type HumanoidAvatarInstance } from './avatar/avata
 import { applyAppearance, type AppliedLayers } from './avatar/assetRenderer';
 import { resolveAppearance } from './avatar/appearanceResolver';
 import { STARTER_EMOTES, stepEmoteAnimation } from './avatar/avatarEmotes';
+import { blendAvatarPose, captureAvatarPose } from './avatar/avatarPoseBlend';
 import { createPeerNametag, type PeerNametagHandle } from './peerNametag';
 
 export const PEER_AVATAR_GROUND_OFFSET = -0.6;
@@ -75,11 +76,13 @@ export function stepPeerAvatarMotion(group: THREE.Group, deltaTime: number): voi
   }
 
   avatar.root.rotation.y = 0;
+  const previous = captureAvatarPose(avatar);
   if (Math.abs(verticalVel) > 1.35) {
     avatar.setJumpPose(true);
   } else {
     avatar.stepWalkCycle(motion.smoothSpeed > 0.25 ? motion.smoothSpeed : 0, dt);
   }
+  blendAvatarPose(previous, dt);
 }
 
 export function createPeerAvatar(username: string, userId?: string): THREE.Group {

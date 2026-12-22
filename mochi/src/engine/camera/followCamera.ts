@@ -81,7 +81,12 @@ export class FollowCamera {
     this.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.phi - dy * this.sensitivity));
   }
 
+  public steerOrbit(strafe: number, dt: number): void {
+    if (this.enabled && Math.abs(strafe) > 0.25) this.theta -= strafe * dt * 1.15;
+  }
+
   public zoom(deltaZoom: number): void {
+    if (!this.enabled) return;
     this.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.radius + deltaZoom));
   }
 

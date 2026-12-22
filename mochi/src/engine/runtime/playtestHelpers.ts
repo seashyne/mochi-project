@@ -43,9 +43,8 @@ export function stepPlaytestPlayerAndCamera(params: {
     player.setVelocity(0, 0, 0);
     return;
   }
-  if (capabilities.cameraMode === 'orbital') {
-    const axes = player.getMoveAxes();
-    if (Math.abs(axes.x) > 0.25) followCamera.theta -= axes.x * dt * 1.15;
+  if (!skipPlayerUpdate && capabilities.cameraMode === 'orbital') {
+    followCamera.steerOrbit(player.getMoveAxes().x, dt);
   }
   const swimUp = player.isSwimKeyHeld();
   if (!skipPlayerUpdate) player.update(dt, followCamera.getYaw(), seats);

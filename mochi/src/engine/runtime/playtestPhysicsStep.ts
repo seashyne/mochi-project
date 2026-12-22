@@ -4,6 +4,8 @@ import type { PhysicsWorld } from '../physics/world';
 import type { PlaytestPlayer } from './playtestPlayer';
 import type { RuntimeWorld } from './objectRegistry';
 import type { SeatRuntime } from './seatRuntime';
+import type { FollowCamera } from '../camera/followCamera';
+import type { RuntimeExperienceCapabilities } from './experienceSettingsRuntime';
 
 export class PlaytestPhysicsStep {
   private accumulator = 0;
@@ -19,8 +21,10 @@ export class PlaytestPhysicsStep {
   }
 
   advance(dt: number, physics: PhysicsWorld, world: RuntimeWorld, player: PlaytestPlayer,
-    yaw: number, seats: SeatRuntime | null
+    camera: FollowCamera, seats: SeatRuntime | null, cameraMode?: RuntimeExperienceCapabilities['cameraMode']
   ): void {
+    if (cameraMode === 'orbital') camera.steerOrbit(player.getMoveAxes().x, dt);
+    const yaw = camera.getYaw();
     this.accumulator += dt;
     while (this.accumulator >= PHYSICS_STEP_SECONDS) {
       Object.assign(this.previous, player.getPosition());

@@ -247,7 +247,7 @@ export class PlaytestRuntime {
     (this.deps?.playerApi as { pollSignals?: () => void } | undefined)?.pollSignals?.();
     this.contexts.forEach((context) => context.advance());
     const tPhys0 = performance.now();
-    this.playerPhysics.advance(dt, this.physics, world, player, bundle.followCamera.getYaw(), this.seats);
+    this.playerPhysics.advance(dt, this.physics, world, player, bundle.followCamera, this.seats, this.experienceCapabilities.cameraMode);
     const physicsMs = performance.now() - tPhys0;
     player.syncVisual(dt, this.playerPhysics.displayPosition);
     this.navigation?.update(dt);

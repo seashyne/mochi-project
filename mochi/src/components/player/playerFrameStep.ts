@@ -14,6 +14,7 @@ import {
   type RuntimeExperienceCapabilities
 } from '../../engine/runtime';
 import type { HumanoidAvatarInstance } from '../../engine/avatar/avatarBuilder';
+import { stepCharacterLocomotion } from '../../engine/avatar/avatarLocomotion';
 import { stepEmoteAnimation } from '../../engine/avatar/avatarEmotes';
 import type { MochiAnimationClip } from '../../engine/animation/clip';
 import type { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
@@ -75,8 +76,8 @@ export function applyPlayerCameraInput(ctx: Pick<PlayerFrameContext,
   // A drag may have ended since its last motion event. Consume the sampled delta once.
   if (state.pointer.dx !== 0 || state.pointer.dy !== 0) {
     followCamera.orbit(state.pointer.dx, state.pointer.dy);
-  } else if (effectiveLockMode === 'follow' && Math.abs(state.axes.x) > 0.25) {
-    followCamera.theta -= state.axes.x * dt * 1.15;
+  } else if (effectiveLockMode === 'follow') {
+    followCamera.steerOrbit(state.axes.x, dt);
   }
   if (state.pointer.wheelDelta !== 0) {
     followCamera.zoom(state.pointer.wheelDelta);
@@ -86,10 +87,10 @@ export function applyPlayerCameraInput(ctx: Pick<PlayerFrameContext,
 
 export function stepPlayerControls(ctx: Pick<PlayerFrameContext,
   'state' | 'dt' | 'worldReady' | 'worldUpdate' | 'playerBody' | 'controller' |
-  'followCamera' | 'avatar' | 'runtime' | 'pausedVelocity' | 'fallRespawn' | 'onFallRespawn' | 'onFallCountdown'
+  'followCamera' | 'runtime' | 'pausedVelocity' | 'fallRespawn' | 'onFallRespawn' | 'onFallCountdown'
 >, jump = ctx.state.actions.jump): { seated: boolean; pausedVelocity: PlayerFrameContext['pausedVelocity'] } {
   const {
-    state, dt, worldReady, worldUpdate, playerBody, controller, followCamera, avatar,
+    state, dt, worldReady, worldUpdate, playerBody, controller, followCamera,
     runtime, fallRespawn, onFallRespawn, onFallCountdown
   } = ctx;
   let pausedVelocity = ctx.pausedVelocity;
@@ -112,7 +113,7 @@ export function stepPlayerControls(ctx: Pick<PlayerFrameContext,
 
   const seated = Boolean(
     terrainReady && !isRespawning &&
-      runtime?.seats.stepSeatedFrame(dt, state.axes, jump, controller, avatar)
+      runtime?.seats.stepSeatedFrame(dt, state.axes, jump, controller)
   );
   if (terrainReady && !isRespawning && !seated) {
     controller.update(state.axes, jump, state.actions.sprint, dt, followCamera.getYaw());
@@ -122,31 +123,27 @@ export function stepPlayerControls(ctx: Pick<PlayerFrameContext,
 }
 
 export function renderPlayerFrame(ctx: Pick<PlayerFrameContext,
-  'dt' | 'playerBody' | 'controller' | 'followCamera' | 'avatar' | 'localPos' |
+  'dt' | 'controller' | 'followCamera' | 'avatar' | 'localPos' |
   'multiplayer' | 'runtime' | 'voiceClient' | 'experienceCapabilities' | 'emote' | 'renderPos'
 >, effectiveLockMode: CameraLockMode, seated: boolean): void {
-  const { dt, playerBody, controller, followCamera, avatar, localPos, multiplayer,
+  const { dt, controller, followCamera, avatar, localPos, multiplayer,
     runtime, voiceClient, experienceCapabilities: caps } = ctx;
   const pos = controller.getPosition();
   const displayPos = ctx.renderPos ?? pos;
   localPos.set(pos.x, pos.y, pos.z);
   const targetYaw = !seated && effectiveLockMode === 'shift_lock' ? followCamera.getYaw() : controller.getFacingAngle();
-  const smoothYaw = effectiveLockMode === 'shift_lock'
+  const smoothYaw = seated || effectiveLockMode === 'shift_lock'
     ? targetYaw
     : lerpAngle(avatar.root.rotation.y, targetYaw, 1 - Math.exp(-16 * Math.min(dt, 0.05)));
-  if (!seated) {
-    avatar.root.position.set(displayPos.x, displayPos.y - 0.6, displayPos.z);
-    avatar.root.rotation.y = smoothYaw;
-    const speed = Math.hypot(playerBody.velocity.x, playerBody.velocity.z);
-    const emote = ctx.emote?.current ?? null;
-    if (emote && emote.elapsed < emote.durationSec) {
-      emote.elapsed += dt;
-      stepEmoteAnimation(avatar, emote.id, emote.elapsed, emote.clips);
-    } else {
-      if (emote && ctx.emote) ctx.emote.current = null;
-      if (!controller.getGrounded() && Math.abs(playerBody.velocity.y) > 0.6) avatar.setJumpPose(true);
-      else avatar.stepWalkCycle(speed, dt);
-    }
+  avatar.root.position.set(displayPos.x, displayPos.y - (seated ? 0 : 0.6), displayPos.z);
+  avatar.root.rotation.y = smoothYaw;
+  const emote = seated ? null : ctx.emote?.current ?? null;
+  if (emote && emote.elapsed < emote.durationSec) {
+    emote.elapsed += dt;
+    stepEmoteAnimation(avatar, emote.id, emote.elapsed, emote.clips);
+  } else {
+    if (emote && ctx.emote) ctx.emote.current = null;
+    stepCharacterLocomotion(avatar, controller, dt, seated);
   }
 
   followCamera.setTarget(displayPos);

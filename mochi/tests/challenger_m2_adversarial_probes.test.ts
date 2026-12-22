@@ -122,6 +122,22 @@ describe('Adversarial Challenge: Manifest Sanitization & Robustness', () => {
 });
 
 describe('Adversarial Challenge: Avatar State Machine & Transitions', () => {
+  it('keeps a readable walking cadence across render rates', () => {
+    for (const fps of [30, 60, 120]) {
+      const avatar = buildHumanoidAvatar();
+      let cycles = 0;
+      let previousSwing = 0;
+      for (let frame = 0; frame < fps * 2; frame++) {
+        stepWalkCycle(avatar, 7.5, 1 / fps);
+        const swing = avatar.parts.leftLeg.rotation.x;
+        if (previousSwing > 0 && swing <= 0) cycles++;
+        previousSwing = swing;
+      }
+      expect(cycles).toBe(3);
+      avatar.dispose();
+    }
+  });
+
   it('correctly transitions: idle -> walk -> jump -> stationary landing -> idle', () => {
     const avatar = buildHumanoidAvatar();
     expect(avatar.state).toBe('idle');

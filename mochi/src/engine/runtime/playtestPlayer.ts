@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildHumanoidAvatar, type HumanoidAvatarInstance } from '../avatar/avatarBuilder';
 import { applyAppearance, type AppliedLayers } from '../avatar/assetRenderer';
+import { stepCharacterLocomotion } from '../avatar/avatarLocomotion';
 import type { AvatarAssetDescriptor } from '../../api/avatarAssetsTypes';
 import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics';
 import { createPlayerRigidBody, PLAYER_RADIUS } from './playerBody';
@@ -186,11 +187,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     let diff = ((targetYaw - this.mesh.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (diff < -Math.PI) diff += Math.PI * 2;
     this.mesh.rotation.y += diff * (1 - Math.exp(-16 * Math.min(Math.max(dt, 0.001), 0.05)));
-    if (!this.lastSeated) {
-      const horizSpeed = Math.hypot(this.body.velocity.x, this.body.velocity.z);
-      if (!this.controller.getGrounded() && Math.abs(this.body.velocity.y) > 0.6) this.avatar.setJumpPose(true);
-      else this.avatar.stepWalkCycle(horizSpeed, dt);
-    }
+    stepCharacterLocomotion(this.avatar, this.controller, dt, this.lastSeated);
   }
 
   update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {

@@ -6,9 +6,22 @@
 import * as THREE from 'three';
 import { blinkExplorer } from './explorerLook';
 import type { AvatarAnimationState, HumanoidAvatarInstance } from './avatarBuilder';
+import type { CharacterPhysicsController } from '../physics/characterController';
+import { applySeatedAvatarPose } from './avatarToolMount';
+import { blendAvatarPose, captureAvatarPose } from './avatarPoseBlend';
 
 const BASE_TORSO_Y = 1.4;
 const BASE_HEAD_Y = 2.22;
+export const AVATAR_SHOULDER_HEIGHT = 1.84;
+const LANDING_DURATION = 0.18;
+const landingStates = new WeakMap<HumanoidAvatarInstance, { airborne: boolean; landingTime: number }>();
+
+function offsetUpperBody(avatar: HumanoidAvatarInstance, offset: number): void {
+  avatar.parts.torso.position.y = BASE_TORSO_Y + offset;
+  avatar.parts.head.position.y = BASE_HEAD_Y + offset;
+  avatar.parts.leftArm.position.y = AVATAR_SHOULDER_HEIGHT + offset;
+  avatar.parts.rightArm.position.y = AVATAR_SHOULDER_HEIGHT + offset;
+}
 
 let cachedShadowTex: THREE.CanvasTexture | null = null;
 
@@ -61,7 +74,7 @@ export function applyHumanoidPose(
   avatar: HumanoidAvatarInstance,
   timeSeconds: number,
   state: AvatarAnimationState,
-  speedHint = 0
+  speedHint = 5.5
 ): void {
   avatar.state = state;
   blinkExplorer(avatar.parts, state === 'idle' ? timeSeconds : 0);
@@ -72,9 +85,11 @@ export function applyHumanoidPose(
   head.rotation.z = 0;
   if (state === 'walk') {
     const sprintFactor = Math.min(1, Math.max(0, (speedHint - 5.5) / 5.5));
-    const swingAmp = 0.48 + sprintFactor * 0.12;
-    const angle = Math.sin(timeSeconds * 8) * swingAmp;
-    const bob = Math.abs(Math.sin(timeSeconds * 8)) * (0.045 + sprintFactor * 0.03);
+    const strideScale = Math.min(speedHint / 3, 1);
+    const swingAmp = (0.48 + sprintFactor * 0.12) * strideScale;
+    const stride = Math.sin(timeSeconds * 8);
+    const angle = stride * swingAmp;
+    const bob = Math.abs(stride) * (0.045 + sprintFactor * 0.03) * strideScale;
 
     leftArm.rotation.x = -angle;
     rightArm.rotation.x = angle;
@@ -84,10 +99,9 @@ export function applyHumanoidPose(
     leftLeg.rotation.x = angle;
     rightLeg.rotation.x = -angle;
 
-    torso.position.y = BASE_TORSO_Y + bob;
-    head.position.y = BASE_HEAD_Y + bob;
+    offsetUpperBody(avatar, bob);
     torso.rotation.x = 0.06 + sprintFactor * 0.11;
-    torso.rotation.y = Math.sin(timeSeconds * 8) * (0.07 + sprintFactor * 0.05);
+    torso.rotation.y = stride * (0.07 + sprintFactor * 0.05) * strideScale;
     head.rotation.x = -0.03 * sprintFactor;
     head.rotation.y = -torso.rotation.y * 0.45;
   } else if (state === 'jump') {
@@ -98,8 +112,7 @@ export function applyHumanoidPose(
     leftLeg.rotation.x = 0.3;
     rightLeg.rotation.x = 0.3;
 
-    torso.position.y = BASE_TORSO_Y + 0.04;
-    head.position.y = BASE_HEAD_Y + 0.04;
+    offsetUpperBody(avatar, 0.04);
     torso.rotation.x = -0.06;
     torso.rotation.y = 0;
     head.rotation.x = -0.05;
@@ -113,11 +126,59 @@ export function applyHumanoidPose(
     leftLeg.rotation.x = 0;
     rightLeg.rotation.x = 0;
 
-    torso.position.y = BASE_TORSO_Y + breath * 0.014;
-    head.position.y = BASE_HEAD_Y + breath * 0.014;
+    offsetUpperBody(avatar, breath * 0.014);
     torso.rotation.x = 0;
     torso.rotation.y = 0;
     head.rotation.x = breath * 0.015;
     head.rotation.y = Math.sin(timeSeconds * 0.9) * 0.03;
   }
+}
+
+export function stepCharacterLocomotion(
+  avatar: HumanoidAvatarInstance,
+  controller: CharacterPhysicsController,
+  dt: number,
+  seated = false
+): void {
+  const { type, velocity } = controller.body;
+  const active = !seated && type !== 'kinematic';
+  const climbing = active && controller.getClimbing();
+  const grounded = active && controller.getGrounded();
+  const airborne = active && !climbing && !grounded;
+  let motion = landingStates.get(avatar);
+  if (!motion) {
+    motion = { airborne: false, landingTime: 0 };
+    landingStates.set(avatar, motion);
+  }
+  const previous = captureAvatarPose(avatar);
+
+  if (airborne) {
+    avatar.setJumpPose(true);
+    const fall = Math.min(1, Math.max(0, -velocity.y / 6));
+    avatar.parts.leftArm.rotation.x += fall * 1.4;
+    avatar.parts.rightArm.rotation.x += fall * 1.4;
+    avatar.parts.leftLeg.rotation.x -= fall * 0.22;
+    avatar.parts.torso.rotation.x += fall * 0.18;
+  } else {
+    const speed = !active ? 0 : climbing ? Math.abs(velocity.y) : Math.hypot(velocity.x, velocity.z);
+    avatar.stepWalkCycle(speed, dt);
+    if (climbing) {
+      const reach = Math.sin(avatar.walkPhase * 8) * Math.min(speed / 3, 1) * 0.38;
+      avatar.parts.leftArm.rotation.x = -1.95 + reach;
+      avatar.parts.rightArm.rotation.x = -1.95 - reach;
+    }
+    if (seated) applySeatedAvatarPose(avatar);
+  }
+
+  if (!grounded || climbing) motion.landingTime = 0;
+  else if (motion.airborne) motion.landingTime = LANDING_DURATION;
+  if (motion.landingTime > 0) {
+    motion.landingTime = Math.max(0, motion.landingTime - dt);
+    const compression = Math.sin(Math.PI * motion.landingTime / LANDING_DURATION);
+    const bob = avatar.parts.torso.position.y - BASE_TORSO_Y;
+    offsetUpperBody(avatar, bob - compression * 0.065);
+    avatar.parts.torso.rotation.x += compression * 0.12;
+  }
+  motion.airborne = airborne;
+  blendAvatarPose(previous, dt);
 }

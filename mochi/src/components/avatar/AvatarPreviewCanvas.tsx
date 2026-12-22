@@ -8,6 +8,7 @@ import { HumanoidAvatarInstance, UserAvatarColors, buildHumanoidAvatar } from '.
 import { applyAppearance, applyClothingPreview, type AppliedLayers } from '../../engine/avatar/assetRenderer';
 import { resolveAppearance } from '../../engine/avatar/appearanceResolver';
 import { stepEmoteAnimation } from '../../engine/avatar/avatarEmotes';
+import { blendAvatarPose, captureAvatarPose } from '../../engine/avatar/avatarPoseBlend';
 import {
   captureStagePortrait,
   type PortraitCaptureOptions,
@@ -158,6 +159,7 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
       camera.lookAt(currentLook);
 
       const pose = poseRef.current;
+      const previous = captureAvatarPose(avatar);
       if (pose === 'spin') {
         yaw += delta * 2.4;
         avatar.stepAnimation(elapsed, 'idle');
@@ -171,6 +173,7 @@ export const AvatarPreviewCanvas = forwardRef<AvatarPreviewCanvasHandle, AvatarP
         avatar.parts.head.rotation.z = Math.sin(elapsed * 1.4) * 0.025;
         avatar.parts.torso.rotation.z = 0;
       }
+      blendAvatarPose(previous, delta);
       avatar.root.rotation.y = yaw;
       renderer.render(scene, camera);
     };

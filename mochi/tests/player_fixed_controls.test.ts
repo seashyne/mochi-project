@@ -36,7 +36,7 @@ function frameHarness() {
   });
   engine.start(loop.readInput);
   return {
-    body: playerBody, controller, followCamera, input,
+    body: playerBody, controller, followCamera, input, avatar,
     frame: (time: number) => next?.(time),
     emit(type: string, fields: object) {
       target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), fields));
@@ -114,6 +114,41 @@ describe('Player input and fixed simulation', () => {
       session.frame(17);
       expect(session.body.velocity.y).toBeGreaterThan(9);
     } finally { session.dispose(); }
+  });
+
+  it('keeps the jump pose through the apex and resumes walking after contact', () => {
+    const session = frameHarness();
+    try {
+      session.input.setVirtualJoystick(0, 1);
+      session.input.queueTouchJump();
+      let reachedApex = false;
+      for (let frame = 1; frame <= 240; frame++) {
+        session.frame(frame * 1000 / 60);
+        if (!session.controller.getGrounded() && Math.abs(session.body.velocity.y) < 0.6) {
+          reachedApex = true;
+          expect(session.avatar.state).toBe('jump');
+        }
+        if (reachedApex && session.controller.getGrounded()) break;
+      }
+      expect(reachedApex).toBe(true);
+      expect(session.controller.getGrounded()).toBe(true);
+      expect(session.avatar.state).toBe('walk');
+    } finally { session.dispose(); }
+  });
+
+  it('keeps gameplay camera input from changing a Lua-controlled camera orbit', () => {
+    const camera = new FollowCamera();
+    camera.enabled = false;
+    camera.orbit(240, 80);
+    camera.zoom(-4);
+    camera.steerOrbit(1, 0.1);
+    expect(camera.getYaw()).toBe(0);
+    expect(camera.getRadius()).toBe(7.5);
+    camera.enabled = true;
+    camera.zoom(-4);
+    camera.steerOrbit(1, 0.1);
+    expect(camera.getYaw()).toBeCloseTo(-0.115);
+    expect(camera.getRadius()).toBe(3.5);
   });
 
   it('keeps the final delta of a quick right drag and consumes it once', () => {

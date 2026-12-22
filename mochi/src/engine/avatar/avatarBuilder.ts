@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { AccessoryKind, ResolvedAccessories } from '../../api/types';
 import { AccessoryInstance, createAccessoryGroup } from './avatarAccessories';
-import { applyHumanoidPose, createAvatarContactShadow } from './avatarLocomotion';
+import { applyHumanoidPose, AVATAR_SHOULDER_HEIGHT, createAvatarContactShadow } from './avatarLocomotion';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { coverExplorer, dressExplorer } from './explorerLook';
 import { EXPLORER_HEAD_SCALE } from './explorerGeometry';
@@ -95,7 +95,7 @@ export function buildHumanoidAvatar(
   // 3. Left Arm Group (pivot cleanly attached at torso shoulder)
   const leftArmGroup = new THREE.Group();
   leftArmGroup.name = 'avatar_left_arm';
-  leftArmGroup.position.set(-0.605, 1.84, 0);
+  leftArmGroup.position.set(-0.605, AVATAR_SHOULDER_HEIGHT, 0);
 
   const armGeom = new RoundedBoxGeometry(...BODY_PART_SIZES.leftArm, 2, 0.092);
   const leftArmMesh = new THREE.Mesh(armGeom, materials.leftArm);
@@ -106,7 +106,7 @@ export function buildHumanoidAvatar(
   // 4. Right Arm Group (pivot cleanly attached at torso shoulder)
   const rightArmGroup = new THREE.Group();
   rightArmGroup.name = 'avatar_right_arm';
-  rightArmGroup.position.set(0.605, 1.84, 0);
+  rightArmGroup.position.set(0.605, AVATAR_SHOULDER_HEIGHT, 0);
 
   const rightArmMesh = new THREE.Mesh(armGeom, materials.rightArm);
   rightArmMesh.position.set(0, -0.4, 0);
@@ -261,13 +261,14 @@ export function stepAnimation(
   timeSeconds: number,
   state: AvatarAnimationState
 ): void {
-  applyHumanoidPose(avatar, timeSeconds, state, 0);
+  applyHumanoidPose(avatar, timeSeconds, state);
 }
 
 export function stepWalkCycle(avatar: HumanoidAvatarInstance, speed: number, dt: number): void {
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0.016;
   if (Number.isFinite(speed) && speed > 0.05) {
-    avatar.walkPhase += safeDt * Math.max(1, speed) * 1.5;
+    // Calibrate the pose clock to about 1.7 strides per second at the default walk speed.
+    avatar.walkPhase += safeDt * Math.min(speed, 16) * 0.18;
     applyHumanoidPose(avatar, avatar.walkPhase, 'walk', speed);
   } else {
     avatar.walkPhase = 0;
