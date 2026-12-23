@@ -1,3 +1,4 @@
+import { terrainMaps, surfaceUniforms, shadeMaps, shadeRough, shadeNormal } from './terrainTexture';
 import type { MeshStandardMaterial } from 'three';
 
 // Object-space grain stays fixed to the terrain during camera motion, without a UV atlas.
@@ -24,8 +25,17 @@ export function addTerrainGrain(material: MeshStandardMaterial) {
     shader.vertexShader = 'varying vec3 vTerrainPosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\n vTerrainPosition = position;'
     );
-    shader.fragmentShader = shade + shader.fragmentShader.replace('#include <color_fragment>', `
+    const tiles = terrainMaps();
+    if(tiles) {
+      shader.uniforms.groundColor={value:tiles.albedo};
+      shader.uniforms.groundNormal={value:tiles.normal};
+      shader.uniforms.groundRough={value:tiles.rough};
+      shader.vertexShader='attribute float groundLayer; varying float vLayer; varying vec3 vGroundNormal;\n' +
+        shader.vertexShader.replace('vTerrainPosition = position;', 'vTerrainPosition = position; vGroundNormal = normal; vLayer = groundLayer;');
+    }
+    shader.fragmentShader = (tiles ? surfaceUniforms : '') + shade + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
+      ${tiles?shadeMaps:''}
       vec2 sampleXZ = vTerrainPosition.xz + vec2(.57, .71) * vTerrainPosition.y;
       float largePatch = terrainNoise(sampleXZ * .22) - .5;
       float grain = terrainNoise(sampleXZ * 3.2) - .5;
@@ -34,6 +44,9 @@ export function addTerrainGrain(material: MeshStandardMaterial) {
       diffuseColor.rgb *= 1.0 + .32 * largePatch + .24 * fade * grain;
       diffuseColor.rgb += grass * vec3(.032, .016, .012) * (1.0 + largePatch);
     `);
+    if(tiles) shader.fragmentShader=shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n'+shadeRough)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+shadeNormal);
   };
   return material;
 }

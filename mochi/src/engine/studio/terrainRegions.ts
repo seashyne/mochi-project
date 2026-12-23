@@ -10,9 +10,10 @@ export function clampRect(data: Pick<TerrainData, 'width' | 'depth'>, rect?: Ter
     depth: Math.min(data.depth - z, Math.max(1, Math.round(rect?.depth ?? data.depth))) };
 }
 
-const channels = ['heights', 'materials', 'caveFloors', 'caveCeilings'] as const;
+const channels = ['heights', 'materials', 'caveFloors', 'caveCeilings', 'cuts', 'tides'] as const;
 
-export function copyRegion(data: TerrainData, rect: TerrainRect): TerrainGrid | null {
+export type Clip = TerrainGrid & { bottom?: number; top?: number };
+export function copyRegion(data: TerrainData, rect: TerrainRect): Clip | null {
   const grid = decodeTerrainGrid(data);
   if (!grid) return null;
   const { x, z, width, depth } = clampRect(data, rect);
@@ -20,12 +21,12 @@ export function copyRegion(data: TerrainData, rect: TerrainRect): TerrainGrid | 
   for (const key of channels) {
     const source = grid[key];
     if (!source) continue;
-    const target = new Uint8Array(width * depth);
+    const target = key === "cuts" || key === "tides" ? new Uint32Array(width * depth) : new Uint8Array(width * depth);
     for (let i = 0; i < depth; i++) {
       const start = (z + i) * data.width + x;
       target.set(source.subarray(start, start + width), i * width);
     }
-    copy[key] = target;
+    Object.assign(copy, { [key]: target });
   }
   return copy;
 }
@@ -54,6 +55,8 @@ export function editRegion(data: TerrainData, rect: TerrainRect, op: Edit): Terr
   }
   if (op.kind === 'paste') {
     if (op.clear) clear(grid, op.clear);
+    if (op.clip.cuts) grid.cuts ??= new Uint32Array(grid.heights.length);
+    if (op.clip.tides) grid.tides ??= new Uint32Array(grid.heights.length);
     if (op.clip.caveFloors) {
       grid.caveFloors ??= new Uint8Array(grid.heights.length);
       grid.caveCeilings ??= new Uint8Array(grid.heights.length);
@@ -68,6 +71,7 @@ export function editRegion(data: TerrainData, rect: TerrainRect, op: Edit): Terr
         if (op.source && TERRAIN_MATERIALS[grid.materials[i]] !== op.source) continue;
         if (op.height != null) {
           grid.heights[i] = Math.min(32, Math.max(1, Math.round(op.height)));
+          if (grid.cuts) grid.cuts[i] = 0;
           if (grid.caveFloors) grid.caveFloors[i] = 0;
           if (grid.caveCeilings) grid.caveCeilings[i] = 0;
         }
@@ -84,7 +88,7 @@ export function editRegion(data: TerrainData, rect: TerrainRect, op: Edit): Terr
           const target = grid[key];
           if (!target) continue;
           const v = clip[key]?.[j] ?? 0;
-          target[i] = key === 'materials' || v === 0 ? v : Math.max(0, Math.min(32, v + (op.offset ?? 0)));
+          target[i] = key === 'materials' || key === 'cuts' || key === 'tides' || v === 0 ? v : Math.max(0, Math.min(32, v + (op.offset ?? 0)));
         }
       }
       if (TERRAIN_MATERIALS[grid.materials[i]] === 'water') water = true;
@@ -99,6 +103,7 @@ export function drainLayer(data: TerrainData): TerrainData {
   const grid = decodeTerrainGrid(data);
   if (!grid) return data;
   grid.waterLevel = 0;
+  grid.tides = undefined;
   const water = TERRAIN_MATERIALS.indexOf('water');
   const sand = TERRAIN_MATERIALS.indexOf('sand');
   for (let i = grid.materials.indexOf(water); i >= 0; i = grid.materials.indexOf(water, i + 1)) {

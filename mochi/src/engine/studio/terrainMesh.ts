@@ -7,6 +7,7 @@ import { TERRAIN_MATERIAL_COLORS } from './advancedTypes';
 import { decodeTerrainGrid, terrainMaterialAt, TerrainGrid } from './terrainCodec';
 import type { TerrainData } from './advancedTypes';
 import { mergeCaveOverhangGeometry, prepareBaseGridForCaveMeshing } from './terrainCaveMesh';
+import { volumeMesh, volumeMeshAsync, isVolume } from './terrainVolume';
 import { addTerrainGrain } from './terrainSurface';
 import { buildTerrainMeshAsync, buildTerrainMeshWasm } from './terrainWasm';
 
@@ -15,6 +16,8 @@ const MAX_QUADS = 60_000;
 export interface TerrainMeshOptions {
   /** Enable 2D greedy face merging to drastically cut triangle count. Default false. */
   greedy?: boolean;
+  /** Keep the outer vertices of adjacent generated chunks on the shared boundary. */
+  chunkBoundary?: boolean;
   /** Set false to force the pure TypeScript reference path (tests & benchmarks). */
   useKernel?: boolean;
 }
@@ -205,8 +208,9 @@ function emitGreedyTs(grid: TerrainGrid, buf: MeshBuffers): void {
 
 export function buildTerrainGeometryTypeScript(
   data: TerrainData,
-  options?: Pick<TerrainMeshOptions, 'greedy'>
+  options?: Pick<TerrainMeshOptions, 'greedy' | 'chunkBoundary'>
 ): THREE.BufferGeometry {
+  if (isVolume(data)) return volumeMesh(data,'ts',options?.chunkBoundary).geometry();
   const geometry = new THREE.BufferGeometry();
   const rawGrid = decodeTerrainGrid(data);
   if (!rawGrid) return geometry;
@@ -230,6 +234,7 @@ export function buildTerrainGeometry(
   options?: TerrainMeshOptions
 ): THREE.BufferGeometry {
   const greedy = options?.greedy === true;
+  if (isVolume(data) && options?.useKernel !== false) return volumeMesh(data,'auto',options?.chunkBoundary).geometry();
   if (options?.useKernel !== false) {
     const rawGrid = decodeTerrainGrid(data);
     if (!rawGrid) return new THREE.BufferGeometry();
@@ -237,7 +242,7 @@ export function buildTerrainGeometry(
     const wasmGeom = buildTerrainMeshWasm(baseGrid, greedy);
     if (wasmGeom) return mergeCaveOverhangGeometry(wasmGeom, rawGrid);
   }
-  return buildTerrainGeometryTypeScript(data, { greedy });
+  return buildTerrainGeometryTypeScript(data, { greedy, chunkBoundary: options?.chunkBoundary });
 }
 
 /**
@@ -249,6 +254,7 @@ export async function buildTerrainGeometryAsync(
   options?: TerrainMeshOptions
 ): Promise<THREE.BufferGeometry> {
   const greedy = options?.greedy === true;
+  if (isVolume(data) && options?.useKernel !== false) return (await volumeMeshAsync(data,options?.chunkBoundary)).geometry();
   if (options?.useKernel !== false) {
     const rawGrid = decodeTerrainGrid(data);
     if (!rawGrid) return new THREE.BufferGeometry();
@@ -256,7 +262,7 @@ export async function buildTerrainGeometryAsync(
     const nativeOrWasm = await buildTerrainMeshAsync(baseGrid, greedy);
     if (nativeOrWasm) return mergeCaveOverhangGeometry(nativeOrWasm, rawGrid);
   }
-  return buildTerrainGeometryTypeScript(data, { greedy });
+  return buildTerrainGeometryTypeScript(data, { greedy, chunkBoundary: options?.chunkBoundary });
 }
 
 export function createTerrainMaterial(): THREE.Material {
@@ -264,6 +270,6 @@ export function createTerrainMaterial(): THREE.Material {
     vertexColors: true,
     roughness: 0.92,
     metalness: 0.02,
-    flatShading: true
+    flatShading: false
   }));
 }

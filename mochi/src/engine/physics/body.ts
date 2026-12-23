@@ -27,6 +27,12 @@ export class RigidBody {
   public isPassThrough: boolean;
   public isClimbable: boolean;
   public userData: Record<string, unknown>;
+  /** Optional static triangle surface inside this body's broadphase bounds. */
+  public surface?: {
+    contact: (a: RigidBody, b: RigidBody) => import('./types').CollisionManifold | null;
+    cast: (a: RigidBody, b: RigidBody, dt: number) => import('./convexCast').Impact | null;
+    ray: (origin: PhysicsVec3, dir: PhysicsVec3, distance: number) => import('./types').RaycastHit | null;
+  };
   /** Euler XYZ radians. Only box colliders use it for narrowphase orientation. */
   public rotation: PhysicsVec3;
   public angularVelocity: PhysicsVec3;

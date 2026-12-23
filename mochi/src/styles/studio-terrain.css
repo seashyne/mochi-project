@@ -75,7 +75,10 @@
 .terrain-row > button:only-of-type { flex: 0 1 auto; }
 .terrain-segments { background: rgb(var(--studio-bg-rgb)); padding: 3px; border-radius: var(--studio-terrain-corner); gap: 2px; }
 .terrain-segments button { background: transparent; min-width: 30px; padding: 4px; }
-.terrain-segments button[aria-pressed=true] { border-color: transparent; background: rgb(var(--studio-border-rgb)); }
+.studio-terrain .terrain-segments button[aria-pressed=true] {
+  box-shadow: inset 0 0 0 1px rgb(var(--studio-accent-rgb) / .78);
+  background: var(--studio-terrain-active);
+}
 .terrain-row > button svg, .terrain-segments svg { width: 16px; height: 16px; flex-shrink: 0; }
 .studio-terrain button i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--studio-muted-rgb)); }
 .studio-terrain button[aria-pressed=true] i { background: rgb(var(--studio-success-rgb)); }
@@ -137,3 +140,26 @@
   .terrain-segments { flex-wrap: wrap; }
   .terrain-row > span { flex-shrink: 1; }
 }
+
+.studio-terrain .terrain-palette {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 6px;
+}
+.studio-terrain .terrain-palette label {
+  flex-direction: column;
+  font-size: var(--studio-font-size, 11px);
+  overflow: hidden;
+}
+.studio-terrain input[type=color] {
+  width: 100%;
+  min-width: 26px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgb(var(--studio-border-rgb));
+  background: rgb(var(--studio-bg-rgb));
+  cursor: pointer;
+}
+.studio-terrain .terrain-angles { display: flex; gap: 6px; }
+.studio-terrain .terrain-angles label { min-width: 0; flex: 1; }
+.studio-terrain .terrain-angles input[type=number] { min-width: 0; width: 100%; }

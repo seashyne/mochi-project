@@ -25,13 +25,15 @@ export function createTerrainPointer(host: StudioScenePointerHost) {
   let start: Cell | undefined;
   let original: TerrainRect | undefined;
   let sample = false;
+  let lock: number | undefined;
   return (event: PointerEvent, down = false) => {
     const active = host.getBrush();
-    if (!active || active.mode === 'sea') return;
+    if (!active) return;
     const { clientX, clientY } = event;
-    const brush = modifiedBrush(active, event);
+    const brush = { ...modifiedBrush(active, event) };
     if (down) {
       start = undefined;
+      lock = undefined;
       original = undefined;
       sample = event.altKey;
       brush.onStrokeStart?.();
@@ -61,13 +63,17 @@ export function createTerrainPointer(host: StudioScenePointerHost) {
       brush.onPick?.({ region });
       return;
     }
+    if (brush.plane==='auto') {
+      lock ??= hoverTerrainAt(camera,entries,host.canvas,clientX,clientY,brush.targetId,brush)?.height;
+      brush.hitY=lock;
+    }
     const hit = sculptTerrainAt(camera, entries, host.canvas, clientX, clientY, brush);
     if (!hit) return;
     updateTerrainBrushCursor(host.getScene(), hit.cursor, brush);
     const previous = entries.get(hit.id)?.data.terrain;
     if (previous?.heights === hit.terrain.heights && previous.materials === hit.terrain.materials &&
         previous.caveFloors === hit.terrain.caveFloors && previous.caveCeilings === hit.terrain.caveCeilings &&
-        previous.waterLevel === hit.terrain.waterLevel) return;
+        previous.cuts === hit.terrain.cuts && previous.tides === hit.terrain.tides && previous.waterLevel === hit.terrain.waterLevel) return;
     host.onTerrainUpdate(hit.id, hit.terrain);
   };
 }

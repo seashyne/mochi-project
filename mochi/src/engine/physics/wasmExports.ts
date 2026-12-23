@@ -201,6 +201,9 @@ export interface WasmPhysicsExports {
     outHeightsPtr: number, outMaterialsPtr: number
   ) => number;
   mix_biomes?: (a: number, b: number, width: number, depth: number, band: number, seed: number, out: number) => number;
+  rotate_voxels?: (columns:number,w:number,d:number,dx:number,dz:number,matrix:number,out:number)=>number;
+  volume_mesh?: (columns: number, mats: number, colors: number, width: number, depth: number, cell: number,
+    rise: number, mode: number, output: number, capacity: number) => number;
   rasterize_terrain?: (pixels: number, colors: number, palette: number, count: number,
     peak: number, base: number, out: number) => number;
   apply_terrain_brush?: (

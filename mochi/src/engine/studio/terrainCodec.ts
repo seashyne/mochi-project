@@ -1,6 +1,8 @@
 // Compact, deterministic terrain storage. Two RLE strings keep a 64x64 grid
 // inside a 64KB draft manifest while remaining plain JSON (no binary blobs).
 
+import { decodeChannel, volumeSettings } from './terrainVolumeData';
+import { normalizeTerrainStreaming } from './terrainStreamingTypes';
 import {
   TERRAIN_MATERIALS,
   TERRAIN_MAX_DEPTH,
@@ -18,6 +20,8 @@ export interface TerrainGrid {
   heights: Uint8Array;
   materials: Uint8Array;
   waterLevel?: number;
+  cuts?: Uint32Array;
+  tides?: Uint32Array;
   caveFloors?: Uint8Array;
   caveCeilings?: Uint8Array;
 }
@@ -111,6 +115,8 @@ export function decodeTerrainGrid(data: TerrainData): TerrainGrid | null {
     voxelHeight: Math.min(16, Math.max(0.25, data.voxelHeight)),
     heights,
     materials,
+    cuts: decodeChannel(data.cuts, count, 0xffffffff),
+    tides: decodeChannel(data.tides, count, 321),
     ...(waterLevel !== undefined ? { waterLevel } : {}),
     ...(caveFloors && caveCeilings ? { caveFloors, caveCeilings } : {})
   };
@@ -128,6 +134,8 @@ export function encodeTerrainGrid(grid: TerrainGrid): TerrainData {
     cellSize: grid.cellSize,
     voxelHeight: grid.voxelHeight,
     heights: encodeRle(grid.heights),
+    ...(grid.cuts?.some(Boolean) ? { cuts: encodeRle(grid.cuts) } : {}),
+    ...(grid.tides?.some(Boolean) ? { tides: encodeRle(grid.tides) } : {}),
     materials: encodeRle(grid.materials),
     ...(grid.waterLevel !== undefined ? { waterLevel: grid.waterLevel } : {}),
     ...(hasCaves && grid.caveFloors && grid.caveCeilings
@@ -151,6 +159,7 @@ export function normalizeTerrainData(raw: unknown): TerrainData | null {
   const rec = raw as Record<string, unknown>;
   const width = Math.min(TERRAIN_MAX_WIDTH, Math.max(1, Number(rec.width) || 0));
   const depth = Math.min(TERRAIN_MAX_DEPTH, Math.max(1, Number(rec.depth) || 0));
+  if (!Number.isInteger(width) || !Number.isInteger(depth) || Number(rec.width) > 64 || Number(rec.depth) > 64) return null;
   const cellSize = Math.min(16, Math.max(0.25, Number(rec.cellSize) || 2));
   const voxelHeight = Math.min(16, Math.max(0.25, Number(rec.voxelHeight) || 2));
   const heights = decodeRle(rec.heights, width * depth, TERRAIN_MAX_HEIGHT);
@@ -170,6 +179,10 @@ export function normalizeTerrainData(raw: unknown): TerrainData | null {
     depth,
     cellSize,
     voxelHeight,
+    ...volumeSettings(rec),
+    ...(rec.streaming ? { streaming: normalizeTerrainStreaming(rec.streaming) } : {}),
+    ...(decodeChannel(rec.cuts, width * depth, 0xffffffff) ? { cuts: String(rec.cuts) } : {}),
+    ...(decodeChannel(rec.tides, width * depth, 321) ? { tides: String(rec.tides) } : {}),
     heights: encodeRle(heights),
     materials: encodeRle(materials),
     ...(waterLevel !== undefined ? { waterLevel } : {}),

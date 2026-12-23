@@ -8,8 +8,8 @@ import { TransformGizmoController, GizmoMode, GizmoSpace, GizmoTransformEvent, G
 import { SelectionOverlay } from './selectionOverlay';
 import { StudioCameraRig } from './studioViewportInput';
 import { captureRendererThumbnail } from './studioInteraction';
-import { previewRegion } from './terrainSelection';
-import { animateTerrainWater, updateTerrainBrushCursor } from './terrainWaterAndPhysics';
+import { bindRegionHandles, regionHandles, regionBusy } from './terrainHandles';
+import { previewRegion, animateTerrainWater, updateTerrainBrushCursor } from './terrainSelection';
 import type { TransformUpdate } from './multiTransform';
 import { GizmoTransformBroker } from './gizmoBroker';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
@@ -79,6 +79,7 @@ export class StudioScene {
     this.faceHandles.mount(this.scene);
 
     this.gizmo.init(this.camera, canvas, this.scene);
+    bindRegionHandles(this.scene,this.camera,canvas);
     this.broker = new GizmoTransformBroker({
       getSelectedIds: () => this.selectedIds,
       getObject: (id) => this.objectEntries.get(id)?.data,
@@ -239,7 +240,7 @@ export class StudioScene {
     if (this.animId !== null && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(this.animId);
     this.detachPointer?.(); this.detachPointer = null;
     this.gizmoMovedIds.clear();
-    this.faceHandles.dispose(this.scene); this.gizmo.dispose(this.scene);
+    regionHandles(this.scene)?.dispose(); this.faceHandles.dispose(this.scene); this.gizmo.dispose(this.scene);
     previewRegion(this.scene);
     this.clearAll(true); this.overlay.dispose();
     this.pipeline?.dispose(); this.pipeline = null;
@@ -267,7 +268,7 @@ export class StudioScene {
       },
       onDirectDragEnd: (id) => this.onDirectDragEnd?.(id),
       onContextMenu: (hitId, x, y) => this.onContextMenu?.(hitId, x, y),
-      isGizmoBusy: () => this.gizmo.isHovered() || this.gizmo.isDragging() || this.isGizmoDragging,
+      isGizmoBusy: () => regionBusy(this.scene) || this.gizmo.isHovered() || this.gizmo.isDragging() || this.isGizmoDragging,
       onDragEnd: () => { this.isGizmoDragging = false; },
       getCameraRig: () => this.cameraRig, isFlyMode: () => this.flyMode,
       onNavigationStateChange: (active) => { this.rmbNavigating = active; },

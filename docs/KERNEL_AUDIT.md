@@ -196,3 +196,37 @@ A user-triggered 90 degree region rotation with merge and RLE took 0.338 ms.
 This bounded clipboard operation stays in TypeScript and runs only on Apply.
 Local palette previews use Canvas. Surface grain uses the GPU. No CPU mesh
 pass is added. The kernel build verified 48 required exports at 113,478 bytes.
+
+## Terrain Editor 26.1.31
+
+Run the following commands from the repository root for the comparison.
+
+```sh
+cargo build --release -p mochi-kernel --example terrain_bench --features parallel
+node scripts/benchmark-terrain-pc.mjs
+(cd mochi && npx vitest run tests/terrain_volume.test.ts --reporter=verbose)
+```
+
+On a Linux x64 Core i5-13400F with Chrome 159.0.8154.112, the native Rust
+and browser WASM builds produced 14,736 quads on the same 64 x 64 ramp.
+Both use preallocated input and output arrays. Each number below is the
+median of five means, each with 5 warm-ups and 100 timed calls. The rotation
+samples all 32 vertical cells in each column at 33 degrees about Y.
+
+| CPU operation | Rust with Rayon, ms | WASM in Chrome, ms | Ratio |
+| --- | ---: | ---: | ---: |
+| Surface nets and face emission | 0.4114 | 2.675 | 6.50 |
+| Inverse voxel transform | 0.3310 | 1.302 | 3.93 |
+
+These figures exclude Tauri IPC, object packing, WebGL uploads, drawing and input
+latency. The desktop build uses blocking workers for async mesh and transform
+commands. Interactive edits retain the in-process path. Each bounded brush
+updates 32-bit column masks locally. The nearby-triangle queries, clipboard,
+water overrides and serialized grid assembly remain in TypeScript.
+
+A separate Node 26.13.1 test used a 64 x 64 mountain map and included copies.
+Across 20 calls after 4 warm-ups, meshing took 4.947 ms in WASM and 20.776 ms
+in TS. The full transform took 2.854 ms in WASM and 2.438 ms in TS. The latter
+includes decoding, rotation, merging and re-encoding. Recheck total latency
+with larger editable regions before attributing a UI speedup to the kernel.
+The packaged physics WASM has 50 verified exports and occupies 118,368 bytes.

@@ -1,9 +1,10 @@
 import { Box, Circle, Cylinder } from 'lucide-react';
+import type { TerrainData } from '@/engine/studio/advancedTypes';
 import type { StudioTerrainToolsProps } from '../StudioTerrainTools';
 import { useStudioCopy } from '../useStudioCopy';
 import { Materials, TerrainRange } from './TerrainFields';
 
-export function TerrainBrushTools({ brush, onBrushChange: change }: StudioTerrainToolsProps) {
+export function TerrainBrushTools({ brush, onBrushChange: change, data }: StudioTerrainToolsProps & { data?: TerrainData }) {
   const t = useStudioCopy();
   const sculpt = brush.tool === 'raise' || brush.tool === 'lower';
   const flatten = brush.tool === 'flatten';
@@ -43,9 +44,30 @@ export function TerrainBrushTools({ brush, onBrushChange: change }: StudioTerrai
         onChange={n => change({ opacity: n / 100 })} />}
     {sculpt && <label><input type="checkbox" checked={Boolean(brush.tint)}
       onChange={event => change({ tint: event.target.checked })} />{t.terrainTint}</label>}
-    {(paint || sculpt) && <Materials value={brush.material} source={brush.source}
+    {(paint || sculpt) && <Materials data={data} value={brush.material} source={brush.source}
       onSource={paint ? source => change({ source }) : undefined}
       onChange={material => change({ material, tint: true })} />}
+    {brush.tool==='cave' && <>
+      <TerrainRange label={t.terrainStack} min={0} max={31} value={brush.planeHeight ?? 1}
+        onChange={planeHeight=>change({planeHeight})}/>
+      <p>{t.terrainCarve}</p>
+    </>}
+    {brush.tool!=='cave' && <>
+      <strong>{t.terrainPlane}</strong>
+      <div className="terrain-segments">
+        {(['off','auto','manual'] as const).map((plane,i)=><button key={plane} data-testid={'studio-plane-'+plane}
+          aria-pressed={(brush.plane ?? 'off')===plane} onClick={()=>change({plane})}>
+          {[t.terrainFree,t.terrainFollow,t.terrainFixed][i]}
+        </button>)}
+      </div>
+      {brush.plane==='manual' && <>
+        <TerrainRange label={t.terrainHeight} min={0} max={32} step={.5} value={brush.planeHeight ?? 1}
+          onChange={planeHeight=>change({planeHeight})}/>
+        <TerrainRange label={t.terrainSlope} min={-75} max={75} value={brush.planePitch ?? 0}
+          onChange={planePitch=>change({planePitch})}/>
+      </>}
+      <label><input type="checkbox" checked={!!brush.ignoreWater} onChange={e=>change({ignoreWater:e.target.checked})}/>{t.terrainIgnore}</label>
+    </>}
     <p>{t.terrainHelp}<br/>{t.terrainKeys}<br/>{t.terrainWheel}</p>
   </div>;
 }

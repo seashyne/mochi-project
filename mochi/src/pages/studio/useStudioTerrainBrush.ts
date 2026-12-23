@@ -6,8 +6,8 @@ import { DEFAULT_TERRAIN_BRUSH, type TerrainBrush, type TerrainData } from '@/en
 export function useStudioTerrainBrush({ objects, selectedId, commitTerrain }: StudioDocumentApi) {
   const [brush, setBrush] = useState<TerrainBrush>(DEFAULT_TERRAIN_BRUSH);
   const [isSculpting, setIsSculpting] = useState(false);
-  const targetId = isSculpting ? terrainTarget(objects, selectedId)?.id : undefined;
   const layer = terrainTarget(objects, selectedId);
+  const targetId = isSculpting && !layer?.terrain?.streaming?.enabled ? layer?.id : undefined;
   useEffect(() => {
     setBrush(prev => prev.region ? { ...prev, region: undefined } : prev);
   }, [layer?.id, layer?.terrain?.width, layer?.terrain?.depth]);

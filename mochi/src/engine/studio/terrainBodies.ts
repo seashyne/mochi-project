@@ -2,6 +2,8 @@
 // into rectangles, so a flat field costs one box instead of 4096 boxes.
 // Uses the Rust WASM kernel when available with a pure TypeScript reference fallback.
 
+import { isVolume } from './terrainVolume';
+import { terrainCollider } from './terrainCollider';
 import { RigidBody } from '../physics';
 import type { StudioObject } from './types';
 import { buildCaveRoofBodies, prepareBaseGridForCaveMeshing } from './terrainCaveMesh';
@@ -68,7 +70,8 @@ export function buildTerrainBodies(
   obj: StudioObject,
   options?: { useKernel?: boolean }
 ): RigidBody[] {
-  if (!obj.terrain) return [];
+  if (!obj.terrain || obj.terrain.streaming?.enabled) return [];
+  if (isVolume(obj.terrain)) return terrainCollider(obj);
   const rawGrid = decodeTerrainGrid(obj.terrain);
   if (!rawGrid) return [];
 

@@ -1,6 +1,7 @@
 // Advanced authoring contracts: voxel terrain, physics constraints, particle emitters, world UI.
 // Kept separate from types.ts so each module stays within the SRP line ceiling.
 
+import type { VolumeFields } from './terrainVolumeData';
 import type { TerrainBrushOptions } from './terrainBrushOptions';
 import type { TerrainStreamingConfig } from './terrainStreamingTypes';
 export type { TerrainStreamingConfig, TerrainStreamingStats } from './terrainStreamingTypes';
@@ -29,7 +30,7 @@ export const TERRAIN_MAX_DEPTH = 64;
 export const TERRAIN_MAX_HEIGHT = 32;
 
 /** heights/materials/caveFloors/caveCeilings are RLE strings: "value*count" pairs. */
-export interface TerrainData {
+export interface TerrainData extends VolumeFields {
   width: number; depth: number; cellSize: number; voxelHeight: number;
   heights: string; materials: string;
   waterLevel?: number; waterWaveSpeed?: number; waterWaveHeight?: number;

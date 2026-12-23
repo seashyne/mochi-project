@@ -1,6 +1,7 @@
 // Compile only, using the same language as the runtime.
 import { usesLuau } from '@/engine/runtime/luauMode';
 
+import luaBinary from 'wasmoon/dist/glue.wasm?url';
 import { LuaFactory, LuaEngine as WasmoonEngine } from 'wasmoon';
 import { preprocessLuau } from '@/engine/runtime/luauPreprocessor';
 
@@ -17,7 +18,7 @@ let wasmoonEnginePromise: Promise<WasmoonEngine> | null = null;
 async function getWasmoonEngine(): Promise<WasmoonEngine> {
   if (!wasmoonEnginePromise) {
     wasmoonEnginePromise = (async () => {
-      const factory = new LuaFactory();
+      const factory = new LuaFactory(typeof window === 'undefined' ? undefined : luaBinary);
       return factory.createEngine();
     })();
   }

@@ -114,7 +114,10 @@ export class AdvancedFeatureRuntime {
 
   private mountTerrainBodies(obj: StudioObject): void {
     for (const body of buildTerrainBodies(obj)) {
-      if (this.physics.getBody(body.id)) continue;
+      if (this.physics.getBody(body.id)) {
+        this.bodyIds.push(body.id);
+        continue;
+      }
       this.physics.addBody(body);
       this.bodyIds.push(body.id);
     }

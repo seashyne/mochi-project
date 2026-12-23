@@ -8,6 +8,7 @@ import {
   TerrainData
 } from './advancedTypes';
 import { decodeTerrainGrid, encodeTerrainGrid, TerrainGrid } from './terrainCodec';
+import { editVolumeBrush } from './terrainLayers';
 import { applyTerrainBrushWasm } from './terrainWasmOps';
 
 function neighbourhoodAverage(grid: TerrainGrid, x: number, z: number): number {
@@ -35,6 +36,10 @@ export function applyTerrainBrushTypeScript(
   const grid = decodeTerrainGrid(data);
   if (!grid) return data;
 
+  if (volumeTool(brush)) {
+    editVolumeBrush(grid,centreX,centreZ,brush);
+    return encodeEditedTerrain(data,grid);
+  }
   const radius = Math.max(1, Math.min(32, brush.radius | 0));
   const strength = Math.max(0, Math.min(8, brush.strength));
   const materialIndex = Math.max(0, TERRAIN_MATERIALS.indexOf(brush.material));
@@ -128,8 +133,15 @@ export function applyTerrainBrushTypeScript(
   return encodeEditedTerrain(data, grid);
 }
 
+const volumeTool = (b:TerrainBrush) => (b.tool==='cave' && b.planeHeight!=null) ||
+  (b.plane && b.plane!=='off' && (b.draw || b.tool==='erase'));
+
 export function encodeEditedTerrain(data: TerrainData, grid: TerrainGrid): TerrainData {
-  const { caveFloors, caveCeilings, ...base } = data;
+  const { caveFloors, caveCeilings, cuts, tides, ...base } = data;
+  if (grid.cuts) for (let i=0;i<grid.cuts.length;i++) {
+    const h=grid.heights[i];
+    grid.cuts[i] &= h ? 2**(h-1)-1 : 0;
+  }
   return { ...base, ...encodeTerrainGrid(grid) };
 }
 
@@ -142,6 +154,10 @@ export function applyTerrainBrush(
 ): TerrainData {
   const grid = decodeTerrainGrid(data);
   if (!grid) return data;
+  if (volumeTool(brush)) {
+    editVolumeBrush(grid,centreX,centreZ,brush);
+    return encodeEditedTerrain(data,grid);
+  }
   if (applyTerrainBrushWasm(grid, centreX, centreZ, brush)) {
     return encodeEditedTerrain(data, grid);
   }

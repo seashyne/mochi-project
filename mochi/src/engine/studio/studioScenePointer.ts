@@ -70,7 +70,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
     const brush = host.getBrush();
     if (brush) {
       if (brush.mode) return;
-      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY, brush.targetId);
+      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY, brush.targetId, brush);
       updateTerrainBrushCursor(host.getScene(), hover, modifiedBrush(brush, e));
       return;
     }

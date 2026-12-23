@@ -107,7 +107,7 @@ export function createLuaTerrainApi(deps: RuntimeApiDeps): Record<string, unknow
       if (!grid) return;
       const lvl = Number(val);
       grid.waterLevel = Number.isFinite(lvl) ? Math.min(TERRAIN_MAX_HEIGHT, Math.max(0, lvl)) : 0;
-      commitTerrainUpdate(deps, node, encodeTerrainGrid(grid));
+      commitTerrainUpdate(deps, node, {...node.def.terrain!, ...encodeTerrainGrid(grid)});
     }
   );
 
@@ -208,7 +208,8 @@ export function createLuaTerrainApi(deps: RuntimeApiDeps): Record<string, unknow
     const biomeStr = String(biomeRaw ?? 'hills').toLowerCase().trim() as TerrainBiomeId;
     const w = Number(widthRaw) || current.width || 24;
     const d = Number(depthRaw) || current.depth || 24;
-    const next = generateTerrainBiome(biomeStr, w, d, current.cellSize, current.voxelHeight);
+    const next = {...generateTerrainBiome(biomeStr, w, d, current.cellSize, current.voxelHeight),
+      smooth:current.smooth, palette:current.palette, waterTint:current.waterTint};
     commitTerrainUpdate(deps, node, next);
   };
   api.generateBiome = api.GenerateBiome;

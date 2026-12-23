@@ -3,6 +3,9 @@
 // and world-space terrain/water depth sampling.
 
 import * as THREE from 'three';
+import { seaAt } from './terrainVolumeData';
+import { isVolume } from './terrainVolume';
+import { surfaceHeight } from './terrainCollider';
 import {
   TERRAIN_MATERIALS,
   type TerrainData,
@@ -41,7 +44,7 @@ export function syncTerrainWaterSurface(host: THREE.Object3D, data: TerrainData)
   if (!grid) return;
 
   const waterIdx = matIdx('water');
-  const levelY = (grid.waterLevel ?? 0) * grid.voxelHeight;
+
   const halfW = -(grid.width * grid.cellSize) / 2;
   const halfD = -(grid.depth * grid.cellSize) / 2;
   const positions: number[] = [];
@@ -66,11 +69,13 @@ export function syncTerrainWaterSurface(host: THREE.Object3D, data: TerrainData)
   const cellWaterSpan = (x: number, z: number): [number, number] | null => {
     if (x < 0 || z < 0 || x >= grid.width || z >= grid.depth) return null;
     const idx = z * grid.width + x;
+    const levelY = seaAt(grid,idx) * grid.voxelHeight;
     const rawH = grid.heights[idx];
     const isWaterCell = grid.materials[idx] === waterIdx && rawH > 0;
     const floorH = isWaterCell ? (rawH >= 2 ? rawH - 1 : 0) : rawH;
     const floorY = floorH * grid.voxelHeight;
-    const flooded = levelY > 0 && (floorY < levelY || isWaterCell);
+    const edge = data.smooth && levelY > 0 && floorH <= levelY / grid.voxelHeight + 1;
+    const flooded = levelY > 0 && (edge || floorY < levelY || isWaterCell);
     if (!flooded && !isWaterCell) return null;
     const surfY = levelY > 0
       ? Math.max(levelY - 0.08, isWaterCell ? rawH * grid.voxelHeight + 0.06 : levelY - 0.08)
@@ -138,8 +143,8 @@ export function syncTerrainWaterSurface(host: THREE.Object3D, data: TerrainData)
   };
 
   const mat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#ffffff'), vertexColors: true, roughness: 0.12, metalness: 0.18,
-    transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide
+    color: new THREE.Color(data.waterTint ?? '#ffffff'), vertexColors: true, roughness: 1-(data.waterGloss ?? .88), metalness: 0.18,
+    transparent: true, opacity: data.waterOpacity ?? 0.68, depthWrite: false, side: THREE.DoubleSide
   });
   const waterMesh = new THREE.Mesh(geom, mat);
   waterMesh.name = WATER_MESH_NAME;
@@ -156,8 +161,8 @@ export function animateTerrainWater(root: THREE.Object3D | null, timeSec: number
     const geom = node.geometry as THREE.BufferGeometry;
     const base = geom.userData?.basePositions as Float32Array | undefined;
     const topCount = Number(geom.userData?.topVertexCount) || 0;
-    const speed = Number(geom.userData?.waveSpeed) || 2.2;
-    const amp = Number(geom.userData?.waveHeight) || 0.12;
+    const speed = Number(geom.userData?.waveSpeed ?? 2.2);
+    const amp = Number(geom.userData?.waveHeight ?? 0.12);
     const posAttr = geom.getAttribute('position') as THREE.BufferAttribute | undefined;
     const normAttr = geom.getAttribute('normal') as THREE.BufferAttribute | undefined;
     if (!base || !posAttr || !normAttr || topCount <= 0) return;
@@ -191,7 +196,7 @@ export function resolveTerrainBrushHit(
   entryMesh: THREE.Object3D,
   data: TerrainData,
   worldPoint: THREE.Vector3
-): { cellX: number; cellZ: number; worldX: number; worldY: number; worldZ: number; cellSize: number } | null {
+): { height: number; cellX: number; cellZ: number; worldX: number; worldY: number; worldZ: number; cellSize: number } | null {
   const grid = decodeTerrainGrid(data);
   if (!grid) return null;
   const local = entryMesh.worldToLocal(worldPoint.clone());
@@ -203,7 +208,7 @@ export function resolveTerrainBrushHit(
     new THREE.Vector3(origin.x + (cell.x + 0.5) * grid.cellSize, h * grid.voxelHeight, origin.z + (cell.z + 0.5) * grid.cellSize)
   );
   return {
-    cellX: cell.x, cellZ: cell.z,
+    cellX: cell.x, cellZ: cell.z, height: local.y/grid.voxelHeight,
     worldX: worldCenter.x, worldY: worldCenter.y, worldZ: worldCenter.z,
     cellSize: grid.cellSize * Math.max(0.1, entryMesh.scale.x)
   };
@@ -226,7 +231,7 @@ export function sampleTerrainWorld(
   obj: StudioObject,
   worldX: number,
   worldZ: number,
-  probeY = 0
+  probeY?: number
 ): TerrainWorldSample {
   if (!obj.terrain) return OUT_OF_BOUNDS_SAMPLE;
   const grid = decodeTerrainGrid(obj.terrain);
@@ -243,12 +248,16 @@ export function sampleTerrainWorld(
   const mat = terrainMaterialAt(grid, cell.x, cell.z);
   const isPaintedWater = mat === 'water' && rawH > 0;
   const floorH = isPaintedWater ? (rawH >= 2 ? rawH - 1 : 0) : rawH;
-  const groundY = obj.position.y + floorH * grid.voxelHeight * sy;
-  const levelY = (grid.waterLevel ?? 0) * grid.voxelHeight * sy;
-  const hasWater = (levelY > 0 && floorH * grid.voxelHeight * sy < levelY) || isPaintedWater;
-  const waterY = hasWater ? obj.position.y + Math.max(levelY, rawH * grid.voxelHeight * sy) : null;
+  const surface = isVolume(obj.terrain);
+  const top = surface ? surfaceHeight(obj,worldX,worldZ) : undefined;
+  const cave = surface && probeY != null && (grid.cuts || grid.caveFloors) && top != null && probeY < top
+    ? surfaceHeight(obj,worldX,worldZ,probeY+.05) : undefined;
+  const groundY = cave ?? top ?? obj.position.y + (surface ? 0 : floorH) * grid.voxelHeight * sy;
+  const levelY = seaAt(grid,idx) * grid.voxelHeight * sy;
+  const hasWater = (levelY > 0 && groundY-obj.position.y < levelY) || isPaintedWater;
+  const waterY = hasWater ? obj.position.y + Math.max(levelY, isPaintedWater ? rawH * grid.voxelHeight * sy : 0) : null;
   const waterDepth = waterY !== null ? Math.max(0, waterY - groundY) : 0;
-  const submergedDepth = waterY !== null && probeY < waterY ? waterY - probeY : 0;
+  const submergedDepth = waterY !== null ? Math.max(0,waterY-(probeY ?? 0)) : 0;
 
   return { inBounds: true, groundY, waterY, waterDepth, material: hasWater ? 'water' : mat, submergedDepth };
 }

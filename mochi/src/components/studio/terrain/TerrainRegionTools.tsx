@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { ClipboardPaste, Copy, Move, RotateCw, Scissors, Trash2 } from 'lucide-react';
-import type { TerrainGrid } from '@/engine/studio/terrainCodec';
+import { useEffect, useRef, useState } from 'react';
+import { ClipboardPaste, Copy, Move, Scissors, Trash2 } from 'lucide-react';
+import { transformTerrain, deleteVoxels } from '@/engine/studio/terrainTransform';
+import { fillBand } from '@/engine/studio/terrainLayers';
+import { TerrainTransformTools, TerrainHeightBand } from './TerrainTransformTools';
 import type { TerrainData } from '@/engine/studio/advancedTypes';
 import type { TerrainRect } from '@/engine/studio/terrainBrushOptions';
-import { clampRect, copyRegion, editRegion } from '@/engine/studio/terrainRegions';
+import { clampRect, copyRegion, editRegion, type Clip } from '@/engine/studio/terrainRegions';
 import { useStudioCopy } from '../useStudioCopy';
 import type { StudioTerrainToolsProps } from '../StudioTerrainTools';
 import { Axes, Materials, TerrainRange } from './TerrainFields';
@@ -12,46 +14,56 @@ export function TerrainRegionTools({ data, brush, isSculpting, onBrushChange: ch
   StudioTerrainToolsProps & { data: TerrainData }) {
   const t = useStudioCopy();
   const rect = clampRect(data, brush.region);
-  const [clip, setClip] = useState<TerrainGrid | null>(null);
+  const [clip, setClip] = useState<Clip | null>(null);
   const [origin, setOrigin] = useState<TerrainRect>();
   const [pasting, setPasting] = useState(false);
   const [merge, setMerge] = useState(false);
   const [height, setHeight] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [turns, setTurns] = useState(0);
+  const [solid, setSolid]=useState(false);
+  const [busy, setBusy]=useState(false);
+  const current=useRef<TerrainData|null>(data);
+  useEffect(()=>{current.current=data;return ()=>{current.current=null;};},[data]);
+  const reset={heightOffset:0,angles:undefined,handle:undefined,yScale:1};
+  const band=brush.bottom!=null || brush.top!=null;
   const set = (region: TerrainRect) => change({ region: clampRect(data, region) });
-  const clear = () => save?.(editRegion(data, rect, { kind: 'delete' }));
+  const clear = () => save?.(band ? deleteVoxels(data,rect,brush) : editRegion(data, rect, { kind: 'delete' }));
   const copy = (cut = false) => {
-    setClip(copyRegion(data, rect));
+    const c=copyRegion(data,rect);
+    setClip(c && {...c,top:brush.top,bottom:brush.bottom});
     setOrigin(undefined);
-    setTurns(0);
     if (cut) clear();
   };
-  const transform = (move: boolean) => {
+  const transform = async (move: boolean) => {
     const area = origin ?? rect;
     const next = move ? copyRegion(data, area) : clip;
     if (!next) return;
     const dest = brush.mode === 'transform' ? rect : clampRect(data, { ...rect, width: next.width, depth: next.depth });
-    save?.(editRegion(data, dest, { kind: 'paste', clip: next, turns, offset, merge, clear: move ? area : undefined }));
-    change({ region: dest, mode: 'select' });
-    setTurns(0);
+    if (move) Object.assign(next,{top:brush.top,bottom:brush.bottom});
+    const volume=next.top!=null || next.bottom!=null || brush.angles?.some(Boolean) ||
+      brush.heightOffset || brush.yScale && brush.yScale!==1;
+    setBusy(true);
+    try {
+      const result=volume ? await transformTerrain(data,next,{...brush,region:dest},merge,move?area:undefined)
+        : editRegion(data,dest,{kind:'paste',clip:next,turns:0,merge,clear:move?area:undefined});
+      if(current.current!==data) return;
+      save?.(result);
+      change({ ...reset, region: dest, mode: 'select' });
+    } finally {setBusy(false);}
     setOrigin(undefined);
   };
   const startMove = () => {
     setPasting(false);
     setOrigin(rect);
-    setTurns(0);
-    change({ mode: 'transform', region: rect });
+    change({ ...reset, mode: 'transform', region: rect });
   };
   const paste = () => {
     if (!clip) return;
     setPasting(true);
     setOrigin(undefined);
-    setTurns(0);
-    change({ mode: 'transform', region: clampRect(data, { ...rect, width: clip.width, depth: clip.depth }) });
+    change({ ...reset, top:clip.top,bottom:clip.bottom,mode: 'transform', region: clampRect(data, { ...rect, width: clip.width, depth: clip.depth }) });
   };
   useEffect(() => {
-    if (brush.mode !== 'transform') { setOffset(0); setPasting(false); setTurns(0); setOrigin(undefined); }
+    if (brush.mode !== 'transform') { setPasting(false); setOrigin(undefined); }
   }, [brush.mode]);
   useEffect(() => {
     if (!isSculpting) return;
@@ -61,7 +73,7 @@ export function TerrainRegionTools({ data, brush, isSculpting, onBrushChange: ch
       if (e.key === 'Escape' && brush.mode === 'transform') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        change({ mode: 'select', region: origin ?? rect });
+        change({ ...reset, mode: 'select', region: origin ?? rect });
         return;
       }
       const ctrl = e.ctrlKey || e.metaKey;
@@ -73,7 +85,7 @@ export function TerrainRegionTools({ data, brush, isSculpting, onBrushChange: ch
       else if (ctrl && k === 'd') {
         copy();
         setPasting(true);
-        change({ mode: 'transform', region: rect });
+        change({ ...reset, mode: 'transform', region: rect });
       } else if (k === 'delete' || k === 'backspace') clear();
       else return;
       e.preventDefault();
@@ -97,26 +109,24 @@ export function TerrainRegionTools({ data, brush, isSculpting, onBrushChange: ch
       x={rect.x} z={rect.z} change={(x,z) => set({ ...rect, x, z })} />
     <Axes label={t.terrainSize} min={1} maxX={data.width - rect.x} maxZ={data.depth - rect.z}
       x={rect.width} z={rect.depth} change={(width,depth) => set({ ...rect, width, depth })} />
+    {!editing && <TerrainHeightBand brush={brush} onBrushChange={change}/>}
     {editing ? <>
-      <TerrainRange label={t.terrainOffset} value={offset} min={-32} max={32} onChange={setOffset} />
-      <button onClick={() => {
-        setTurns((turns + 1) % 4);
-        set({ ...rect, width: rect.depth, depth: rect.width });
-      }}><RotateCw />{t.terrainRotate} · {turns * 90}°</button>
+      <TerrainTransformTools brush={brush} onBrushChange={change}/>
       <label><input type="checkbox" checked={merge} onChange={e => setMerge(e.target.checked)} />{t.terrainMerge}</label>
       <div className="terrain-row">
-        <button onClick={() => change({ mode: 'select', region: origin ?? rect })}>{t.terrainCancel}</button>
-        <button className="terrain-primary" onClick={() => transform(Boolean(origin))}>
-          {origin ? t.terrainMove : t.terrainPaste}
+        <button onClick={() => change({ ...reset, mode: 'select', region: origin ?? rect })}>{t.terrainCancel}</button>
+        <button className="terrain-primary" data-testid="studio-transform-apply" disabled={busy} onClick={() => transform(Boolean(origin))}>
+          {origin ? t.terrainApply : t.terrainPaste}
         </button>
       </div>
     </> : brush.mode === 'fill' ? <>
+      {band && <label><input type="checkbox" checked={solid} onChange={e=>setSolid(e.target.checked)}/>{t.terrainSolid}</label>}
       <label><input type="checkbox" checked={height} onChange={e => setHeight(e.target.checked)} />{t.terrainHeightSet}</label>
       {height && <TerrainRange label={t.terrainHeight} value={Math.max(1,brush.flattenHeight)} min={1} max={32}
         onChange={flattenHeight => change({ flattenHeight })} />}
-      <Materials value={brush.material} source={brush.source} onSource={source => change({ source })}
+      <Materials data={data} value={brush.material} source={brush.source} onSource={source => change({ source })}
         onChange={material => change({ material })} />
-      <button className="terrain-primary" data-testid="studio-region-fill" onClick={() => save?.(editRegion(data, rect, {
+      <button className="terrain-primary" data-testid="studio-region-fill" onClick={() => save?.(band && solid ? fillBand(data,brush) : editRegion(data, rect, {
         kind: 'fill', source: brush.source, material: brush.material, height: height ? Math.max(1,brush.flattenHeight) : undefined
       }))}>{t.terrainApply} · {rect.width} × {rect.depth}</button>
     </> : <>

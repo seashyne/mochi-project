@@ -131,6 +131,7 @@ function pack(out: Float64Array, i: number, b: RigidBody, dt: number) {
 }
 
 export function convexCast(a: RigidBody, b: RigidBody, dt: number): Impact | null {
+  if (a.surface || b.surface) return (a.surface ?? b.surface)!.cast(a, b, dt);
   const kernel = getWasmKernel();
   if (!kernel?.convex_cast) return castTs(a, b, dt);
   kernel.scratch_reset();

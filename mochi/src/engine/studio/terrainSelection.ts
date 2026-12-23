@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { StudioEntry } from './studioInteraction';
 import type { TerrainBrush } from './advancedTypes';
 import { clampRect } from './terrainRegions';
+import { regionHandles } from './terrainHandles';
+export { animateTerrainWater, updateTerrainBrushCursor } from './terrainWaterAndPhysics';
 import { terrainOrigin, decodeTerrainGrid } from './terrainCodec';
 
 const name = 'TerrainRegionPreview';
@@ -10,7 +12,8 @@ export function previewRegion(scene: THREE.Scene | null, entry?: StudioEntry, br
   if (!scene) return;
   let bounds = scene.getObjectByName(name) as THREE.LineSegments | undefined;
   const data = entry?.data.terrain;
-  if (!brush?.mode || brush.mode === 'sea' || !data || !entry) {
+  if (!brush?.mode || !data || !entry) {
+    regionHandles(scene)?.clear();
     if (bounds) {
       scene.remove(bounds);
       bounds.geometry.dispose();
@@ -39,23 +42,31 @@ export function previewRegion(scene: THREE.Scene | null, entry?: StudioEntry, br
   const { x, z, width, depth } = clampRect(data, brush.region);
   const origin = terrainOrigin(data);
   const grid = decodeTerrainGrid(data);
-  const h = (1 + Math.max(data.waterLevel ?? 0, ...(grid?.heights ?? []))) * data.voxelHeight;
-  const cell = data.cellSize;
-  entry.mesh.updateWorldMatrix(true, false);
-  bounds.matrix.makeScale(width * cell, h, depth * cell)
-    .setPosition(origin.x + (x + width / 2) * cell, h / 2, origin.z + (z + depth / 2) * cell)
+  const transform=brush.mode==='transform';
+  const low=brush.bottom ?? 0;
+  const high=brush.top ?? Math.min(32,Math.max(low+1,1+Math.max(data.waterLevel ?? 0,...(grid?.heights ?? []))));
+  const mid=(low+high)/2;
+  const cell=data.cellSize;
+  const centre=new THREE.Vector3(origin.x+(x+width/2)*cell,
+    (mid+(transform ? brush.heightOffset ?? 0 : 0))*data.voxelHeight,origin.z+(z+depth/2)*cell);
+  const a=(transform && brush.angles ? brush.angles : [0,0,0]).map(THREE.MathUtils.degToRad);
+  const scale=new THREE.Vector3(width*cell,(high-low)*data.voxelHeight*(transform ? brush.yScale ?? 1 : 1),depth*cell);
+  entry.mesh.updateWorldMatrix(true,false);
+  bounds.matrix.compose(centre,new THREE.Quaternion().setFromEuler(new THREE.Euler(a[0],a[1],a[2])),scale)
     .premultiply(entry.mesh.matrixWorld);
+  regionHandles(scene)?.sync(entry.mesh,data,brush,centre,mid);
   bounds.matrixWorldNeedsUpdate = true;
 }
 
 /** Empty columns have no triangles. Intersect the active layer's local floor instead. */
-export function pickTerrainFloor(camera: THREE.Camera, root: THREE.Object3D, canvas: HTMLCanvasElement, x: number, y: number) {
+export function pickTerrainFloor(camera: THREE.Camera, root: THREE.Object3D, canvas: HTMLCanvasElement, x: number, y: number, height = 0, pitch = 0) {
   const rect = canvas.getBoundingClientRect();
   if (!root.visible || !rect.width || !rect.height) return null;
   const caster = new THREE.Raycaster();
   caster.setFromCamera(new THREE.Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), camera);
   root.updateWorldMatrix(true, false);
-  const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0).applyMatrix4(root.matrixWorld);
+  const floor = new THREE.Plane().setFromNormalAndCoplanarPoint(
+    new THREE.Vector3(0,1,-Math.tan(pitch*Math.PI/180)).normalize(),new THREE.Vector3(0,height,0)).applyMatrix4(root.matrixWorld);
   const point = caster.ray.intersectPlane(floor, new THREE.Vector3());
   return point ? { root, point } : null;
 }

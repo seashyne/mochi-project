@@ -157,7 +157,7 @@ export class WasmSpatialIndex {
     rays: BatchRayQuery[],
     options?: RaycastOptions
   ): RaycastHit[] | null {
-    if (!this.sync(bodies)) return null;
+    if (bodies.some(body => body.surface) || !this.sync(bodies)) return null;
     const kernel = getWasmKernel()!;
     const rayCount = rays.length;
     if (rayCount === 0) return [];

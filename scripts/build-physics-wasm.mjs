@@ -113,6 +113,8 @@ const expected = [
   'apply_terrain_brush',
   'rasterize_terrain',
   'mix_biomes',
+  'volume_mesh',
+  'rotate_voxels',
   'astar_find_path',
   'sample_animation_batch',
   'cull_and_lod_batch',

@@ -85,13 +85,14 @@ export class TerrainChunkStreamer {
     }
     wanted.sort((a, b) => a.dist - b.dist);
 
+    wanted.length = Math.min(wanted.length,this.config.maxActiveChunks);
     const keepKeys = new Set<string>();
     const toCreate: PendingChunkSpec[] = [];
     for (const item of wanted) {
       const key = `${item.cx},${item.cz}`;
       keepKeys.add(key);
       const existing = this.chunks.get(key);
-      if (existing && existing.lodStep === item.lodStep) continue;
+      if (existing && existing.lodStep === item.lodStep && (!this.physics || (item.dist<=1) === !!existing.bodyIds.length)) continue;
       if (this.pendingKeys.has(key) || toCreate.length >= maxCreatesPerFrame) continue;
       toCreate.push({ key, cx: item.cx, cz: item.cz, lodStep: item.lodStep, withPhysics: item.dist <= 1 });
     }
@@ -193,8 +194,9 @@ export class TerrainChunkStreamer {
         waterLevel
       );
       if (this.disposed) return;
+      batch.forEach(d => this.decorate(d));
       const geometries = await Promise.all(
-        batch.map((data) => buildTerrainGeometryAsync(data, { greedy: true }))
+        batch.map((data) => buildTerrainGeometryAsync(data, { greedy: true, chunkBoundary: true }))
       );
       if (this.disposed) {
         geometries.forEach((g) => g.dispose());
@@ -220,8 +222,14 @@ export class TerrainChunkStreamer {
     const data = generateStreamChunkData(
       this.config, spec.cx, spec.cz, terrain.cellSize, terrain.voxelHeight, terrain.waterLevel ?? 0, spec.lodStep
     );
-    const geometry = buildTerrainGeometry(data, { greedy: true });
+    this.decorate(data);
+    const geometry = buildTerrainGeometry(data, { greedy: true, chunkBoundary: true });
     this.mountChunk(spec, data, geometry);
+  }
+
+  private decorate(data: TerrainData) {
+    const {smooth,palette,textures,waterTint,waterWaveSpeed,waterWaveHeight,waterGloss,waterOpacity} = this.sourceObj.terrain!;
+    Object.assign(data,{smooth,palette,textures,waterTint,waterWaveSpeed,waterWaveHeight,waterGloss,waterOpacity});
   }
 
   private mountChunk(spec: PendingChunkSpec, data: TerrainData, geometry: THREE.BufferGeometry): void {
@@ -239,7 +247,7 @@ export class TerrainChunkStreamer {
       ...this.sourceObj,
       id: `${this.sourceObj.id}_c_${spec.cx}_${spec.cz}`,
       position: { x: worldX, y: this.sourceObj.position.y, z: worldZ },
-      terrain: data
+      scale: { x:1, y:1, z:1 }, rotation: { x:0, y:0, z:0 }, terrain: data
     };
 
     const bodyIds: string[] = [];

@@ -5,6 +5,7 @@
 // `task.spawn`, `task.delay`, and `RemoteFunction:InvokeServer` can all suspend and
 // resume concurrently.
 
+import luaBinary from 'wasmoon/dist/glue.wasm?url';
 import { LuaFactory, LuaEngine as WasmoonEngine } from 'wasmoon';
 import { buildRuntimeGlobals } from './luaGlobals';
 import { RuntimeApiDeps } from './luaNodeApi';
@@ -18,7 +19,7 @@ import { formatLuaArgs } from './types';
 import { usesLuau } from './luauMode';
 import type { LuauVm } from './luauVm';
 
-const sharedFactory = new LuaFactory();
+const sharedFactory = new LuaFactory(typeof window === 'undefined' ? undefined : luaBinary);
 
 export interface ScriptContextOptions {
   node: LiveNode;

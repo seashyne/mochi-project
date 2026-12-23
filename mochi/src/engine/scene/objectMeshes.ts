@@ -53,6 +53,7 @@ export function buildObjectMesh(obj: StudioObject): THREE.Object3D {
 function buildObjectMeshRaw(obj: StudioObject): THREE.Object3D {
   const color = new THREE.Color(obj.color);
   if (obj.type === 'terrain' && obj.terrain) {
+    if (obj.terrain.streaming?.enabled) return new THREE.Group();
     const mesh = new THREE.Mesh(buildTerrainGeometry(obj.terrain), createTerrainMaterial());
     syncTerrainWaterSurface(mesh, obj.terrain);
     return mesh;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { TERRAIN_MATERIAL_COLORS, TERRAIN_MATERIALS, type TerrainMaterialId } from '@/engine/studio/advancedTypes';
+import { TERRAIN_MATERIAL_COLORS, TERRAIN_MATERIALS, type TerrainMaterialId, type TerrainData } from '@/engine/studio/advancedTypes';
 import { terrainLabel, useStudioCopy } from '../useStudioCopy';
 
 type Field = { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void };
@@ -41,7 +41,8 @@ export function Axes({ label, x, z, min, maxX, maxZ, change }: {
   </div>;
 }
 
-export function Materials({ value, onChange, source, onSource }: {
+export function Materials({ value, onChange, source, onSource, data }: {
+  data?: TerrainData;
   value: TerrainMaterialId; onChange: (id: TerrainMaterialId) => void;
   source?: TerrainMaterialId; onSource?: (id?: TerrainMaterialId) => void;
 }) {
@@ -55,9 +56,10 @@ export function Materials({ value, onChange, source, onSource }: {
     </label>}
     <div className="terrain-row"><strong>{t.terrainMaterial}</strong><span>{terrainLabel(t, value)}</span></div>
     <div className="terrain-palette">
-      {TERRAIN_MATERIALS.map(id => <button type="button" key={id} aria-pressed={value === id}
+      {TERRAIN_MATERIALS.map((id,i) => <button type="button" key={id} aria-pressed={value === id}
         title={terrainLabel(t,id)} data-testid={'studio-material-' + id} onClick={() => onChange(id)}>
-        <span style={{ backgroundColor: TERRAIN_MATERIAL_COLORS[id] }} />{terrainLabel(t,id)}
+        <span style={{ backgroundColor: (id === 'water' ? data?.waterTint : data?.palette?.[i])
+          ?? TERRAIN_MATERIAL_COLORS[id] }} />{terrainLabel(t,id)}
       </button>)}
     </div>
   </>;

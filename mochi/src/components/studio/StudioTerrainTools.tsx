@@ -10,6 +10,7 @@ import { useStudioCopy } from './useStudioCopy';
 import { StudioTerrainPresetsSection } from './StudioTerrainPresetsSection';
 import { TerrainBrushTools } from './terrain/TerrainBrushTools';
 import { TerrainRegionTools } from './terrain/TerrainRegionTools';
+import { TerrainSeaTools, TerrainSurfaceTools } from './terrain/TerrainSurfaceTools';
 import { TerrainRange } from './terrain/TerrainFields';
 
 export interface StudioTerrainToolsProps {
@@ -49,7 +50,7 @@ export function StudioTerrainTools(props: StudioTerrainToolsProps) {
   ] as const;
   const enter = (id: typeof tools[number][0]) => {
     if (id === 'select' || id === 'transform' || id === 'fill' || id === 'sea') change({ mode: id });
-    else change({ mode: undefined, draw: id === 'draw', tool: id === 'draw' || id === 'sculpt' ? 'raise' : id,
+    else change({ mode: undefined, ...(id==='cave' ? { planeHeight:brush.planeHeight ?? 1 } : {}), draw: id === 'draw', tool: id === 'draw' || id === 'sculpt' ? 'raise' : id,
       ...(id === 'draw' ? { tint: true } : {}) });
     if (!isSculpting) onToggleSculpting();
   };
@@ -68,8 +69,9 @@ export function StudioTerrainTools(props: StudioTerrainToolsProps) {
       </select>
       {layer.terrain && <span>{layer.terrain.width} × {layer.terrain.depth}</span>}
     </div>}
-    <div hidden={editing}><StudioTerrainPresetsSection key={layer?.id} layer={layer} {...props} /></div>
-    {editing && <>
+    {layer?.terrain && <TerrainSurfaceTools key={layer.id} data={layer.terrain} {...props}/>}
+    <div hidden={editing || layer?.terrain?.streaming?.enabled}><StudioTerrainPresetsSection key={layer?.id} layer={layer} {...props} /></div>
+    {editing && !layer?.terrain?.streaming?.enabled && <>
       <div className="terrain-row">
         <strong>{tools.find(([id]) => id === selected)?.[2]}</strong>
         <button type="button" data-testid="studio-brush-toggle" aria-pressed={isSculpting} onClick={onToggleSculpting}>
@@ -86,10 +88,11 @@ export function StudioTerrainTools(props: StudioTerrainToolsProps) {
       </div>
       {brush.mode && brush.mode !== 'sea' && layer?.terrain &&
         <TerrainRegionTools key={layer.id} data={layer.terrain} {...props} />}
-      {!brush.mode && <TerrainBrushTools {...props}/>}
+      {brush.mode==='sea' && layer?.terrain && <TerrainSeaTools key={layer.id} data={layer.terrain} {...props}/>}
+      {!brush.mode && <TerrainBrushTools data={layer?.terrain} {...props}/>}
       {onWaterLevelChange && (!brush.mode || brush.mode === 'sea') &&
         <details open={brush.mode === 'sea' || brush.tool === 'water'}>
-          <summary>{t.terrainSea} · {waterLevel.toFixed(1)}</summary>
+          <summary>{brush.mode==='sea'?t.terrainLayerSea:t.terrainSea} · {waterLevel.toFixed(1)}</summary>
           <div className="terrain-stack">
             <p>{t.terrainSeaHelp}</p>
             <TerrainRange label={t.terrainWaterLevel} min={0} max={32} step={0.1} value={waterLevel} onChange={onWaterLevelChange} />

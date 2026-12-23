@@ -3,6 +3,8 @@
 // + suspended mountain roof slab [caveCeil, h] with both 3D geometry and physics colliders.
 
 import * as THREE from 'three';
+import { bitsBetween, solidAt, putSolid } from './terrainVolumeData';
+import { encodeEditedTerrain } from './terrainEdit';
 import { RigidBody } from '../physics';
 import {
   TERRAIN_MATERIALS,
@@ -12,7 +14,6 @@ import {
 } from './advancedTypes';
 import {
   decodeTerrainGrid,
-  encodeTerrainGrid,
   terrainMaterialAt,
   type TerrainGrid
 } from './terrainCodec';
@@ -257,6 +258,10 @@ export function carveTerrainTunnel(
       const spanY = Math.sqrt(Math.max(1, r * r - horizSq));
       const floorVox = Math.max(1, Math.floor(Math.max(0, cy - spanY) / grid.voxelHeight));
       const ceilVox = Math.max(floorVox + 2, Math.ceil((cy + spanY) / grid.voxelHeight));
+      if (data.smooth || data.cuts) {
+        putSolid(grid,idx,solidAt(grid,idx)&~bitsBetween(floorVox,ceilVox));
+        continue;
+      }
       if (grid.heights[idx] < ceilVox + 1) {
         grid.heights[idx] = Math.min(TERRAIN_MAX_HEIGHT, ceilVox + 2);
         grid.materials[idx] = rockIdx;
@@ -265,5 +270,5 @@ export function carveTerrainTunnel(
       grid.caveCeilings[idx] = Math.min(grid.heights[idx] - 1, ceilVox);
     }
   }
-  return encodeTerrainGrid(grid);
+  return encodeEditedTerrain(data,grid);
 }

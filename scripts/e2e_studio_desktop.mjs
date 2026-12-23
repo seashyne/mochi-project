@@ -34,7 +34,7 @@ async function checkViewport(page, width, height, tool) {
   assert.ok(row.y + row.height <= tree.y + tree.height + 1, 'Explorer first item must be visible');
   if (process.argv.includes('--shots')) {
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-${tool}-${width}.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.31/${theme}-${tool}-${width}.png` });
   }
   console.log(theme, width, tool, 'viewport', Math.round(size.width), Math.round(size.height));
 }
@@ -124,7 +124,7 @@ async function checkTerrain(page, api) {
   if (process.argv.includes('--shots')) {
     await page.setViewportSize({ width: 1600, height: 940 });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-create.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.31/${theme}-create.png` });
   }
   await byId('terrain-generate').click();
   await dialog.locator('button').last().click();
@@ -144,7 +144,7 @@ async function checkTerrain(page, api) {
     await byId('brush-sculpt').click();
     await page.locator('canvas.cursor-crosshair').hover();
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-island-1600.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.31/${theme}-island-1600.png` });
     await page.keyboard.press('Escape');
   }
   const canvas = page.locator('canvas.cursor-crosshair');
@@ -164,8 +164,30 @@ async function checkTerrain(page, api) {
   assert.equal(await fields.count(), 4);
   if (process.argv.includes('--shots')) {
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-selection.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.31/${theme}-selection.png` });
   }
+  assert.equal(terrain(objects).smooth, true);
+  await byId('brush-transform').click();
+  await byId('voxel-rotate').click();
+  const angle = page.locator('.terrain-angles input[type=number]').nth(1);
+  await angle.fill('33');
+  await angle.press('Enter');
+  assert.equal(await angle.inputValue(), '33');
+  if (process.argv.includes('--shots')) {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `artifacts/studio-26.1.31/${theme}-rotate.png` });
+  }
+  await byId('transform-apply').click();
+  await byId('transform-apply').waitFor({ state: 'hidden' });
+  assert.notDeepEqual(terrain(await save()), terrain(objects));
+  await page.keyboard.press('Control+z');
+  assert.deepEqual(terrain(await save()), terrain(objects));
+  await byId('brush-sea').click();
+  await byId('sea-fill').click();
+  assert.ok(terrain(await save()).tides);
+  await page.keyboard.press('Control+z');
+  assert.deepEqual(terrain(await save()), terrain(objects));
+  console.log('Three-axis tools, saved rotation, local sea level and undo passed');
   await byId('brush-fill').click();
   await byId('material-snow').click();
   await byId('region-fill').click();
@@ -194,7 +216,7 @@ async function checkTerrain(page, api) {
   await byId('terrain-generate').click();
   await dialog.locator('canvas').waitFor();
   if (process.argv.includes('--shots')) {
-    await page.screenshot({ path: `artifacts/studio-26.1.30/${theme}-preview.png` });
+    await page.screenshot({ path: `artifacts/studio-26.1.31/${theme}-preview.png` });
   }
   await dialog.locator('button').last().click();
   await dialog.waitFor({ state: 'hidden' });

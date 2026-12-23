@@ -4,6 +4,8 @@ import { Dices, ImageUp, MountainSnow, Plus, Trash2 } from 'lucide-react';
 import { TERRAIN_BIOMES, generateTerrainBiome } from '@/engine/studio/terrainBiomesAndWater';
 import { readTerrainImage, terrainFromPixels } from '@/engine/studio/terrainImage';
 import { blendTerrain } from '@/engine/studio/terrainBlend';
+import { isVolume, volumeMeshAsync } from '@/engine/studio/terrainVolume';
+import { carveTunnels } from '@/engine/studio/terrainLayers';
 import { TerrainPreview } from './terrain/TerrainPreview';
 import { editRegion, replaceRegion, clampRect } from '@/engine/studio/terrainRegions';
 import type { TerrainBiomeId, TerrainData } from '@/engine/studio/advancedTypes';
@@ -27,6 +29,8 @@ export function StudioTerrainPresetsSection({ layer, onApplyTerrain, onAddTerrai
   const [heightmap, setHeight] = useState<File>();
   const [colors, setColors] = useState<File>();
   const [error, setError] = useState(false);
+  const [curved,setCurved] = useState(data ? !!data.smooth : true);
+  const [tunnels,setTunnels] = useState(false);
   const [busy, setBusy] = useState(false);
   const [second, setSecond] = useState<TerrainBiomeId | ''>('');
   const [band, setBand] = useState(8);
@@ -65,9 +69,15 @@ export function StudioTerrainPresetsSection({ layer, onApplyTerrain, onAddTerrai
         const make = (id: TerrainBiomeId) => generateTerrainBiome(id, w, d, unit, data?.voxelHeight, seed);
         next = make(biome);
         if (second) next = await blendTerrain(next, make(second), band, seed);
+        if (tunnels) next = carveTunnels(next,seed);
       }
       if (!active.current) return;
       if (area && data && !clear) next = replaceRegion(data, area, next);
+      if(!area && !clear) next = { ...next, smooth: (data ? data.smooth : curved) || undefined,
+        palette:data?.palette, textures:data?.textures, waterTint:data?.waterTint, waterGloss:data?.waterGloss,
+        waterWaveHeight:data?.waterWaveHeight, waterWaveSpeed:data?.waterWaveSpeed, waterOpacity:data?.waterOpacity };
+      if(!clear && isVolume(next)) await volumeMeshAsync(next);
+      if(!active.current) return;
       if (layer) setPending({ next, clear });
       else if (onApplyTerrain) onApplyTerrain(next);
       else onGenerateBiome?.(biome);
@@ -98,7 +108,7 @@ export function StudioTerrainPresetsSection({ layer, onApplyTerrain, onAddTerrai
           </label>)}
         <p>{t.terrainMapHelp}</p>
         <TerrainRange label={t.terrainPeak} value={peak} min={1} max={32} onChange={setPeak} />
-        {!colors && <Materials value={brush.material} onChange={material => onBrushChange({ material })} />}
+        {!colors && <Materials data={data} value={brush.material} onChange={material => onBrushChange({ material })} />}
       </> : <>
         <div className="terrain-row"><strong>{t.terrainGenerate}</strong><span>{terrainLabel(t, biome)}</span></div>
         <div className="terrain-biomes">
@@ -124,6 +134,11 @@ export function StudioTerrainPresetsSection({ layer, onApplyTerrain, onAddTerrai
           <label>{t.terrainSeed}<NumberField label={t.terrainSeed} min={0} max={9999} value={seed} onChange={setSeed}/></label>
           <button aria-label={t.terrainSeed} onClick={() => setSeed(Math.floor(Math.random() * 10000))}><Dices /></button>
         </>}
+      </div>
+      <div className="terrain-row">
+        {!data && <label><input type="checkbox" checked={curved} onChange={e=>setCurved(e.target.checked)}/>{t.terrainCurved}</label>}
+        {!importing && <label><input data-testid="studio-biome-caves" type="checkbox" checked={tunnels}
+          onChange={e=>setTunnels(e.target.checked)}/>{t.terrainCaves}</label>}
       </div>
       {error && <p role="alert" className="text-studio-danger">{t.terrainImageError}</p>}
       <div className="terrain-actions"><button data-testid="studio-terrain-generate" className="terrain-primary" disabled={importing && !heightmap}

@@ -53,7 +53,7 @@ export function probeCharacterGround(
     let drop = hit.distance - GROUND_SKIN + (i ? edgeRise : 0);
     if (sphereRadius > 0) {
       const ground = world.getBody(hit.bodyId);
-      if (ground?.shape.type === 'box' && ground.rotation.x === 0 && ground.rotation.z === 0) {
+      if (ground?.shape.type === 'box' && !ground.surface && ground.rotation.x === 0 && ground.rotation.z === 0) {
         testedBox = hit.bodyId;
         drop = sphereDropToBox(body, sphereRadius, ground, minNormalY);
       }

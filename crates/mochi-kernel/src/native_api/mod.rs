@@ -2,6 +2,7 @@
 // When the `parallel` feature is enabled, lightmap baking and open-world chunk
 // generation parallelize across CPU cores via Rayon with bit-exact WASM parity.
 
+pub use crate::terrain::{Volume,resample};
 mod csg;
 mod lightmap;
 mod mesh;

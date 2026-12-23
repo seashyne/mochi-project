@@ -4,6 +4,7 @@
 mod cache;
 mod compute;
 mod compute_csg;
+mod compute_volume;
 mod deep_link;
 pub mod platform;
 mod project_store;
@@ -91,6 +92,8 @@ pub fn run() {
             mochi_bake_lightmap,
             mochi_build_terrain_mesh,
             mochi_build_terrain_colliders,
+            compute_volume::mochi_volume_mesh,
+            compute_volume::mochi_rotate_voxels,
             mochi_mix_biomes,
             mochi_rasterize_terrain,
             mochi_generate_terrain_chunk,

@@ -1,7 +1,7 @@
 // Pure viewport interaction helpers: terrain sculpt picking, brush cursor hover,
 // and object picking. Extracted so StudioScene can stay within the SRP line ceiling.
 
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { isEditableTerrain } from './terrainTarget';
 import type { StudioObject } from './types';
 import type { TerrainBrush, TerrainData } from './advancedTypes';
@@ -40,6 +40,24 @@ function terrainMeshesOf(entries: Map<string, StudioEntry>, targetId?: string): 
   return out;
 }
 
+function terrainPick(camera:THREE.Camera, targets:THREE.Object3D[], canvas:HTMLCanvasElement,
+  x:number,y:number,id:string|undefined,entries:Map<string,StudioEntry>,brush?:TerrainBrush) {
+  const data=id && entries.get(id)?.data.terrain;
+  if(data && brush && !brush.mode && brush.tool!=='cave') {
+    const level=brush.plane==='manual' ? brush.planeHeight ?? 1 : brush.plane==='auto' ? brush.hitY : undefined;
+    if(level!=null) return pickTerrainFloor(camera,targets[0],canvas,x,y,level*data.voxelHeight,
+      brush.plane==='manual' ? brush.planePitch : 0);
+    if(brush.ignoreWater) {
+      const rect=canvas.getBoundingClientRect();
+      const caster=new THREE.Raycaster();
+      caster.setFromCamera(new THREE.Vector2((x-rect.left)*2/rect.width-1,1-(y-rect.top)*2/rect.height),camera);
+      const hit=caster.intersectObject(targets[0],false)[0];
+      return hit ? {root:targets[0],point:hit.point} : pickTerrainFloor(camera,targets[0],canvas,x,y);
+    }
+  }
+  return pickStudioObject(camera,targets,canvas,x,y) ?? (id ? pickTerrainFloor(camera,targets[0],canvas,x,y) : null);
+}
+
 /** Ray-picks a Terrain object and returns the world-space brush cursor footprint. */
 export function hoverTerrainAt(
   camera: THREE.Camera | null,
@@ -47,18 +65,22 @@ export function hoverTerrainAt(
   canvas: HTMLCanvasElement,
   clientX: number,
   clientY: number,
-  targetId?: string
+  targetId?: string, brush?: TerrainBrush
 ): ReturnType<typeof resolveTerrainBrushHit> {
   if (!camera) return null;
   const targets = terrainMeshesOf(entries, targetId);
   if (targets.length === 0) return null;
-  const pick = pickStudioObject(camera, targets, canvas, clientX, clientY)
-    ?? (targetId ? pickTerrainFloor(camera, targets[0], canvas, clientX, clientY) : null);
+  const pick = terrainPick(camera, targets, canvas, clientX, clientY, targetId, entries, brush);
   const id = pick?.root.userData.id as string | undefined;
   const entry = id ? entries.get(id) : undefined;
   if (!id || !entry || entry.data.type !== 'terrain' || !pick) return null;
   const data = entry.data.terrain ?? createTerrainData();
-  return resolveTerrainBrushHit(entry.mesh, data, pick.point);
+  const hit=resolveTerrainBrushHit(entry.mesh, data, pick.point);
+  if(hit && brush && (data.smooth || brush.plane==='manual' || brush.snapCells===false)) {
+    hit.worldY=pick.point.y;
+    if(brush.snapCells===false) { hit.worldX=pick.point.x; hit.worldZ=pick.point.z; }
+  }
+  return hit;
 }
 
 /** Ray-picks a Terrain object and applies one brush stroke. Returns null on miss. */
@@ -74,8 +96,7 @@ export function sculptTerrainAt(
   if (!camera || !brush) return null;
   const targets = terrainMeshesOf(entries, targetId);
   if (!targets.length) return null;
-  const pick = pickStudioObject(camera, targets, canvas, clientX, clientY)
-    ?? (targetId ? pickTerrainFloor(camera, targets[0], canvas, clientX, clientY) : null);
+  const pick = terrainPick(camera, targets, canvas, clientX, clientY, targetId, entries, brush);
   const id = pick?.root.userData.id as string | undefined;
   const entry = id ? entries.get(id) : undefined;
   if (!id || !entry || entry.data.type !== 'terrain' || !pick) return null;
@@ -84,7 +105,8 @@ export function sculptTerrainAt(
   if (!grid) return null;
   const cell = terrainCellAt(grid, entry.mesh.worldToLocal(pick.point.clone()));
   if (!cell) return null;
-  const nextTerrain = applyTerrainBrush(data, cell.x, cell.z, brush);
+  const hitY=entry.mesh.worldToLocal(pick.point.clone()).y/data.voxelHeight;
+  const nextTerrain = applyTerrainBrush(data, cell.x, cell.z, { ...brush, hitY });
   const cursorHit = resolveTerrainBrushHit(entry.mesh, nextTerrain, pick.point);
   return {
     id,
