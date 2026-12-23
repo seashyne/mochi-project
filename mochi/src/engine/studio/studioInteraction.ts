@@ -2,13 +2,13 @@
 // and object picking. Extracted so StudioScene can stay within the SRP line ceiling.
 
 import * as THREE from 'three';
-import { isEditableTerrain } from './terrainTarget';
+import { isEditableTerrain } from './terrain/target';
 import type { StudioObject } from './types';
-import type { TerrainBrush, TerrainData } from './advancedTypes';
-import { createTerrainData, decodeTerrainGrid, terrainCellAt } from './terrainCodec';
-import { applyTerrainBrush } from './terrainEdit';
-import { resolveTerrainBrushHit } from './terrainWaterAndPhysics';
-import { pickTerrainFloor } from './terrainSelection';
+import type { TerrainBrush, TerrainData } from '../terrain/types';
+import { createTerrainData, decodeTerrainGrid, terrainCellAt } from '../terrain/data/codec';
+import { applyTerrainBrush } from '../terrain/brushes/sculpt';
+import { resolveTerrainBrushHit } from './terrain/hit';
+import { pickTerrainFloor } from './terrain/selection';
 import { pickStudioObject } from './studioViewportInput';
 
 export interface StudioEntry {

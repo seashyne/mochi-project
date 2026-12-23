@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { TERRAIN_MATERIAL_COLORS, type TerrainData } from '@/engine/studio/advancedTypes';
-import { decodeTerrainGrid, terrainMaterialAt } from '@/engine/studio/terrainCodec';
+import { TERRAIN_MATERIAL_COLORS, type TerrainData } from '@/engine/terrain/types';
+import { decodeTerrainGrid, terrainMaterialAt } from '@/engine/terrain/data/codec';
 import { useStudioCopy } from '../useStudioCopy';
 
 /** Render the exact candidate grid once on the confirmation screen. No second WebGL context. */

@@ -4,8 +4,8 @@ import { parseManifestObjects } from '../src/engine/scene/sceneLoader';
 import { collectSpawnPoints, resolveSpawnPoint } from '../src/engine/scene/spawnResolver';
 import { buildPartRigidBody } from '../src/engine/scene/sceneBodies';
 import { PhysicsWorld } from '../src/engine/physics';
-import { buildTerrainBodies } from '../src/engine/studio/terrainBodies';
-import { sampleTerrainWorld } from '../src/engine/studio/terrainWaterAndPhysics';
+import { buildTerrainBodies } from '../src/engine/terrain/collision/bodies';
+import { sampleTerrainWorld } from '../src/engine/terrain/collision/sample';
 
 const file = readFileSync(new URL('../../examples/Lantern-Cove.mochi', import.meta.url), 'utf8');
 const objects = parseManifestObjects(file);

@@ -2,6 +2,8 @@
 
 ## Architecture
 
+[Thai project map](docs/START_HERE.html) · [Terrain modules](mochi/src/engine/terrain/README.md) · [Studio design](mochi/src/design-system/studio/README.md)
+
 ### Split apps (Studio vs Player)
 
 The web client builds as two independent apps that share one engine and one API client:
@@ -161,9 +163,6 @@ The web client builds as two independent apps that share one engine and one API 
 
 ### studioRouting.ts <-> App.tsx
 
-|   |   |
-| - | - |
-
 - `parseStudioRoute(pathname: string, search: string)`: returns `{ isStudio: boolean, mapId: string | null }`.
 - `parsePlayRoute(pathname: string)`: returns `{ isPlay: boolean, mapId: string | null }`.
 - `resolveStudioPath(mapId?: string | null)`: returns `mapId ? '/studio/' + mapId : '/studio'`.
@@ -225,9 +224,9 @@ The web client builds as two independent apps that share one engine and one API 
 ## Advanced Authoring Contracts
 
 - Three new `StudioObjectType` values: `terrain`, `constraint`, `particle`. Payloads live on `obj.terrain` / `obj.constraint` / `obj.particle` and are validated on manifest load.
-- Terrain is a column heightfield (`width`/`depth` <= 64, `height` <= 32) with two RLE strings `"value*count,..."` for heights and material indices. `normalizeTerrainData()` rejects malformed or oversized payloads.
-- Terrain meshes emit only exposed faces (top, bottom, four walls) with per-face vertex colours; `buildTerrainBodies()` greedy-merges equal-height cells into at most 512 static boxes. Terrain rotation is not applied to colliders.
-- Sculpt brushes: `raise`, `lower`, `smooth`, `flatten`, `paint`, `erase`. Each is pure and merged into one undo step via `mergeKey: terrain:<id>`.
+- Shared `engine/terrain` stores up to 64 × 64 × 32 cells per layer. RLE heights and materials can carry optional void masks and local tides. See `data/codec.ts` for validation and serialization.
+- Heightfields use exposed faces and merged collision boxes. Volumes use surface meshes and triangle queries. Only editor input and overlays live in `engine/studio/terrain`.
+- Sculpt brushes: `raise`, `lower`, `smooth`, `flatten`, `paint`, `erase`, `cave`, `water`. Each is pure and merged into one undo step via `mergeKey: terrain:<id>`.
 - Constraints: `weld`, `hinge`, `spring`, `rope`, `rod`. `PhysicsWorld.addConstraint()` registers with `ConstraintSolver`, which runs once per substep after integration and before contact solving. Body ids resolve raw or with `physics_`/`trigger_` loader prefixes.
 - Particle emitters are pooled `THREE.Points`; `AdvancedFeatureRuntime` mounts them in playtest and published play, driven by `WorldAttachment.tick(dt)` on the fixed physics tick.
 - `StudioScene.setTerrainBrush()` switches left-drag from camera orbit to sculpting; `setTerrainEditCallback()` reports each brush stroke to the document.
@@ -278,7 +277,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi/src/components/studio/team/` - Team Create hooks, transport, op helpers and token-only UI
 - `mochi/src/api/studioTeam.ts` - Typed Team Create REST SDK and WebSocket URL builder
 - `mochi-cloud/src/routes/studioTeam.ts` / `src/do/StudioDraftDO.ts` - REST gateway and live room
-- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared modular pure-Rust compute kernel (broadphase, solver, terrain, lightmap, navigation, ugc_audit) and 37-export WASM ABI
+- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared modular pure-Rust compute kernel (broadphase, solver, terrain, lightmap, navigation, ugc_audit) and WASM exports checked by `scripts/build-physics-wasm.mjs`
 - `mochi-native/` - Tauri v2 desktop/Android native host (`cache.rs`, `compute.rs`, `deep_link.rs`, `studio_io.rs`, `platform.rs`)
 - `mochi-cloud/src/routes/social.ts` & `reports.ts` - Real D1 friends, direct messages, trades, and player/map reports
 - `mochi-cloud/src/routes/payments.ts` & `do/movementAudit.ts` - M34 Coin top-ups/DevEx payouts (`0029`) and M36 DO movement-envelope Trust Queue audit

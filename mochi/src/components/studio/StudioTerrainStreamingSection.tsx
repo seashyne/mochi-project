@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { Globe } from 'lucide-react';
-import type { TerrainBiomeId, TerrainData } from '../../engine/studio/advancedTypes';
+import type { TerrainBiomeId, TerrainData } from '../../engine/terrain/types';
 import {
   DEFAULT_TERRAIN_STREAMING,
   normalizeTerrainStreaming,
   type TerrainStreamingConfig
-} from '../../engine/studio/terrainStreamingTypes';
-import { TERRAIN_BIOMES } from '../../engine/studio/terrainBiomesAndWater';
+} from '../../engine/terrain/streaming/config';
+import { TERRAIN_BIOMES } from '../../engine/terrain/generation/biomes';
 
 export interface StudioTerrainStreamingSectionProps {
   data: TerrainData;

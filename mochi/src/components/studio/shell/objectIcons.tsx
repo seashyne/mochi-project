@@ -36,7 +36,7 @@ import {
   IconTruss,
   IconVehicleSeat,
   IconWedge
-} from '../icons';
+} from '@/design-system/studio/icons';
 
 export function objectTypeIcon(type: StudioObjectType, className = 'w-4 h-4'): React.ReactNode {
   switch (type) {

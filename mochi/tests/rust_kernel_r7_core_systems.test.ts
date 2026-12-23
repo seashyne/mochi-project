@@ -11,19 +11,19 @@ import {
   generateStreamChunkData,
   generateStreamChunkDataTypeScript,
   evaluateWorldCell
-} from '../src/engine/studio/terrainStreamingNoise';
-import { generateTerrainChunkWasm } from '../src/engine/studio/terrainWasmOps';
+} from '../src/engine/terrain/streaming/noise';
+import { generateTerrainChunkWasm } from '../src/engine/terrain/compute/brushAndNoise';
 import {
   applyTerrainBrush,
   applyTerrainBrushTypeScript
-} from '../src/engine/studio/terrainEdit';
-import { createTerrainData } from '../src/engine/studio/terrainCodec';
+} from '../src/engine/terrain/brushes/sculpt';
+import { createTerrainData } from '../src/engine/terrain/data/codec';
 import {
   DEFAULT_TERRAIN_STREAMING,
   TERRAIN_TOOLS,
   type TerrainBiomeId,
   type TerrainBrush
-} from '../src/engine/studio/advancedTypes';
+} from '../src/engine/terrain/types';
 import { NavGrid } from '../src/engine/navigation/navGrid';
 import { findPath, findPathTypeScript, pathCost } from '../src/engine/navigation/astar';
 import { findPathWasm } from '../src/engine/navigation/wasmAstar';

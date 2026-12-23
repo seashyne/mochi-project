@@ -2,13 +2,13 @@
 // map stamping, RMB context-menu hook, and < 4px click-vs-orbit selection gating.
 
 import * as THREE from 'three';
-import type { TerrainBrush, TerrainData } from './advancedTypes';
+import type { TerrainBrush, TerrainData } from '../terrain/types';
 import type { StudioObject, StudioVec3 } from './types';
 import { StudioCameraRig, attachStudioPointer, type StudioDragEndMeta } from './studioViewportInput';
-import { modifiedBrush } from './terrainBrushOptions';
-import { createTerrainPointer } from './terrainPointer';
+import { modifiedBrush } from '../terrain/brushes/options';
+import { createTerrainPointer } from './terrain/pointer';
 import { hoverTerrainAt, selectionIdAt } from './studioInteraction';
-import { updateTerrainBrushCursor } from './terrainWaterAndPhysics';
+import { updateTerrainBrushCursor } from './terrain/cursor';
 import { raycastMapSurface, updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
 import type { FaceResizeHandlesController } from './faceResizeHandles';
 import type { TransformUpdate } from './multiTransform';

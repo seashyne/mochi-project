@@ -7,7 +7,7 @@ import type { GizmoMode, GizmoSnapConfig, GizmoSpace } from '../../engine/studio
 import { SceneEnvironment } from '../../engine/environment/SceneEnvironment';
 import type { EnvironmentState } from '../../engine/environment/environmentTypes';
 import { resolveAssetBase } from '../../config/assets';
-import type { TerrainBrush, TerrainData } from '../../engine/studio/advancedTypes';
+import type { TerrainBrush, TerrainData } from '../../engine/terrain/types';
 import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
 import type { StudioObject } from '../../engine/studio/types';
 import { useStudioCanvasPrefs } from './useStudioCanvasPrefs';

@@ -17,7 +17,7 @@ import {
   IconNavUpload,
   IconParticle,
   IconSvcDatabase
-} from './icons';
+} from '../../design-system/studio/icons';
 import type { ProjectSourceFilter } from './useStudioHubProjects';
 
 export type StudioHubSection = 'workspace' | 'templates' | 'projects' | 'analytics' | 'community' | 'account';

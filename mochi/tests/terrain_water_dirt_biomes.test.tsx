@@ -15,25 +15,21 @@ import * as THREE from 'three';
 import {
   DEFAULT_TERRAIN_BRUSH,
   TERRAIN_MATERIALS
-} from '../src/engine/studio/advancedTypes';
+} from '../src/engine/terrain/types';
 import {
   createTerrainData,
   decodeTerrainGrid,
   normalizeTerrainData
-} from '../src/engine/studio/terrainCodec';
-import {
-  fillTerrainMaterial,
-  fillTerrainRegion,
-  generateTerrainBiome,
-  resolveTerrainBrushHit,
-  sampleTerrainWorld,
-  syncTerrainWaterSurface,
-  TERRAIN_BIOMES,
-  updateTerrainBrushCursor
-} from '../src/engine/studio/terrainBiomesAndWater';
+} from '../src/engine/terrain/data/codec';
+import { fillTerrainMaterial, fillTerrainRegion } from '../src/engine/terrain/regions/fill';
+import { generateTerrainBiome, TERRAIN_BIOMES } from '../src/engine/terrain/generation/biomes';
+import { resolveTerrainBrushHit } from '../src/engine/studio/terrain/hit';
+import { sampleTerrainWorld } from '../src/engine/terrain/collision/sample';
+import { syncTerrainWaterSurface } from '../src/engine/terrain/water/surface';
+import { updateTerrainBrushCursor } from '../src/engine/studio/terrain/cursor';
 import { applyMeshAppearance, buildObjectMesh } from '../src/engine/studio/studioMeshBuilder';
-import { buildTerrainBodies } from '../src/engine/studio/terrainBodies';
-import { applyTerrainBrush } from '../src/engine/studio/terrainEdit';
+import { buildTerrainBodies } from '../src/engine/terrain/collision/bodies';
+import { applyTerrainBrush } from '../src/engine/terrain/brushes/sculpt';
 import { AdvancedFeatureRuntime } from '../src/engine/studio/advancedRuntime';
 import { attachWorld } from '../src/engine/scene/attachWorld';
 import { PhysicsWorld, RigidBody } from '../src/engine/physics';

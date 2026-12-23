@@ -1,4 +1,4 @@
-import type { TerrainBrush } from '@/engine/studio/advancedTypes';
+import type { TerrainBrush } from '@/engine/terrain/types';
 import { MountainSnow } from 'lucide-react';
 import { useStudioCopy, terrainLabel } from '../useStudioCopy';
 

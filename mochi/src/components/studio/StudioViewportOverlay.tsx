@@ -10,7 +10,7 @@ import type { GizmoMode, GizmoSnapConfig, GizmoSpace } from '../../engine/studio
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
 import { VIEW_PRESETS } from '../../engine/studio/studioCameraRig';
 import { TerrainHud } from './terrain/TerrainHud';
-import type { TerrainBrush } from '../../engine/studio/advancedTypes';
+import type { TerrainBrush } from '../../engine/terrain/types';
 import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
 import { getMapKitItem } from '../../engine/studio/mapKitCatalog';
 import {
@@ -20,7 +20,7 @@ import {
   IconGizmoScale,
   IconSnapGrid,
   IconWeld
-} from './icons';
+} from '../../design-system/studio/icons';
 
 export interface StudioViewportOverlayProps {
   activeGizmoMode: GizmoMode;

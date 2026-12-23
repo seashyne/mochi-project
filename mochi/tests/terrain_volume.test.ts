@@ -1,18 +1,19 @@
 import { beforeAll, describe, it, expect } from 'vitest';
 import { initWasmPhysics } from '../src/engine/physics/wasmPhysics';
 import { RigidBody, PhysicsWorld } from '../src/engine/physics';
-import { generateTerrainBiome } from '../src/engine/studio/terrainBiomesAndWater';
-import { sampleTerrainWorld } from '../src/engine/studio/terrainWaterAndPhysics';
-import { decodeTerrainGrid, normalizeTerrainData, encodeTerrainGrid } from '../src/engine/studio/terrainCodec';
-import { DEFAULT_TERRAIN_BRUSH as brush, type TerrainData } from '../src/engine/studio/advancedTypes';
+import { generateTerrainBiome } from '../src/engine/terrain/generation/biomes';
+import { sampleTerrainWorld } from '../src/engine/terrain/collision/sample';
+import { decodeTerrainGrid, normalizeTerrainData, encodeTerrainGrid } from '../src/engine/terrain/data/codec';
+import { DEFAULT_TERRAIN_BRUSH as brush, type TerrainData } from '../src/engine/terrain/types';
 import type { StudioObject } from '../src/engine/studio/types';
-import { volumeMesh } from '../src/engine/studio/terrainVolume';
-import { bitsBetween, solidAt } from '../src/engine/studio/terrainVolumeData';
-import { deleteVoxels, transformTerrain } from '../src/engine/studio/terrainTransform';
-import { buildTerrainBodies } from '../src/engine/studio/terrainBodies';
-import { editTide, fillBand } from '../src/engine/studio/terrainLayers';
-import { copyRegion, drainLayer } from '../src/engine/studio/terrainRegions';
-import { applyTerrainBrush } from '../src/engine/studio/terrainEdit';
+import { volumeMesh } from '../src/engine/terrain/meshing/volume';
+import { bitsBetween, solidAt } from '../src/engine/terrain/data/columns';
+import { deleteVoxels, transformTerrain } from '../src/engine/terrain/regions/transform';
+import { buildTerrainBodies } from '../src/engine/terrain/collision/bodies';
+import { editTide } from '../src/engine/terrain/water/levels';
+import { fillBand } from '../src/engine/terrain/regions/heightBand';
+import { copyRegion, drainLayer } from '../src/engine/terrain/regions/operations';
+import { applyTerrainBrush } from '../src/engine/terrain/brushes/sculpt';
 import { parseManifestObjects } from '../src/engine/scene/sceneLoader';
 
 const layer = (terrain:TerrainData):StudioObject=>({

@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { StudioActivityRail, STUDIO_TOOLBOX_TABS } from '../src/components/studio/shell/StudioActivityRail';
 import { StudioEditorShell } from '../src/components/studio/shell/StudioEditorShell';
 import { StudioToolboxPanel } from '../src/components/studio/shell/StudioToolboxPanel';
-import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/studio/advancedTypes';
+import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/terrain/types';
 import { ALL_PANELS, menuActions, ribbonActions } from './shellFixtures';
 
 describe('StudioActivityRail', () => {

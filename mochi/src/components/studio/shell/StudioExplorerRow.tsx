@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Code2, EyeOff, Lock, Plus } from 'lucide-react';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
 import { isBoilerplatePartStub } from '@/engine/studio/scriptTargetHelpers';
-import { IconDelete, IconDuplicate } from '../icons';
+import { IconDelete, IconDuplicate } from '@/design-system/studio/icons';
 import { objectTypeIcon } from './objectIcons';
 
 const HIDE_SWATCH_TYPES = new Set<StudioObjectType>([

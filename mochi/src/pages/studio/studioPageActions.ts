@@ -6,10 +6,11 @@ import type { EnvironmentState } from '../../engine/environment/environmentTypes
 import { environmentPatchForClockTime } from '../../engine/environment/timeOfDay';
 import type { StudioObject, StudioObjectType } from '../../engine/studio/types';
 import { isSharedFieldKey } from '../../engine/studio/sharedPropertyFields';
-import type { TerrainBiomeId, TerrainData, TerrainMaterialId } from '../../engine/studio/advancedTypes';
-import { terrainTarget } from '../../engine/studio/terrainTarget';
-import { createTerrainData } from '../../engine/studio/terrainCodec';
-import { fillTerrainMaterial, generateTerrainBiome } from '../../engine/studio/terrainBiomesAndWater';
+import type { TerrainBiomeId, TerrainData, TerrainMaterialId } from '../../engine/terrain/types';
+import { terrainTarget } from '../../engine/studio/terrain/target';
+import { createTerrainData } from '../../engine/terrain/data/codec';
+import { fillTerrainMaterial } from '../../engine/terrain/regions/fill';
+import { generateTerrainBiome } from '../../engine/terrain/generation/biomes';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
 import { isTauri } from '../../native/tauriBridge';
 import {

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ClipboardPaste, Copy, Move, Scissors, Trash2 } from 'lucide-react';
-import { transformTerrain, deleteVoxels } from '@/engine/studio/terrainTransform';
-import { fillBand } from '@/engine/studio/terrainLayers';
+import { transformTerrain, deleteVoxels } from '@/engine/terrain/regions/transform';
+import { fillBand } from '@/engine/terrain/regions/heightBand';
 import { TerrainTransformTools, TerrainHeightBand } from './TerrainTransformTools';
-import type { TerrainData } from '@/engine/studio/advancedTypes';
-import type { TerrainRect } from '@/engine/studio/terrainBrushOptions';
-import { clampRect, copyRegion, editRegion, type Clip } from '@/engine/studio/terrainRegions';
+import type { TerrainData } from '@/engine/terrain/types';
+import type { TerrainRect } from '@/engine/terrain/brushes/options';
+import { copyRegion, editRegion, type Clip } from '@/engine/terrain/regions/operations';
+import { clampRect } from '@/engine/terrain/regions/bounds';
 import { useStudioCopy } from '../useStudioCopy';
 import type { StudioTerrainToolsProps } from '../StudioTerrainTools';
 import { Axes, Materials, TerrainRange } from './TerrainFields';

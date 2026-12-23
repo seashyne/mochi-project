@@ -30,7 +30,7 @@ import {
   IconTruss,
   IconUngroupParts,
   IconWeld
-} from '../icons';
+} from '@/design-system/studio/icons';
 import { RibbonButton, RibbonDivider, RibbonGroup } from './ribbonPrimitives';
 import { BRUSHES, GIZMO_TOOLS, PART_MENU, PartMenuButton } from './ribbonCatalog';
 import type { StudioRibbonActions } from './ribbonTypes';

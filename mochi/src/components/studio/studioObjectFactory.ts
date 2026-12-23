@@ -1,7 +1,7 @@
 // Factory and naming helpers for new Studio objects created from Explorer, Ribbon, or Commands.
 import { OBJECT_TYPE_DEFAULTS, type StudioObject, type StudioObjectType } from '../../engine/studio/types';
 import { AUTO_SCRIPTED_TYPES } from '../../engine/studio/scriptTargetHelpers';
-import { createTerrainData } from '../../engine/studio/terrainCodec';
+import { createTerrainData } from '../../engine/terrain/data/codec';
 import { DEFAULT_CONSTRAINT, DEFAULT_PARTICLE } from '../../engine/studio/advancedTypes';
 import { DEFAULT_SOUND } from '../../engine/studio/soundTypes';
 import { DEFAULT_LIGHT } from '../../engine/studio/lightTypes';

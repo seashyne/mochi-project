@@ -1,6 +1,6 @@
 // Isometric starter scenes share the same palette as their Explorer objects.
 import React from 'react';
-import { T, solid } from './icons/iconTokens';
+import { T, solid } from '../../design-system/studio/icons/iconTokens';
 
 function Tile({ x, y, size, color }: { x: number; y: number; size: number; color: string }): React.ReactElement {
   return (

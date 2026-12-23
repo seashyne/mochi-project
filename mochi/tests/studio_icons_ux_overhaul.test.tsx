@@ -11,7 +11,7 @@ import { SERVICE_ICONS } from '../src/components/studio/shell/StudioExplorerServ
 import { objectTypeIcon } from '../src/components/studio/shell/objectIcons';
 import { StudioTerrainTools } from '../src/components/studio/StudioTerrainTools';
 import { StudioViewportOverlay } from '../src/components/studio/StudioViewportOverlay';
-import { DEFAULT_TERRAIN_BRUSH, TERRAIN_MATERIAL_COLORS } from '../src/engine/studio/advancedTypes';
+import { DEFAULT_TERRAIN_BRUSH, TERRAIN_MATERIAL_COLORS } from '../src/engine/terrain/types';
 import { ALL_PANELS, part, ribbonActions } from './shellFixtures';
 
 describe('Studio custom duotone/isometric iconography & UX overhaul', () => {

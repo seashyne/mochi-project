@@ -8,7 +8,7 @@ import {
   IconNavOutput,
   IconNavProperties,
   IconNavViewport
-} from '../icons';
+} from '@/design-system/studio/icons';
 import { PANEL_METADATA } from './layoutDefaults';
 import type { StudioPanelId } from './layoutTypes';
 

@@ -1,6 +1,6 @@
 import React from 'react';
-import type { TerrainBiomeId } from '@/engine/studio/advancedTypes';
-import { TERRAIN_MATERIAL_COLORS as palette } from '@/engine/studio/advancedTypes';
+import type { TerrainBiomeId } from '@/engine/terrain/types';
+import { TERRAIN_MATERIAL_COLORS as palette } from '@/engine/terrain/types';
 
 // Original miniature landscapes. Pigments come from the same palette as the mesh.
 export function Landscape({ id }: { id: TerrainBiomeId }) {

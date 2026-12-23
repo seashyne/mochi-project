@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { TERRAIN_BIOMES } from '@/engine/studio/terrainBiomesAndWater';
-import { TERRAIN_MATERIALS, type TerrainData, type TerrainBiomeId } from '@/engine/studio/advancedTypes';
+import { TERRAIN_BIOMES } from '@/engine/terrain/generation/biomes';
+import { TERRAIN_MATERIALS, type TerrainData, type TerrainBiomeId } from '@/engine/terrain/types';
 import { MATERIAL_PRESETS } from '@/engine/materials/materialPresets';
-import { terrainTextures } from '@/engine/studio/terrainTexture';
-import { defaultPalette } from '@/engine/studio/terrainVolume';
-import { editTide } from '@/engine/studio/terrainLayers';
-import { normalizeTerrainStreaming } from '@/engine/studio/terrainStreamingTypes';
+import { terrainTextures } from '@/engine/terrain/materials/textures';
+import { defaultPalette } from '@/engine/terrain/meshing/volume';
+import { editTide } from '@/engine/terrain/water/levels';
+import { normalizeTerrainStreaming } from '@/engine/terrain/streaming/config';
 import { terrainLabel, useStudioCopy } from '../useStudioCopy';
 import type { StudioTerrainToolsProps } from '../StudioTerrainTools';
 import { TerrainRange } from './TerrainFields';

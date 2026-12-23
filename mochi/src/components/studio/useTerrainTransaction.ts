@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
-import type { TerrainData } from '@/engine/studio/advancedTypes';
+import type { TerrainData } from '@/engine/terrain/types';
 import type { StudioObject } from '@/engine/studio/types';
 import type { StudioScene } from '@/engine/studio/studioScene';
-import { sampleTerrainWorld } from '@/engine/studio/terrainWaterAndPhysics';
-import { isEditableTerrain } from '@/engine/studio/terrainTarget';
+import { sampleTerrainWorld } from '@/engine/terrain/collision/sample';
+import { isEditableTerrain } from '@/engine/studio/terrain/target';
 import type { StudioPatchHistoryApi } from './useStudioPatchHistory';
 import { createStudioObjectInstance } from './studioObjectFactory';
 

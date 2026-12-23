@@ -10,7 +10,7 @@ import {
   IconDuplicate,
   IconGroupParts,
   IconUngroupParts
-} from '../icons';
+} from '@/design-system/studio/icons';
 
 const ACTION =
   'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] text-[11px] font-medium text-studio-muted hover:text-studio-text hover:bg-studio-card/85 transition-studio-transform duration-fast ease-studio-out shrink-0';

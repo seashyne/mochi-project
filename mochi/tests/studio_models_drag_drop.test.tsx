@@ -14,7 +14,7 @@ import {
   setStudioDropPayload
 } from '../src/components/studio/studioDragDrop';
 import { COMMUNITY_STARTER_PREFABS } from '../src/components/studio/toolboxCommunityPrefabs';
-import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/studio/advancedTypes';
+import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/terrain/types';
 import type { StudioObject } from '../src/engine/studio/types';
 
 describe('StudioModelsPanel', () => {

@@ -19,7 +19,7 @@ import {
   IconSvcSound,
   IconSvcTest,
   IconSvcWorkspace
-} from '../icons';
+} from '@/design-system/studio/icons';
 
 const sz = 'w-4 h-4';
 

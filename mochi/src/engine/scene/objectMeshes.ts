@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { StudioObject } from '../studio/types';
-import { buildTerrainGeometry, createTerrainMaterial } from '../studio/terrainMesh';
-import { syncTerrainWaterSurface } from '../studio/terrainWaterAndPhysics';
+import { buildTerrainGeometry, createTerrainMaterial } from '../terrain/meshing/geometry';
+import { syncTerrainWaterSurface } from '../terrain/water/surface';
 import {
   buildCornerWedgeGeometry,
   buildCsgBufferGeometry,

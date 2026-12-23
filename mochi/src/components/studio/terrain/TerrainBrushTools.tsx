@@ -1,5 +1,5 @@
 import { Box, Circle, Cylinder } from 'lucide-react';
-import type { TerrainData } from '@/engine/studio/advancedTypes';
+import type { TerrainData } from '@/engine/terrain/types';
 import type { StudioTerrainToolsProps } from '../StudioTerrainTools';
 import { useStudioCopy } from '../useStudioCopy';
 import { Materials, TerrainRange } from './TerrainFields';

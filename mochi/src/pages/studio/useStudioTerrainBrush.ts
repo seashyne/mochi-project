@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioDocumentApi } from '@/components/studio/useStudioDocument';
-import { terrainTarget } from '@/engine/studio/terrainTarget';
-import { DEFAULT_TERRAIN_BRUSH, type TerrainBrush, type TerrainData } from '@/engine/studio/advancedTypes';
+import { terrainTarget } from '@/engine/studio/terrain/target';
+import { DEFAULT_TERRAIN_BRUSH, type TerrainBrush, type TerrainData } from '@/engine/terrain/types';
 
 export function useStudioTerrainBrush({ objects, selectedId, commitTerrain }: StudioDocumentApi) {
   const [brush, setBrush] = useState<TerrainBrush>(DEFAULT_TERRAIN_BRUSH);

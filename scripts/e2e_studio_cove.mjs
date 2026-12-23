@@ -7,7 +7,7 @@ import { launchBrowser, resolveServerPort, startViteApp, waitForHttp, sampleCanv
 
 const file = resolve('examples/Lantern-Cove.mochi');
 const source = JSON.parse(readFileSync(file, 'utf8'));
-const output = resolve('artifacts/studio-26.1.31');
+const output = resolve('artifacts/studio-26.1.32');
 mkdirSync(output, {recursive:true});
 const port = await resolveServerPort();
 const url = 'http://127.0.0.1:' + port + '/';

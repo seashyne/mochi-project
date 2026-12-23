@@ -21,7 +21,7 @@ import {
 } from '../../pages/studio/studioArchiveIo';
 import { generateMapId } from '../../routes/studioRouting';
 import { useStudioPreferences } from '../../store/useStudioPreferences';
-import { IconFolder } from './icons';
+import { IconFolder } from '../../design-system/studio/icons';
 import { ProjectSnapshotsTab, SavedProjectsTab } from './StudioProjectManagerTabs';
 
 export interface StudioProjectManagerModalProps {

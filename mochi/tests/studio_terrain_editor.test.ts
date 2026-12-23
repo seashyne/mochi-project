@@ -1,16 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initWasmPhysics } from '../src/engine/physics/wasmPhysics';
-import { DEFAULT_TERRAIN_BRUSH as base, TERRAIN_TOOLS } from '../src/engine/studio/advancedTypes';
-import { generateTerrainBiome } from '../src/engine/studio/terrainBiomesAndWater';
-import { decodeTerrainGrid, encodeTerrainGrid } from '../src/engine/studio/terrainCodec';
-import { applyTerrainBrush, applyTerrainBrushTypeScript } from '../src/engine/studio/terrainEdit';
-import { modifiedBrush } from '../src/engine/studio/terrainBrushOptions';
-import { mixBiomesReference, mixBiomesWasm, blendTerrain } from '../src/engine/studio/terrainBlend';
-import { dragTerrainRect } from '../src/engine/studio/terrainPointer';
-import { clampRect, copyRegion, drainLayer, editRegion, replaceRegion } from '../src/engine/studio/terrainRegions';
-import { rasterizeReference, rasterizeWasm, terrainFromPixels } from '../src/engine/studio/terrainImage';
-import { applyTerrainBrushWasm } from '../src/engine/studio/terrainWasmOps';
-import { sampleTerrainWorld } from '../src/engine/studio/terrainWaterAndPhysics';
+import { DEFAULT_TERRAIN_BRUSH as base, TERRAIN_TOOLS } from '../src/engine/terrain/types';
+import { generateTerrainBiome } from '../src/engine/terrain/generation/biomes';
+import { decodeTerrainGrid, encodeTerrainGrid } from '../src/engine/terrain/data/codec';
+import { applyTerrainBrush, applyTerrainBrushTypeScript } from '../src/engine/terrain/brushes/sculpt';
+import { modifiedBrush } from '../src/engine/terrain/brushes/options';
+import { mixBiomesReference, mixBiomesWasm, blendTerrain } from '../src/engine/terrain/generation/blend';
+import { dragTerrainRect } from '../src/engine/studio/terrain/pointer';
+import { copyRegion, drainLayer, editRegion, replaceRegion } from '../src/engine/terrain/regions/operations';
+import { clampRect } from '../src/engine/terrain/regions/bounds';
+import { rasterizeReference, rasterizeWasm, terrainFromPixels } from '../src/engine/terrain/generation/heightmap';
+import { applyTerrainBrushWasm } from '../src/engine/terrain/compute/brushAndNoise';
+import { sampleTerrainWorld } from '../src/engine/terrain/collision/sample';
 
 beforeAll(async () => { expect(await initWasmPhysics()).toBe(true); });
 

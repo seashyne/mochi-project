@@ -2,7 +2,7 @@
 
 import type { StudioObjectType } from '@/engine/studio/types';
 import type { GizmoMode, GizmoSpace } from '@/engine/studio/transformGizmo';
-import type { TerrainBrush } from '@/engine/studio/advancedTypes';
+import type { TerrainBrush } from '@/engine/terrain/types';
 import type { AlignAxis, AlignMode } from '@/engine/studio/partAlignOps';
 
 export interface StudioPartOpsActions {

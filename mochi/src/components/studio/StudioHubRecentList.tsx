@@ -8,7 +8,7 @@ import type { StudioProjectDraft } from '../../api/studioDrafts';
 import { useI18n } from '../../i18n/context';
 import { formatProjectSize } from '../../pages/studio/studioArchiveIo';
 import type { HubViewMode } from '../../store/useStudioPreferences';
-import { IconFolder } from './icons';
+import { IconFolder } from '../../design-system/studio/icons';
 
 export interface StudioHubRecentListProps {
   drafts: StudioProjectDraft[];

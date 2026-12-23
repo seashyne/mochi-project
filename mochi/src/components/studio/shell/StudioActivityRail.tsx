@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { useStudioCopy } from '../useStudioCopy';
-import { IconModels, IconLandscape, IconSwatches } from '../icons/StudioLibraryIcons';
+import { IconModels, IconLandscape, IconSwatches } from '@/design-system/studio/icons/StudioLibraryIcons';
 import type { StudioPanelName } from './ribbonTypes';
 import type { StudioToolboxTab } from './StudioToolboxPanel';
 

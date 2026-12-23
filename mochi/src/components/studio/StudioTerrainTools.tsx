@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { BoxSelect, Scaling, PaintBucket, Waves, PenLine, Mountain, Blend, Paintbrush,
   AlignVerticalJustifyCenter, Eraser, Droplets, MountainSnow, Layers3 } from 'lucide-react';
 import type { StudioObject } from '@/engine/studio/types';
-import { drainLayer } from '@/engine/studio/terrainRegions';
-import { terrainTarget } from '@/engine/studio/terrainTarget';
+import { drainLayer } from '@/engine/terrain/regions/operations';
+import { terrainTarget } from '@/engine/studio/terrain/target';
 import { CONSTRAINT_KINDS, type ConstraintKind, type TerrainBiomeId, type TerrainBrush,
   type TerrainData, type TerrainMaterialId } from '@/engine/studio/advancedTypes';
 import { useStudioCopy } from './useStudioCopy';

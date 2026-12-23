@@ -12,8 +12,8 @@ import {
   IconNavScripts,
   IconNavUpload,
   IconSvcWorkspace,
-} from '../icons';
-import { IconModels, IconLandscape, IconSwatches } from '../icons/StudioLibraryIcons';
+} from '@/design-system/studio/icons';
+import { IconModels, IconLandscape, IconSwatches } from '@/design-system/studio/icons/StudioLibraryIcons';
 import { StudioAssetLibraryPanel } from '../assets/StudioAssetLibraryPanel';
 import { StudioObjectPalette } from '../StudioObjectPalette';
 import { StudioPublicToolboxPanel } from '../StudioPublicToolboxPanel';
@@ -22,7 +22,7 @@ import { StudioMaterialLibraryPanel, type MaterialSelection } from '../StudioMat
 import { StudioServerScriptsPanel } from '../StudioServerScriptsPanel';
 import { StudioModelImport } from '../StudioModelImport';
 import { StudioMapDesignerPanel } from '../StudioMapDesignerPanel';
-import { isEditableTerrain } from '@/engine/studio/terrainTarget';
+import { isEditableTerrain } from '@/engine/studio/terrain/target';
 import { getMapKitItem } from '@/engine/studio/mapKitCatalog';
 import { useStudioCopy } from '../useStudioCopy';
 import { StudioModelsPanel } from '../StudioModelsPanel';

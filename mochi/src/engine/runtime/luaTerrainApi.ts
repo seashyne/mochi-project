@@ -10,17 +10,14 @@ import {
   type TerrainBiomeId,
   type TerrainData,
   type TerrainMaterialId
-} from '../studio/advancedTypes';
-import { createTerrainData, decodeTerrainGrid, encodeTerrainGrid } from '../studio/terrainCodec';
-import { carveTerrainTunnel } from '../studio/terrainCaveMesh';
-import { buildTerrainGeometry, createTerrainMaterial } from '../studio/terrainMesh';
-import {
-  fillTerrainMaterial,
-  fillTerrainRegion,
-  generateTerrainBiome,
-  sampleTerrainWorld,
-  syncTerrainWaterSurface
-} from '../studio/terrainBiomesAndWater';
+} from '../terrain/types';
+import { createTerrainData, decodeTerrainGrid, encodeTerrainGrid } from '../terrain/data/codec';
+import { carveTerrainTunnel } from '../terrain/brushes/tunnel';
+import { buildTerrainGeometry, createTerrainMaterial } from '../terrain/meshing/geometry';
+import { fillTerrainMaterial, fillTerrainRegion } from '../terrain/regions/fill';
+import { generateTerrainBiome } from '../terrain/generation/biomes';
+import { sampleTerrainWorld } from '../terrain/collision/sample';
+import { syncTerrainWaterSurface } from '../terrain/water/surface';
 import type { LiveNode } from './liveNode';
 import type { RuntimeApiDeps } from './luaNodeApi';
 import { defineAlias } from './luaProxyUtils';

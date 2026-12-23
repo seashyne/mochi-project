@@ -8,11 +8,12 @@ import { TransformGizmoController, GizmoMode, GizmoSpace, GizmoTransformEvent, G
 import { SelectionOverlay } from './selectionOverlay';
 import { StudioCameraRig } from './studioViewportInput';
 import { captureRendererThumbnail } from './studioInteraction';
-import { bindRegionHandles, regionHandles, regionBusy } from './terrainHandles';
-import { previewRegion, animateTerrainWater, updateTerrainBrushCursor } from './terrainSelection';
+import { bindRegionHandles, regionHandles, regionBusy } from './terrain/handles';
+import { previewRegion, syncTerrainOverlay } from './terrain/selection';
+import { animateTerrainWater } from '../terrain/water/surface';
 import type { TransformUpdate } from './multiTransform';
 import { GizmoTransformBroker } from './gizmoBroker';
-import type { TerrainBrush, TerrainData } from './advancedTypes';
+import type { TerrainBrush, TerrainData } from '../terrain/types';
 import { frameObjects, frameSelectionOrWorkspace } from './sceneFraming';
 import { StudioSceneFxManager, applyViewportPreferences, type StudioViewportPrefsInput } from './studioSceneFx';
 import { raycastMapSurface, updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
@@ -115,8 +116,7 @@ export class StudioScene {
     const changed = Boolean(this.brush) !== Boolean(brush);
     this.brush = brush;
     if (changed) this.selectObjects(this.selectedIds, true);
-    previewRegion(this.scene, this.objectEntries.get(brush?.targetId ?? ''), brush);
-    if (!brush || brush.mode) updateTerrainBrushCursor(this.scene, null, null);
+    syncTerrainOverlay(this.scene, this.objectEntries.get(brush?.targetId ?? ''), brush);
   }
   public setMapPlacement(config: MapPlacementConfig | null): void {
     this.mapPlacement = config;

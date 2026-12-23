@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Plus, Stamp, UploadCloud } from 'lucide-react';
 import { FavoriteButton, LibraryEmpty, LibraryFilters, useLibrary } from './StudioLibraryControls';
-import { StudioModelPreview } from './icons/StudioModelPreview';
+import { StudioModelPreview } from './StudioModelPreview';
 import { useStudioCopy } from './useStudioCopy';
 import { defaultApiClient } from '@/api/client';
 import { MAP_KIT_CATALOG, type MapKitItem } from '@/engine/studio/mapKitCatalog';

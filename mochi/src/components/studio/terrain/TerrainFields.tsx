@@ -1,5 +1,5 @@
 import React from 'react';
-import { TERRAIN_MATERIAL_COLORS, TERRAIN_MATERIALS, type TerrainMaterialId, type TerrainData } from '@/engine/studio/advancedTypes';
+import { TERRAIN_MATERIAL_COLORS, TERRAIN_MATERIALS, type TerrainMaterialId, type TerrainData } from '@/engine/terrain/types';
 import { terrainLabel, useStudioCopy } from '../useStudioCopy';
 
 type Field = { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void };

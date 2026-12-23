@@ -1,7 +1,7 @@
 {
   "name": "mochi-project",
   "private": true,
-  "version": "0.2.42",
+  "version": "0.2.43",
   "description": "Mochi Project - Independent Web-First Gaming and Creator-Publishing Platform",
   "workspaces": [
     "mochi",

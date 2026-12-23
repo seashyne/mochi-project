@@ -14,7 +14,7 @@ import {
   computeRotateSelection90Updates,
   computeSnapSelectionGridUpdates
 } from '../src/engine/studio/mapLayoutOps';
-import { createTerrainData } from '../src/engine/studio/terrainCodec';
+import { createTerrainData } from '../src/engine/terrain/data/codec';
 import { StudioMapDesignerPanel } from '../src/components/studio/StudioMapDesignerPanel';
 import { StudioMapMinimap } from '../src/components/studio/StudioMapMinimap';
 import type { StudioObject } from '../src/engine/studio/types';

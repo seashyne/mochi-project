@@ -1,6 +1,6 @@
 import { useOptionalI18n } from '@/i18n/context';
 import { enStudio } from '@/i18n/locales/enStudio';
-import type { TerrainBiomeId, TerrainMaterialId, TerrainTool } from '@/engine/studio/advancedTypes';
+import type { TerrainBiomeId, TerrainMaterialId, TerrainTool } from '@/engine/terrain/types';
 
 export function useStudioCopy() {
   return useOptionalI18n()?.t.studio ?? enStudio;

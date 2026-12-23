@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { Box, ChevronDown } from 'lucide-react';
 import type { StudioObjectType } from '@/engine/studio/types';
 import type { GizmoMode } from '@/engine/studio/transformGizmo';
-import type { TerrainTool } from '@/engine/studio/advancedTypes';
+import type { TerrainTool } from '@/engine/terrain/types';
 import {
   IconAgent,
   IconBlock,
@@ -34,7 +34,7 @@ import {
   IconTool,
   IconVehicleSeat,
   IconWedge
-} from '../icons';
+} from '@/design-system/studio/icons';
 
 const sz = 'w-[22px] h-[22px]';
 

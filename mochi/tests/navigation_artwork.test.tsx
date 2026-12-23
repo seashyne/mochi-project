@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as portalIcons from '../src/components/portalIcons';
 import { TemplatePreviewGraphic } from '../src/components/studio/TemplatePreviewGraphic';
 import { STUDIO_TEMPLATES } from '../src/components/studio/templates/studioTemplates';
-import * as chrome from '../src/components/studio/icons/StudioChromeIcons';
+import * as chrome from '../src/design-system/studio/icons/StudioChromeIcons';
 
 describe('Navigation artwork', () => {
   it('keeps the portal rail scalable and inherits the current link colour', () => {

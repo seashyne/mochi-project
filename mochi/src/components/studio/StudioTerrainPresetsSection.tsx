@@ -1,14 +1,15 @@
 // Biome presets and local raster import use the same layer replacement transaction.
 import { useEffect, useRef, useState } from 'react';
 import { Dices, ImageUp, MountainSnow, Plus, Trash2 } from 'lucide-react';
-import { TERRAIN_BIOMES, generateTerrainBiome } from '@/engine/studio/terrainBiomesAndWater';
-import { readTerrainImage, terrainFromPixels } from '@/engine/studio/terrainImage';
-import { blendTerrain } from '@/engine/studio/terrainBlend';
-import { isVolume, volumeMeshAsync } from '@/engine/studio/terrainVolume';
-import { carveTunnels } from '@/engine/studio/terrainLayers';
+import { TERRAIN_BIOMES, generateTerrainBiome } from '@/engine/terrain/generation/biomes';
+import { readTerrainImage, terrainFromPixels } from '@/engine/terrain/generation/heightmap';
+import { blendTerrain } from '@/engine/terrain/generation/blend';
+import { isVolume, volumeMeshAsync } from '@/engine/terrain/meshing/volume';
+import { carveTunnels } from '@/engine/terrain/generation/tunnels';
 import { TerrainPreview } from './terrain/TerrainPreview';
-import { editRegion, replaceRegion, clampRect } from '@/engine/studio/terrainRegions';
-import type { TerrainBiomeId, TerrainData } from '@/engine/studio/advancedTypes';
+import { editRegion, replaceRegion } from '@/engine/terrain/regions/operations';
+import { clampRect } from '@/engine/terrain/regions/bounds';
+import type { TerrainBiomeId, TerrainData } from '@/engine/terrain/types';
 import type { StudioObject } from '@/engine/studio/types';
 import { terrainLabel, useStudioCopy } from './useStudioCopy';
 import { Landscape } from './terrain/TerrainArtwork';

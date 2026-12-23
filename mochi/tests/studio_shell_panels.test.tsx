@@ -15,7 +15,7 @@ import { StudioToolboxPanel } from '../src/components/studio/shell/StudioToolbox
 import { PropertyGroupsView } from '../src/components/studio/shell/propertyControls';
 import type { StudioLogEntry } from '../src/components/studio/shell/useStudioSystemLog';
 import { STARTER_ENVIRONMENT } from '../src/engine/environment/environmentTypes';
-import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/studio/advancedTypes';
+import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/terrain/types';
 import { part, plain } from './shellFixtures';
 
 describe('Studio properties dock', () => {
