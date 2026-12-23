@@ -15,6 +15,13 @@ materials, environment settings and scripts are outside this build.
 
 ## Native portal
 
+The player starts with a dedicated sign-in screen that fills the app window.
+Browse as guest opens Home. Opening sign-in from another page keeps its game,
+profile and search state. Back or Escape returns without signing in. Completing
+sign-in returns to the same page with the new session. Sign-up and email-code
+login share the same full-window layout. The main navigation stays hidden
+until the player leaves this screen.
+
 The portal shares the web Player's explorer art, typography and theme presets.
 Desktop uses a sidebar and responsive catalog grid. Android puts Home, Explore,
 Friends, Messages and More on the bottom bar. It supports both orientations.
@@ -28,7 +35,7 @@ The app saves the language, reduced motion, target frame rate, FPS display,
 camera and light or dark mode in its data directory. Store presets apply for
 the current session.
 
-## Player menus in 0.3.2
+## Player menus in 0.3.3
 
 | Section | Coverage |
 | --- | --- |
@@ -82,6 +89,8 @@ build. Normal builds have no endpoint override.
     corresponding `.exe` file.
 - Android debug APK from Linux
   - Use an Android 8.0+ device with Vulkan support and install SDK platform/build-tools 36 and NDK 27.2.12479018.
+  - Use a JDK with `javac` on PATH or set `JAVA_HOME` (tested on JDK 21).
+    `PlayerActivity.java` passes keyboard options to Android while Rust draws the UI.
   - Add Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
   - Have a standard Android debug keystore at `~/.android/debug.keystore` or
     point `ANDROID_DEBUG_KEYSTORE` to one.

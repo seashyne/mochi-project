@@ -13,8 +13,11 @@ pub(super) fn field(
     caption: &str,
     value: &mut String,
     mut eye: Option<&mut bool>,
+    tight: bool,
 ) -> Response {
-    ui.label(title(caption, 14.));
+    if !tight {
+        ui.label(title(caption, 14.));
+    }
     let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 48.), Sense::hover());
     let secret = eye.is_some();
     let edit = Rect::from_min_max(
@@ -26,6 +29,7 @@ pub(super) fn field(
         edit,
         TextEdit::singleline(value)
             .id(egui::Id::unique(("login-field", secret)))
+            .hint_text(if tight { caption } else { "" })
             .frame(egui::Frame::NONE)
             .align(egui::Align2::LEFT_CENTER)
             .char_limit(if secret { 256 } else { 254 })
@@ -109,11 +113,16 @@ pub(super) fn field_secret(
     theme: &Palette,
     caption: &str,
     value: &mut String,
+    tight: bool,
 ) -> Response {
-    ui.label(title(caption, 14.));
+    if !tight {
+        ui.label(title(caption, 14.));
+    }
     ui.add_sized(
         [ui.available_width(), 46.],
         TextEdit::singleline(value)
+            .id(egui::Id::unique("login-otp"))
+            .hint_text(if tight { caption } else { "" })
             .char_limit(10)
             .password(true)
             .background_color(theme.rail),

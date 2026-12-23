@@ -124,8 +124,14 @@ impl Member {
         self.feedback = None;
     }
 
-    pub(super) fn account_is_registering(&self) -> bool {
-        self.account.register
+    pub(super) fn login_busy(&self) -> bool {
+        self.action.is_pending()
+    }
+
+    pub(super) fn dismiss_login(&mut self) {
+        self.account.clear_secrets();
+        self.account.login_name.clear();
+        self.feedback = None;
     }
 
     pub(super) fn start_registration(&mut self) {

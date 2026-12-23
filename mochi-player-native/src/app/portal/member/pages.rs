@@ -5,10 +5,6 @@ use eframe::egui::Ui;
 impl App {
     pub(in crate::app::portal) fn portal_member(&mut self, ui: &mut Ui, page: Page) {
         let l = lang(ui);
-        if page == Page::Account && !self.portal.member.signed_in() {
-            self.login_page(ui);
-            return;
-        }
         super::super::brand::page_title(ui, page, &self.portal.appearance.palette());
         ui.add_space(10.0);
         if let Some(feedback) = &self.portal.member.feedback {
@@ -23,7 +19,6 @@ impl App {
             ui.label(l.required());
             if ui.button(l.sign_in()).clicked() {
                 self.portal.goto(Page::Account);
-                self.portal.after_login = Some(page);
             }
             return;
         }
@@ -35,7 +30,6 @@ impl App {
             && controls(ui, true, l.sign_in())
         {
             self.portal.goto(Page::Account);
-            self.portal.after_login = Some(page);
             return;
         }
         match page {

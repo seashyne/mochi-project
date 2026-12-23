@@ -1,4 +1,5 @@
 translations! {
+    guest: "ข้ามไปดูเกม", "Browse as guest", "ゲストで見る", "游客浏览", "Mode tamu";
     sign_in: "เข้าสู่ระบบ", "Sign in", "ログイン", "登录", "Masuk";
     sign_up: "สมัครสมาชิก", "Sign up", "新規登録", "注册", "Daftar";
     welcome: "ยินดีต้อนรับกลับ", "Welcome back", "おかえりなさい", "欢迎回来", "Selamat kembali";

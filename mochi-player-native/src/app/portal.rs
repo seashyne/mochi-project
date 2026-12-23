@@ -1,4 +1,5 @@
 mod art;
+mod auth;
 mod brand;
 mod cards;
 mod home;
@@ -16,6 +17,7 @@ mod worlds;
 
 use super::{background, App};
 use crate::catalog::Game;
+use auth::LoginOrigin;
 use eframe::egui::{self, Context, Rect, Ui};
 use page::Page;
 use std::path::PathBuf;
@@ -24,7 +26,7 @@ use theme::Palette;
 pub(super) struct Portal {
     page: Page,
     transition: motion::Transition,
-    after_login: Option<Page>,
+    login: Option<LoginOrigin>,
     profile_origin: Option<(Page, Option<Game>, Option<String>)>,
     member: member::Member,
     counts: member::Counts,
@@ -43,7 +45,7 @@ impl Portal {
         Self {
             page: Page::Home,
             transition: Default::default(),
-            after_login: None,
+            login: Some(LoginOrigin::Launch),
             profile_origin: None,
             member: member::Member::default(),
             counts: member::Counts::default(),
@@ -60,13 +62,17 @@ impl Portal {
         self.member.poll(ctx);
         self.counts.poll();
         if !was_signed_in && self.member.signed_in() {
-            if let Some(page) = self.after_login.take() {
-                self.goto(page);
-            }
+            self.login = None;
         }
         if was_signed_in && !self.member.signed_in() {
             self.profile_origin = None;
             self.appearance.clear_preset(ctx);
+            if self.page == Page::Account {
+                self.page = Page::Home;
+                self.login = Some(LoginOrigin::Launch);
+            } else {
+                self.login = Some(LoginOrigin::Portal);
+            }
         }
     }
 
@@ -98,8 +104,13 @@ impl Portal {
     }
 
     fn goto(&mut self, page: Page) {
+        if page == Page::Account && !self.member.signed_in() {
+            // Leave the page, game and profile history underneath the sign-in screen intact.
+            self.login = Some(LoginOrigin::Portal);
+            return;
+        }
         self.profile_origin = None;
-        self.after_login = None;
+        self.login = None;
         self.member.reset_view();
         self.page = page;
         self.detail = None;
@@ -110,6 +121,10 @@ impl App {
     pub(super) fn portal(&mut self, ui: &mut Ui) {
         let area = self.controls_rect(ui);
         self.preferences.language.install(ui.ctx());
+        if let Some(origin) = self.portal.login {
+            self.login_screen(ui, area, origin);
+            return;
+        }
         let compact = cfg!(target_os = "android") || area.width() < 680.0;
         self.portal.member.sync_social(ui.ctx());
         self.portal.thumbnails.poll(ui.ctx());

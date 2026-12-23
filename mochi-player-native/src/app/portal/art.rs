@@ -36,23 +36,35 @@ impl Art {
         }
     }
 
-    pub fn account(&self, ui: &mut Ui, height: f32, compact: bool) {
-        let (rect, _) = ui.allocate_exact_size(
-            egui::vec2(ui.available_width(), height),
-            egui::Sense::hover(),
-        );
-        let radius = if compact { 16. } else { 23. };
-        ui.painter()
-            .rect_filled(rect, radius, Color32::from_rgb(50, 54, 132));
+    pub(super) fn login_background(&self, ui: &Ui, light: bool, art: Option<Rect>) {
+        let screen = ui.max_rect();
+        let p = ui.painter();
+        p.rect_filled(screen, 0., Color32::from_rgb(32, 40, 90));
         if let Some(valley) = &self.valley {
-            cover(ui, rect, valley, radius, Color32::WHITE);
+            let source = valley.resolution_vec2();
+            let factor = (screen.width() / source.x).max(screen.height() / source.y);
+            let uv =
+                Rect::from_center_size(egui::pos2(0.5, 0.5), screen.size() / (source * factor));
+            p.image(valley.id(), screen, uv, Color32::WHITE);
         }
-        let center = if compact {
-            rect.right_center() - egui::vec2(height * 0.53, 0.)
-        } else {
-            rect.center() - egui::vec2(0., 23.)
-        };
-        let size = (height * 0.82).min(rect.width() * 0.9);
+        // A single quad shades the whole window without rendering a second scene.
+        let tint = |alpha| Color32::from_rgba_unmultiplied(12, 16, 54, alpha);
+        let mut wash = egui::Mesh::default();
+        let top = if light { 40 } else { 108 };
+        let bottom = if light { 110 } else { 206 };
+        wash.colored_vertex(screen.left_top(), tint(top));
+        wash.colored_vertex(screen.right_top(), tint(top + 25));
+        wash.colored_vertex(screen.right_bottom(), tint(bottom));
+        wash.colored_vertex(screen.left_bottom(), tint(bottom));
+        wash.add_triangle(0, 1, 2);
+        wash.add_triangle(0, 2, 3);
+        p.add(wash);
+        let Some(rect) = art else { return };
+        let headline = rect.height() >= 440. && rect.width() >= 345.;
+        let size = (rect.height() - if headline { 108. } else { 4. })
+            .min(rect.width() * 0.89)
+            .min(525.);
+        let center = rect.center() - egui::vec2(0., if headline { 51. } else { 0. });
         let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
         for (scale, alpha) in [(0.42, 28), (0.49, 45)] {
             p.circle(
@@ -92,36 +104,19 @@ impl Art {
                 .fit_to_exact_size(dims)
                 .paint_at(ui, Rect::from_center_size(center, dims));
         }
-        let l = crate::app::language::lang(ui);
-        let (pos, align, text, font) = if compact {
-            (
-                rect.left_center() + egui::vec2(14., 0.),
-                Align2::LEFT_CENTER,
-                l.hero_short(),
-                19.,
-            )
-        } else {
-            (
-                rect.center_bottom() - egui::vec2(0., 21.),
-                Align2::CENTER_BOTTOM,
-                l.hero(),
-                26.,
-            )
-        };
-        p.text(
-            pos + egui::vec2(0., 2.),
-            align,
-            text,
-            super::typography::font(font),
-            Color32::from_black_alpha(110),
-        );
-        p.text(
-            pos,
-            align,
-            text,
-            super::typography::font(font),
-            Color32::WHITE,
-        );
+        if headline {
+            let pos = center + egui::vec2(0., size * 0.5 + 36.);
+            let text = crate::app::language::lang(ui).hero();
+            let font = super::typography::font((rect.width() * 0.073).min(42.));
+            p.text(
+                pos + egui::vec2(0., 3.),
+                Align2::CENTER_CENTER,
+                text,
+                font.clone(),
+                Color32::from_black_alpha(105),
+            );
+            p.text(pos, Align2::CENTER_CENTER, text, font, Color32::WHITE);
+        }
     }
 
     pub fn hero(&self, ui: &mut Ui, compact: bool, signed_in: bool) -> bool {

@@ -202,9 +202,16 @@ fn safe_controls(screen: egui::Rect, content: Option<egui::Rect>) -> egui::Rect 
     // first landscape frame, or the entire window under edge-to-edge mode.
     let mut area = content
         .filter(|area| {
-            screen.expand(2.).contains_rect(*area)
-                && area.width() >= screen.width() * 0.65
-                && area.height() >= 140.
+            screen.expand(2.).contains_rect(*area) && area.width() >= screen.width() * 0.65
+        })
+        .and_then(|mut area| {
+            // A fullscreen IME may report zero content height in landscape, even
+            // when its extract view is hidden. Keep the top strip for the focused
+            // field and preserve the system bar insets supplied by the activity.
+            if screen.width() > screen.height() && area.height() == 0. {
+                area.max.y = screen.top() + screen.height() * 0.42;
+            }
+            (area.height() >= 90.).then_some(area)
         })
         .unwrap_or(screen);
     area = screen.intersect(area);
@@ -230,6 +237,14 @@ mod layout_tests {
         assert_eq!((fallback.left(), fallback.right()), (48., 866.));
         let known = egui::Rect::from_min_max(egui::pos2(0., 24.), egui::pos2(866., 412.));
         assert_eq!(safe_controls(landscape, Some(known)), known);
+        let mut ime = known;
+        ime.max.y = ime.top();
+        let strip = safe_controls(landscape, Some(ime));
+        assert_eq!(strip.right(), known.right());
+        assert!(strip.height() >= 100. && strip.bottom() < 189.);
+        ime.max.y = 145.;
+        assert_eq!(safe_controls(landscape, Some(ime)), ime);
+        assert_eq!(safe_controls(landscape, Some(egui::Rect::ZERO)), fallback);
         let keyboard = egui::Rect::from_min_max(egui::pos2(0., 24.), egui::pos2(412., 560.));
         assert_eq!(safe_controls(portrait, Some(keyboard)), keyboard);
         assert_eq!(safe_controls(portrait, None).bottom(), 866.);

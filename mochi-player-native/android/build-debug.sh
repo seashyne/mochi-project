@@ -8,7 +8,7 @@ ndk_bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 tools="$sdk/build-tools/36.0.0"
 android_jar="$sdk/platforms/android-36/android.jar"
 debug_keystore=${ANDROID_DEBUG_KEYSTORE:-"$HOME/.android/debug.keystore"}
-output_path=${1:-"$crate_dir/target/TONNAM-Native-Preview-0.3.2.apk"}
+output_path=${1:-"$crate_dir/target/TONNAM-Native-Preview-0.3.3.apk"}
 mkdir -p -- "$(dirname -- "$output_path")"
 output_path=$(realpath -- "$output_path")
 staging=$(mktemp -d)
@@ -40,7 +40,11 @@ build_abi x86_64-linux-android x86_64
 
 "$tools/aapt2" link --manifest "$crate_dir/android/AndroidManifest.xml" \
     -I "$android_jar" --debug-mode -o "$staging/unsigned.apk"
-(cd "$staging" && zip -q -0 -r unsigned.apk lib)
+mkdir -p "$staging/classes"
+javac --release 11 -classpath "$android_jar" -d "$staging/classes" "$crate_dir/android/PlayerActivity.java"
+"$tools/d8" --lib "$android_jar" --min-api 26 --output "$staging" \
+    "$staging"/classes/com/mochi/player/preview/*.class
+(cd "$staging" && zip -q -0 -r unsigned.apk lib classes.dex)
 "$tools/zipalign" -f -P 16 4 "$staging/unsigned.apk" "$staging/aligned.apk"
 "$tools/apksigner" sign --ks "$debug_keystore" --ks-pass pass:android \
     --key-pass pass:android --out "$output_path" "$staging/aligned.apk"

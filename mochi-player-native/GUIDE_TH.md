@@ -1,9 +1,14 @@
-# คู่มือ TONNAM Native Player 0.3.2
+# คู่มือ TONNAM Native Player 0.3.3
 
 แอปนี้ใช้ Rust วาดหน้าจอด้วย egui และ wgpu ทั้งบน PC และ Android
 ภาพนักสำรวจกับฉากหลังมาจากไฟล์เดียวกับเว็บ แอปทำงานได้โดยไม่ต้องเปิด WebView
 
 ## ลองใช้โดยไม่ต้องสมัครสมาชิก
+
+เมื่อเปิดแอปจะเจอหน้าเข้าสู่ระบบเต็มหน้าต่าง เลือก **ข้ามไปดูเกม** มุมขวาบนเพื่อเข้าหน้าหลักได้ทันที
+ถ้าเปิดหน้าเข้าสู่ระบบจากในแอป กด **ย้อนกลับ** หรือ Esc เพื่อกลับไปยังเกมหรือโปรไฟล์ที่ดูอยู่
+ปุ่มภาษาและโหมดสว่างหรือมืดยังใช้งานได้บนหน้านี้
+เมื่อแป้นพิมพ์กินพื้นที่จอแนวนอน ฟอร์มจะเรียงเป็นแถวเดียว พับแป้นพิมพ์เพื่อกลับไปเลือกวิธีเข้าสู่ระบบ
 
 1. เปิด **สำรวจ** แล้วแตะชื่อหรือปกเกมเพื่อดูรายละเอียด
 2. แตะชื่อผู้สร้างเพื่อดูโปรไฟล์ ตัวละคร และเกมที่เผยแพร่ กด **กลับ** เพื่อกลับไปเกมเดิม
@@ -35,7 +40,9 @@ PC มีเมนูด้านซ้ายและปุ่มตั้ง�
 | การตั้งค่าหน้าแอปและการบันทึก | [settings.rs](src/app/portal/settings.rs) และ [preferences.rs](src/app/preferences.rs) |
 | หน้าหลักและเพื่อน | [home.rs](src/app/portal/home.rs) และ [home_friends.rs](src/app/portal/home_friends.rs) |
 | การ์ดเกม รายละเอียด และยอดผู้เล่น | [cards.rs](src/app/portal/cards.rs), [worlds.rs](src/app/portal/worlds.rs) และ [world_info.rs](src/app/portal/member/world_info.rs) |
-| หน้าล็อกอินและช่องกรอก | [login.rs](src/app/portal/member/login.rs) และ [login_fields.rs](src/app/portal/member/login_fields.rs) |
+| หน้าเข้าสู่ระบบเต็มหน้าต่าง ปุ่มข้าม และการปรับตามคีย์บอร์ด | [auth.rs](src/app/portal/auth.rs) และ [app.rs](src/app.rs) |
+| การรับข้อความบน Android | [PlayerActivity.java](android/PlayerActivity.java) ป้องกันคีย์บอร์ดแบบเต็มหน้าจอบังปุ่มในแนวนอน |
+| ฟอร์มเข้าสู่ระบบและช่องกรอก | [login.rs](src/app/portal/member/login.rs) และ [login_fields.rs](src/app/portal/member/login_fields.rs) |
 | เปลี่ยนชื่อ รหัสผ่าน และจัดการอุปกรณ์ | [account_ui.rs](src/app/portal/member/account_ui.rs) |
 | โปรไฟล์และการค้นหาผู้เล่น | [profile_ui.rs](src/app/portal/member/profile_ui.rs) |
 | เพื่อน ข้อความ และตัวเลขแจ้งเตือน | [friends_ui.rs](src/app/portal/member/friends_ui.rs), [messages_ui.rs](src/app/portal/member/messages_ui.rs) และ [social.rs](src/app/portal/member/social.rs) |

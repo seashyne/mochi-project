@@ -2,7 +2,7 @@
 use super::{
     account,
     login_fields::{field, field_secret, primary, submitted},
-    App, Effect, Member,
+    Effect, Member,
 };
 use crate::app::{
     language::lang,
@@ -12,95 +12,45 @@ use crate::app::{
         Palette,
     },
 };
-use eframe::egui::{self, Align2, Rect, Sense, Stroke, Ui};
-
-impl App {
-    pub(super) fn login_page(&mut self, ui: &mut Ui) {
-        let theme = self.portal.appearance.palette();
-        let max = ui.available_width();
-        let visible = ui.clip_rect().height();
-        let split = max >= 690. && visible >= 390.;
-        let width = max.min(if split { 950. } else { 460. });
-        let pad = if width < 370. {
-            18
-        } else if split {
-            32
-        } else {
-            24
-        };
-        let y = if split {
-            ((visible - 563.) * 0.4).clamp(0., 130.)
-        } else {
-            0.
-        };
-        ui.add_space(y);
-        ui.horizontal_top(|ui| {
-            ui.add_space(((max - width) * 0.5 - 8.).max(0.));
-            let left = if split { width * 0.51 } else { width };
-            let frame = egui::Frame::new()
-                .fill(theme.card)
-                .stroke(Stroke::new(1., theme.stroke))
-                .corner_radius(23.)
-                .inner_margin(pad)
-                .shadow(egui::epaint::Shadow {
-                    offset: [0, 10],
-                    blur: 34,
-                    spread: 0,
-                    color: egui::Color32::from_black_alpha(32),
-                });
-            let form = frame.show(ui, |ui| {
-                ui.vertical(|ui| {
-                    ui.set_width((left - 2. * (pad as f32 + 1.)).max(140.));
-                    if !split && visible > 625. {
-                        self.portal.art.account(ui, 128., true);
-                        ui.add_space(8.);
-                    }
-                    if split {
-                        ui.set_min_height(445.);
-                    }
-                    self.portal.member.login_form(ui, &theme, visible < 460.);
-                });
-            });
-            if split {
-                let height = form.response.rect.height();
-                ui.add_space(8.);
-                ui.vertical(|ui| {
-                    ui.set_width(width - left - 16.);
-                    self.portal.art.account(ui, height, false);
-                });
-            }
-        });
-    }
-}
+use eframe::egui::{self, Align2, Rect, Sense, Ui};
 
 impl Member {
-    fn login_form(&mut self, ui: &mut Ui, theme: &Palette, short: bool) {
+    pub(in crate::app::portal) fn login_form(
+        &mut self,
+        ui: &mut Ui,
+        theme: &Palette,
+        short: bool,
+        tight: bool,
+        inline: bool,
+    ) {
         let l = lang(ui);
         let busy = self.action.is_pending();
         let form = &mut self.account;
-        if !short || form.register {
-            ui.label(title(
-                if form.register { l.join() } else { l.welcome() },
-                if ui.available_width() < 300. {
-                    26.
-                } else {
-                    31.
-                },
-            ));
-            ui.label(
-                egui::RichText::new(if form.register {
-                    l.register_note()
-                } else {
-                    l.sign_in_intro()
-                })
-                .size(14.)
-                .color(theme.quiet),
-            );
-            ui.add_space(13.);
+        if !inline && (!short || form.register) {
+            ui.vertical_centered(|ui| {
+                ui.label(title(
+                    if form.register { l.join() } else { l.welcome() },
+                    if ui.available_width() < 300. {
+                        25.
+                    } else {
+                        31.
+                    },
+                ));
+                ui.label(
+                    egui::RichText::new(if form.register {
+                        l.register_note()
+                    } else {
+                        l.sign_in_intro()
+                    })
+                    .size(14.)
+                    .color(theme.quiet),
+                );
+            });
+            ui.add_space(12.);
         }
         let mut intent = None;
         ui.add_enabled_ui(!busy, |ui| {
-            if !form.register {
+            if !inline && !form.register {
                 let (row, _) =
                     ui.allocate_exact_size(egui::vec2(ui.available_width(), 45.), Sense::hover());
                 ui.painter().rect_filled(row, 13., theme.rail);
@@ -152,103 +102,43 @@ impl Member {
                 }
                 ui.add_space(10.);
             }
-            let caption = if form.register {
-                l.username()
-            } else if form.use_code {
-                l.email()
+            if inline {
+                let count = if form.use_code && !form.code_sent {
+                    2.
+                } else {
+                    3.
+                };
+                let width = (ui.available_width() + ui.spacing().item_spacing.x) / count
+                    - ui.spacing().item_spacing.x;
+                intent = ui
+                    .horizontal_top(|ui| form.credentials(ui, theme, tight, Some(width)))
+                    .inner;
+                return;
+            }
+            intent = form.credentials(ui, theme, tight, None);
+            ui.add_space(if tight { 0. } else { 6. });
+            let (prompt, link) = if form.register {
+                (l.already(), l.sign_in())
             } else {
-                l.identifier()
+                (l.new_here(), l.sign_up())
             };
-            let identifier = field(ui, theme, caption, &mut form.login_name, None);
-            if identifier.changed() {
-                form.code_sent = false;
-                form.code.clear();
-            }
-            let name = form.login_name.trim().to_owned();
-            ui.add_space(9.);
-            if form.use_code {
-                if primary(
-                    ui,
-                    theme,
-                    if form.code_sent {
-                        l.resend_code()
-                    } else {
-                        l.send_code()
-                    },
-                    name.contains('@'),
-                ) {
-                    intent = Some(Login::Send(name.clone()));
-                }
-                if form.code_sent {
-                    ui.add_space(6.);
-                    let code = field_secret(ui, theme, l.email_code(), &mut form.code);
-                    let ready = !form.code.trim().is_empty();
-                    if primary(ui, theme, l.verify(), ready) || (ready && submitted(ui, &code)) {
-                        intent = Some(Login::Verify(name, std::mem::take(&mut form.code)));
-                    }
-                }
-            } else {
-                let pass = field(
-                    ui,
-                    theme,
-                    l.password(),
-                    &mut form.password,
-                    Some(&mut form.show_password),
-                );
-                if submitted(ui, &identifier) {
-                    pass.request_focus();
-                }
-                ui.add_space(13.);
-                let ready = !name.is_empty() && !form.password.is_empty();
-                if primary(
-                    ui,
-                    theme,
-                    if form.register {
-                        l.sign_up()
-                    } else {
-                        l.sign_in()
-                    },
-                    ready,
-                ) || (ready && submitted(ui, &pass))
-                {
-                    form.show_password = false;
-                    intent = Some(Login::Password(
-                        name,
-                        std::mem::take(&mut form.password),
-                        form.register,
-                    ));
-                }
-            }
-            ui.add_space(6.);
+            let width = |text: &str, font| {
+                ui.painter()
+                    .layout_no_wrap(text.to_owned(), font, theme.text)
+                    .size()
+                    .x
+            };
+            let content = width(prompt, egui::FontId::proportional(14.))
+                + width(link, font(14.))
+                + ui.spacing().item_spacing.x;
+            let margin = ((ui.available_width() - content) * 0.5).max(0.);
             ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    egui::RichText::new(if form.register {
-                        l.already()
-                    } else {
-                        l.new_here()
-                    })
-                    .size(14.)
-                    .color(theme.quiet),
-                );
-                if ui
-                    .link(
-                        title(
-                            if form.register {
-                                l.sign_in()
-                            } else {
-                                l.sign_up()
-                            },
-                            14.,
-                        )
-                        .color(theme.accent),
-                    )
-                    .clicked()
-                {
+                ui.add_space(margin);
+                ui.label(egui::RichText::new(prompt).size(14.).color(theme.quiet));
+                if ui.link(title(link, 14.).color(theme.accent)).clicked() {
                     let register = !form.register;
                     form.clear_secrets();
                     form.register = register;
-                    form.use_code = false;
-                    form.code_sent = false;
                     self.feedback = None;
                 }
             });
@@ -262,6 +152,105 @@ impl Member {
         if let Some(intent) = intent {
             self.begin(ui.ctx(), move || intent.execute());
         }
+    }
+}
+
+// Preserve field IDs and submission logic when rotating between a stack and a row.
+fn cell<T>(ui: &mut Ui, width: Option<f32>, space: f32, draw: impl FnOnce(&mut Ui) -> T) -> T {
+    if let Some(width) = width {
+        ui.vertical(|ui| {
+            ui.set_width(width);
+            draw(ui)
+        })
+        .inner
+    } else {
+        if space > 0. {
+            ui.add_space(space);
+        }
+        draw(ui)
+    }
+}
+
+impl super::account_ui::State {
+    fn credentials(
+        &mut self,
+        ui: &mut Ui,
+        theme: &Palette,
+        tight: bool,
+        width: Option<f32>,
+    ) -> Option<Login> {
+        let l = lang(ui);
+        let caption = if self.register {
+            l.username()
+        } else if self.use_code {
+            l.email()
+        } else {
+            l.identifier()
+        };
+        let identifier = cell(ui, width, 0., |ui| {
+            field(ui, theme, caption, &mut self.login_name, None, tight)
+        });
+        if identifier.changed() {
+            self.code_sent = false;
+            self.code.clear();
+        }
+        let name = self.login_name.trim().to_owned();
+        if self.use_code {
+            if !self.code_sent || width.is_none() {
+                let label = if self.code_sent {
+                    l.resend_code()
+                } else {
+                    l.send_code()
+                };
+                if cell(ui, width, 9., |ui| {
+                    primary(ui, theme, label, name.contains('@'))
+                }) {
+                    return Some(Login::Send(name));
+                }
+            }
+            if self.code_sent {
+                let code = cell(ui, width, 6., |ui| {
+                    field_secret(ui, theme, l.email_code(), &mut self.code, tight)
+                });
+                let ready = !self.code.trim().is_empty();
+                if cell(ui, width, 0., |ui| primary(ui, theme, l.verify(), ready))
+                    || (ready && submitted(ui, &code))
+                {
+                    return Some(Login::Verify(name, std::mem::take(&mut self.code)));
+                }
+            }
+        } else {
+            let pass = cell(ui, width, 9., |ui| {
+                field(
+                    ui,
+                    theme,
+                    l.password(),
+                    &mut self.password,
+                    Some(&mut self.show_password),
+                    tight,
+                )
+            });
+            if submitted(ui, &identifier) {
+                pass.request_focus();
+            }
+            let ready = !name.is_empty() && !self.password.is_empty();
+            let label = if self.register {
+                l.sign_up()
+            } else {
+                l.sign_in()
+            };
+            if cell(ui, width, 13., |ui| primary(ui, theme, label, ready))
+                || (ready && submitted(ui, &pass))
+            {
+                self.show_password = false;
+                return Some(Login::Password(
+                    name,
+                    std::mem::take(&mut self.password),
+                    self.register,
+                ));
+            }
+        }
+        None
     }
 }
 

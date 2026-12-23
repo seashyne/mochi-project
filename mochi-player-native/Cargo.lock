@@ -1462,7 +1462,7 @@ version = "0.1.0"
 
 [[package]]
 name = "mochi-player-native"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "bytemuck",
  "eframe",

@@ -120,7 +120,11 @@ fn check_member_pages(session: account::Session) {
         invert_y,
         settings: false,
     };
-    app.portal.member.session = Some(session);
+    assert!(app.portal.login.is_some());
+    app.portal.member.action = super::Resource::ready(super::Effect::Session(session));
+    app.portal.poll(&ctx);
+    assert!(app.portal.login.is_none());
+    assert_eq!(app.portal.page, Page::Home);
     for width in [1120., 360.] {
         for page in [
             Page::Home,

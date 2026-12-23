@@ -65,15 +65,21 @@ impl App {
         })
         .truncate()
         .corner_radius(12.);
-        if ui.put(account, button).clicked()
-            && (self.portal.page != Page::Account || self.portal.member.account_is_registering())
-        {
+        if ui.put(account, button).clicked() && self.portal.page != Page::Account {
             self.portal.goto(Page::Account);
         }
-        let toggle = Rect::from_center_size(
-            account.left_center() - egui::vec2(29., 0.),
-            egui::Vec2::splat(38.),
-        );
+        self.appearance_controls(ui, theme, account.left_center(), rect.width() >= 278.);
+    }
+
+    pub(super) fn appearance_controls(
+        &mut self,
+        ui: &mut Ui,
+        theme: &Palette,
+        edge: egui::Pos2,
+        language: bool,
+    ) {
+        let l = lang(ui);
+        let toggle = Rect::from_center_size(edge - egui::vec2(29., 0.), egui::Vec2::splat(38.));
         let light = self.portal.appearance.light;
         let label = if light { l.dark() } else { l.light() };
         let response = ui.interact(
@@ -116,7 +122,7 @@ impl App {
             toggle.left_center() - egui::vec2(38., 0.),
             egui::vec2(62., 38.),
         );
-        if rect.width() >= 278. {
+        if language {
             ui.scope_builder(egui::UiBuilder::new().max_rect(select), |ui| {
                 ui.spacing_mut().combo_width = 62.;
                 egui::ComboBox::from_id_salt("lang")

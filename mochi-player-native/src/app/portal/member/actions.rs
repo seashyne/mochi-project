@@ -44,8 +44,11 @@ impl Member {
         };
         match result {
             Ok(Effect::Session(session)) => {
+                // The public profile belongs to the page that opened the login screen.
+                let profile = std::mem::take(&mut self.profile);
                 *self = Member {
                     session: Some(session),
+                    profile,
                     ..Default::default()
                 };
             }
