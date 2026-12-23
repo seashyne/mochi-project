@@ -1,0 +1,87 @@
+# คู่มือ TONNAM Native Player 0.3.2
+
+แอปนี้ใช้ Rust วาดหน้าจอด้วย egui และ wgpu ทั้งบน PC และ Android
+ภาพนักสำรวจกับฉากหลังมาจากไฟล์เดียวกับเว็บ แอปทำงานได้โดยไม่ต้องเปิด WebView
+
+## ลองใช้โดยไม่ต้องสมัครสมาชิก
+
+1. เปิด **สำรวจ** แล้วแตะชื่อหรือปกเกมเพื่อดูรายละเอียด
+2. แตะชื่อผู้สร้างเพื่อดูโปรไฟล์ ตัวละคร และเกมที่เผยแพร่ กด **กลับ** เพื่อกลับไปเกมเดิม
+3. เปิด **ค้นหาผู้เล่น** แล้วพิมพ์ชื่อผู้ใช้หรือเลขประจำตัว ใส่ @ หรือ # นำหน้าได้
+4. เลือก **เปิดตัวอย่างเกม** เพื่อเดินดูฉากที่รองรับบนเครื่อง ตรวจรุ่นที่โหลดได้ข้างชื่อเกม
+5. เลือก **ตั้งค่า** เพื่อเปลี่ยนภาษา โหมดมืดหรือสว่าง และเปิด **ลดการเคลื่อนไหว** ได้ตามต้องการ
+
+PC มีเมนูด้านซ้ายและปุ่มตั้งค่าด้านล่าง บน Android หรือหน้าต่างแคบให้ใช้แถบล่าง
+ซึ่งมีหน้าหลัก สำรวจ เพื่อน ข้อความ และเพิ่มเติม เมนูตัวละคร ค้นหาผู้เล่น และตั้งค่าอยู่ใน **เพิ่มเติม**
+เมื่อเลือกเข้าสู่ระบบจากหน้าที่ต้องใช้บัญชี แอปจะพากลับมาที่หน้านั้นหลังเข้าสู่ระบบสำเร็จ
+
+**ข้อมูลจริง** แอปอ่านเกมและจำนวนผู้เล่นจากเซิร์ฟเวอร์ ถ้าไม่ได้รับยอดรวม แอปจะเว้นตัวเลขไว้
+การส่งข้อความ การเปลี่ยนบัญชี และการซื้อในแอปมีผลกับบัญชีจริง ออกจากระบบเมื่อใช้เครื่องร่วมกัน
+
+**ขอบเขตตัวอย่างเกม** ตัวละครเดินและกระโดดในฉากได้ แต่ยังไม่มีการเข้าห้องออนไลน์หรือรันสคริปต์
+วัสดุ แสง และชิ้นส่วนบางชนิดยังแสดงได้ไม่ครบ ดูข้อจำกัดเพิ่มเติมใน [README](README.md)
+
+## เริ่มอ่านโค้ดจากสิ่งที่เห็นบนหน้าจอ
+
+เริ่มจาก [app.rs](src/app.rs) ซึ่งจัดการการสลับระหว่างรายการเกม การโหลด และการเล่น
+จากนั้นเปิด [portal.rs](src/app/portal.rs) เพื่อดูการเลือกหน้าและการจัดพื้นที่ตามขนาดหน้าจอ
+
+| ต้องการแก้อะไร | เปิดไฟล์นี้ก่อน |
+| --- | --- |
+| รายชื่อ 18 หน้า สิทธิ์ผู้ใช้ และลำดับเมนู | [page.rs](src/app/portal/page.rs) ดู `Page`, `NAV`, `COMPACT_NAV` และ `groups` |
+| แถบบน เมนูด้านข้าง และแถบล่าง | [shell.rs](src/app/portal/shell.rs) และ [navigation.rs](src/app/portal/navigation.rs) |
+| โลโก้และภาพนักสำรวจ | [brand.rs](src/app/portal/brand.rs) และ [art.rs](src/app/portal/art.rs) |
+| สี ฟอนต์ และการเคลื่อนไหว | [theme.rs](src/app/portal/theme.rs), [typography.rs](src/app/portal/typography.rs) และ [motion.rs](src/app/portal/motion.rs) |
+| การตั้งค่าหน้าแอปและการบันทึก | [settings.rs](src/app/portal/settings.rs) และ [preferences.rs](src/app/preferences.rs) |
+| หน้าหลักและเพื่อน | [home.rs](src/app/portal/home.rs) และ [home_friends.rs](src/app/portal/home_friends.rs) |
+| การ์ดเกม รายละเอียด และยอดผู้เล่น | [cards.rs](src/app/portal/cards.rs), [worlds.rs](src/app/portal/worlds.rs) และ [world_info.rs](src/app/portal/member/world_info.rs) |
+| หน้าล็อกอินและช่องกรอก | [login.rs](src/app/portal/member/login.rs) และ [login_fields.rs](src/app/portal/member/login_fields.rs) |
+| เปลี่ยนชื่อ รหัสผ่าน และจัดการอุปกรณ์ | [account_ui.rs](src/app/portal/member/account_ui.rs) |
+| โปรไฟล์และการค้นหาผู้เล่น | [profile_ui.rs](src/app/portal/member/profile_ui.rs) |
+| เพื่อน ข้อความ และตัวเลขแจ้งเตือน | [friends_ui.rs](src/app/portal/member/friends_ui.rs), [messages_ui.rs](src/app/portal/member/messages_ui.rs) และ [social.rs](src/app/portal/member/social.rs) |
+| แต่งตัวและวาดตัวละคร | [avatar_ui.rs](src/app/portal/member/avatar_ui.rs) และ [avatar.rs](src/render/avatar.rs) |
+| ร้านค้า คลังไอเทม และแลกเปลี่ยน | [collection_ui.rs](src/app/portal/member/collection_ui.rs) และ [trade_ui.rs](src/app/portal/member/trade_ui.rs) |
+| เติมเงินและ Plus | [payments_ui.rs](src/app/portal/member/payments_ui.rs) |
+| ชุมชนและข่าวสาร | [community_ui.rs](src/app/portal/member/community_ui.rs) |
+
+### ตัวอย่างแรก จากปุ่มส่งคำขอไปถึงรายชื่อเพื่อน
+
+[member.rs](src/app/portal/member.rs) รวมสถานะของแต่ละฟีเจอร์ไว้ด้วยกัน
+[pages.rs](src/app/portal/member/pages.rs) ตรวจการเข้าสู่ระบบแล้วเลือกหน้าที่จะวาด
+
+1. ปุ่มใน `friends_ui.rs` หรือ `profile_ui.rs` เรียก `submit_friend_action` ใน `member/social.rs`
+2. [api/social.rs](src/api/social.rs) ส่งคำขอไปที่เซิร์ฟเวอร์ อีกฝ่ายต้องตอบรับก่อนจึงจะเป็นเพื่อนกัน
+3. [actions.rs](src/app/portal/member/actions.rs) รับผลผ่าน `finish_action` แล้วเรียก `reload_friends` เมื่อสำเร็จ
+4. [resource.rs](src/app/portal/member/resource.rs) เก็บผลล่าสุด โดยทิ้งผลจากคำขอที่ถูกแทนที่ไปแล้ว
+5. เมนูอ่านจำนวนคำขอเข้าจากรายชื่อชุดเดียวกัน ระหว่างเปิดหน้าเมนู แอปตรวจเพื่อนและข้อความทุก 40 วินาที
+
+### ตัวอย่างที่สอง จากชื่อเกมไปถึงฉาก
+
+- `portal_detail` ใน `worlds.rs` เปิดข้อมูลเกม เมื่อกดชื่อผู้สร้าง `open_profile` จะจำหน้ากับเกมเดิม และ `close_profile` จะเรียกคืน
+- `Counts` ใน `world_info.rs` ขอข้อมูลเกมที่มองเห็นจาก [api/games.rs](src/api/games.rs) แล้วตรวจใหม่ทุก 45 วินาที ค่า 0 แสดงเมื่อเซิร์ฟเวอร์ตอบ 0 เท่านั้น
+- เมื่อกดเปิดตัวอย่าง `App::select` เรียก [catalog.rs](src/catalog.rs) เพื่อตรวจเกมกับเวอร์ชันที่เผยแพร่ แล้วให้ [world.rs](src/world.rs) อ่านฉาก
+- [game.rs](src/app/game.rs) ดูแลหน้าจอในเกม [play.rs](src/play.rs) ดูแลการเดินและกล้อง [touch.rs](src/touch.rs) รับสัมผัส และ [render.rs](src/render.rs) วาดภาพ
+
+## เมื่อต้องแก้ข้อความหรือการเคลื่อนไหว
+
+ข้อความอยู่ใน [language](src/app/language) แยกตามบัญชี เกม สมาชิก เมนู ร้านค้า และสังคม
+เพิ่มข้อความใน `translations!` ตามลำดับไทย อังกฤษ ญี่ปุ่น จีน และอินโดนีเซีย
+[language.rs](src/app/language.rs) ตรวจว่ามีครบห้าภาษาตอนคอมไพล์ ชื่อผู้ใช้กับเนื้อหาของผู้สร้างใช้ค่าจาก API โดยตรง
+
+การเปลี่ยนหน้าใช้เวลา 220 มิลลิวินาที แท็บเข้าสู่ระบบ 150 มิลลิวินาที
+เมื่อเปิดลดการเคลื่อนไหว เมนูจะแสดงสถานะปลายทางทันทีโดยไม่เปลี่ยนความไวกล้องในเกม
+
+## ตรวจหลังแก้
+
+รันจากโฟลเดอร์ `mochi-player-native`
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo run --locked
+```
+
+สำหรับการทดสอบบัญชี ให้ใช้คำสั่งในหัวข้อ Local integration verification ของ [README](README.md)
+ชุดทดสอบนี้ใช้ Worker และฐานข้อมูลในหน่วยความจำแยกจากบัญชีจริง
+ตรวจการโหลดทั้ง 18 หน้าที่ความกว้าง 360 และ 1120 จุด แล้วลองหมุนจอและเปิดคีย์บอร์ดบน Android เพิ่มด้วย
