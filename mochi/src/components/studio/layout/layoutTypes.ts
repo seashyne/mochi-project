@@ -89,4 +89,5 @@ export interface LayoutContextValue {
   registerPaneRect: (paneId: string, element: HTMLElement | null) => void;
   maximizedPaneId?: string | null;
   toggleMaximizePane?: (paneId: string) => void;
+  chromelessViewport?: boolean;
 }

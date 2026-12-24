@@ -13,26 +13,19 @@ import { ShopItemCard } from './ShopItemCard';
 import { WalletModal } from './WalletModal';
 import { UploadUgcModal } from './UploadUgcModal';
 import { ShopActionModals } from './ShopActionModals';
+import { AssetReportDialog } from './AssetReportDialog';
 import { CommerceTabsBar, type CommerceSection } from './CommerceTabsBar';
-
-const CATEGORY_KEYS: { id: 'all' | CosmeticSlot; keyName: 'shopCatAll' | 'shopCatHat' | 'shopCatShirt' | 'shopCatPants' | 'shopCatFace' | 'shopCatHair' | 'shopCatBack' | 'shopCatEmote' }[] = [
-  { id: 'all', keyName: 'shopCatAll' },
-  { id: 'hat', keyName: 'shopCatHat' },
-  { id: 'shirt', keyName: 'shopCatShirt' },
-  { id: 'pants', keyName: 'shopCatPants' },
-  { id: 'face', keyName: 'shopCatFace' },
-  { id: 'hair', keyName: 'shopCatHair' },
-  { id: 'back', keyName: 'shopCatBack' },
-  { id: 'emote', keyName: 'shopCatEmote' }
-];
+import { CATEGORY_KEYS } from './shopCategories';
+import { FeaturedShelfContainer } from './FeaturedShelfContainer';
 
 export interface ShopPageProps {
   onOpenAuth?: () => void;
   onOpenThemeStore?: () => void;
   onNavigateTab?: (tab: CommerceSection) => void;
+  onCreateOutfit?: () => void;
 }
 
-export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore, onNavigateTab }) => {
+export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore, onNavigateTab, onCreateOutfit }) => {
   const { t } = useI18n();
   const p = t.pages;
   const { user, token, updateUser } = useAuthStore();
@@ -52,6 +45,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [purchaseNotice, setPurchaseNotice] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
+  const [reportItem, setReportItem] = useState<ShopItem | null>(null);
 
   const fetchShopData = useCallback(async () => {
     setLoading(true);
@@ -99,6 +93,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
     if (acc && acc.field !== 'emoteIds') base[acc.field] = acc.id;
     return resolveAvatarAccessories(base, catalog);
   }, [avatar, tryOnItem, catalog]);
+
+  const handleReportClick = (item: ShopItem) => {
+    setPurchaseError(null);
+    setPurchaseNotice(null);
+    setReportItem(item);
+  };
 
   const handleBuyClick = (item: ShopItem) => {
     if (!user) { onOpenAuth?.(); return; }
@@ -182,6 +182,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
         </div>
       )}
 
+      <FeaturedShelfContainer
+        token={token}
+        userRole={user?.role}
+        copy={t.clothing}
+        freeLabel={p.themeFree}
+        onCreateOutfit={onCreateOutfit}
+      />
+
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 text-[color:var(--mochi-text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
@@ -201,7 +209,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {CATEGORY_KEYS.filter((cat) => cat.id === 'all' || (slotCounts[cat.id] || 0) > 0 || selectedSlot === cat.id).map((cat) => (
           <button key={cat.id} type="button" onClick={() => setSelectedSlot(cat.id)} data-active={selectedSlot === cat.id} className="mochi-tab whitespace-nowrap">
-            <span>{p[cat.keyName]}</span>
+            <span>{cat.keyName === 'skinSlot' ? t.clothing.skinSlot
+              : cat.keyName === 'headDecalSlot' ? t.clothing.headDecalSlot
+                : cat.keyName === 'wristSlot' ? t.clothing.wristSlot
+                  : cat.keyName === 'waistSlot' ? t.clothing.waistSlot
+                        : cat.keyName === 'emotePackSlot' ? t.clothing.emotePackSlot : p[cat.keyName]}</span>
             <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-black/15 dark:bg-white/10 tabular-nums">
               {slotCounts[cat.id] || 0}
             </span>
@@ -223,6 +235,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
           <button type="button" onClick={() => void fetchShopData()} className="mochi-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold">
             {p.shopRefresh}
           </button>
+          {onCreateOutfit && (
+            <button type="button" onClick={onCreateOutfit} data-testid="shop-create-outfit" className="mochi-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold">
+              {t.clothing.createFirstItem}
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -237,10 +254,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
                 isEquipped={isEquipped(avatar, accessory)}
                 styleVariant={catMeta?.style}
                 accentColor={catMeta?.color}
-                labels={{ owned: p.themeOwned, equip: p.equip, equipped: p.equipped, free: p.themeFree, getFree: p.shopGetFree, buy: p.shopBuyBtn, tryOn: p.shopTryOn3d }}
+                labels={{ owned: p.themeOwned, equip: p.equip, equipped: p.equipped, free: p.themeFree, getFree: p.shopGetFree, buy: p.shopBuyBtn, tryOn: p.shopTryOn3d, report: t.clothing.reportItem }}
                 onBuy={handleBuyClick}
                 onTryOn={accessory ? setTryOnItem : undefined}
                 onEquip={accessory ? handleEquip : undefined}
+                onReport={handleReportClick}
               />
             );
           })}
@@ -259,7 +277,22 @@ export const ShopPage: React.FC<ShopPageProps> = ({ onOpenAuth, onOpenThemeStore
         onCloseBuy={() => setSelectedBuyItem(null)} onConfirmPurchase={() => void handleConfirmPurchase()}
       />
 
-      <WalletModal isOpen={isWalletOpen} onClose={() => setIsWalletOpen(false)} token={token || undefined} initialBalance={user?.coins ?? 100} />
+      <AssetReportDialog
+        item={reportItem}
+        token={token}
+        openAuth={onOpenAuth}
+        labels={{
+          title: t.clothing.reportTitle, intro: t.clothing.reportIntro, whyLabel: t.clothing.reportWhyLabel,
+          whyOptions: { inappropriate: t.clothing.reportWhyInappropriate, stolen_art: t.clothing.reportWhyStolenArt, spam: t.clothing.reportWhySpam, bug: t.clothing.reportWhyBug, other: t.clothing.reportWhyOther },
+          detailsLabel: t.clothing.reportDetailsLabel, placeholder: t.clothing.reportDetailsPlaceholder,
+          submit: t.clothing.reportSubmit, submitting: t.clothing.reportSubmitting, cancel: t.clothing.reportCancel,
+          close: t.clothing.reportClose, signIn: t.clothing.reportSignIn, errorShort: t.clothing.reportErrorShort, errorGeneric: t.clothing.reportErrorGeneric
+        }}
+        onClose={() => setReportItem(null)}
+        onSubmitted={(item) => setPurchaseNotice(`${t.clothing.reportSubmitted} ${item.name}`)}
+      />
+
+      <WalletModal isOpen={isWalletOpen} onClose={() => setIsWalletOpen(false)} token={token || undefined} initialBalance={user?.coins ?? 0} onOpenTopupPage={onNavigateTab ? () => onNavigateTab('topup') : undefined} />
       <UploadUgcModal isOpen={isUploadOpen} token={token} onClose={() => setIsUploadOpen(false)} onPublished={() => void fetchShopData()} />
     </div>
   );

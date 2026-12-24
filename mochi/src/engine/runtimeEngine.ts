@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { MultiplayerManager } from './multiplayerManager';
 import { PhysicsWorld } from './physics';
+import { PHYSICS_STEP_SECONDS } from './physics/fixedStep';
 import { FollowCamera } from './camera/followCamera';
 import { configureModelLoader } from './assets/modelLoader';
 import { buildShowcaseScene } from './scene/showcaseScene';
 import { updateDistanceCulling } from './scene/distanceCulling';
 import { updateOcclusionCulling } from './scene/occlusionCulling';
 import { RenderDiagnostics } from './scene/renderBudget';
-import { FpsMeter } from './scene/fpsMeter';
+import { FrameTiming } from './scene/frameTiming';
 import { detectRendererCapabilities, type RendererCapabilities } from './rendererCapabilities';
 import { PostProcessingPipeline } from './rendering/PostProcessingPipeline';
 
@@ -41,10 +42,9 @@ export class RuntimeEngine {
   private isRunning = false;
   private isPaused = false;
   private animationFrameId: number | null = null;
-  private lastTime = 0;
   private accumulator = 0;
-  private readonly FIXED_STEP = 1 / 60; // 60Hz physics tick
-  private maxFps = 0;
+  private readFrameInput?: (dt: number) => void;
+  private readonly timing = new FrameTiming();
 
   // Physics state variables
   private simTime = 0;
@@ -56,9 +56,9 @@ export class RuntimeEngine {
   private prevOrbitAngle = 0;
 
   // FPS and performance monitoring
-  private readonly fpsMeter = new FpsMeter();
   private capabilities: RendererCapabilities | null = null;
   private beforePhysicsListeners: Set<(dt: number) => void> = new Set();
+  private beforeRenderListeners: Set<(deltaSec: number, alpha: number) => void> = new Set();
 
   /**
    * `showcase` builds the demo scene - lights, meshes, particle stars, a physics
@@ -88,13 +88,9 @@ export class RuntimeEngine {
     if (options.showcase !== false) this.buildProceduralScene();
   }
 
-  public getRenderer(): THREE.WebGLRenderer | null {
-    return this.renderer;
-  }
-
-  public getPostProcessingPipeline(): PostProcessingPipeline | null {
-    return this.pipeline;
-  }
+  public getRenderer(): THREE.WebGLRenderer | null { return this.renderer; }
+  public getPostProcessingPipeline(): PostProcessingPipeline | null { return this.pipeline; }
+  public getScene(): THREE.Scene | null { return this.scene; }
 
   private buildProceduralScene(): void {
     if (!this.scene) return;
@@ -104,13 +100,14 @@ export class RuntimeEngine {
     this.dynamicLight = showcase.orbitingLight;
   }
 
-  public start(): void {
+  public start(readFrameInput?: (dt: number) => void): void {
     if (this.isRunning) return;
+    this.readFrameInput = readFrameInput;
     this.isRunning = true;
     this.isPaused = false;
-    this.lastTime = performance.now();
     this.accumulator = 0;
-    this.loop(this.lastTime);
+    this.timing.reset(performance.now());
+    this.animationFrameId = requestAnimationFrame(this.loop);
   }
 
   public pause(): void {
@@ -124,8 +121,8 @@ export class RuntimeEngine {
     }
     if (this.isPaused) {
       this.isPaused = false;
-      this.lastTime = performance.now();
       this.accumulator = 0;
+      this.timing.reset(performance.now());
     }
   }
 
@@ -148,8 +145,10 @@ export class RuntimeEngine {
     this.renderer?.dispose();
     this.scene?.clear();
     this.physicsWorld.clear();
-    this.fpsMeter.clear();
+    this.timing.clear();
+    this.readFrameInput = undefined;
     this.beforePhysicsListeners.clear();
+    this.beforeRenderListeners.clear();
   }
 
   public resize(width: number, height: number): void {
@@ -160,19 +159,15 @@ export class RuntimeEngine {
     this.pipeline?.setSize(width, height);
   }
 
-  public getScene(): THREE.Scene | null {
-    return this.scene;
-  }
-
   public getCamera(): THREE.PerspectiveCamera | null { return this.camera; }
   public setFollowCamera(cam: FollowCamera | null): void { this.followCamera = cam; }
   public getFollowCamera(): FollowCamera | null { return this.followCamera; }
   public getPhysicsWorld(): PhysicsWorld { return this.physicsWorld; }
   public setMultiplayerManager(mgr: MultiplayerManager | null): void { this.multiplayerManager = mgr; }
-  public setMaxFps(fps: number): void { this.maxFps = Number.isFinite(fps) && fps > 0 ? fps : 0; }
+  public setMaxFps(fps: number): void { this.timing.setMaxFps(fps); }
 
   public onFpsUpdate(cb: (fps: number, frameTimeMs: number) => void): () => void {
-    return this.fpsMeter.subscribe(cb);
+    return this.timing.rendered.subscribe(cb);
   }
 
   /** Runs right before each fixed physics step, for script-driven transforms. */
@@ -181,8 +176,16 @@ export class RuntimeEngine {
     return () => this.beforePhysicsListeners.delete(listener);
   }
 
+  /** Runs right before each WebGL render frame, for smooth camera/avatar interpolation. */
+  public onBeforeRender(listener: (deltaSec: number, alpha: number) => void): () => void {
+    this.beforeRenderListeners.add(listener);
+    return () => this.beforeRenderListeners.delete(listener);
+  }
+
+  public getBrowserFrameRate(): number { return this.timing.browserFps; }
+
   public getState(): EngineState {
-    return { isRunning: this.isRunning, isPaused: this.isPaused, fps: this.fpsMeter.fps, frameTimeMs: this.fpsMeter.frameTimeMs };
+    return { isRunning: this.isRunning, isPaused: this.isPaused, fps: this.timing.rendered.fps, frameTimeMs: this.timing.rendered.frameTimeMs };
   }
   public async detectCapabilities(): Promise<RendererCapabilities> {
     return (this.capabilities ??= await detectRendererCapabilities());
@@ -194,35 +197,36 @@ export class RuntimeEngine {
 
     this.animationFrameId = requestAnimationFrame(this.loop);
 
-    if (this.isPaused) {
-      this.lastTime = currentTime;
-      return;
-    }
+    if (this.isPaused) return;
 
-    if (this.maxFps > 0 && currentTime - this.lastTime < (1000 / this.maxFps) * 0.9) {
-      return;
-    }
-
-    const deltaSec = Math.min((currentTime - this.lastTime) / 1000, 0.25);
-    this.lastTime = currentTime;
-    this.accumulator += deltaSec;
+    // Input and simulation run on each browser callback, even if rendering is capped.
+    const tickSec = this.timing.begin(currentTime);
+    this.accumulator += tickSec;
+    try { this.readFrameInput?.(tickSec); } catch (err) { console.error('Frame input failed:', err); }
 
     // Fixed timestep 60Hz physics accumulation
-    while (this.accumulator >= this.FIXED_STEP) {
+    while (this.accumulator >= PHYSICS_STEP_SECONDS) {
       this.prevRotation.copy(this.primaryRotation);
       this.prevOrbitAngle = this.orbitAngle;
 
-      this.stepPhysics(this.FIXED_STEP);
-      this.accumulator -= this.FIXED_STEP;
+      this.stepPhysics(PHYSICS_STEP_SECONDS);
+      this.accumulator -= PHYSICS_STEP_SECONDS;
     }
 
-    // Display interpolation alpha in range [0, 1] for 120Hz display refresh
-    const alpha = this.accumulator / this.FIXED_STEP;
-    this.render(alpha);
+    const elapsedSec = this.timing.beginRender(currentTime);
+    if (elapsedSec === null) return;
+    const deltaSec = Math.min(elapsedSec, 0.25);
+
+    // Display interpolation alpha in range [0, 1].
+    const alpha = this.accumulator / PHYSICS_STEP_SECONDS;
+    for (const listener of this.beforeRenderListeners) {
+      try { listener(deltaSec, alpha); } catch (err) { console.error('beforeRender listener failed:', err); }
+    }
     this.multiplayerManager?.update(deltaSec);
+    this.render(alpha, deltaSec);
 
     // Frame metrics
-    this.fpsMeter.sample(deltaSec);
+    this.timing.rendered.sample(elapsedSec);
   };
 
   private stepPhysics(dt: number): void {
@@ -247,7 +251,7 @@ export class RuntimeEngine {
     }
   }
 
-  private render(alpha: number): void {
+  private render(alpha: number, deltaSec: number): void {
     if (!this.renderer || !this.scene || !this.camera) return;
 
     // Interpolate primary mesh rotation
@@ -264,11 +268,11 @@ export class RuntimeEngine {
       this.orbitingMesh.rotation.y += 0.02;
     }
 
-    // Camera follow update or default showcase breathe
+    // Camera follow update uses real frame deltaSec (never sawtooth accumulator alpha)
     if (this.followCamera && this.camera) {
-      this.followCamera.update(this.camera, alpha * this.FIXED_STEP);
+      this.followCamera.update(this.camera, deltaSec);
     } else if (this.camera) {
-      const camTime = this.simTime + alpha * this.FIXED_STEP;
+      const camTime = this.simTime + alpha * PHYSICS_STEP_SECONDS;
       this.camera.position.x = Math.sin(camTime * 0.2) * 2;
       this.camera.position.y = 4 + Math.cos(camTime * 0.3) * 0.5;
       this.camera.lookAt(0, 0, 0);

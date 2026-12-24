@@ -12,7 +12,7 @@ import {
   computeSnapSelectionGridUpdates
 } from '../../engine/studio/mapLayoutOps';
 import type { StudioScene } from '../../engine/studio/studioScene';
-import type { StudioVec3 } from '../../engine/studio/types';
+import type { StudioObject, StudioVec3 } from '../../engine/studio/types';
 import type { StudioDocumentApi } from '../../components/studio/useStudioDocument';
 import {
   instantiateDroppedPayload,
@@ -61,19 +61,20 @@ export function useStudioMapDesigner(params: {
     const item = getMapKitItem(kitId);
     if (!item) return;
     const built = buildMapKitObjects(item, worldPos, yawRad);
-    for (const obj of built) {
-      doc.addObject(obj.type, obj);
-    }
-    if (built[0]) doc.select([built[0].id]);
+    doc.insertGroup(built);
     logPush('info', 'Map', `Placed ${item.name} at (${worldPos.x}, ${worldPos.y}, ${worldPos.z})`);
   }, [doc, logPush]);
 
   const handleDropAsset = useCallback((payload: StudioDropPayload, worldPos: StudioVec3) => {
-    const result = instantiateDroppedPayload(payload, worldPos, doc.addObject, doc.select);
+    const parts: StudioObject[] = [];
+    const result = instantiateDroppedPayload(payload, worldPos, (_, part) => { if (part) parts.push(part); });
+    doc.insertGroup(parts);
     if (result.count > 0) {
+      setPlacementState(null);
+      onExitSculpting();
       logPush('info', 'Studio', `Dropped ${result.label} at (${worldPos.x}, ${worldPos.y}, ${worldPos.z})`);
     }
-  }, [doc, logPush]);
+  }, [doc, logPush, onExitSculpting]);
 
   const handleGenerateBlueprint = useCallback((id: MapBlueprintId) => {
     const bp = generateMapBlueprint(id);

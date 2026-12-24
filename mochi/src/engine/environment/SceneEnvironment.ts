@@ -75,9 +75,9 @@ export class SceneEnvironment {
     this.sun.shadow.camera.top = DEFAULT_SHADOW_HALF_EXTENT;
     this.sun.shadow.camera.bottom = -DEFAULT_SHADOW_HALF_EXTENT;
     this.sun.shadow.bias = -0.00025;
-    this.sun.shadow.normalBias = 0.022;
-    this.sun.shadow.radius = 1.4;
-    this.skyFill = new THREE.DirectionalLight('#b8d4ff', 0.34);
+    this.sun.shadow.normalBias = 0.02;
+    this.sun.shadow.radius = 2.4;
+    this.skyFill = new THREE.DirectionalLight('#a6d0ff', 0.44);
     this.skyFill.name = 'EnvironmentSkyFill';
     this.skyFill.castShadow = false;
     this.ambient = new THREE.HemisphereLight('#ffffff', '#4a5568', 0.72);
@@ -158,8 +158,8 @@ export class SceneEnvironment {
       this.sun.target.position.z - this.currentLightDir.z * 60
     );
     const isSunset = profile.sunsetFactor > 0.35;
-    this.skyFill.color.set(profile.isNight ? '#445882' : isSunset ? '#c6a4cc' : '#b8d4ff');
-    this.skyFill.intensity = (profile.isNight ? 0.16 : isSunset ? 0.3 : 0.42) * state.brightness;
+    this.skyFill.color.set(profile.isNight ? '#445882' : isSunset ? '#d4a6cf' : '#a6d0ff');
+    this.skyFill.intensity = (profile.isNight ? 0.18 : isSunset ? 0.36 : 0.48) * state.brightness;
     this.ambient.color.set(state.ambientColor);
     this.ambient.groundColor.set(state.outdoorAmbientColor);
     this.ambient.intensity = state.ambientIntensity * state.brightness;

@@ -97,9 +97,9 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={handleSubmit} noValidate className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="p-4 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-3.5">
         <fieldset className="space-y-2">
-          <legend className="text-xs font-extrabold text-white flex items-center gap-2">
+          <legend className="text-xs font-extrabold mochi-hud-text flex items-center gap-2">
             <Flag className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
             <span>{t.pages.reportTitle}</span>
           </legend>
@@ -109,8 +109,8 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
                 key={kind}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                   targetType === kind
-                    ? 'bg-white/10 border-[var(--mochi-hud-accent,#38bdf8)] text-white'
-                    : 'bg-white/[0.02] border-white/10 text-slate-300 hover:bg-white/[0.06]'
+                    ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text'
+                    : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text-sub mochi-hud-hover-strong'
                 }`}
               >
                 <input
@@ -119,7 +119,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
                   value={kind}
                   checked={targetType === kind}
                   onChange={() => setTargetType(kind)}
-                  className="accent-[var(--mochi-hud-accent,#00a2ff)]"
+                  className="accent-[var(--player-accent)]"
                 />
                 <span>{kind === 'player' ? t.pages.reportTargetPlayer : t.pages.reportTargetWorld}</span>
               </label>
@@ -129,7 +129,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
 
         {targetType === 'player' && (
           <div className="space-y-1.5">
-            <label htmlFor={`${baseId}-player`} className="block text-xs font-bold text-slate-200">
+            <label htmlFor={`${baseId}-player`} className="block text-xs font-bold mochi-hud-text">
               {t.pages.reportPlayerSelectLabel} <span aria-hidden="true">*</span>
             </label>
             {otherPeers.length > 0 && (
@@ -146,7 +146,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                       targetUsername === p.username
                         ? 'mochi-hud-accent-btn border-transparent'
-                        : 'bg-white/[0.05] border-white/10 text-slate-200 hover:bg-white/10'
+                        : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text mochi-hud-hover-strong'
                     }`}
                   >
                     {p.username}
@@ -171,7 +171,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
                 setTargetUsername(e.target.value);
                 setTargetUserId('');
               }}
-              className="w-full px-3 py-2 rounded-xl bg-[#090b10]/85 border border-white/15 text-xs text-white focus:outline-none focus:border-[var(--mochi-hud-accent,#38bdf8)]"
+              className="w-full px-3 py-2 rounded-xl bg-[color:var(--mochi-bg)] border border-[color:var(--player-hud-border)] text-xs mochi-hud-text focus:outline-none focus:border-[color:var(--player-accent)]"
             />
             {targetError && (
               <p id={`${baseId}-player-err`} className="text-[11px] text-rose-300">
@@ -182,7 +182,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor={`${baseId}-category`} className="block text-xs font-bold text-slate-200">
+          <label htmlFor={`${baseId}-category`} className="block text-xs font-bold mochi-hud-text">
             {t.pages.reportCategoryLabel}
           </label>
           <div className="relative">
@@ -190,7 +190,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
               id={`${baseId}-category`}
               value={category}
               onChange={(e) => setCategory(e.target.value as ReportCategory)}
-              className="w-full appearance-none pe-9 px-3 py-2.5 rounded-xl bg-[#090b10]/85 border border-white/15 text-xs text-white focus:outline-none focus:border-[var(--mochi-hud-accent,#38bdf8)]"
+              className="w-full appearance-none pe-9 px-3 py-2.5 rounded-xl bg-[color:var(--mochi-bg)] border border-[color:var(--player-hud-border)] text-xs mochi-hud-text focus:outline-none focus:border-[color:var(--player-accent)]"
             >
               <option value="cheating">{t.pages.reportCatCheating}</option>
               <option value="harassment">{t.pages.reportCatHarassment}</option>
@@ -199,7 +199,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
               <option value="other">{t.pages.reportCatOther}</option>
             </select>
             <ChevronDown
-              className="w-4 h-4 text-slate-400 pointer-events-none absolute end-3 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 mochi-hud-text-sub pointer-events-none absolute end-3 top-1/2 -translate-y-1/2"
               aria-hidden="true"
             />
           </div>
@@ -207,10 +207,10 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label htmlFor={`${baseId}-desc`} className="text-xs font-bold text-slate-200">
+            <label htmlFor={`${baseId}-desc`} className="text-xs font-bold mochi-hud-text">
               {t.pages.reportDetailsLabel} <span aria-hidden="true">*</span>
             </label>
-            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+            <span className="font-mono text-[10px] mochi-hud-text-sub tabular-nums">
               {description.trim().length}/1000
             </span>
           </div>
@@ -226,7 +226,7 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
             aria-describedby={descError ? `${baseId}-desc-err` : undefined}
             onBlur={() => setTouchedDesc(true)}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-[#090b10]/85 border border-white/15 text-xs text-white placeholder:text-slate-500 resize-y focus:outline-none focus:border-[var(--mochi-hud-accent,#38bdf8)]"
+            className="w-full px-3 py-2 rounded-xl bg-[color:var(--mochi-bg)] border border-[color:var(--player-hud-border)] text-xs mochi-hud-text placeholder:text-[color:var(--player-hud-text-muted)] resize-y focus:outline-none focus:border-[color:var(--player-accent)]"
           />
           {descError && (
             <p id={`${baseId}-desc-err`} className="text-[11px] text-rose-300">
@@ -261,26 +261,26 @@ export const PlayerReportPanel: React.FC<PlayerReportPanelProps> = ({
       </form>
 
       {/* Recent User Reports History */}
-      <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.07] space-y-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+      <div className="p-3.5 rounded-2xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-2">
+        <div className="text-[11px] font-bold uppercase tracking-wider mochi-hud-text-sub">
           {t.pages.reportRecentTitle}
         </div>
         {recentReports.length === 0 ? (
-          <p className="text-xs text-slate-500">{t.pages.reportRecentEmpty}</p>
+          <p className="text-xs mochi-hud-text-sub">{t.pages.reportRecentEmpty}</p>
         ) : (
           <div className="space-y-1.5">
             {recentReports.slice(0, 4).map((rep) => (
               <div
                 key={rep.id}
-                className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl bg-white/[0.03] text-xs"
+                className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl bg-[color:var(--player-hover)] text-xs"
               >
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-200">
+                  <span className="font-bold mochi-hud-text">
                     {rep.targetType === 'player' ? rep.targetUsername : t.pages.reportTargetWorld}
                   </span>
-                  <span className="text-slate-400"> · {rep.description}</span>
+                  <span className="mochi-hud-text-sub"> · {rep.description}</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-slate-300 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[color:var(--player-hover)] mochi-hud-text-sub shrink-0">
                   {rep.status}
                 </span>
               </div>

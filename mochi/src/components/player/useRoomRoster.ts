@@ -2,14 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildRoomInviteUrl, RealtimeRoomClient } from '../../api/rooms';
+import { communitySocialApi } from '../../api/communitySocial';
 import type { PlayerPresence, RoomEvent } from '../../api/types';
 import { useAuthStore } from '../../store/useAuthStore';
+
+export interface RoomServerMeta {
+  authority?: string;
+  tickRate?: number;
+  region?: string;
+  colliders?: number;
+}
 
 export interface RoomRosterState {
   peers: PlayerPresence[];
   selfId: string | null;
   shard: number | null;
   inviteUrl: string;
+  serverMeta: RoomServerMeta | null;
   mutedPeerIds: Set<string>;
   speakingPeerIds: Set<string>;
   toggleMutePeer: (peerId: string) => void;
@@ -21,7 +30,7 @@ export function mergeRosterWithSelf(
   localUser: { id: string; username: string; displayName?: string | null } | null
 ): PlayerPresence[] {
   const byId = new Map<string, PlayerPresence>();
-  const activeSelfId = selfId || localUser?.id;
+  const activeSelfId = selfId;
   for (const peer of peers) {
     if (peer?.id && peer.username) {
       const display =
@@ -29,7 +38,7 @@ export function mergeRosterWithSelf(
       byId.set(peer.id, { ...peer, username: display });
     }
   }
-  if (localUser && activeSelfId && !byId.has(activeSelfId)) {
+  if (localUser && activeSelfId === localUser.id && !byId.has(activeSelfId)) {
     byId.set(activeSelfId, {
       id: activeSelfId,
       username: localUser.displayName || localUser.username,
@@ -45,25 +54,48 @@ export function mergeRosterWithSelf(
 
 export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRosterState {
   const localUser = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
   const [rawPeers, setRawPeers] = useState<PlayerPresence[]>([]);
   const [selfId, setSelfId] = useState<string | null>(null);
   const [shard, setShard] = useState<number | null>(null);
+  const [serverMeta, setServerMeta] = useState<RoomServerMeta | null>(null);
   const [mutedPeerIds, setMutedPeerIds] = useState<Set<string>>(() => new Set());
   const [speakingPeerIds, setSpeakingPeerIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    setRawPeers([]);
-    setSelfId(null);
-    setShard(null);
-    setSpeakingPeerIds(new Set());
+    const reset = () => {
+      setRawPeers([]);
+      setSelfId(null);
+      setShard(null);
+      setServerMeta(null);
+      setSpeakingPeerIds(new Set());
+    };
+    reset();
     if (!roomClient) return;
 
     const handleEvent = (event: RoomEvent) => {
       if (event.type === 'room_state') {
-        const data = event.data as { playerId?: string; players?: PlayerPresence[]; shard?: number } | undefined;
-        if (typeof data?.playerId === 'string') setSelfId(data.playerId);
+        const data = event.data as {
+          playerId?: string;
+          players?: PlayerPresence[];
+          shard?: number;
+          authority?: string;
+          tickRate?: number;
+          region?: string;
+          colliders?: number;
+        } | undefined;
+        if (!data?.playerId || !Array.isArray(data.players)) return;
+        setSelfId(data.playerId);
         if (typeof data?.shard === 'number') setShard(data.shard);
-        if (Array.isArray(data?.players)) setRawPeers(data.players);
+        setRawPeers(data.players);
+        if (data?.authority || typeof data?.tickRate === 'number' || data?.region) {
+          setServerMeta({
+            authority: data.authority,
+            tickRate: data.tickRate,
+            region: data.region,
+            colliders: data.colliders
+          });
+        }
       } else if (event.type === 'player_joined') {
         const peer = event.data as PlayerPresence | undefined;
         if (!peer?.id) return;
@@ -109,8 +141,25 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
       }
     };
 
-    return roomClient.subscribe(handleEvent);
+    const unsubscribe = roomClient.subscribe(handleEvent);
+    const stopWatching = roomClient.onDisconnected(reset);
+    return () => { unsubscribe(); stopWatching(); };
   }, [roomClient]);
+
+  // Publish live in_game presence with the resolved room shard so friends can 1-click Join the exact instance
+  useEffect(() => {
+    if (!roomClient || !token || shard === null) return;
+    const baseRoom = roomClient.roomId.split('#')[0].replace(/^room_/, '');
+    if (!baseRoom) return;
+    const report = () => {
+      void communitySocialApi
+        .sendPresence({ status: 'in_game', gameId: baseRoom, shard }, token)
+        .catch(() => {});
+    };
+    report();
+    const timer = window.setInterval(report, 25_000);
+    return () => window.clearInterval(timer);
+  }, [roomClient, token, shard]);
 
   const toggleMutePeer = useCallback((peerId: string) => {
     setMutedPeerIds((prev) => {
@@ -122,11 +171,11 @@ export function useRoomRoster(roomClient: RealtimeRoomClient | null): RoomRoster
   }, []);
 
   const peers = useMemo(
-    () => mergeRosterWithSelf(rawPeers, selfId, localUser),
+    () => selfId ? mergeRosterWithSelf(rawPeers, selfId, localUser) : [],
     [rawPeers, selfId, localUser]
   );
 
   const inviteUrl = useMemo(() => buildRoomInviteUrl(shard), [shard]);
 
-  return { peers, selfId: selfId ?? localUser?.id ?? null, shard, inviteUrl, mutedPeerIds, speakingPeerIds, toggleMutePeer };
+  return { peers, selfId, shard, inviteUrl, serverMeta, mutedPeerIds, speakingPeerIds, toggleMutePeer };
 }

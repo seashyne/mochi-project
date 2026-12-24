@@ -1,5 +1,7 @@
-// Lua 5.4 syntax validation using wasmoon load() compilation and heuristic fallback
+// Compile only, using the same language as the runtime.
+import { usesLuau } from '@/engine/runtime/luauMode';
 
+import luaBinary from 'wasmoon/dist/glue.wasm?url';
 import { LuaFactory, LuaEngine as WasmoonEngine } from 'wasmoon';
 import { preprocessLuau } from '@/engine/runtime/luauPreprocessor';
 
@@ -16,7 +18,7 @@ let wasmoonEnginePromise: Promise<WasmoonEngine> | null = null;
 async function getWasmoonEngine(): Promise<WasmoonEngine> {
   if (!wasmoonEnginePromise) {
     wasmoonEnginePromise = (async () => {
-      const factory = new LuaFactory();
+      const factory = new LuaFactory(typeof window === 'undefined' ? undefined : luaBinary);
       return factory.createEngine();
     })();
   }
@@ -184,7 +186,7 @@ export function checkLuaSyntaxFallback(code: string): LuaSyntaxError | null {
   return null;
 }
 
-export async function checkLuaSyntax(code: string): Promise<LuaSyntaxError | null> {
+async function checkLegacySyntax(code: string): Promise<LuaSyntaxError | null> {
   if (!code || !code.trim()) {
     return null;
   }
@@ -205,5 +207,24 @@ export async function checkLuaSyntax(code: string): Promise<LuaSyntaxError | nul
       return parseLuaCompilerError(msg, code);
     }
     return checkLuaSyntaxFallback(code);
+  }
+}
+
+let compiler: Promise<import('@luau-rs/luau').Lua> | undefined;
+
+export async function checkLuaSyntax(code: string): Promise<LuaSyntaxError | null> {
+  if (!code.trim()) return null;
+  if (!usesLuau(code)) return checkLegacySyntax(code);
+  compiler ??= import('@luau-rs/luau').then(({ Lua }) => Lua.create({ sandbox: true }));
+  try {
+    (await compiler).load(code, { name: '@Script' });
+    return null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const native = parseLuaCompilerError(message, code);
+    // Preserve the editor's established hints for common mistakes in either dialect.
+    const legacy = await checkLegacySyntax(code);
+    if (legacy?.hint && legacy.line === native.line) return legacy;
+    return native;
   }
 }

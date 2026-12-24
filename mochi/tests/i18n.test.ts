@@ -49,6 +49,8 @@ describe('Multi-Language i18n Architecture', () => {
       'auth',
       'avatarEditor',
       'catalog',
+      'clothing',
+      'creatorPortal',
       'dashboard',
       'footer',
       'install',
@@ -59,7 +61,8 @@ describe('Multi-Language i18n Architecture', () => {
       'player',
       'profile',
       'studio',
-      'team'
+      'team',
+      'wallet'
     ]);
 
     for (const [langCode, dict] of Object.entries(locales)) {

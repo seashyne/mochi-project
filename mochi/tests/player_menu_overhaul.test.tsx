@@ -107,6 +107,7 @@ describe('Player Menu Overhaul, AudioBus Categories & Studio Respawn', () => {
   });
 
   it('merges real room peers and omits hardcoded Astra/Lycan/Pete mock names', () => {
+    expect(mergeRosterWithSelf([], null, { id: 'u1', username: 'seashyne' })).toEqual([]);
     const merged = mergeRosterWithSelf(
       [{ id: 'u2', username: 'kawaii_builder', joinedAt: 200 }],
       'u1',
@@ -261,7 +262,7 @@ describe('Player Menu Overhaul, AudioBus Categories & Studio Respawn', () => {
       updatedAt: '2026-01-01'
     });
 
-    expect(spy).toHaveBeenCalledWith('game_arena_03');
+    expect(spy.mock.calls[0][0]).toBe('game_arena_03');
     expect(resolved.manifestJson).toContain('Starting Grid');
     spy.mockRestore();
   });

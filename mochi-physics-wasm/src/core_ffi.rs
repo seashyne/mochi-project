@@ -2,6 +2,62 @@
 // terrain brush sculpting, generation-stamped Grid A*, animation track batching,
 // and SoA frustum/distance LOD culling.
 
+/// # Safety
+/// Inputs and output must be disjoint, sized and aligned scratch allocations.
+#[no_mangle]
+pub unsafe extern "C" fn volume_mesh(
+    columns: *const u32, materials: *const u8, colors: *const f32, width: usize, depth: usize,
+    cell: f32, rise: f32, mode: u32, output: *mut f32, capacity: usize,
+) -> usize {
+    if width == 0 || depth == 0 || width > 64 || depth > 64 || columns.is_null() ||
+        materials.is_null() || colors.is_null() || output.is_null() || capacity > 24_000_000 {
+        return 0;
+    }
+    let n = width * depth;
+    let input = mochi_kernel::terrain::Volume {
+        columns: std::slice::from_raw_parts(columns, n),
+        materials: std::slice::from_raw_parts(materials, n),
+        colors: std::slice::from_raw_parts(colors, 33),
+        width, depth, cell, rise, mode,
+    };
+    input.emit(std::slice::from_raw_parts_mut(output, capacity))
+}
+
+/// # Safety
+/// The caller supplies disjoint scratch allocations for the RGBA inputs, RGB palette and output.
+#[no_mangle]
+pub unsafe extern "C" fn rasterize_terrain(
+    pixels: *const u8, colors: *const u8, palette: *const u8,
+    count: usize, peak: u8, base: u8, out: *mut u8,
+) -> usize {
+    if count == 0 || count > 4096 || pixels.is_null() || palette.is_null() || out.is_null() {
+        return 0;
+    }
+    let colors = if colors.is_null() { &[] } else { std::slice::from_raw_parts(colors, count * 4) };
+    mochi_kernel::terrain::rasterize(
+        std::slice::from_raw_parts(pixels, count * 4), colors, std::slice::from_raw_parts(palette, 33),
+        peak, base, std::slice::from_raw_parts_mut(out, count * 2),
+    );
+    count
+}
+
+/// # Safety
+/// A, B and output point to disjoint scratch grids with four channels per cell.
+#[no_mangle]
+pub unsafe extern "C" fn mix_biomes(
+    a: *const u8, b: *const u8, width: usize, depth: usize, band: u32, seed: u32, out: *mut u8,
+) -> usize {
+    if width == 0 || depth == 0 || width > 64 || depth > 64 || a.is_null() || b.is_null() || out.is_null() {
+        return 0;
+    }
+    let len = width * depth * 4;
+    mochi_kernel::terrain::mix_biomes(
+        std::slice::from_raw_parts(a, len), std::slice::from_raw_parts(b, len), width, band, seed,
+        std::slice::from_raw_parts_mut(out, len),
+    );
+    len
+}
+
 #[no_mangle]
 pub extern "C" fn generate_terrain_chunk(
     start_x: i32,
@@ -141,4 +197,23 @@ pub extern "C" fn smooth_nav_path(
     mochi_kernel::navigation::smooth_nav_path(
         blocked_ptr, width, height, in_xy, in_len, simplify_collinear, out_xy, max_out,
     )
+}
+
+/// One packed pair (32 doubles), followed by the four output doubles.
+/// Safety: the caller owns an aligned, writable record in linear memory.
+#[no_mangle]
+pub unsafe extern "C" fn convex_cast(record: *mut f64) {
+    let data = std::slice::from_raw_parts_mut(record, 36);
+    let hit = mochi_kernel::ccd::cast(&data[..32]);
+    data[32..].copy_from_slice(&hit);
+}
+
+/// # Safety
+/// Three disjoint scratch slices of width*depth, 14 and dx*dz*3 entries.
+#[no_mangle]
+pub unsafe extern "C" fn rotate_voxels(columns:*const u32,width:usize,depth:usize,
+    dx:usize,dz:usize,matrix:*const f64,out:*mut u32)->u32 {
+    if width>64 || depth>64 || dx>64 || dz>64 || columns.is_null() || matrix.is_null() || out.is_null() {return 0;}
+    mochi_kernel::terrain::resample(std::slice::from_raw_parts(columns,width*depth),width,depth,dx,
+        std::slice::from_raw_parts(matrix,14),std::slice::from_raw_parts_mut(out,dx*dz*3)) as u32
 }

@@ -55,6 +55,7 @@ export function createPlayerHandle(
       body.setPosition(x, y, z);
       body.updateAABB();
     },
+    moveSwept: (dx, dy, dz) => controller.moveSwept(dx, dy, dz),
     setVelocity: (x, y, z) => body.setVelocity(x, y, z),
     applyImpulse: (x, y, z) => body.applyImpulse({ x, y, z }),
     respawn: () => {

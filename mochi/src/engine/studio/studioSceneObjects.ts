@@ -1,11 +1,12 @@
+import { setModelAnimation } from '../assets/modelPlayback';
 // Scene graph object add/update/remove helpers extracted from StudioScene for SRP.
 
 import * as THREE from 'three';
 import type { StudioObject } from './types';
 import { applyMeshAppearance, buildObjectMesh } from './studioMeshBuilder';
 import { mountModel } from '../assets/modelLoader';
-import { buildTerrainGeometry } from './terrainMesh';
-import { syncTerrainWaterSurface } from './terrainWaterAndPhysics';
+import { buildTerrainGeometry } from '../terrain/meshing/geometry';
+import { syncTerrainWaterSurface } from '../terrain/water/surface';
 import { replaceSceneObjectMesh, type StudioSceneFxManager } from './studioSceneFx';
 import type { TransformGizmoController } from './transformGizmo';
 import type { SelectionOverlay } from './selectionOverlay';
@@ -26,7 +27,7 @@ export function addSceneObjectEntry(
   scene.add(mesh);
   objectEntries.set(obj.id, { data: obj, mesh });
   fx.syncObject(obj, scene);
-  if (obj.type === 'model' && obj.assetUrl) mountModel(mesh, obj.assetUrl, { lod: false });
+  if (obj.type === 'model' && obj.assetUrl) mountModel(mesh, obj.assetUrl, { lod: false, animation: obj.modelAnimation });
 }
 
 export function updateSceneObjectEntry(
@@ -54,6 +55,7 @@ export function updateSceneObjectEntry(
       syncTerrainWaterSurface(entry.mesh, updates.terrain);
     }
   }
+  if (updates.modelAnimation !== undefined) setModelAnimation(entry.mesh, entry.data.modelAnimation ?? null);
   applyMeshAppearance(entry.mesh, entry.data);
   if (updates.particle || updates.terrain || updates.position || updates.serviceId) fx.syncObject(entry.data, scene);
   if (selectedIds.includes(id)) overlay.update();

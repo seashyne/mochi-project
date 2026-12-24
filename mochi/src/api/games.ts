@@ -56,17 +56,35 @@ export class GamesApi {
     );
   }
 
-  public async listServers(gameId: string): Promise<GameServerShard[]> {
-    const res = await this.client.get<{ servers?: GameServerShard[] }>(
-      `/api/v1/games/${encodeURIComponent(gameId)}/servers`
+  public async serverSnapshot(gameId: string, summary = false) {
+    const res = await this.client.get<{ servers?: GameServerShard[]; activePlayers?: number | null }>(
+      `/api/v1/games/${encodeURIComponent(gameId)}/servers${summary ? '?summary=1' : ''}`
     );
-    return res.servers || [];
+    const count = res.activePlayers;
+    const activePlayers = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
+    // Legacy responses could manufacture an empty shard 0 when all probes failed.
+    // Keep reported occupied rooms without treating a partial list as a global total.
+    // New responses always include the total, with null denoting incomplete coverage.
+    const hasSnapshot = activePlayers !== null || count === null;
+    const servers = Array.isArray(res.servers)
+      ? res.servers.filter(s => s?.roomId && Number.isSafeInteger(s.shard) && s.shard >= 0 &&
+        Number.isSafeInteger(s.activePlayers) && s.activePlayers >= 0 && Number.isSafeInteger(s.capacity) &&
+        s.capacity > 0 && Array.isArray(s.players) && (hasSnapshot || s.activePlayers > 0))
+      : [];
+    return { servers, activePlayers };
+  }
+
+  public async listServers(gameId: string): Promise<GameServerShard[]> {
+    return (await this.serverSnapshot(gameId)).servers;
   }
 
   public async list(params?: {
     search?: string;
     page?: number;
     limit?: number;
+    creatorId?: string;
+    status?: string;
+    token?: string | null;
   }): Promise<GameListResponse> {
     const searchParams = new URLSearchParams();
     if (params?.search) {
@@ -78,9 +96,17 @@ export class GamesApi {
     if (params?.limit) {
       searchParams.set('limit', String(params.limit));
     }
+    if (params?.creatorId) {
+      searchParams.set('creatorId', params.creatorId);
+    }
+    if (params?.status) {
+      searchParams.set('status', params.status);
+    }
     const query = searchParams.toString();
     const endpoint = query ? `/api/v1/games?${query}` : '/api/v1/games';
-    return this.client.get<GameListResponse>(endpoint);
+    const headers: Record<string, string> = {};
+    if (params?.token) headers['Authorization'] = `Bearer ${params.token}`;
+    return this.client.get<GameListResponse>(endpoint, params?.token ? { headers } : undefined);
   }
 
   public async get(id: string, token?: string | null): Promise<GameDetailResponse> {
@@ -104,12 +130,14 @@ export class GamesApi {
   public async update(
     gameId: string,
     data: UpdateGameRequest,
-    token: string
+    token?: string | null
   ): Promise<{ game: GameDetail }> {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
     return this.client.patch<{ game: GameDetail }>(
       `/api/v1/games/${encodeURIComponent(gameId)}`,
       data,
-      { headers: { Authorization: `Bearer ${token}` } }
+      token ? { headers } : undefined
     );
   }
 

@@ -69,7 +69,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
       {notice && <p className="mochi-meta">{notice}</p>}
 
       {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="mochi-inventory-grid grid gap-3">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="mochi-card-soft h-32 animate-pulse" />
           ))}
@@ -107,7 +107,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
           }
         />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="mochi-inventory-grid grid gap-3">
           {items.map((entry) => {
             const item = entry.item;
             const isThemeItem = item?.slot === 'theme' && isThemePresetId(entry.itemId);
@@ -117,7 +117,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onGoShop }) => {
               : isEquipped(avatar, accessory);
             return (
               <div key={entry.itemId} className="mochi-card-soft flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-bold text-[color:var(--mochi-text)]">
                       {item?.name || entry.itemId}

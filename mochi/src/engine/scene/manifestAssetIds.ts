@@ -28,12 +28,25 @@ export function getResolvedAssetUrls(): ResolvedAssetUrls {
   return resolvedAssetUrls;
 }
 
-/** Access ids referenced by models that have no URL of their own. */
+export const TEXTURE_ACCESS_PAIRS = [
+  ['textureAccessId', 'textureUrl'],
+  ['normalTextureAccessId', 'normalTextureUrl'],
+  ['roughnessTextureAccessId', 'roughnessTextureUrl'],
+  ['metalnessTextureAccessId', 'metalnessTextureUrl'],
+  ['aoTextureAccessId', 'aoTextureUrl']
+] as const;
+
+/** Access ids referenced by models or custom PBR textures that have no URL of their own. */
 export function collectUnresolvedAssetIds(objects: StudioObject[]): string[] {
   const ids = new Set<string>();
   for (const obj of objects) {
     if (obj.type === 'model' && !obj.assetUrl && isAccessId(obj.assetAccessId)) {
       ids.add(obj.assetAccessId as string);
+    }
+    for (const [accessKey, urlKey] of TEXTURE_ACCESS_PAIRS) {
+      if (!obj[urlKey] && isAccessId(obj[accessKey])) {
+        ids.add(obj[accessKey] as string);
+      }
     }
   }
   return [...ids];

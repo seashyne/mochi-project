@@ -54,15 +54,15 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
   }, [visible.length]);
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-studio-panel">
-      <div className="flex items-center gap-2 px-2.5 h-8 border-b border-studio-border bg-studio-surface/70 shrink-0">
+    <div data-output-collapsed={collapsed} className="flex flex-col h-full min-h-0 bg-studio-panel">
+      <div className="studio-log-bar flex items-center gap-2 px-2.5 h-8 border-b border-studio-border bg-studio-surface/70 shrink-0">
         <div className="flex items-center gap-1">
           {FILTERS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onFilter(item.id)}
-              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-xs font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded-[var(--studio-radius-control)] text-xs font-medium transition-studio-transform duration-fast ease-studio-out ${
                 filter === item.id
                   ? 'bg-studio-card text-studio-text border border-studio-border font-semibold'
                   : 'text-studio-muted border border-transparent hover:text-studio-text hover:bg-studio-card/50'
@@ -88,16 +88,16 @@ export const StudioOutputPanel: React.FC<StudioOutputPanelProps> = ({
             type="button"
             onClick={onClear}
             title="Clear output"
-            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
           {onToggleCollapse && (
             <button
               type="button"
-              onClick={onToggleCollapse}
+              aria-expanded={!collapsed} onClick={onToggleCollapse}
               title={collapsed ? 'Expand output' : 'Collapse output'}
-              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+              className="p-1.5 rounded-md text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
             >
               {collapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>

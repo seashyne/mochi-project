@@ -1,60 +1,8 @@
 // Advanced authoring contracts: voxel terrain, physics constraints, particle emitters, world UI.
 // Kept separate from types.ts so each module stays within the SRP line ceiling.
 
-import type { TerrainStreamingConfig } from './terrainStreamingTypes';
-export type { TerrainStreamingConfig, TerrainStreamingStats } from './terrainStreamingTypes';
-export { DEFAULT_TERRAIN_STREAMING, normalizeTerrainStreaming } from './terrainStreamingTypes';
-
-export type TerrainMaterialId =
-  | 'grass' | 'rock' | 'sand' | 'snow' | 'mud' | 'lava' | 'water'
-  | 'dirt' | 'asphalt' | 'ice' | 'basalt';
-
-export type TerrainBiomeId =
-  | 'hills' | 'flat' | 'island' | 'river' | 'lake' | 'mountains' | 'dunes' | 'cavern';
-
-export const TERRAIN_MATERIALS: TerrainMaterialId[] = [
-  'grass', 'rock', 'sand', 'snow', 'mud', 'lava', 'water',
-  'dirt', 'asphalt', 'ice', 'basalt'
-];
-
-export const TERRAIN_MATERIAL_COLORS: Record<TerrainMaterialId, string> = {
-  grass: '#4f9a4a', rock: '#7b7f88', sand: '#d9bd7a', snow: '#e8f1f7',
-  mud: '#6b5137', lava: '#e2542a', water: '#2f7fc1', dirt: '#8b5a2b',
-  asphalt: '#3b3f46', ice: '#99d9ea', basalt: '#2b2d34'
-};
-
-export const TERRAIN_MAX_WIDTH = 64;
-export const TERRAIN_MAX_DEPTH = 64;
-export const TERRAIN_MAX_HEIGHT = 32;
-
-/** heights/materials/caveFloors/caveCeilings are RLE strings: "value*count" pairs. */
-export interface TerrainData {
-  width: number; depth: number; cellSize: number; voxelHeight: number;
-  heights: string; materials: string;
-  waterLevel?: number; waterWaveSpeed?: number; waterWaveHeight?: number;
-  caveFloors?: string; caveCeilings?: string;
-  streaming?: TerrainStreamingConfig;
-}
-
-export type TerrainTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'paint' | 'erase' | 'cave' | 'water';
-
-export const TERRAIN_TOOLS: TerrainTool[] = ['raise', 'lower', 'smooth', 'flatten', 'paint', 'erase', 'cave', 'water'];
-
-export interface TerrainBrush {
-  tool: TerrainTool;
-  radius: number;
-  strength: number;
-  material: TerrainMaterialId;
-  flattenHeight: number;
-}
-
-export const DEFAULT_TERRAIN_BRUSH: TerrainBrush = {
-  tool: 'raise',
-  radius: 3,
-  strength: 1,
-  material: 'grass',
-  flattenHeight: 2
-};
+// Preserve the authoring API for existing inspector and scene consumers.
+export * from '../terrain/types';
 
 export type ConstraintKind = 'weld' | 'hinge' | 'spring' | 'rope' | 'rod';
 

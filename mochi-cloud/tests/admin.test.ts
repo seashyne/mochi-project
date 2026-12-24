@@ -120,7 +120,7 @@ describe('Mochi Cloud API - Admin Backoffice, RBAC & Production Email', () => {
     };
     expect(searchData.total).toBe(1);
     expect(searchData.users[0].id).toBe(playerId);
-    expect(searchData.users[0].coins).toBe(100);
+    expect(searchData.users[0].coins).toBe(0);
     expect(searchData.users[0].password_hash).toBeUndefined();
 
     // Clamp negative coins to 0 and promote role to creator

@@ -22,6 +22,8 @@ export interface StudioShortcutsOptions {
   onImportProject?: () => void;
   onExportProject?: () => void;
   onPlaytest?: () => void;
+  playtestEnabled?: boolean;
+  onBrushKey?: (key: '[' | ']' | 'Escape') => void;
 }
 
 export function useStudioShortcuts({
@@ -42,12 +44,18 @@ export function useStudioShortcuts({
   onSave,
   onImportProject,
   onExportProject,
-  onPlaytest
+  onPlaytest, onBrushKey, playtestEnabled = enabled
 }: StudioShortcutsOptions): void {
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+    if ((!enabled && !playtestEnabled) || typeof window === 'undefined') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F5') {
+        e.preventDefault();
+        if (playtestEnabled && !e.shiftKey && !e.repeat && !document.querySelector('dialog[open]')) onPlaytest?.();
+        return;
+      }
+      if (!enabled || document.querySelector('dialog[open]')) return;
       const target = e.target as HTMLElement | null;
       if (
         target instanceof HTMLInputElement ||
@@ -107,9 +115,6 @@ export function useStudioShortcuts({
       } else if (isCtrl && key === 'o') {
         e.preventDefault();
         onImportProject?.();
-      } else if (e.key === 'F5') {
-        e.preventDefault();
-        onPlaytest?.();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         if (ids.length > 0 && onDelete) {
           e.preventDefault();
@@ -118,10 +123,23 @@ export function useStudioShortcuts({
       }
     };
 
+    const brushKey = (e: KeyboardEvent) => {
+      if (!enabled || !onBrushKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.key !== '[' && e.key !== ']' && e.key !== 'Escape') return;
+      const el = e.target as HTMLElement | null;
+      if (el?.isContentEditable || el?.closest?.('textarea, select, input:not([type="range"]), [role="dialog"]')) return;
+      if (document.querySelector('dialog[open], [role="menu"]')) return;
+      e.preventDefault();
+      onBrushKey(e.key);
+    };
+    window.addEventListener('keydown', brushKey, true);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', brushKey, true);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [
-    enabled,
+    enabled, playtestEnabled,
     selectedId,
     selectedIds,
     onDuplicate,
@@ -138,6 +156,6 @@ export function useStudioShortcuts({
     onSave,
     onImportProject,
     onExportProject,
-    onPlaytest
+    onPlaytest, onBrushKey
   ]);
 }

@@ -14,11 +14,11 @@ import {
   initWasmPhysics
 } from '../src/engine/physics';
 import { DEFAULT_TERRAIN_BRUSH, normalizeParticle, type TerrainData } from '../src/engine/studio/advancedTypes';
-import { createTerrainData, decodeTerrainGrid, encodeRle } from '../src/engine/studio/terrainCodec';
-import { applyTerrainBrush } from '../src/engine/studio/terrainEdit';
-import { buildTerrainGeometry, buildTerrainGeometryTypeScript } from '../src/engine/studio/terrainMesh';
-import { buildTerrainBodies, buildTerrainRectsTypeScript, MAX_TERRAIN_BODIES } from '../src/engine/studio/terrainBodies';
-import { buildTerrainCollidersWasm } from '../src/engine/studio/terrainWasm';
+import { createTerrainData, decodeTerrainGrid, encodeRle } from '../src/engine/terrain/data/codec';
+import { applyTerrainBrush } from '../src/engine/terrain/brushes/sculpt';
+import { buildTerrainGeometry, buildTerrainGeometryTypeScript } from '../src/engine/terrain/meshing/geometry';
+import { buildTerrainBodies, buildTerrainRectsTypeScript, MAX_TERRAIN_BODIES } from '../src/engine/terrain/collision/bodies';
+import { buildTerrainCollidersWasm } from '../src/engine/terrain/compute/mesh';
 import { ParticleEmitter } from '../src/engine/studio/particleSystem';
 import type { StudioObject } from '../src/engine/studio/types';
 

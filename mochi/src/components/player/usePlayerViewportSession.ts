@@ -23,10 +23,13 @@ import { applySpawnPoint, createPlayerSession } from '../../engine/runtime/playe
 import { VoiceChatClient } from '../../engine/runtime/voiceChatClient';
 import type { GameSettingsValues } from '../../store/useGameSettingsStore';
 import { gamesApi } from '../../api/games';
+import { createSessionTelemetryTracker } from '../../api/telemetry';
 import { RealtimeRoomClient, readAccessCodeParam, readShardParam } from '../../api/rooms';
 import type { GameSummary } from '../../api/types';
 import type { GameLaunchPhase } from './GameLaunchOverlay';
 import type { PlayerPerfSnapshot } from './PlayerPerfStatsBar';
+import type { ActiveEmoteRuntime } from './playerFrameStep';
+import { bindPlayerFrameLoop } from './playerFrameLoop';
 import { applyGameSettingsToSession, type ComputedRenderProfile } from './applyGameSettings';
 import { mountPlayableWorldSession, type MountedWorldHandle } from './playWorldLoader';
 import {
@@ -35,7 +38,6 @@ import {
   createPlayerRigidBody,
   handleRespawnPlayer,
   observeViewportResize,
-  stepPlayerFrame,
   summarizeInput,
   type InputLabels
 } from './viewportHelpers';
@@ -57,6 +59,7 @@ export interface PlayerViewportSessionRefs {
   profile: MutableRefObject<ComputedRenderProfile>;
   invertCameraY: MutableRefObject<boolean>;
   voice: MutableRefObject<VoiceChatClient | null>;
+  emote?: MutableRefObject<ActiveEmoteRuntime | null>;
 }
 
 export interface PlayerViewportSessionHandlers {
@@ -93,7 +96,7 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
   const {
     stageContainer, canvas, engine: engineRef, followCamera: followCameraRef, runtime: runtimeRef,
     controller: controllerRef, input: inputRef, capabilities: expCapsRef, settings: settingsRef,
-    profile: profileRef, invertCameraY: invertCameraYRef, voice: voiceRef
+    profile: profileRef, voice: voiceRef, emote: emoteRef
   } = options.refs;
 
   const {
@@ -119,7 +122,19 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     const input = new InputController();
     const multiplayer = new MultiplayerManager();
     const playerId = userId || `player_${Math.random().toString(36).substring(2, 7)}`;
-    const roomClient = new RealtimeRoomClient(roomId, token || undefined, playerId, undefined, true, activeGame?.id, readShardParam(), readAccessCodeParam());
+    multiplayer.setLocalPlayerId(playerId);
+    const roomClient = new RealtimeRoomClient(
+      roomId,
+      token || undefined,
+      playerId,
+      undefined,
+      true,
+      activeGame?.id,
+      readShardParam(),
+      readAccessCodeParam(),
+      undefined,
+      playerName
+    );
 
     const playerBody = createPlayerRigidBody(playerId);
     engine.getPhysicsWorld().addBody(playerBody);
@@ -139,14 +154,11 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     const scene = engine.getScene();
     const { avatar, dispose: disposeAvatar } = bindPlayerAvatar();
     let worldHandle: MountedWorldHandle | null = null;
-    let pausedVelocity: { x: number; y: number; z: number } | null = null;
     playerBody.type = 'kinematic';
     let cancelled = false;
     let readyTimer: number | null = null;
     const fallbackTimer = window.setTimeout(() => { if (!cancelled) onLoadPhase('ready'); }, LOAD_FALLBACK_MS);
     let runtime: GameRuntime | null = null;
-    let unsubscribeBeforePhysics = () => {};
-
     if (scene) {
       consoleSession.clear();
       const session = createPlayerSession({
@@ -156,7 +168,6 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
       runtime = session.runtime;
       runtimeRef.current = runtime;
       onHudState(runtime.state);
-      unsubscribeBeforePhysics = engine.onBeforePhysics((dt) => { runtime?.prePhysics(); worldHandle?.tick(dt); });
       scene.add(avatar.root);
       onLoadPhase('connecting');
 
@@ -175,7 +186,7 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
       };
 
       worldHandle = mountPlayableWorldSession({
-        activeGame, scene, engine, runtime, canvas: canvasEl, followCamera, physics: engine.getPhysicsWorld(),
+        activeGame, token, scene, engine, runtime, canvas: canvasEl, followCamera, physics: engine.getPhysicsWorld(),
         onGameResolved: onResolvedGame,
         onExperienceSettings: (exp) => {
           const caps = applyWorldExperienceSettings({ exp, engine, controller, followCamera, avatarRoot: avatar.root, runtime, fallRespawn: fallRespawnRef.current });
@@ -203,43 +214,44 @@ export function usePlayerViewportSession(options: PlayerViewportSessionOptions):
     roomClient.connect().then(() => {
       if (!cancelled && worldHandle) multiplayer.notifyRespawn(controller.getPosition(), controller.getFacingAngle());
     }).catch(() => {});
-    engine.start();
-    if (activeGame?.id) gamesApi.recordPlay(activeGame.id).catch(() => {});
+    if (activeGame?.id) gamesApi.recordPlay(activeGame.id, token).catch(() => {});
+    const telemetry = createSessionTelemetryTracker(activeGame?.id ?? activeGame?.slug, userId);
 
     let lastHudUpdate = 0;
+    const frameLoop = bindPlayerFrameLoop(engine, input, {
+      playerBody, controller, followCamera, avatar, localPos: localPosRef.current, multiplayer, runtime,
+      getWorld: () => worldHandle, getCapabilities: () => expCapsRef.current,
+      getCameraMode: () => settingsRef.current.cameraLockMode, getVoiceClient: () => voiceRef.current,
+      fallRespawn: fallRespawnRef.current, onFallRespawn: () => respawnRef.current?.(), emote: emoteRef,
+    });
+    engine.start(frameLoop.readInput);
 
     const unsubscribeFps = engine.onFpsUpdate((currentFps, currentFrameMs) => {
-      const state = input.poll();
-      const dt = Math.max(0.001, Math.min(0.1, currentFrameMs / 1000));
-      pausedVelocity = stepPlayerFrame({
-        state, dt, worldReady: worldHandle?.isReady() ?? true,
-        worldUpdate: (pos) => worldHandle?.update(pos) ?? true,
-        playerBody, controller, followCamera, avatar,
-        localPos: localPosRef.current, multiplayer, runtime, pausedVelocity,
-        invertCameraY: invertCameraYRef.current, cameraLockMode: settingsRef.current.cameraLockMode, voiceClient: voiceRef.current,
-        experienceCapabilities: expCapsRef.current, fallRespawn: fallRespawnRef.current, onFallRespawn: () => respawnRef.current?.()
-      });
-
       const now = performance.now();
       if (now - lastHudUpdate >= HUD_INTERVAL_MS) {
         lastHudUpdate = now;
         worldHandle?.syncRuntime(runtime);
-        onInputSummary(summarizeInput(state, controller.getGrounded(), inputLabels));
+        onInputSummary(summarizeInput(frameLoop.state, controller.getGrounded(), inputLabels));
         onPerfStats(buildPerfSnapshot(engine, currentFps, currentFrameMs, profileRef.current));
+        telemetry.recordFps(currentFps);
       }
     });
 
     const stopResize = observeViewportResize(stageContainer.current, canvasEl, engine);
     const handleFullscreenChange = () => onFullscreenChange(Boolean(document.fullscreenElement));
+    const handlePageHide = () => telemetry.flushSessionEnd();
     document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       cancelled = true;
+      telemetry.flushSessionEnd();
       window.clearTimeout(fallbackTimer);
       if (readyTimer !== null) window.clearTimeout(readyTimer);
       stopResize();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      unsubscribeFps(); unsubscribeBeforePhysics(); input.detach(); multiplayer.detach();
+      window.removeEventListener('pagehide', handlePageHide);
+      unsubscribeFps(); frameLoop.dispose(); input.detach(); multiplayer.detach();
       runtime?.dispose(); runtimeRef.current = null; controllerRef.current = null; followCameraRef.current = null; respawnRef.current = null;
       onHudState(null); roomClient.disconnect(); worldHandle?.dispose();
       if (scene) scene.remove(avatar.root);

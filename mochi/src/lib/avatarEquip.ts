@@ -3,7 +3,7 @@
 import { AvatarCatalogItem } from '../api/types';
 import { ShopItem } from '../api/shopTypes';
 
-export type AccessoryField = 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId' | 'emoteIds';
+export type AccessoryField = 'hatId' | 'shirtId' | 'hairId' | 'faceId' | 'backId' | 'pantsId' | 'skinId' | 'headDecalId' | 'wristId' | 'waistId' | 'emoteIds' | 'emotePackId';
 
 export interface EquippableAccessory {
   field: AccessoryField;
@@ -17,7 +17,12 @@ const SLOT_TO_FIELD: Partial<Record<string, AccessoryField>> = {
   face: 'faceId',
   back: 'backId',
   pants: 'pantsId',
-  emote: 'emoteIds'
+  skin: 'skinId',
+  headDecal: 'headDecalId',
+  wrist: 'wristId',
+  waist: 'waistId',
+  emote: 'emoteIds',
+  emote_pack: 'emotePackId'
 };
 
 export function resolveEquippable(
@@ -29,6 +34,7 @@ export function resolveEquippable(
   const key = item.assetKey || item.id;
   const match = catalog.find((entry) => entry.id === key && entry.kind === item.slot);
   if (match) return { field, id: match.id };
+  if (item.slot === 'emote_pack') return { field: 'emotePackId', id: item.id };
   if (item.id.startsWith('ugc_') || item.assetKey?.endsWith('.glb')) {
     return { field, id: item.id };
   }
@@ -36,7 +42,7 @@ export function resolveEquippable(
 }
 
 export function isEquipped(
-  avatar: { hatId?: string; shirtId?: string; hairId?: string; faceId?: string; backId?: string; pantsId?: string; emoteIds?: string[] } | null,
+  avatar: { hatId?: string; shirtId?: string; hairId?: string; faceId?: string; backId?: string; pantsId?: string; skinId?: string; headDecalId?: string; wristId?: string; waistId?: string; emoteIds?: string[]; emotePackId?: string } | null,
   accessory: EquippableAccessory | null
 ): boolean {
   if (!avatar || !accessory) return false;

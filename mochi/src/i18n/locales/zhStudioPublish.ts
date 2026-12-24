@@ -63,5 +63,19 @@ export const zhStudioPublish: StudioPublishTranslations = {
   publishedReleasesSourceCloud: '云端历史',
   publishedReleasesSourceLocal: '本地缓存',
   publishedReleasesLoadBtn: '在 Studio 中加载',
-  publishedReleasesPublishedPrefix: '发布于'
+  publishedReleasesPublishedPrefix: '发布于',
+  publishMediaTitle: '游戏封面与预览视频',
+  publishCoverLabel: '封面图片 (16:9)',
+  publishCoverEmpty: '暂无封面图片 — 上传 PNG/JPG/WebP 或从 3D 视口截取',
+  publishCoverUploadBtn: '上传图片',
+  publishCoverCaptureBtn: '截取 3D 画面',
+  publishVideoLabel: '预览视频 / 宣传片 (MP4 / WebM)',
+  publishVideoEmpty: '暂无预览视频 — 上传游戏实机演示片段（最大 50 MB）',
+  publishVideoUploadBtn: '上传视频',
+  publishMediaRemoveBtn: '移除',
+  publishMediaUploading: '上传中...',
+  publishMediaTooLarge: '文件大小超出限制',
+  publishMediaAuthHint: '请先登录以上传媒体文件到 Mochi Cloud',
+  publishMediaTabVideo: '预览视频',
+  publishMediaTabCover: '封面图片'
 };

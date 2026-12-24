@@ -1,5 +1,7 @@
 # Mochi Platform: System Architecture Blueprint
 
+[เริ่มจากแผนผังภาษาไทย](START_HERE.html) · [ค้นหาไฟล์ Terrain](../mochi/src/engine/terrain/README.md) · [สีและไอคอน](../mochi/src/design-system/studio/README.md)
+
 This document specifies the technical architecture, operational topology, decoupling boundaries, data flows, and security model of Mochi Project.
 
 ---

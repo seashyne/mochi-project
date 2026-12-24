@@ -6,9 +6,9 @@ import { app } from '../src/index';
 import { signToken } from '../src/middleware/auth';
 import type { MochiEnv } from '../src/types/env';
 
-function createM29MockDb(): D1Database {
+function createM29MockDb(playability = 'public'): D1Database {
   const games = [
-    { id: 'g1', slug: 'neon-obby', title: 'Neon Obby', creator_id: 'u1', status: 'published', play_count: 10, created_at: '2026-11-01', updated_at: '2026-11-01' }
+    { id: 'g1', playability, slug: 'neon-obby', title: 'Neon Obby', creator_id: 'u1', status: 'published', play_count: 10, created_at: '2026-11-01', updated_at: '2026-11-01' }
   ];
   const users = [
     { id: 'u1', numeric_id: 10001, username: 'alice', display_name: 'Alice', role: 'creator', is_banned: 0 },
@@ -125,7 +125,7 @@ describe('M29 Game Discovery, Server Shards & D1 Community API', () => {
       get: (id: unknown) => ({
         fetch: async () => new Response(JSON.stringify({
           activePlayers: String(id).endsWith('#0') ? 3 : 0,
-          players: String(id).endsWith('#0') ? [{ id: 'u2', username: 'bob' }] : []
+          players: String(id).endsWith('#0') ? ['bob', 'alice', 'charlie'].map((username, i) => ({ id: 'u' + i, username })) : []
         }), { status: 200 })
       })
     } as unknown as DurableObjectNamespace;
@@ -163,7 +163,12 @@ describe('M29 Game Discovery, Server Shards & D1 Community API', () => {
     const srvRes = await app.request('/api/v1/games/neon-obby/servers', {}, env);
     expect(srvRes.status).toBe(200);
     const srvJson = await srvRes.json() as { servers: Array<{ shard: number; activePlayers: number }> };
-    expect(srvJson.servers[0]).toMatchObject({ shard: 0, activePlayers: 3 });
+    expect(srvJson.servers[0]).toMatchObject({ roomId: 'room_neon-obby#0', shard: 0, activePlayers: 3 });
+    expect(srvJson).toMatchObject({ activePlayers: 3 });
+    const count = await app.request('/api/v1/games/g1/servers?summary=1', {}, env);
+    expect(await count.json()).toEqual({ success: true, gameId: 'g1', activePlayers: 3 });
+    const assign = await app.request('/api/v1/rooms/room_g1/assign?shard=0', {}, env);
+    expect(await assign.json()).toMatchObject({ roomId: 'room_neon-obby#0' });
 
     // 3. Live Presence & Enriched Friends
     await app.request('/api/v1/social/presence', {
@@ -198,5 +203,34 @@ describe('M29 Game Discovery, Server Shards & D1 Community API', () => {
     }, env);
     expect(plusRes.status).toBe(200);
     expect(await plusRes.json()).toMatchObject({ membership: { active: true } });
+  });
+});
+
+describe('Public server profile access', () => {
+  it('links the verified account, hides restricted rosters, and never trusts a client-supplied profile ID', async () => {
+    const secret = 'unit-test-secret-key-32-bytes-minimum-length';
+    const env = {
+      DB: createM29MockDb('private'), JWT_SECRET: secret,
+      GAME_ROOM: {
+        idFromName: (name: string) => name,
+        get: (name: string) => ({
+          fetch: async (req: Request) => {
+            const params = new URL(req.url).searchParams;
+            return Response.json({ name, id: params.get('playerId'), username: params.get('username'), token: params.get('token') });
+          }
+        })
+      }
+    } as unknown as MochiEnv;
+    expect((await app.request('/api/v1/games/g1/servers', {}, env)).status).toBe(403);
+    const token = await signToken({ id: 'u1', username: 'alice', role: 'creator', exp: Math.floor(Date.now()/1000)+180 }, secret);
+    const open = (auth: string) => app.request(
+      '/api/v1/rooms/room_g1/ws?shard=1&playerId=u2&username=bob' + auth, { headers: { Upgrade: 'websocket' } }, env
+    );
+    expect(await (await open('&token=' + token)).json()).toEqual({
+      name: 'room_neon-obby#1', id: 'u1', username: 'alice', token: null
+    });
+    expect((await open('&token=bad')).status).toBe(401);
+    env.DB = createM29MockDb();
+    expect(await (await open('')).json()).toMatchObject({ id: expect.stringMatching(/^guest:/) });
   });
 });

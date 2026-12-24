@@ -14,10 +14,12 @@ import {
   isStudioSubdomain
 } from '../../routes/studioRouting';
 import { useAppBootstrap } from '../shared/useAppBootstrap';
+import { useAuthStore } from '../../store/useAuthStore';
 import { AppLoadingScreen } from '../shared/AppLoadingScreen';
 import { consumePendingDeepLink } from '../../native/tauriBridge';
 import { useDesktopShellGuard } from '../../native/useDesktopShellGuard';
 import { NativeUpdateBanner } from '../../components/common/NativeUpdateBanner';
+import { MOCHI_VERSIONS } from '../../config/version';
 import { NativeWindowBar } from '../../components/common/NativeWindowBar';
 
 // The editor viewport, gizmos and asset panels only load once a map is opened,
@@ -30,7 +32,7 @@ function readStudioMapId(): string | null {
 }
 
 export const StudioApp: React.FC = () => {
-  const { user, isInitialized } = useAppBootstrap('studio');
+  const { user, isInitialized, logout } = useAppBootstrap('studio');
   useDesktopShellGuard();
   const onStudioHost = typeof window !== 'undefined' && isStudioSubdomain(window.location.hostname);
 
@@ -87,20 +89,21 @@ export const StudioApp: React.FC = () => {
     if (isInitialized && !user) setIsAuthOpen(true);
   }, [isInitialized, user]);
 
-  const handleCloseAuth = () => {
-    // The workbench stays locked until the shared account session exists,
-    // so dismissing the modal on the unauthenticated screen is a no-op —
-    // the same AuthModal the Player portal opens cannot be closed into
-    // an unlocked Studio.
-    if (!user) return;
-    setIsAuthOpen(false);
+  const clearAuthHash = () => {
     if (typeof window !== 'undefined' && window.location.hash && getAuthModeFromHash(window.location.hash)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   };
 
+  const handleCloseAuth = () => {
+    if (!user && !useAuthStore.getState().user) return;
+    setIsAuthOpen(false);
+    clearAuthHash();
+  };
+
   const handleAuthSuccess = (_authenticatedUser: UserProfile) => {
-    handleCloseAuth();
+    setIsAuthOpen(false);
+    clearAuthHash();
   };
 
   const handleOpenMap = (nextId: string) => {
@@ -126,8 +129,8 @@ export const StudioApp: React.FC = () => {
       onContextMenu={(event) => event.preventDefault()}
       className="h-screen w-screen overflow-hidden bg-studio-bg text-studio-text flex flex-col font-sans select-none"
     >
-      {!mapId && (
-        <NativeWindowBar appMode="studio" subtitle={needsSignIn ? 'Sign In' : 'Project Workbench'} />
+      {(!mapId || needsSignIn) && (
+        <NativeWindowBar appMode="studio" version={MOCHI_VERSIONS.studio.version} subtitle={needsSignIn ? 'Sign In' : 'Project Workbench'} />
       )}
       {!needsSignIn && <NativeUpdateBanner />}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -138,6 +141,8 @@ export const StudioApp: React.FC = () => {
             <StudioHub
               onOpenMap={handleOpenMap}
               onRequireAuth={() => { setAuthMode('signin'); setIsAuthOpen(true); }}
+              onOpenAuthMode={(mode) => { setAuthMode(mode); setIsAuthOpen(true); }}
+              onSignOut={logout}
               onBackToPortal={handleBackToPortal}
             />
           </div>

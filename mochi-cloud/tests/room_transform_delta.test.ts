@@ -6,6 +6,7 @@ import { handleRoomMessage } from '../src/do/roomMessages';
 import { MAX_TRANSFORM_ENTRIES, parseTransformDelta } from '../src/do/transformDelta';
 import { RoomRateLimiter } from '../src/services/roomRateLimiter';
 import { OwnershipTable } from '../src/do/roomOwnership';
+import { RoomObjects } from '../src/do/roomObjects';
 import { SpawnBudget } from '../src/do/worldOpValidation';
 import { ScoreGuard } from '../src/do/scoreGuard';
 import { InterestIndex } from '../src/do/roomInterest';
@@ -19,6 +20,7 @@ function harness() {
   const context = {
     players: new Map(),
     rateLimiter: new RoomRateLimiter(),
+    objects: new RoomObjects(),
     spawnBudget: new SpawnBudget(),
     scoreGuard: new ScoreGuard(),
     interest,

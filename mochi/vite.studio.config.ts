@@ -1,16 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
-import { serviceWorkerStamp } from './vite.plugins.ts';
+import { serviceWorkerStamp, themeBoot } from './vite.plugins.ts';
 
 // Studio app build: creator workspace only. Rooted at apps/studio so both the
 // dev server and the SPA fallback resolve to the Studio document, while the
 // shared engine, API client and auth store are read from ../src.
 export default defineConfig({
+  optimizeDeps: { exclude: ['@luau-rs/luau'] },
+  worker: { format: 'es' },
   root: path.resolve(import.meta.dirname, 'apps/studio'),
   envDir: import.meta.dirname,
   publicDir: path.resolve(import.meta.dirname, 'public'),
-  plugins: [react(), serviceWorkerStamp(path.resolve(import.meta.dirname, 'dist-studio'))],
+  plugins: [react(), themeBoot(true), serviceWorkerStamp(path.resolve(import.meta.dirname, 'dist-studio'))],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'src')

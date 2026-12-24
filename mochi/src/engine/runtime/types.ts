@@ -27,6 +27,8 @@ export interface RuntimePlayerHandle {
   readonly name: string;
   getPosition(): RuntimeVec3;
   setPosition(x: number, y: number, z: number): void;
+  /** Returns the fraction of a relative displacement travelled before contact. */
+  moveSwept?(dx: number, dy: number, dz: number): number;
   setVelocity(x: number, y: number, z: number): void;
   applyImpulse(x: number, y: number, z: number): void;
   respawn(): void;

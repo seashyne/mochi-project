@@ -4,7 +4,7 @@ import React from 'react';
 import { Coins, Sparkles, X } from 'lucide-react';
 import type { GameProduct } from '../../api/platformM30';
 import { useI18n } from '../../i18n/context';
-import { EmoteWheelOverlay } from './EmoteWheelOverlay';
+import { EmoteWheelOverlay, type EmoteOption } from './EmoteWheelOverlay';
 import { useAvatarStore } from '../../store/useAvatarStore';
 
 export { EmoteWheelOverlay };
@@ -13,10 +13,11 @@ export const PlayerStageModals: React.FC<
   PlayerPurchaseModalProps & {
     isEmoteWheelOpen: boolean;
     activeEmoteId: string | null;
+    customEmotes?: EmoteOption[];
     onTriggerEmote: (id: string) => void;
     onCloseEmoteWheel: () => void;
   }
-> = ({ isEmoteWheelOpen, activeEmoteId, onTriggerEmote, onCloseEmoteWheel, ...buyProps }) => {
+> = ({ isEmoteWheelOpen, activeEmoteId, customEmotes, onTriggerEmote, onCloseEmoteWheel, ...buyProps }) => {
   const equippedEmotes = useAvatarStore((s) => s.avatar?.emoteIds);
   return (
     <>
@@ -24,6 +25,7 @@ export const PlayerStageModals: React.FC<
       <EmoteWheelOverlay
         isOpen={isEmoteWheelOpen}
         equippedEmotes={equippedEmotes}
+        customEmotes={customEmotes}
         activeEmoteId={activeEmoteId}
         onTriggerEmote={onTriggerEmote}
         onClose={onCloseEmoteWheel}
@@ -35,6 +37,7 @@ export const PlayerStageModals: React.FC<
 export interface PlayerPurchaseModalProps {
   product: GameProduct | null;
   buying: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -42,6 +45,7 @@ export interface PlayerPurchaseModalProps {
 export const PlayerPurchaseModal: React.FC<PlayerPurchaseModalProps> = ({
   product,
   buying,
+  error,
   onConfirm,
   onCancel
 }) => {
@@ -49,26 +53,32 @@ export const PlayerPurchaseModal: React.FC<PlayerPurchaseModalProps> = ({
   if (!product) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-[#131722] border border-white/15 p-5 shadow-2xl space-y-4">
+    <div className="mochi-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="mochi-dialog-surface w-full max-w-sm rounded-2xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-amber-400" />
-            <h3 className="font-bold text-base text-white">{t.pages.shopConfirmTitle}</h3>
+            <h3 className="font-bold text-base mochi-hud-text">{t.pages.shopConfirmTitle}</h3>
           </div>
-          <button type="button" onClick={onCancel} className="text-slate-400 hover:text-white p-1">
+          <button type="button" onClick={onCancel} className="mochi-hud-text-sub hover:text-[color:var(--player-hud-text)] p-1">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-1">
-          <p className="font-bold text-sm text-white">{product.name}</p>
-          {product.description && <p className="text-xs text-slate-300">{product.description}</p>}
+          <div className="flex items-center gap-2">
+            <p className="font-bold text-sm mochi-hud-text">{product.name}</p>
+            <span className="px-2 py-0.5 rounded-full bg-[color:var(--player-hover)] text-[10px] font-bold uppercase mochi-hud-text-sub">
+              {product.productType === 'gamepass' ? 'GamePass' : 'DevProduct'}
+            </span>
+          </div>
+          {product.description && <p className="text-xs mochi-hud-text-sub">{product.description}</p>}
           <p className="font-mono text-sm font-bold text-amber-300 pt-1">{product.priceCoins} MC</p>
+          {error && <p className="text-xs font-semibold text-rose-400 pt-1">{error}</p>}
         </div>
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className="px-3.5 py-2 rounded-xl bg-white/10 text-xs font-bold text-white">
+          <button type="button" onClick={onCancel} className="mochi-hud-hover px-3.5 py-2 rounded-xl bg-[color:var(--player-hover)] text-xs font-bold mochi-hud-text">
             {t.pages.gameDetailsBackCatalog}
           </button>
           <button

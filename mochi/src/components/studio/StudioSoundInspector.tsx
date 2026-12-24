@@ -113,7 +113,7 @@ export const StudioSoundInspector: React.FC<{
             key={key}
             type="button"
             onClick={() => patch({ [key]: !def[key] })}
-            className={`py-1 rounded-lg border text-[10px] font-mono transition-colors ${
+            className={`py-1 rounded-lg border text-[10px] font-mono transition-studio-transform duration-fast ease-studio-out ${
               def[key]
                 ? 'bg-studio-accent/20 border-studio-accent/50 text-studio-text font-bold'
                 : 'bg-studio-card border-studio-border text-studio-muted'
@@ -128,7 +128,7 @@ export const StudioSoundInspector: React.FC<{
         type="button"
         data-testid="preview-sound-btn"
         onClick={() => previewStudioSound(def)}
-        className="w-full py-1.5 rounded-lg bg-studio-accent text-studio-on-accent text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-studio-accent/90 transition-colors"
+        className="w-full py-1.5 rounded-lg bg-studio-accent text-studio-on-accent text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-studio-accent/90 transition-studio-transform duration-fast ease-studio-out"
       >
         <Play className="w-3.5 h-3.5" />
         <Volume2 className="w-3.5 h-3.5" />

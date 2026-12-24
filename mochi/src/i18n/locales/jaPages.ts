@@ -1,6 +1,8 @@
 // Japanese copy for the portal social, economy, and settings pages
 
+import { jaMessages } from './jaMessages';
 import { PagesTranslations } from '../types';
+import { jaGameProfile } from './jaGameProfile';
 import { jaPlayerMenu } from './jaPlayerMenu';
 
 export const jaPages: PagesTranslations = {
@@ -19,16 +21,7 @@ export const jaPages: PagesTranslations = {
   friendStudio: 'スタジオ内',
   friendOffline: 'オフライン',
   messageFriend: 'メッセージ',
-  messagesTitle: 'メッセージ',
-  messagesSubtitle: 'フレンドやチームとの会話',
-  messagesEmpty: 'まだ会話がありません。フレンドと始めましょう。',
-  newThread: '新しい会話',
-  threadNamePlaceholder: 'フレンド名または話題',
-  startChat: 'チャット開始',
-  conversationEmpty: 'まだメッセージがありません。最初の一通を送りましょう。',
-  messagePlaceholder: 'メッセージを入力...',
-  sendMessage: '送信',
-  you: 'あなた',
+  ...jaMessages,
   inventoryTitle: 'インベントリ',
   inventorySubtitle: '所有しているコスメアイテム',
   inventoryEmpty: 'インベントリは空です',
@@ -131,7 +124,8 @@ export const jaPages: PagesTranslations = {
   categoryTycoon: 'タイクーン',
   categoryArena: 'アリーナ',
   worldsCountSuffix: 'ワールド',
-  noWorldsFound: '一致する 3D ワールドが見つかりません',
+  noWorldsFound: '現在プレイできるゲームはありません',
+  noFilterResults: '一致する 3D ワールドが見つかりません',
   resetFilters: 'フィルターをリセット',
   featuredSpotlight: '注目のワールド',
   playerMenu: 'メニュー',
@@ -242,16 +236,7 @@ export const jaPages: PagesTranslations = {
   shopTryOn3d: '3Dで試着',
   shopClosePreview: 'プレビューを閉じる',
   systemClearHint: 'この端末に保存されたテーマ・言語・表示設定をリセットします。',
-  gameDetailsAbout: '詳細',
-  gameDetailsServers: 'サーバー',
-  gameDetailsLike: 'いいね',
-  gameDetailsDislike: '低評価',
-  gameDetailsFavorite: 'お気に入り',
-  gameDetailsJoinServer: '参加する',
-  gameDetailsRefreshServers: '更新',
-  gameDetailsBackCatalog: '戻る',
-  gameDetailsVersions: 'バージョン履歴',
-  gameDetailsPlayersOnline: 'オンライン',
+  ...jaGameProfile,
   friendFollowJoin: '合流する',
   gameDetailsStore: 'パス＆ストア',
   gameDetailsLeaderboard: 'ランキング',

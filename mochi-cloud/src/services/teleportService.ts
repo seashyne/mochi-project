@@ -3,6 +3,7 @@
 import { signToken, verifyToken } from '../middleware/auth';
 import { canAccessGamePlayability, findGameByIdOrSlug } from './gameDb';
 import type { MochiEnv } from '../types/env';
+import { resolveJwtSecret } from '../middleware/jwtSecret';
 
 export interface PrivateServerRecord {
   id: string;
@@ -39,7 +40,7 @@ interface PrivateServerRow {
 }
 
 function resolveSecret(env: MochiEnv): string {
-  return env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+  return resolveJwtSecret(env);
 }
 
 export function buildPrivateRoomId(baseRoomId: string, accessCode: string): string {

@@ -47,7 +47,7 @@ export const StudioModelImport: React.FC<StudioModelImportProps> = ({ token, onI
         type="button"
         disabled={isImporting}
         onClick={() => fileInputRef.current?.click()}
-        className="w-full px-3 py-2.5 rounded-xl bg-studio-card hover:bg-studio-card/80 border border-studio-border hover:border-studio-accent/50 text-xs font-bold text-studio-text flex items-center justify-center gap-2 transition-all disabled:opacity-60 disabled:cursor-wait"
+        className="w-full px-3 py-2.5 rounded-xl bg-studio-card hover:bg-studio-card/80 border border-studio-border hover:border-studio-accent/50 text-xs font-bold text-studio-text flex items-center justify-center gap-2 transition-studio-transform duration-fast ease-studio-out disabled:opacity-60 disabled:cursor-wait"
       >
         {isImporting ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin text-studio-accent" />
@@ -62,7 +62,7 @@ export const StudioModelImport: React.FC<StudioModelImportProps> = ({ token, onI
       {isImporting && (
         <div className="h-1.5 rounded-full bg-studio-card overflow-hidden">
           <div
-            className="h-full bg-studio-accent transition-all"
+            className="h-full bg-studio-accent transition-studio-transform duration-fast ease-studio-out"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>

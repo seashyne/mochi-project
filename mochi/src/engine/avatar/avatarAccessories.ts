@@ -136,6 +136,22 @@ const PANTS_STYLES: Record<string, PrimitiveSpec[]> = {
   ]
 };
 
+const WRIST_STYLES: Record<string, PrimitiveSpec[]> = {
+  band: [{ shape: 'torus', args: [0.2, 0.06, 8, 12], position: [0, -0.3, 0], rotation: [Math.PI / 2, 0, 0] }],
+  cuff: [
+    { shape: 'cylinder', args: [0.21, 0.21, 0.16, 12], position: [0, -0.3, 0] },
+    { shape: 'torus', args: [0.2, 0.035, 8, 12], position: [0, -0.22, 0], rotation: [Math.PI / 2, 0, 0] }
+  ]
+};
+
+const WAIST_STYLES: Record<string, PrimitiveSpec[]> = {
+  belt: [
+    { shape: 'torus', args: [0.46, 0.05, 8, 16], position: [0, -0.42, 0], rotation: [Math.PI / 2, 0, 0] },
+    { shape: 'box', args: [0.1, 0.09, 0.04], position: [0, -0.42, 0.46] }
+  ],
+  sash: [{ shape: 'torus', args: [0.45, 0.09, 8, 16], position: [0, -0.36, 0], rotation: [Math.PI / 2, 0, 0] }]
+};
+
 export function getSlotPrimitives(slot: CosmeticSlot | string, style: string): PrimitiveSpec[] {
   switch (slot) {
     case 'hat':
@@ -150,6 +166,10 @@ export function getSlotPrimitives(slot: CosmeticSlot | string, style: string): P
       return FACE_STYLES[style] || FACE_STYLES.visor;
     case 'pants':
       return PANTS_STYLES[style] || PANTS_STYLES.cargo;
+    case 'wrist':
+      return WRIST_STYLES[style] || WRIST_STYLES.band;
+    case 'waist':
+      return WAIST_STYLES[style] || WAIST_STYLES.belt;
     default:
       return [];
   }
@@ -181,10 +201,15 @@ export function createAccessoryGroup(
   group.name = `avatar_${slot}`;
 
   const hexColor = accessory.color || '#00a2ff';
+  const styleKey = (accessory.style || '').toLowerCase();
+  const isGlowing = styleKey === 'halo' || styleKey === 'visor' || styleKey === 'cuff';
+  const isMetallic = styleKey === 'crown' || styleKey === 'katana' || styleKey === 'belt' || styleKey === 'wings';
   const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(hexColor),
-    roughness: 0.4,
-    metalness: 0.15
+    roughness: isMetallic ? 0.22 : isGlowing ? 0.25 : 0.42,
+    metalness: isMetallic ? 0.65 : isGlowing ? 0.35 : 0.14,
+    emissive: isGlowing ? new THREE.Color(hexColor) : new THREE.Color(0x000000),
+    emissiveIntensity: isGlowing ? 0.48 : 0
   });
   const geometries: THREE.BufferGeometry[] = [];
 

@@ -3,7 +3,8 @@ import React from 'react';
 import { Code2, Gamepad2, Play } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import type { GroupMemberDetail, GroupPublishedGame, GroupRole } from '../../api/groupStudio';
-import { resolvePlayPath } from '../../routes/studioRouting';
+import { PlayingNow } from '../games/PlayingNow';
+import { resolveGameDetailPath, resolvePlayPath } from '../../routes/studioRouting';
 import { UserAvatar } from '../common/UserAvatar';
 
 export interface GroupRosterPanelsProps {
@@ -93,10 +94,10 @@ export const GroupRosterPanels: React.FC<GroupRosterPanelsProps> = ({
               <div key={g.id} className="mochi-card-soft flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-xs font-extrabold text-[color:var(--mochi-text)] truncate">
-                    {g.title}
+                    <a href={resolveGameDetailPath(g.id)} className="hover:underline">{g.title}</a>
                   </div>
                   <div className="text-[11px] text-[color:var(--mochi-text-muted)] truncate">
-                    {g.creatorName || groupName} • {g.playCount.toLocaleString()} {t.catalog.plays}
+                    {g.creatorName || groupName} • <PlayingNow gameId={g.id} />
                   </div>
                 </div>
                 <a

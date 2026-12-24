@@ -1,0 +1,33 @@
+[package]
+name = "mochi-player-native"
+version = "0.3.8"
+edition = "2021"
+publish = false
+
+# Build independently so Player's window and graphics dependencies do not
+# become part of the Tauri, server or WASM build graph.
+[workspace]
+
+[lib]
+name = "mochi_player_native"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+bytemuck = { version = "1.25", features = ["derive"] }
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "wgpu_no_default_features", "wayland", "x11", "android-native-activity"] }
+flate2 = "1"
+glam = "0.34"
+gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "exr", "hdr"] }
+mochi-kernel = { path = "../crates/mochi-kernel" }
+mlua = { version = "0.10", features = ["luau", "vendored", "serialize"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rodio = { version = "0.21.1", default-features = false, features = ["playback", "wav", "mp3", "vorbis", "flac"] }
+tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+ureq = { version = "3.6", default-features = false, features = ["json", "rustls"] }
+wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "vulkan", "gles", "dx12"] }
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
+
+[profile.release]
+strip = true

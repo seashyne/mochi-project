@@ -1,0 +1,40 @@
+--- a/src/event_loop.rs
++++ b/src/event_loop.rs
+@@ -12,3 +12,5 @@
+ use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, RawFd};
+-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
++#[cfg(not(android_platform))]
++use std::sync::atomic::AtomicBool;
++use std::sync::atomic::{AtomicUsize, Ordering};
+ use std::{error, fmt};
+@@ -68,3 +70,11 @@
+ 
++#[cfg(not(android_platform))]
+ static EVENT_LOOP_CREATED: AtomicBool = AtomicBool::new(false);
++
++// Each NativeActivity has a dedicated android_main thread with its own Looper.
++// Android can start its replacement before delivering Destroy to the old one.
++#[cfg(android_platform)]
++std::thread_local! {
++    static ACTIVITY_LOOP_CREATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
+ 
+@@ -117,3 +127,7 @@
+ 
+-        if EVENT_LOOP_CREATED.swap(true, Ordering::Relaxed) {
++        #[cfg(android_platform)]
++        let already_created = ACTIVITY_LOOP_CREATED.replace(true);
++        #[cfg(not(android_platform))]
++        let already_created = EVENT_LOOP_CREATED.swap(true, Ordering::Relaxed);
++        if already_created {
+             return Err(EventLoopError::RecreationAttempt);
+--- a/src/platform_impl/android/mod.rs
++++ b/src/platform_impl/android/mod.rs
+@@ -289,5 +289,4 @@
+                 MainEvent::Destroy => {
+-                    // XXX: maybe exit mainloop to drop things before being
+-                    // killed by the OS?
+-                    warn!("TODO: forward onDestroy notification to application");
++                    // NativeActivity.onDestroy waits for android_main to return.
++                    self.window_target().exit();
+                 },

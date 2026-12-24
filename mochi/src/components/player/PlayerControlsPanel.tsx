@@ -36,9 +36,9 @@ export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
+        <div className="px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <label htmlFor="mochi-ctrl-sens" className="inline-flex items-center gap-1.5 font-semibold text-white">
+            <label htmlFor="mochi-ctrl-sens" className="inline-flex items-center gap-1.5 font-semibold mochi-hud-text">
               <Sliders className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
               <span>{t.pages.cameraSensitivity}</span>
             </label>
@@ -58,9 +58,9 @@ export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
           />
         </div>
 
-        <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
+        <div className="px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <label htmlFor="mochi-ctrl-smooth" className="inline-flex items-center gap-1.5 font-semibold text-white">
+            <label htmlFor="mochi-ctrl-smooth" className="inline-flex items-center gap-1.5 font-semibold mochi-hud-text">
               <Sliders className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
               <span>{t.pages.cameraSmoothing}</span>
             </label>
@@ -120,13 +120,13 @@ export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
         {CONTROL_KEYS.map((item) => (
           <div
             key={item.keys}
-            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]"
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)]"
           >
-            <span className="inline-flex items-center gap-2 text-xs text-slate-300">
-              <Keyboard className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 text-xs mochi-hud-text-sub">
+              <Keyboard className="w-3.5 h-3.5 mochi-hud-text-sub shrink-0" aria-hidden="true" />
               <span>{t.pages[item.keyName]}</span>
             </span>
-            <kbd className="px-2 py-0.5 rounded-md bg-[#090b10] border border-white/15 font-mono text-[10px] font-bold mochi-hud-accent-text shrink-0">
+            <kbd className="px-2 py-0.5 rounded-md bg-[color:var(--mochi-bg)] border border-[color:var(--player-hud-border)] font-mono text-[10px] font-bold mochi-hud-accent-text shrink-0">
               {item.keys}
             </kbd>
           </div>
@@ -134,11 +134,11 @@ export const PlayerControlsPanel: React.FC<PlayerControlsPanelProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <p className="text-[11px] text-slate-400">{t.pages.gameEscHint}</p>
+        <p className="text-[11px] mochi-hud-text-sub">{t.pages.gameEscHint}</p>
         <button
           type="button"
           onClick={onResetDefaults}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[13px] font-semibold text-slate-100 transition-colors"
+          className="mochi-hud-hover inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[color:var(--player-hover)] border border-[color:var(--player-hud-border)] text-[13px] font-semibold mochi-hud-text transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
           <span>{t.pages.gameResetDefaults}</span>

@@ -88,11 +88,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090b10]/85 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-tone-bg/85 backdrop-blur-md">
       <div className="mochi-glass-panel rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-mochi-glass flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#090b10]/45">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/[0.08] bg-tone-bg/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#00a2ff]/15 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8]">
+            <div className="w-8 h-8 rounded-lg bg-tone-accent/15 border border-tone-accent/30 flex items-center justify-center text-tone-hud">
               <User className="w-4 h-4" />
             </div>
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -148,7 +148,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             {userGames.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                  <Gamepad2 className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <Gamepad2 className="w-3.5 h-3.5 text-tone-hud" />
                   <span>
                     {t.profile.publishedGames} ({userGames.length})
                   </span>

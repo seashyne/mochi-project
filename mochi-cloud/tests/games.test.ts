@@ -44,6 +44,19 @@ describe('Mochi Cloud API - Game Management & Publishing', () => {
     authToken = json.token;
   });
 
+  it('increments visits without changing the game profile update date', async () => {
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` };
+    const created = await app.request('/api/v1/games', {
+      method: 'POST', headers, body: JSON.stringify({ title: 'New world' })
+    }, env);
+    const { game } = await created.json() as { game: { id: string; updatedAt: string } };
+    const path = `/api/v1/games/${game.id}`;
+    const play = await app.request(path + '/play', { method: 'POST', headers }, env);
+    expect(play.status).toBe(200);
+    const profile = await app.request(path, { headers }, env);
+    expect(await profile.json()).toMatchObject({ game: { playCount: 1, updatedAt: game.updatedAt } });
+  });
+
   it('blocks invalid v2 refs before creating a version, then publishes verified bytes', async () => {
     const bucket = new ManifestBucket();
     env.ASSETS = bucket.binding;

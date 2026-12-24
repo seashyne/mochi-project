@@ -1,13 +1,13 @@
 {
-  "name": "Mochi - 3D Web Game Platform",
-  "short_name": "Mochi",
+  "name": "Tonnam Beta - 3D Web Game Platform",
+  "short_name": "Tonnam",
   "description": "Play and build multiplayer 3D games in your browser.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090b10",
-  "theme_color": "#090b10",
+  "background_color": "#111214",
+  "theme_color": "#111214",
   "categories": ["games", "entertainment"],
   "icons": [
     {

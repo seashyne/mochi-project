@@ -11,6 +11,8 @@ export interface UserProfile {
   isVerified?: boolean;
   coins?: number;
   isBanned?: boolean;
+  presence?: 'online' | 'in_game' | 'studio' | 'offline';
+  currentGameId?: string | null; currentGameTitle?: string | null; currentShard?: number | null;
 }
 
 export interface AuthResponse {
@@ -38,6 +40,7 @@ export type GamePlayability = 'public' | 'friends' | 'private';
 
 export interface GameSummary {
   id: string;
+  numericId?: number;
   slug: string;
   title: string;
   description: string | null;
@@ -45,6 +48,7 @@ export interface GameSummary {
   groupId?: string | null;
   groupName?: string | null;
   thumbnailUrl: string | null;
+  previewVideoUrl?: string | null;
   status: 'draft' | 'published' | 'archived' | 'rejected';
   playCount: number;
   createdAt: string;
@@ -86,6 +90,7 @@ export interface AdminUserItem {
 // Admin Backoffice game record returned by /api/v1/admin/games
 export interface AdminGameItem {
   id: string;
+  numericId?: number;
   slug: string;
   title: string;
   description: string | null;
@@ -143,6 +148,7 @@ export interface CreateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string;
   groupId?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
@@ -155,6 +161,7 @@ export interface UpdateGameRequest {
   slug?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -169,6 +176,7 @@ export interface PublishVersionRequest {
   title?: string;
   description?: string;
   thumbnailUrl?: string;
+  previewVideoUrl?: string | null;
   playability?: GamePlayability;
   maxPlayers?: number;
   genre?: string;
@@ -230,6 +238,8 @@ export interface MultipartCompleteResponse {
 export * from './roomTypes';
 
 // User 3D humanoid avatar attributes and color customizations
+export type BodyPartId = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
+
 export interface UserAvatar {
   userId: string;
   modelType: 'humanoid_v1';
@@ -245,28 +255,25 @@ export interface UserAvatar {
   faceId?: string;
   hairId?: string;
   backId?: string;
-  emoteIds?: string[];
+  skinId?: string;
+  headDecalId?: string;
+  wristId?: string;
+  waistId?: string;
+  partIds?: Partial<Record<BodyPartId, string>>;
+  emoteIds?: string[]; emotePackId?: string;
   updatedAt: string;
 }
 
 export type UpdateAvatarRequest = Partial<Omit<UserAvatar, 'userId' | 'updatedAt'>>;
 
 export const DEFAULT_STARTER_AVATAR: Omit<UserAvatar, 'userId' | 'updatedAt'> = {
-  modelType: 'humanoid_v1',
-  headColor: '#fcd34d',
-  torsoColor: '#0284c7',
-  leftArmColor: '#fcd34d',
-  rightArmColor: '#fcd34d',
-  leftLegColor: '#1e293b',
-  rightLegColor: '#1e293b'
+  modelType: 'humanoid_v1', headColor: '#fcd34d', torsoColor: '#0284c7',
+  leftArmColor: '#fcd34d', rightArmColor: '#fcd34d', leftLegColor: '#1e293b', rightLegColor: '#1e293b'
 };
 
-export interface AvatarApiResponse {
-  success: boolean;
-  avatar: UserAvatar;
-}
+export interface AvatarApiResponse { success: boolean; avatar: UserAvatar; }
 
-export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants';
+export type AccessoryKind = 'hat' | 'shirt' | 'hair' | 'face' | 'back' | 'pants' | 'skin' | 'headDecal' | 'wrist' | 'waist';
 
 export interface AvatarCatalogItem {
   id: string;
@@ -287,10 +294,6 @@ export interface ResolvedAccessory {
 }
 
 export interface ResolvedAccessories {
-  hat?: ResolvedAccessory;
-  shirt?: ResolvedAccessory;
-  hair?: ResolvedAccessory;
-  face?: ResolvedAccessory;
-  back?: ResolvedAccessory;
-  pants?: ResolvedAccessory;
+  hat?: ResolvedAccessory; shirt?: ResolvedAccessory; hair?: ResolvedAccessory; face?: ResolvedAccessory; back?: ResolvedAccessory;
+  pants?: ResolvedAccessory; skin?: ResolvedAccessory; headDecal?: ResolvedAccessory; wrist?: ResolvedAccessory; waist?: ResolvedAccessory;
 }

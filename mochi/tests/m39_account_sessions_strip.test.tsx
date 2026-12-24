@@ -33,7 +33,7 @@ import { AccountSessionsStrip } from '../src/components/common/AccountSessionsSt
 
 describe('M39 AccountSessionsStrip (signed in)', () => {
   it('lists every device on the account and offers sign-out only for other devices', () => {
-    const html = renderToString(<I18nProvider><AccountSessionsStrip /></I18nProvider>);
+    const html = renderToString(<I18nProvider initialLocale="en"><AccountSessionsStrip /></I18nProvider>);
     expect(html).toContain('data-testid="account-sessions-strip"');
     expect(html).toContain('Chrome on Windows');
     expect(html).toContain('Mochi Studio on Linux');
@@ -43,7 +43,7 @@ describe('M39 AccountSessionsStrip (signed in)', () => {
   });
 
   it('uses studio-* tokens in the Studio tone', () => {
-    const html = renderToString(<I18nProvider><AccountSessionsStrip compact tone="studio" /></I18nProvider>);
+    const html = renderToString(<I18nProvider initialLocale="en"><AccountSessionsStrip compact tone="studio" /></I18nProvider>);
     expect(html).toContain('bg-studio-panel');
     expect(html).toContain('Signed-In Devices');
   });

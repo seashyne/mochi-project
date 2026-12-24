@@ -5,13 +5,13 @@ what works with a different shape, and what does not exist. The point of this
 document is to make the runtime contract finite and verifiable instead of
 something a creator discovers one script at a time.
 
-Everything below was verified against the live runtime (M21-M33 complete):
+Everything below was verified against the live runtime (M21-M43 complete):
 
 - `mochi/src/engine/runtime/luaGlobals.ts` - globals (`world`, `game`, `ui`, `Instance`, `Lighting`, `CollectionService`, `UserInputService`, `BillingService`/`MarketplaceService`, `DataStoreService`, `MessagingService`, `TeleportService`, `network`, `animation`, `agent`, `player`, `players`, `script`)
 - `mochi/src/engine/runtime/luaNodeApi.ts`, `luaGameplayNodeApi.ts`, `luaBackpackApi.ts` & `luaWorldApi.ts` - node, Tool/Seat/Backpack, camera, and world proxies
 - `mochi/src/engine/runtime/luaPrelude.ts`, `luaPreludeScheduler.ts`, `luaStdlibPrelude.ts`, `luauPreprocessor.ts` - multi-coroutine scheduler, Luau syntax preprocessor, Luau stdlib, `require()`, `game:GetService()`
 - `mochi/src/engine/runtime/luaWorldUiApi.ts`, `luaRemoteApi.ts` & `luaPlatformApi.ts` - 3D World UI/VFX, remotes, and M30 platform service bridges
-- `mochi-cloud/src/services/lua/` (`luaPlatformServices.ts`) & `serverLua.ts` - authoritative server Luau sandbox (`OnServerEvent`, `OnServerInvoke`, billing/stores/messaging/teleport)
+- `mochi-cloud/src/services/lua/` (`luaPlatformServices.ts`, `luaDataStoreService.ts`, `luaOrderedDataStore.ts`, `luaRuntimeServices.ts`, `luaTween.ts`, `luaRuntimeClock.ts`, `luaPlayersService.ts`, `luaSignal.ts`) & `serverLua.ts` - authoritative server Luau sandbox (`OnServerEvent`, `OnServerInvoke`, `game:GetService`, billing/stores/messaging/teleport, Tween, RunService, task, Players, HttpService)
 
 Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **No** absent, **Mochi** platform-specific addition.
 
@@ -25,7 +25,7 @@ Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **N
 | `part:Destroy()` / `part.destroy()` | Yes | Removes node, children, colliders, and controllers |
 | `:GetChildren()`, `:GetDescendants()`, `:FindFirstChild(name, recursive)`, `:FindFirstChildOfClass(cls)`, `:WaitForChild(name)` | Yes | Works on nodes, `Workspace`, and service containers; `WaitForChild` is a non-blocking lookup |
 | `:IsA("BasePart")` / `:IsA("Model")` / `:IsA("Folder")` | Yes | Class hierarchy aware (`Part`, `BasePart`, `PVInstance`, `SpawnLocation`, `Model`, `Folder`, `ModuleScript`, `ProximityPrompt`, `Highlight`, `RemoteEvent`, `RemoteFunction`, `BindableEvent`, `Instance`) |
-| `game:GetService(...)` / `game.<Service>` | Yes | `Workspace`, `Players`, `Lighting`, `RunService`, `TweenService`, `CollectionService`, `UserInputService`, `ReplicatedStorage`, `ServerStorage`, `ServerScriptService`, `StarterGui`, `StarterPack`, `StarterPlayer`, `SoundService`, `MaterialService` |
+| `game:GetService(...)` / `game.<Service>` | Yes | `Workspace`, `Players`, `Lighting`, `RunService`, `TweenService`, `CollectionService`, `UserInputService`, `Debris`, `HttpService`, `DataStoreService`, `MessagingService`, `TeleportService`, `ReplicatedStorage`, `ServerStorage`, `ServerScriptService`, `StarterGui`, `StarterPack`, `StarterPlayer`, `SoundService`, `MaterialService` |
 | `ModuleScript` & `require(mod)` | Yes | Per-VM module cache, Luau preprocessing inside modules, circular-require detection |
 | `Instance.new("Script")` | No | Standalone scripts are authored in the editor, not executed dynamically via `Instance.new` |
 
@@ -86,11 +86,23 @@ Legend: **Yes** same idea, **Shape** same idea with a minor call-shape note, **N
 | `Tool`, `Backpack`, `leaderstats` | Yes | `Tool` (`.Activated`, `.Deactivated`, `.Equipped`, `.Unequipped`, `Enabled`, `ToolTip`, `GripPos`, `Parent = player.Backpack` / `Character`), `player.Backpack` (hotbar 1-9), `player.leaderstats` synced live to Tab leaderboard |
 | `Seat` & `VehicleSeat` | Yes | `Occupant`, `Disabled`, `:Sit()`, `:GetPropertyChangedSignal()`, `ThrottleFloat`/`Throttle`, `SteerFloat`/`Steer`, `MaxSpeed`, `Torque`, `TurnSpeed` |
 | `BillingService` / `MarketplaceService` | Yes | Mochi Coins GamePasses & Developer Products (`UserOwnsGamePassAsync`, `PromptGamePassPurchase`, `PromptProductPurchase`, server `GetOwnedGamePasses`, `OnProductPurchased`) |
-| `DataStoreService:GetOrderedDataStore` | Yes | Cross-shard sorted leaderboards (`SetAsync`, `IncrementAsync`, `GetSortedAsync`); per-player KV data uses `player.data.{get,set,increment}` |
+| `DataStoreService:GetDataStore(name, scope?)` | Yes | Named KV stores (`GetGlobalDataStore()` aliases `global`): `GetAsync`, `SetAsync`, `UpdateAsync` (atomic in-room transform, nil aborts), `IncrementAsync`, `RemoveAsync`, `ListKeysAsync`, `GetVersionAsync`, `ListVersionsAsync`. Automatic 8-version history, 256 KB value cap, keys/scopes `[A-Za-z0-9_.:-]{1,64}`. Server rooms preload the game snapshot before scripts run, so every shard reads the same data; Studio playtest uses a localStorage-backed local emulation per game |
+| `DataStoreService:GetOrderedDataStore(name)` | Yes | Cross-shard sorted leaderboards (`SetAsync`, `IncrementAsync`, `GetAsync`, `RemoveAsync`, `GetSortedAsync` with `asc`, `pageSize`, `min`, `max` and Roblox-style page tables: `GetCurrentPage`, `IsFinished`, `AdvanceToNextPageAsync`); per-player KV data uses `player.data.{get,set,increment}` |
 | `MessagingService` & `TeleportService` | Yes | `MessagingService` (`SubscribeAsync`, `PublishAsync`), `TeleportService` (`Teleport`, `TeleportAsync`, `TeleportToPrivateServer`, `GetLocalPlayerTeleportData`) |
+
+## Runtime services (client and authoritative server)
+
+| Common call | Here | Notes |
+| --- | --- | --- |
+| `TweenService:Create(instance, info, goal)` | Yes | Client Lua prelude and server sandbox share the same 9 easing styles (`Linear`, `Sine`, `Quad`, `Cubic`, `Quart`, `Quint`, `Bounce`, `Elastic`, `Back`) x 3 directions, `TweenInfo.new(time, style, direction, repeatCount, reverses, delayTime)`, negative RepeatCount for looping, `Reverses`, `DelayTime`, `Play`/`Pause`/`Resume`/`Cancel`/`Destroy`, `PlaybackState`, `Completed:Connect` (disconnectable), `GetValue`, `SmoothDamp`. Numbers, booleans, strings and nested `{x,y,z}`/array tables interpolate; starting values are cloned; a newer tween on the same property cancels the older one instead of fighting it |
+| `RunService.Heartbeat` / `task.*` | Yes | Client: multi-coroutine scheduler (`task.wait` yields, `task.spawn`, `task.delay`, `task.defer`-style scheduling, `script.onUpdate`). Server: one `LuaRuntimeClock` advanced by a 50 ms Durable Object heartbeat (dt clamped to 0.25 s) drives `RunService.Heartbeat`/`Stepped`, `task.spawn`/`task.delay`/`task.defer` and every tween, so no per-tween timers exist. `task.wait` on the server raises a clear error pointing at `task.delay` instead of silently not yielding |
+| `Players` (server) | Yes | `GetPlayers`, `GetPlayerByUserId`, `GetPlayerByName`, `PlayerAdded`/`PlayerRemoving` signals; each returned table has `player.data` bound to that player. Works alongside `room.onPlayerAdded`/`onPlayerRemoving` and `game:GetService("Players")` |
+| `HttpService` (server) | Yes | `JSONEncode`, `JSONDecode`, `GenerateGUID`; no outbound HTTP (server scripts stay sandboxed) |
+| `Debris:AddItem(item, lifetime)` | Yes | Client: `task.delay` destroys the node after the lifetime, guarded by `pcall`; reachable via `game:GetService("Debris")` |
 
 ## Remaining intentional boundaries
 
 1. **Asset-pipeline features**: Keyframe animation tracks remain complemented by Mochi's procedural avatar + animation state machine (`animation.setParameter` / `animation.trigger`) and M31 emote slots (`emote`).
-2. **Named KV DataStores**: Server scripts use persistent per-player `player.data.{get,set,increment}` for arbitrary player KV state alongside `DataStoreService:GetOrderedDataStore(name)` for global sorted scores, keeping multiplayer room data isolated under `mochi-cloud`.
-3. **Standalone dynamic script execution**: `Instance.new("Script")` is not supported; use `ModuleScript` + `require()` for reusable dynamic code.
+2. **Cross-shard write serialization**: `UpdateAsync` is atomic within one room; two rooms writing the same key concurrently resolve last-write-wins in D1 with both writes kept in the version history. `MemoryStore` (SortedMap/Queue/HashMap) and `DataStoreOptions` metadata are not implemented yet.
+3. **Server interpreter coroutines**: the authoritative Lua VM is a synchronous tree-walking interpreter, so yielding `task.wait` does not exist there and raises an explicit error; `HttpService` covers JSON/GUID only, with no outbound network. Use `task.delay`, `RunService.Heartbeat`, and the remote event bridge instead.
+4. **Standalone dynamic script execution**: `Instance.new("Script")` is not supported; use `ModuleScript` + `require()` for reusable dynamic code.

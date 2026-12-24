@@ -1,24 +1,19 @@
-// Grouped navigation schema for the Mochi left sidebar: compact 7-item portal rail + More disclosure,
-// and full categorized drawer in in-game overlay mode.
+// Grouped navigation schema for the Mochi left sidebar:
+// clean primary daily rail + secondary More disclosure (no duplicated account items),
+// plus full categorized drawer in in-game overlay mode.
 
+import { Home, Compass, Shirt, Users, MessageSquare, ShoppingBag, StudioCube } from './portalIcons';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Home,
-  Compass,
   Newspaper,
-  Users,
-  MessageSquare,
   Globe2,
-  ShoppingBag,
   Palette,
   Package,
   ArrowLeftRight,
   Sparkles,
   Settings,
-  Shirt,
-  Hammer,
-  User,
-  Shield
+  Shield,
+  Coins
 } from 'lucide-react';
 import type { TranslationDictionary } from '../i18n/types';
 
@@ -27,7 +22,7 @@ export interface SidebarNavItem {
   label: string;
   Icon: LucideIcon;
   badge?: number;
-  highlight?: 'plus';
+  highlight?: 'plus' | 'studio';
 }
 
 export interface SidebarNavGroup {
@@ -47,7 +42,7 @@ export function buildPortalCoreItems(
     { id: 'friends', label: t.nav.friends, Icon: Users, badge: counts.friends },
     { id: 'messages', label: t.nav.messages, Icon: MessageSquare, badge: counts.unreadThreads },
     { id: 'shop', label: t.nav.marketplace, Icon: ShoppingBag },
-    { id: 'studio', label: t.nav.create, Icon: Hammer }
+    { id: 'studio', label: t.nav.create, Icon: StudioCube, highlight: 'studio' }
   ];
 }
 
@@ -56,14 +51,13 @@ export function buildPortalMoreItems(
   isAdmin: boolean
 ): SidebarNavItem[] {
   const items: SidebarNavItem[] = [
+    { id: 'groups', label: t.nav.groups, Icon: Globe2 },
     { id: 'inventory', label: t.nav.inventory, Icon: Package },
     { id: 'trade', label: t.nav.trade, Icon: ArrowLeftRight },
-    { id: 'groups', label: t.nav.groups, Icon: Globe2 },
     { id: 'news', label: t.nav.news, Icon: Newspaper },
+    { id: 'topup', label: t.wallet.topupNav, Icon: Coins },
     { id: 'themes', label: t.pages.themeStoreNav, Icon: Palette },
-    { id: 'plus', label: t.nav.mochiPlus, Icon: Sparkles, highlight: 'plus' },
-    { id: 'profile', label: t.nav.profile, Icon: User },
-    { id: 'settings', label: t.nav.settings, Icon: Settings }
+    { id: 'plus', label: t.nav.mochiPlus, Icon: Sparkles, highlight: 'plus' }
   ];
   if (isAdmin) {
     items.push({ id: 'admin', label: t.admin.navLabel, Icon: Shield });
@@ -99,6 +93,7 @@ export function buildSidebarGroups(
       title: t.pages.sidebarGroupEconomy,
       items: [
         { id: 'shop', label: t.nav.marketplace, Icon: ShoppingBag },
+        { id: 'topup', label: t.wallet.topupNav, Icon: Coins },
         { id: 'themes', label: t.pages.themeStoreNav, Icon: Palette },
         { id: 'inventory', label: t.nav.inventory, Icon: Package },
         { id: 'trade', label: t.nav.trade, Icon: ArrowLeftRight },

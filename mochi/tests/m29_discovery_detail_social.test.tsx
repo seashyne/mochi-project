@@ -82,7 +82,7 @@ describe('M29 Game Detail, Shard Routing & Social Community', () => {
     const detailHtml = renderToString(
       React.createElement(
         I18nProvider,
-        null,
+        { initialLocale: 'en' },
         React.createElement(GameDetailPage, {
           game: SAMPLE_GAME,
           onBack: () => {},
@@ -98,20 +98,20 @@ describe('M29 Game Detail, Shard Routing & Social Community', () => {
     const friendsHtml = renderToString(
       React.createElement(
         I18nProvider,
-        null,
+        { initialLocale: 'en' },
         React.createElement(FriendsPage, { onFollowFriend: () => {} })
       )
     );
     expect(friendsHtml.replace(/<!--\s*-->/g, '')).toContain('Neon Obby #1');
     expect(friendsHtml).toContain('Join Friend');
 
-    const groupsHtml = renderToString(React.createElement(I18nProvider, null, React.createElement(GroupsPage)));
+    const groupsHtml = renderToString(React.createElement(I18nProvider, { initialLocale: 'en' }, React.createElement(GroupsPage)));
     expect(groupsHtml).toContain('Mochi Builders');
 
-    const newsHtml = renderToString(React.createElement(I18nProvider, null, React.createElement(NewsPage)));
+    const newsHtml = renderToString(React.createElement(I18nProvider, { initialLocale: 'en' }, React.createElement(NewsPage)));
     expect(newsHtml).toContain('M29 Launch');
 
-    const plusHtml = renderToString(React.createElement(I18nProvider, null, React.createElement(MochiPlusPage)));
+    const plusHtml = renderToString(React.createElement(I18nProvider, { initialLocale: 'en' }, React.createElement(MochiPlusPage)));
     expect(plusHtml).toContain('ACTIVE');
   });
 

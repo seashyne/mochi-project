@@ -2,15 +2,20 @@
 
 import { TranslationDictionary } from '../types'; import { idLegal } from './idLegal';
 import { idPages } from './idPages';
+import { idAdmin } from './idAdmin';
 import { idInstall } from './idInstall';
 import { idAnimation } from './idAnimation';
+import { idClothing } from './idClothing';
 import { idStudioTeam } from './idStudioTeam';
 import { idStudio } from './idStudio';
+import { idCreatorPortal } from './idCreatorPortal';
+import { idWallet } from './idWallet';
 
 export const id: TranslationDictionary = {
   install: idInstall,
   animation: idAnimation,
   team: idStudioTeam,
+  creatorPortal: idCreatorPortal,
   nav: {
     home: 'Beranda',
     charts: 'Peringkat',
@@ -105,9 +110,7 @@ export const id: TranslationDictionary = {
     emailCodeCodeDesc: 'Masukkan 6 digit kode masuk yang dikirim ke kotak masuk kamu.',
     sendLoginCode: 'Kirim Kode Masuk',
     loginCodeSent: 'Kode masuk dikirim ke email kamu.',
-    qrDesc: 'Pindai dengan Aplikasi Mochi Mobile atau gunakan pintasan resmi di bawah.',
-    authorizeTestPlayer: 'Otorisasi sebagai Pemain Uji',
-    authorizeAdmin: 'Otorisasi sebagai Admin'
+    qrDesc: 'Pindai dengan Aplikasi Mochi Mobile untuk masuk.'
   },
   dashboard: {
     homeTitle: 'Beranda',
@@ -236,38 +239,9 @@ export const id: TranslationDictionary = {
     allRightsReserved: 'Seluruh Hak Dilindungi',
     copyright: '(c) 2026 Mochi Platform. Seluruh hak dilindungi.'
   },
-  admin: {
-    navLabel: 'Admin',
-    title: 'Pusat Kendali Admin Mochi',
-    subtitle: 'Telemetri platform waktu nyata, tata kelola pengguna, moderasi game, dan jejak audit yang tak berubah.',
-    refresh: 'Muat Ulang',
-    tabDashboard: 'Ringkasan',
-    tabUsers: 'Pengguna',
-    tabGames: 'Moderasi Game',
-    tabAudit: 'Log Audit',
-    onlineUsers: 'Pengguna Online Aktif',
-    totalPlays: 'Total Sesi Bermain',
-    totalGames: 'Total Game Platform',
-    registeredUsers: 'Akun Terdaftar',
-    userSearchPlaceholder: 'Cari lewat nama pengguna atau email...',
-    gameSearchPlaceholder: 'Cari judul game atau slug...',
-    role: 'Peran',
-    coins: 'Koin Mochi',
-    status: 'Status',
-    active: 'Aktif',
-    suspended: 'Ditangguhkan',
-    ban: 'Tangguhkan',
-    unban: 'Buka Tangguhan',
-    save: 'Simpan',
-    approve: 'Setujui',
-    unpublish: 'Tarik Terbitan',
-    feature: 'Unggulkan',
-    featured: 'Diunggulkan',
-    auditHeader: 'Jejak Audit Administratif',
-    accessDeniedTitle: 'Akses Administrator Diperlukan',
-    accessDeniedDesc: 'Portal backoffice ini hanya untuk administrator platform Mochi yang berwenang.',
-    returnHome: 'Kembali ke Beranda'
-  },
+  admin: idAdmin,
   pages: idPages,
-  legal: idLegal
+  legal: idLegal,
+  clothing: idClothing,
+  wallet: idWallet
 };

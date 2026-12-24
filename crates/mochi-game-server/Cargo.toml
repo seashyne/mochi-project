@@ -1,0 +1,16 @@
+[package]
+name = "mochi-game-server"
+version = "0.2.0"
+edition = "2021"
+authors = ["Mochi Platform"]
+license = "UNLICENSED"
+description = "Dedicated 60 Hz authoritative Rust game server (WebSocket + UDP + Rigid-Body Physics) powered by mochi-kernel"
+
+[dependencies]
+mochi-kernel = { path = "../mochi-kernel", features = ["parallel"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+mlua = { version = "0.10", features = ["luau", "vendored", "serialize", "send"] }

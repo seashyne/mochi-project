@@ -1,6 +1,6 @@
 # Mochi Domain Migration Runbook
 
-Last migration: **2026-12-16** - from `lenout.com` (Cloudflare account `lenout`)
+Last migration: **2026-12-16** - from `lenout.com` (legacy Cloudflare account)
 to `tonnam.online` (Cloudflare account `alphaBot`). This document records what a
 domain move actually touches, then gives the runbook for the next one.
 
@@ -159,6 +159,18 @@ curl -I https://cdn.mochigames.com/covers/welcome.webp
 ## 5. Post-Migration Cutover and 301 Redirect Rules
 
 To preserve incoming traffic and existing bookmarks from the previous domain, configure edge 301 redirects.
+
+### Attempted worker redirect on 2026-12-17, then rolled back
+
+The wrangler OAuth token only carries `zone (read)`, so Cloudflare Redirect Rules
+could not be created from the CLI. A redirect worker was temporarily deployed over
+the three legacy scripts that own the old custom domains (`mochi-web`,
+`mochi-studio`, `mochi-cloud-api` in the legacy account), then rolled back to the
+previous versions at the owner's request. Old hosts answer `200` again; the 301
+redirect still needs to be configured with Cloudflare Redirect Rules (dashboard or
+an API token with Zone Rulesets edit permission). See
+`docs/DOMAIN_MIGRATION_REPORT.md` sections 5.4 and 7.3 for the host map and
+current version ids.
 
 ### Cloudflare Page Rules / Bulk Redirects
 Create a Cloudflare Redirect Rule for the legacy zone (`tonnam.online`):

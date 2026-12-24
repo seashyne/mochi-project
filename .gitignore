@@ -10,9 +10,15 @@ engine open source/
 # mochi/public, so the raw packs stay local.
 access/
 
+# Generated Capacitor Android container and local test APKs
+mochi/android/
+artifacts/
+
 # Production build outputs
 dist/
 dist-studio/
+dist-create/
+dist-admin/
 dist-player/
 dist.bak-*
 dist-studio.bak-*
@@ -52,5 +58,4 @@ yarn-debug.log*
 yarn-error.log*
 coverage/
 
-# TypeScript incremental build cache
-*.tsbuildinfo
+# TypeScript incremental b

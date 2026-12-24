@@ -69,7 +69,8 @@ authRecoveryRouter.post('/forgot-password', async (c) => {
 
     return c.json({ success: true, message: 'Password reset code sent', email: cleanEmail, expiresAt }, 200);
   } catch (err) {
-    return c.json({ error: `Password reset request failed: ${(err as Error).message}` }, 500);
+    // Never expose provider, database or stack details to the client.
+    return c.json({ error: 'Could not send the reset code. Please try again.' }, 500);
   }
 });
 
@@ -129,7 +130,7 @@ authRecoveryRouter.post('/reset-password', async (c) => {
       token
     }, 200);
   } catch (err) {
-    return c.json({ error: `Password reset failed: ${(err as Error).message}` }, 500);
+    return c.json({ error: 'Could not reset the password. Please try again.' }, 500);
   }
 });
 

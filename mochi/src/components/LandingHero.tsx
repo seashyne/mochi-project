@@ -1,15 +1,17 @@
 // Mochi unauthenticated landing: cinematic hero plate followed by a playable worlds grid.
 
 import React from 'react';
-import { LogIn, Play, Users } from 'lucide-react';
+import { PlayingNow } from './games/PlayingNow';
+import { LogIn } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
-import { resolveGameThumbnail } from './home/gameThumbHelpers';
+import { GameCoverEmpty, gameGenre } from './home/gameThumbHelpers';
 
 export interface LandingHeroProps {
   games: GameSummary[];
   onOpenSignIn: () => void;
   onOpenSignUp: () => void;
+  onInspectGame?: (game: GameSummary) => void;
   onRequestPlay: (game: GameSummary) => void;
 }
 
@@ -17,7 +19,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   games,
   onOpenSignIn,
   onOpenSignUp,
-  onRequestPlay
+  onRequestPlay, onInspectGame
 }) => {
   const { t } = useI18n();
   const featuredGames = games.slice(0, 6);
@@ -33,6 +35,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           className="landing-hero-media"
         />
         <div className="landing-hero-scrim" />
+        <img className="portal-explorer" src="/landing/explorer-wave.webp" width="888" height="948" alt="" />
         <div className="landing-hero-body">
           <span className="landing-badge">{t.landing.badge}</span>
           <h1 className="landing-title">{t.landing.heroTitle}</h1>
@@ -57,40 +60,40 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           </div>
 
           {featuredGames.length === 0 ? (
-            <div className="landing-empty">{t.landing.defaultDesc}</div>
+            <div className="landing-empty">{t.pages.noWorldsFound}</div>
           ) : (
             <div className="landing-grid">
-              {featuredGames.map((game, index) => (
+              {featuredGames.map((game) => (
                 <button
                   key={game.id}
                   type="button"
-                  onClick={() => onRequestPlay(game)}
+                  onClick={() => (onInspectGame ?? onRequestPlay)(game)}
                   className="landing-game-card"
                 >
                   <span className="landing-game-thumb">
-                    <img
-                      src={resolveGameThumbnail(game, index)}
-                      alt={game.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    {game.thumbnailUrl ? (
+                      <img
+                        src={game.thumbnailUrl}
+                        alt={game.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <GameCoverEmpty title={game.title} />
+                    )}
                     <span className="landing-game-badge">
-                      {game.genre || game.currentVersion || '3D'}
+                      {gameGenre(game) || game.currentVersion || '3D'}
                     </span>
                   </span>
                   <div className="landing-game-meta">
                     <h3 className="landing-game-title">{game.title}</h3>
                     <p className="landing-game-desc">
-                      {game.description || t.landing.defaultDesc}
+                      {game.description}
                     </p>
                     <div className="landing-game-stats">
-                      <Users className="h-3.5 w-3.5" />
-                      <span>
-                        {game.playCount.toLocaleString()} {t.catalog.plays}
-                      </span>
-                      <span className="ms-auto inline-flex items-center gap-1 text-[#00a2ff] font-semibold">
-                        <Play className="h-3 w-3" />
-                        {t.landing.playNow}
+                      <PlayingNow gameId={game.id} />
+                      <span className="ms-auto font-semibold text-tone-accent">
+                        {onInspectGame ? t.pages.gameDetailsBtn : t.landing.playNow}
                       </span>
                     </div>
                   </div>

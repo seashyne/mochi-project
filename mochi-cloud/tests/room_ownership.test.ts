@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { handleRoomMessage, type RoomSession } from '../src/do/roomMessages';
 import { OwnershipTable } from '../src/do/roomOwnership';
 import { RoomRateLimiter } from '../src/services/roomRateLimiter';
+import { RoomObjects } from '../src/do/roomObjects';
 import { SpawnBudget } from '../src/do/worldOpValidation';
 import { ScoreGuard } from '../src/do/scoreGuard';
 import { InterestIndex } from '../src/do/roomInterest';
@@ -56,6 +57,7 @@ describe('transform_delta authority', () => {
     const context = {
       players: new Map(),
       rateLimiter: new RoomRateLimiter(),
+      objects: new RoomObjects(),
       spawnBudget: new SpawnBudget(),
       scoreGuard: new ScoreGuard(),
       interest,

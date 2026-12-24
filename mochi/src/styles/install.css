@@ -1,10 +1,10 @@
 .mochi-install {
-  --install-card: #fffdf8;
-  --install-ink: #241f33;
-  --install-sub: #5e5672;
-  --install-line: #e4d7c1;
-  --install-accent: #bd3553;
-  --install-button-ink: #ffffff;
+  --install-card: var(--mochi-panel, #ffffff);
+  --install-ink: var(--mochi-text, #111318);
+  --install-sub: var(--mochi-text-sub, #4b5262);
+  --install-line: var(--mochi-border-light, rgba(17, 19, 24, 0.16));
+  --install-accent: var(--mochi-blue, #2563eb);
+  --install-button-ink: var(--mochi-on-accent, #ffffff);
   position: fixed;
   z-index: 40;
   right: max(16px, env(safe-area-inset-right));
@@ -14,21 +14,21 @@
   overflow-y: auto;
   padding: 22px;
   border: 1px solid var(--install-line);
-  border-radius: 24px 24px 8px 24px;
+  border-radius: 18px;
   background: var(--install-card);
   color: var(--install-ink);
-  box-shadow: 0 12px 40px rgb(36 31 51 / 16%);
+  box-shadow: 0 20px 48px -16px rgba(0, 0, 0, 0.52);
   font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
-  animation: mochi-install-in 180ms ease-out;
+  animation: mochi-install-in var(--mochi-dur-base, 180ms) var(--mochi-ease-out, ease-out);
 }
 
 .dark .mochi-install {
-  --install-card: #221d31;
-  --install-ink: #f4ede1;
-  --install-sub: #b4aac6;
-  --install-line: #3a334e;
-  --install-accent: #f07a93;
-  --install-button-ink: #241f33;
+  --install-card: var(--mochi-panel, #1d1f24);
+  --install-ink: var(--mochi-text, #f2f3f5);
+  --install-sub: var(--mochi-text-sub, #b5bac1);
+  --install-line: var(--mochi-border-light, rgba(255, 255, 255, 0.14));
+  --install-accent: var(--mochi-blue, #3b82f6);
+  --install-button-ink: var(--mochi-on-accent, #ffffff);
 }
 
 .mochi-install-heading {
@@ -40,7 +40,6 @@
 .mochi-install-icon {
   flex-shrink: 0;
   border-radius: 14px;
-  transform: rotate(-6deg);
 }
 
 .mochi-install h2 {
@@ -91,12 +90,12 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 120ms ease;
+  transition: filter var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-install-later { color: var(--install-sub); background: transparent; }
 .mochi-install-button { background: var(--install-accent); color: var(--install-button-ink); }
-.mochi-install button:hover:not(:disabled) { filter: brightness(0.92); }
+.mochi-install button:hover:not(:disabled) { filter: brightness(1.06); }
 .mochi-install button:focus-visible { outline: 2px solid var(--install-accent); outline-offset: 3px; }
 .mochi-install button:disabled { opacity: 0.65; cursor: wait; }
 .mochi-install-button svg { flex-shrink: 0; }

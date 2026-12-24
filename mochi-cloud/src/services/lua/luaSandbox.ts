@@ -21,6 +21,9 @@ import {
 import { LuaRandom, formatLuaString } from './luaStdlib';
 import { installLuauStdlib } from './luaLuauStdlib';
 import { installServerPlatformServices } from './luaPlatformServices';
+import { installServerRuntimeServices } from './luaRuntimeServices';
+import type { LuaRuntimeClock } from './luaRuntimeClock';
+import type { ServerPlayerSignals } from './luaPlayersService';
 
 function native(name: string, fn: (args: LuaValue[]) => LuaResult) {
   return { kind: 'native' as const, name, fn };
@@ -34,12 +37,20 @@ function asString(value: LuaValue, label: string): string {
 
 export interface LuaSandbox {
   interpreter: LuaInterpreter;
+  clock: LuaRuntimeClock;
+  playerSignals: ServerPlayerSignals;
   run(code: string): { ok: boolean; error?: string };
 }
 
 export function createLuaSandbox(host: LuaHostApi, options: LuaInterpreterOptions = {}): LuaSandbox {
   const interpreter = new LuaInterpreter(options);
   let lastError: string | null = null;
+  const runtime = installServerRuntimeServices(
+    interpreter,
+    (msg) => host.print(`[runtime] ${msg}`),
+    () => host.getPlayers?.() ?? [],
+    host.onRuntimeScheduled
+  );
 
   interpreter.setGlobal(
     'print',
@@ -268,10 +279,12 @@ export function createLuaSandbox(host: LuaHostApi, options: LuaInterpreterOption
   room.set('onPlayerRemoving', lifecycle('PlayerRemoving', 'room.onPlayerRemoving'));
   room.set('playerCount', native('room.playerCount', () => host.playerCount()));
   interpreter.setGlobal('room', room);
-  installServerPlatformServices(interpreter, host.platform ?? {});
+  installServerPlatformServices(interpreter, host.platform ?? {}, runtime.services);
 
   return {
     interpreter,
+    clock: runtime.clock,
+    playerSignals: runtime.playerSignals,
     run(code: string) {
       try {
         interpreter.run(parseLua(code));

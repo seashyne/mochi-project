@@ -8,7 +8,7 @@ import {
   IconNavOutput,
   IconNavProperties,
   IconNavViewport
-} from '../icons';
+} from '@/design-system/studio/icons';
 import { PANEL_METADATA } from './layoutDefaults';
 import type { StudioPanelId } from './layoutTypes';
 
@@ -66,10 +66,10 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
           }
         }}
         onPointerDown={(e) => onStartDragTab(tab, e)}
-        className={`group flex items-center gap-1.5 h-full px-3 text-xs cursor-pointer transition-colors border-e border-studio-border/50 shrink-0 ${
+        className={`group flex items-center gap-1.5 h-full px-3 text-[11.5px] cursor-pointer transition-studio-transform duration-fast ease-studio-out border-e border-studio-border/45 shrink-0 ${
           isActive
             ? 'bg-studio-panel text-studio-text border-t-2 border-studio-accent font-semibold'
-            : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
+            : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60 font-medium'
         }`}
       >
         {PANEL_ICONS[tab]}
@@ -86,9 +86,9 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
               e.stopPropagation();
               onCloseTab(tab);
             }}
-            className="ms-1 p-0.5 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card/80 opacity-60 group-hover:opacity-100 transition-opacity"
+            className="ms-1 p-0.5 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card/80 opacity-60 group-hover:opacity-100 transition-studio-transform duration-fast ease-studio-out"
           >
-            <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -109,21 +109,21 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
         e.stopPropagation();
         onToggleMaximize();
       }}
-      className={`ms-auto me-1 p-1 rounded-md transition-colors shrink-0 ${
+      className={`ms-auto me-1 p-1 rounded-md transition-studio-transform duration-fast ease-studio-out shrink-0 ${
         isMaximized
           ? 'bg-studio-accent/20 text-studio-accent'
           : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
       }`}
     >
       {isMaximized ? (
-        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
           <polyline points="4 14 10 14 10 20" />
           <polyline points="20 10 14 10 14 4" />
           <line x1="14" y1="10" x2="21" y2="3" />
           <line x1="3" y1="21" x2="10" y2="14" />
         </svg>
       ) : (
-        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
           <polyline points="15 3 21 3 21 9" />
           <polyline points="9 21 3 21 3 15" />
           <line x1="21" y1="3" x2="14" y2="10" />

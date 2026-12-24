@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nProvider } from '../src/i18n/context';
 import { SUPPORTED_LANGUAGES, type Language } from '../src/i18n/types';
 import { FREE_THEME_IDS, THEME_PRESETS } from '../src/theme/themeCatalog';
+import { THEME_BOOT_PLACEHOLDER, buildThemeBootScript } from '../src/theme/themeBoot';
 import { useThemeStore, getSystemColorScheme } from '../src/store/useThemeStore';
 import { SettingsAppearanceSection } from '../src/components/settings/SettingsAppearanceSection';
 import { StudioSettingsMenu } from '../src/components/studio/shell/StudioSettingsMenu';
@@ -76,13 +77,19 @@ describe('M37 Unified UX/UI Theme Architecture', () => {
 
     for (const html of [playerHtml, studioHtml]) {
       expect(html).toContain('<meta name="color-scheme" content="light dark" />');
-      expect(html).toContain('mochi_theme_preset_v1');
-      expect(html).toContain('prefers-color-scheme: light');
+      expect(html).toContain(THEME_BOOT_PLACEHOLDER);
     }
-    for (const entry of [playerMain, studioMain]) {
-      expect(entry).toContain('theme-presets.css');
-      expect(entry).toContain('studio-presets.css');
+    // The boot script is generated from themeCatalog so a new light pack never
+    // needs an HTML edit; the placeholder is replaced by the Vite themeBoot plugin.
+    const boot = buildThemeBootScript();
+    expect(boot).toContain('mochi_theme_preset_v1');
+    expect(boot).toContain('prefers-color-scheme: light');
+    for (const preset of THEME_PRESETS.filter((p) => p.scheme === 'light')) {
+      expect(boot).toContain(`${preset.id}: 1`);
     }
+    expect(playerMain).toContain('theme-presets.css');
+    expect(studioMain).toContain('theme-presets.css');
+    expect(studioMain).toContain('studio-presets.css');
   });
 
   it('renders Dark/Light/System controls in SettingsAppearanceSection across all 5 locales', () => {

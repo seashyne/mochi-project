@@ -12,6 +12,12 @@ import {
   listAdminAuditLogs
 } from '../services/adminDb';
 import { listAdminReports, resolveAdminReport, type ModerationAction } from '../services/adminReportsDb';
+import {
+  ADMIN_ASSET_STATUSES,
+  listAdminAvatarAssets,
+  setAdminAvatarAssetStatus
+} from '../services/avatarModerationDb';
+import type { AssetStatus } from '../services/avatarAssetDb';
 import { listAdminPayoutRequests, reviewPayoutRequest, type PayoutReviewAction } from '../services/paymentDb';
 
 const VALID_ROLES: ReadonlySet<string> = new Set(['player', 'creator', 'admin']);
@@ -174,6 +180,31 @@ adminRouter.post('/reports/:id/resolve', async (c) => {
   return c.json({ ok: true, report: updated }, 200);
 });
 
+// POST /api/v1/admin/shop-items/:id/feature - curate the shop's featured shelf
+adminRouter.post('/shop-items/:id/feature', async (c) => {
+  const admin = c.get('user');
+  if (!admin) return c.json({ error: 'Unauthorized' }, 401);
+  const itemId = c.req.param('id') || '';
+  const body = (await c.req.json().catch(() => null)) as { featured?: unknown } | null;
+  if (!body || typeof body.featured !== 'boolean') {
+    return c.json({ error: 'featured must be a boolean' }, 400);
+  }
+  const existing = await c.env.DB.prepare('SELECT id FROM shop_items WHERE id = ? LIMIT 1').bind(itemId).first<{ id: string }>();
+  if (!existing) return c.json({ error: 'Shop item not found' }, 404);
+  await c.env.DB.prepare('UPDATE shop_items SET featured = ?, updated_at = ? WHERE id = ?')
+    .bind(body.featured ? 1 : 0, new Date().toISOString(), itemId).run();
+  await c.env.DB.prepare(
+    `INSERT INTO audit_logs (id, admin_id, admin_username, action, target_type, target_id, details, created_at)
+     VALUES (?, ?, ?, ?, 'shop_item', ?, ?, ?)`
+  ).bind(
+    `al_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`,
+    admin.id, admin.username,
+    body.featured ? 'shop_item.featured' : 'shop_item.unfeatured',
+    itemId, JSON.stringify({ featured: body.featured }), new Date().toISOString()
+  ).run();
+  return c.json({ ok: true, itemId, featured: body.featured }, 200);
+});
+
 const VALID_PAYOUT_ACTIONS = new Set<PayoutReviewAction>(['approve', 'reject', 'mark_paid']);
 
 // GET /api/v1/admin/payouts - Creator DevEx cashout review queue (M34)
@@ -199,4 +230,55 @@ adminRouter.post('/payouts/:id/review', async (c) => {
   } catch (err: unknown) {
     return c.json({ error: err instanceof Error ? err.message : 'Unable to review payout' }, 409);
   }
+});
+
+// GET /api/v1/admin/avatar-assets - Every wearable asset with its moderation status
+adminRouter.get('/avatar-assets', async (c) => {
+  const status = c.req.query('status') || undefined;
+  const slot = c.req.query('slot') || undefined;
+  const query = c.req.query('query') ?? c.req.query('search') ?? '';
+  const page = parseInt(c.req.query('page') || '1', 10) || 1;
+  const limit = parseInt(c.req.query('limit') || '20', 10) || 20;
+
+  const result = await listAdminAvatarAssets(c.env.DB, { status, slot, query, page, limit });
+  return c.json({ ok: true, ...result }, 200);
+});
+
+// PATCH /api/v1/admin/avatar-assets/:id - Delist, block, or restore a wearable asset
+adminRouter.patch('/avatar-assets/:id', async (c) => {
+  const admin = c.get('user');
+  if (!admin) return c.json({ error: 'Unauthorized' }, 401);
+
+  const assetId = c.req.param('id');
+  if (!assetId) return c.json({ error: 'Asset ID is required' }, 400);
+
+  const body = (await c.req.json().catch(() => null)) as {
+    status?: unknown;
+    reason?: unknown;
+  } | null;
+
+  if (!body || typeof body !== 'object') {
+    return c.json({ error: 'Valid JSON payload is required' }, 400);
+  }
+  if (typeof body.status !== 'string' || !ADMIN_ASSET_STATUSES.has(body.status)) {
+    return c.json({ error: 'Invalid asset status. Allowed: active, delisted, blocked' }, 400);
+  }
+
+  const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : '';
+  if (body.status === 'blocked' && !reason) {
+    return c.json({ error: 'A reason is required to block an asset' }, 400);
+  }
+
+  const updated = await setAdminAvatarAssetStatus(
+    c.env.DB,
+    assetId,
+    body.status as AssetStatus,
+    { id: admin.id, username: admin.username },
+    reason
+  );
+  if (!updated) {
+    return c.json({ error: 'Avatar asset not found' }, 404);
+  }
+
+  return c.json({ ok: true, asset: updated }, 200);
 });

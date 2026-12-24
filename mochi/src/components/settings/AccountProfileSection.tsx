@@ -6,7 +6,9 @@ import { useI18n } from '../../i18n/context';
 import { GameSummary, UserProfile } from '../../api/types';
 import { authApi } from '../../api/auth';
 import { EmailVerificationCard } from '../profile/EmailVerificationCard';
+import { ExternalProfileActions } from '../profile/ExternalProfileActions';
 import { ProfileIdentityCard } from '../profile/ProfileIdentityCard';
+import { PlayingNow } from '../games/PlayingNow';
 import { ProfileShareCard } from '../profile/ProfileShareCard';
 
 export interface AccountProfileSectionProps {
@@ -15,6 +17,8 @@ export interface AccountProfileSectionProps {
   onSelectGame?: (game: GameSummary) => void;
   onOpenAvatar: () => void;
   onClearLookup?: () => void;
+  onFollowFriend?: (gameId: string, shard?: number | null) => void;
+  onOpenMessages?: (identifier: string) => void;
 }
 
 export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
@@ -22,7 +26,9 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
   lookupIdentifier,
   onSelectGame,
   onOpenAvatar,
-  onClearLookup
+  onClearLookup,
+  onFollowFriend,
+  onOpenMessages
 }) => {
   const { t } = useI18n();
   const p = t.pages;
@@ -146,7 +152,15 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
       </section>
 
       {displayUser ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="space-y-5">
+          {!isSelf && (
+            <ExternalProfileActions
+              profile={displayUser}
+              onFollowFriend={onFollowFriend}
+              onOpenMessages={onOpenMessages}
+            />
+          )}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           <div className="xl:col-span-7 space-y-5">
             <ProfileIdentityCard
               user={displayUser}
@@ -166,16 +180,16 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
                 {p.memberOverview}
               </h3>
               <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-[#090b10]/70 border border-slate-200 dark:border-white/[0.06]">
+                <div className="p-3 rounded-xl bg-tone-bg/70 border border-slate-200 dark:border-white/[0.06]">
                   <dt className="mochi-meta">{t.profile.account}</dt>
                   <dd className="mt-1 font-bold text-[color:var(--mochi-text)] inline-flex items-center gap-1 capitalize">
-                    <Shield className="w-3.5 h-3.5 text-[#38bdf8]" />
+                    <Shield className="w-3.5 h-3.5 text-tone-hud" />
                     <span>{displayUser.role}</span>
                   </dd>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-[#090b10]/70 border border-slate-200 dark:border-white/[0.06]">
+                <div className="p-3 rounded-xl bg-tone-bg/70 border border-slate-200 dark:border-white/[0.06]">
                   <dt className="mochi-meta">ID</dt>
-                  <dd className="mt-1 font-mono font-bold text-[#38bdf8] inline-flex items-center gap-0.5">
+                  <dd className="mt-1 font-mono font-bold text-tone-hud inline-flex items-center gap-0.5">
                     <Hash className="w-3.5 h-3.5" />
                     <span>{displayUser.numericId}</span>
                   </dd>
@@ -189,7 +203,7 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
 
             <section className="mochi-card-soft space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-[color:var(--mochi-text)]">
-                <Gamepad2 className="w-4 h-4 text-[#38bdf8]" />
+                <Gamepad2 className="w-4 h-4 text-tone-hud" />
                 <span>
                   {t.profile.publishedGames} ({userGames.length})
                 </span>
@@ -207,7 +221,7 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
                         {g.title}
                       </div>
                       <div className="text-[10px] text-[color:var(--mochi-text-sub)] font-mono mt-0.5">
-                        {g.playCount.toLocaleString()} {t.catalog.plays}
+                        <PlayingNow gameId={g.id} />
                       </div>
                     </button>
                   ))}
@@ -216,6 +230,7 @@ export const AccountProfileSection: React.FC<AccountProfileSectionProps> = ({
                 <p className="mochi-page-sub">{t.profile.publishedGames}: 0</p>
               )}
             </section>
+          </div>
           </div>
         </div>
       ) : (

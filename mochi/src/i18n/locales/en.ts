@@ -2,15 +2,20 @@
 
 import { TranslationDictionary } from '../types'; import { enLegal } from './enLegal';
 import { enPages } from './enPages';
+import { enAdmin } from './enAdmin';
 import { enInstall } from './enInstall';
 import { enAnimation } from './enAnimation';
+import { enClothing } from './enClothing';
 import { enStudioTeam } from './enStudioTeam';
 import { enStudio } from './enStudio';
+import { enCreatorPortal } from './enCreatorPortal';
+import { enWallet } from './enWallet';
 
 export const en: TranslationDictionary = {
   install: enInstall,
   animation: enAnimation,
   team: enStudioTeam,
+  creatorPortal: enCreatorPortal,
   nav: {
     home: 'Home',
     charts: 'Charts',
@@ -105,9 +110,7 @@ export const en: TranslationDictionary = {
     emailCodeCodeDesc: 'Enter the 6-digit login code delivered to your inbox.',
     sendLoginCode: 'Send Login Code',
     loginCodeSent: 'Login code sent to your email.',
-    qrDesc: 'Scan with the Mochi Mobile App or use an authorized shortcut below.',
-    authorizeTestPlayer: 'Authorize as Test Player',
-    authorizeAdmin: 'Authorize as Admin'
+    qrDesc: 'Scan with the Mochi Mobile App to sign in.'
   },
   dashboard: {
     homeTitle: 'Home',
@@ -236,38 +239,9 @@ export const en: TranslationDictionary = {
     allRightsReserved: 'All Rights Reserved',
     copyright: '(c) 2026 Mochi Platform. All rights reserved.'
   },
-  admin: {
-    navLabel: 'Admin',
-    title: 'Mochi Admin Control Center',
-    subtitle: 'Real-time platform telemetry, user governance, game moderation, and immutable audit trails.',
-    refresh: 'Refresh',
-    tabDashboard: 'Overview',
-    tabUsers: 'Users',
-    tabGames: 'Game Moderation',
-    tabAudit: 'Audit Logs',
-    onlineUsers: 'Active Online Users',
-    totalPlays: 'Total Gameplay Sessions',
-    totalGames: 'Total Platform Games',
-    registeredUsers: 'Registered Accounts',
-    userSearchPlaceholder: 'Search by username or email...',
-    gameSearchPlaceholder: 'Search game title or slug...',
-    role: 'Role',
-    coins: 'Mochi Coins',
-    status: 'Status',
-    active: 'Active',
-    suspended: 'Suspended',
-    ban: 'Suspend',
-    unban: 'Unban',
-    save: 'Save',
-    approve: 'Approve',
-    unpublish: 'Unpublish',
-    feature: 'Feature',
-    featured: 'Featured',
-    auditHeader: 'Administrative Audit Trail',
-    accessDeniedTitle: 'Administrator Access Required',
-    accessDeniedDesc: 'This backoffice portal is restricted to authorized Mochi platform administrators.',
-    returnHome: 'Return to Home'
-  },
+  admin: enAdmin,
   pages: enPages,
-  legal: enLegal
+  legal: enLegal,
+  clothing: enClothing,
+  wallet: enWallet
 };

@@ -10,10 +10,10 @@ import {
   IconDuplicate,
   IconGroupParts,
   IconUngroupParts
-} from '../icons';
+} from '@/design-system/studio/icons';
 
 const ACTION =
-  'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] text-[11px] font-medium text-studio-muted hover:text-studio-text hover:bg-studio-card/85 transition-colors shrink-0';
+  'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--studio-radius-control)] text-[11px] font-medium text-studio-muted hover:text-studio-text hover:bg-studio-card/85 transition-studio-transform duration-fast ease-studio-out shrink-0';
 
 export interface StudioExplorerActionsProps {
   selectedObject: StudioObject | null;
@@ -40,7 +40,7 @@ export const StudioExplorerActions: React.FC<StudioExplorerActionsProps> = ({
   onExpandAll,
   onCollapseAll
 }) => (
-  <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 bg-studio-surface/65 border-b border-studio-border/50 shrink-0">
+  <div className="studio-tree-actions flex flex-wrap max-h-32 overflow-y-auto items-center gap-1 px-2 py-1.5 bg-studio-surface/80 border-b border-studio-border/60 overflow-x-auto studio-scroll shrink-0">
     {onOpenInsertPicker && (
       <button
         type="button"
@@ -116,7 +116,7 @@ export const StudioExplorerActions: React.FC<StudioExplorerActionsProps> = ({
             onClick={onExpandAll}
             title="Expand all services"
             aria-label="Expand all services"
-            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-colors"
+            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-studio-transform duration-fast ease-studio-out"
           >
             <ChevronsUpDown className="w-3.5 h-3.5" />
           </button>
@@ -127,7 +127,7 @@ export const StudioExplorerActions: React.FC<StudioExplorerActionsProps> = ({
             onClick={onCollapseAll}
             title="Collapse all services"
             aria-label="Collapse all services"
-            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-colors"
+            className="p-1 rounded text-studio-muted hover:text-studio-text hover:bg-studio-card/80 transition-studio-transform duration-fast ease-studio-out"
           >
             <ChevronsDownUp className="w-3.5 h-3.5" />
           </button>

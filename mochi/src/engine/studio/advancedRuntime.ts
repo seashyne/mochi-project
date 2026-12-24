@@ -8,13 +8,10 @@ import type { PhysicsConstraint } from '../physics/constraints';
 import { normalizeConstraint, normalizeParticle } from './advancedTypes';
 import { animateSceneLights } from './lightTypes';
 import { ParticleEmitter } from './particleSystem';
-import { buildTerrainBodies } from './terrainBodies';
-import { TerrainChunkStreamer } from './terrainStreaming';
-import {
-  animateTerrainWater,
-  sampleTerrainWorld,
-  type TerrainWorldSample
-} from './terrainWaterAndPhysics';
+import { buildTerrainBodies } from '../terrain/collision/bodies';
+import { TerrainChunkStreamer } from '../terrain/streaming/chunks';
+import { animateTerrainWater } from '../terrain/water/surface';
+import { sampleTerrainWorld, type TerrainWorldSample } from '../terrain/collision/sample';
 import type { StudioObject } from './types';
 
 export interface SurfacePhysicsTarget {
@@ -114,7 +111,10 @@ export class AdvancedFeatureRuntime {
 
   private mountTerrainBodies(obj: StudioObject): void {
     for (const body of buildTerrainBodies(obj)) {
-      if (this.physics.getBody(body.id)) continue;
+      if (this.physics.getBody(body.id)) {
+        this.bodyIds.push(body.id);
+        continue;
+      }
       this.physics.addBody(body);
       this.bodyIds.push(body.id);
     }

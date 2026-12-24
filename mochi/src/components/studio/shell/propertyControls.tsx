@@ -103,7 +103,7 @@ export const PropertyControlView: React.FC<{
             role="switch"
             aria-checked="mixed"
             title={mixedTitle}
-            className="w-8 h-4 rounded-full border border-dashed border-studio-warning/70 bg-studio-bg relative transition-colors"
+            className="w-8 h-4 rounded-full border border-dashed border-studio-warning/70 bg-studio-bg relative transition-studio-transform duration-fast ease-studio-out"
           >
             <StudioMixedDash title={mixedTitle} />
           </button>
@@ -113,7 +113,7 @@ export const PropertyControlView: React.FC<{
         <button
           type="button"
           onClick={() => control.onChange(!control.value)}
-          className={`w-8 h-4 rounded-full border transition-colors relative ${
+          className={`w-8 h-4 rounded-full border transition-studio-transform duration-fast ease-studio-out relative ${
             control.value
               ? 'bg-studio-accent/75 border-studio-accent'
               : 'bg-studio-bg border-studio-border'
@@ -122,7 +122,7 @@ export const PropertyControlView: React.FC<{
           aria-checked={control.value}
         >
           <span
-            className={`absolute top-[1.5px] w-3 h-3 rounded-full bg-studio-text shadow-sm transition-all ${
+            className={`absolute top-[1.5px] w-3 h-3 rounded-full bg-studio-text shadow-sm transition-studio-transform duration-fast ease-studio-out ${
               control.value ? 'start-[16px]' : 'start-[2px]'
             }`}
           />
@@ -228,7 +228,7 @@ export const PropertyGroupsView: React.FC<{
             <button
               type="button"
               onClick={() => setCollapsed((prev) => ({ ...prev, [group.title]: !prev[group.title] }))}
-              className="w-full flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-studio-muted hover:text-studio-text bg-studio-bg/60 transition-colors"
+              className="w-full flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-studio-muted hover:text-studio-text bg-studio-bg/60 transition-studio-transform duration-fast ease-studio-out"
             >
               {isClosed ? <ChevronRight className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />}
               <span>{group.title}</span>

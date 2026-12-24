@@ -12,6 +12,7 @@ import {
   Keyboard
 } from 'lucide-react';
 import { FloatingPlayerHud } from './FloatingPlayerHud';
+import type { RoomServerMeta } from './useRoomRoster';
 import type { CameraLockMode } from '../../store/useGameSettingsStore';
 
 export interface PlayerControlsBarProps {
@@ -45,6 +46,13 @@ export interface PlayerControlsBarProps {
   allowShiftLock?: boolean;
   classicChatEnabled?: boolean;
   voiceChatEnabled?: boolean;
+  gameId?: string;
+  roomId?: string;
+  shard?: number | null;
+  inviteUrl?: string | null;
+  serverMeta?: RoomServerMeta | null;
+  isEmoteWheelOpen?: boolean;
+  onToggleEmoteWheel?: () => void;
 }
 
 const KEYBIND_HINTS: { keyLabel: string; action: string }[] = [
@@ -84,7 +92,14 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
   playerCount,
   allowShiftLock = true,
   classicChatEnabled = true,
-  voiceChatEnabled = true
+  voiceChatEnabled = true,
+  gameId,
+  roomId,
+  shard,
+  inviteUrl,
+  serverMeta,
+  isEmoteWheelOpen,
+  onToggleEmoteWheel
 }) => {
   if (variant === 'floating') {
     return (
@@ -107,6 +122,13 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
         allowShiftLock={allowShiftLock}
         classicChatEnabled={classicChatEnabled}
         voiceChatEnabled={voiceChatEnabled}
+        gameId={gameId}
+        roomId={roomId}
+        shard={shard}
+        inviteUrl={inviteUrl}
+        serverMeta={serverMeta}
+        isEmoteWheelOpen={isEmoteWheelOpen}
+        onToggleEmoteWheel={onToggleEmoteWheel}
         pauseLabel={pauseLabel}
         resumeLabel={resumeLabel}
         resetLabel={resetLabel}
@@ -128,9 +150,9 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
         {/* Active World Title */}
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">{title}</h2>
+            <h2 className="text-base sm:text-lg font-extrabold text-[color:var(--mochi-text)] truncate">{title}</h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{description}</p>
+          <p className="text-xs text-[color:var(--mochi-text-muted)] truncate">{description}</p>
         </div>
 
         {/* Viewport Controls */}
@@ -153,7 +175,7 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
             onClick={onRestart}
             className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#38bdf8]" aria-hidden="true" />
+            <RotateCcw className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
             <span>{resetLabel}</span>
           </button>
 
@@ -161,7 +183,7 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
             <button
               type="button"
               onClick={onToggleChat}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-mochi-ui duration-fast ease-mochi-out ${
                 isChatOpen ? 'mochi-btn-primary' : 'mochi-btn-secondary'
               }`}
             >
@@ -177,9 +199,9 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
             className="mochi-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold"
           >
             {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5 text-[#38bdf8]" aria-hidden="true" />
+              <Minimize2 className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-[#38bdf8]" aria-hidden="true" />
+              <Maximize2 className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
             )}
             <span className="hidden sm:inline">{isFullscreen ? 'Windowed' : 'Fullscreen'}</span>
           </button>
@@ -187,18 +209,18 @@ export const PlayerControlsBar: React.FC<PlayerControlsBarProps> = ({
       </div>
 
       {/* Compact Keybind HUD Strip */}
-      <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-200 dark:border-white/[0.06]">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 me-1">
-          <Keyboard className="w-3.5 h-3.5 text-[#38bdf8]" aria-hidden="true" />
+      <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-[color:var(--mochi-border)]">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[color:var(--mochi-text-muted)] me-1">
+          <Keyboard className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
           <span>CONTROLS</span>
         </span>
         {KEYBIND_HINTS.map((item) => (
           <div
             key={item.keyLabel}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#090b10]/80 border border-slate-200 dark:border-white/10 text-[10px] font-mono"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[color:var(--mochi-card)] border border-[color:var(--mochi-border)] text-[10px] font-mono"
           >
-            <span className="font-bold text-[#00a2ff] dark:text-[#38bdf8]">{item.keyLabel}</span>
-            <span className="text-slate-600 dark:text-slate-400">{item.action}</span>
+            <span className="font-bold text-[color:var(--player-accent)]">{item.keyLabel}</span>
+            <span className="text-[color:var(--mochi-text-sub)]">{item.action}</span>
           </div>
         ))}
       </div>

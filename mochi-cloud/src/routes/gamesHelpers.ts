@@ -84,13 +84,19 @@ export function validateOptionalGameStringFields(
     if (val !== undefined && val !== null && typeof val !== 'string') {
       return `Invalid field type: ${field} must be a string`;
     }
+    if (field === 'previewVideoUrl' && typeof val === 'string' && val.trim()) {
+      const trimmed = val.trim();
+      if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith('/')) {
+        return 'previewVideoUrl must be a valid HTTP(S) or relative media URL';
+      }
+    }
   }
   return null;
 }
 
 function applyOptionalStringPatch(
   patch: GameMetadataPatch,
-  body: { description?: unknown; thumbnailUrl?: unknown }
+  body: { description?: unknown; thumbnailUrl?: unknown; previewVideoUrl?: unknown }
 ): void {
   if (body.description === null) {
     patch.description = null;
@@ -101,6 +107,11 @@ function applyOptionalStringPatch(
     patch.thumbnailUrl = null;
   } else if (typeof body.thumbnailUrl === 'string') {
     patch.thumbnailUrl = body.thumbnailUrl.trim() || null;
+  }
+  if (body.previewVideoUrl === null) {
+    patch.previewVideoUrl = null;
+  } else if (typeof body.previewVideoUrl === 'string') {
+    patch.previewVideoUrl = body.previewVideoUrl.trim() || null;
   }
 }
 

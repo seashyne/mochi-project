@@ -9,7 +9,8 @@ import { useStudioPreferences } from '../../store/useStudioPreferences';
 import type { GizmoMode, GizmoSnapConfig, GizmoSpace } from '../../engine/studio/transformGizmo';
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
 import { VIEW_PRESETS } from '../../engine/studio/studioCameraRig';
-import type { TerrainBrush } from '../../engine/studio/advancedTypes';
+import { TerrainHud } from './terrain/TerrainHud';
+import type { TerrainBrush } from '../../engine/terrain/types';
 import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
 import { getMapKitItem } from '../../engine/studio/mapKitCatalog';
 import {
@@ -18,9 +19,8 @@ import {
   IconGizmoRotate,
   IconGizmoScale,
   IconSnapGrid,
-  IconTerrain,
   IconWeld
-} from './icons';
+} from '../../design-system/studio/icons';
 
 export interface StudioViewportOverlayProps {
   activeGizmoMode: GizmoMode;
@@ -49,10 +49,10 @@ export interface StudioViewportOverlayProps {
   onCancelPlacement?: () => void;
 }
 
-const pillBtn = 'px-2 py-1 rounded-[var(--studio-radius-control)] text-xs font-medium flex items-center gap-1.5 transition-all';
+const pillBtn = 'studio-command min-h-7 px-2 py-1 rounded-[var(--studio-radius-control)] text-xs font-medium flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out';
 const activeBtn = 'bg-studio-accent/20 text-studio-text ring-1 ring-studio-accent/45 font-semibold';
 const idleBtn = 'text-studio-muted hover:text-studio-text hover:bg-studio-card/75';
-const hudShell = 'flex items-center gap-0.5 p-1 rounded-xl bg-studio-panel/85 border border-studio-border/55 backdrop-blur-md text-studio-text shadow-xl';
+const hudShell = 'flex items-center gap-0.5 p-1 rounded-[var(--studio-radius-panel)] bg-studio-panel/95 border border-studio-border/55 backdrop-blur-md text-studio-text shadow-xl';
 
 export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
   activeGizmoMode, onGizmoMode, gizmoSpace = 'local', onToggleGizmoSpace,
@@ -72,8 +72,8 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
   ];
 
   return (
-    <>
-      <div className="absolute top-2.5 start-2.5 flex flex-col gap-1.5">
+    <div className="studio-view-tools absolute inset-0 pointer-events-none">
+      <div className="studio-transform-tools flex flex-col gap-1.5 items-start">
         <div
           role="toolbar"
           aria-label="Viewport transform controls"
@@ -86,12 +86,13 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
               type="button"
               aria-pressed={activeGizmoMode === g.mode}
               aria-label={g.title}
+              aria-keyshortcuts={g.key}
               onClick={() => onGizmoMode(g.mode)}
               title={g.title}
               className={`${pillBtn} ${activeGizmoMode === g.mode ? activeBtn : idleBtn}`}
             >
               {g.icon}
-              <span>{g.key}</span>
+              <kbd className="font-mono text-[11px] font-semibold">{g.key}</kbd>
             </button>
           ))}
           <span role="separator" aria-orientation="vertical" className="w-px h-4 mx-0.5 bg-studio-border/60" />
@@ -108,10 +109,10 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
           <button
             type="button"
             aria-expanded={showSnap}
-            onClick={() => setShowSnap((prev) => !prev)}
+            onClick={() => { setShowViews(false); setShowSnap((prev) => !prev); }}
             title="Snap step settings"
             aria-label="Snap settings"
-            className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card/75 transition-colors"
+            className="p-1.5 rounded-[var(--studio-radius-control)] text-studio-muted hover:text-studio-text hover:bg-studio-card/75 transition-studio-transform duration-fast ease-studio-out"
           >
             <Settings2 className="w-3.5 h-3.5" />
           </button>
@@ -168,7 +169,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
         </div>
 
         {showSnap && (
-          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-studio-panel/92 border border-studio-border/55 backdrop-blur-md shadow-xl text-xs text-studio-muted">
+          <div className="flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-xl bg-studio-panel/92 border border-studio-border/55 backdrop-blur-md shadow-xl text-xs text-studio-muted">
             <span className="font-medium">Grid</span>
             <input
               type="number" min="0.1" max="16" step="0.5" value={snapConfig.translation}
@@ -191,7 +192,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
         )}
       </div>
 
-      <div className="absolute top-2.5 end-2.5 flex flex-col gap-1.5 items-end">
+      <div className="studio-camera-tools flex flex-col gap-1.5 items-end">
         <div
           role="toolbar"
           aria-label="Viewport camera and grid controls"
@@ -203,7 +204,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
             data-testid="viewport-camera-views-btn"
             aria-haspopup="menu"
             aria-expanded={showViews}
-            onClick={() => setShowViews((prev) => !prev)}
+            onClick={() => { setShowSnap(false); setShowViews((prev) => !prev); }}
             title="Camera view presets"
             className={`${pillBtn} ${showViews ? activeBtn : idleBtn}`}
           >
@@ -248,7 +249,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
                   onView(preset);
                   setShowViews(false);
                 }}
-                className="px-2.5 py-1 rounded-lg text-xs font-medium capitalize text-studio-text/90 hover:bg-studio-accent/18 hover:text-studio-accent text-start transition-colors"
+                className="px-2.5 py-1 rounded-lg text-xs font-medium capitalize text-studio-text/90 hover:bg-studio-accent/18 hover:text-studio-accent text-start transition-studio-transform duration-fast ease-studio-out"
               >
                 {preset}
               </button>
@@ -264,7 +265,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
             <button
               type="button"
               onClick={onRotatePlacement}
-              className="px-2 py-0.5 rounded-md bg-studio-card text-[11px] hover:text-studio-accent transition-colors"
+              className="px-2 py-0.5 rounded-md bg-studio-card text-[11px] hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out"
             >
               R +90
             </button>
@@ -278,13 +279,7 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
           </div>
         )}
 
-        {brush && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-panel/90 border border-studio-success/45 backdrop-blur-md text-studio-success text-xs font-semibold shadow-lg">
-            <IconTerrain className="w-4 h-4" />
-            <span>Sculpt: {brush.tool.toUpperCase()}</span>
-            <span className="text-studio-success/80 tabular-nums">r{brush.radius}</span>
-          </div>
-        )}
+        {brush && <TerrainHud brush={brush} />}
 
         {flyMode && (
           <div className="px-2.5 py-1 rounded-lg bg-studio-panel/85 border border-studio-border/50 backdrop-blur-md text-[11px] text-studio-muted shadow-md">
@@ -292,6 +287,6 @@ export const StudioViewportOverlay: React.FC<StudioViewportOverlayProps> = ({
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 };

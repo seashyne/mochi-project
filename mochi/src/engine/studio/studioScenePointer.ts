@@ -2,11 +2,13 @@
 // map stamping, RMB context-menu hook, and < 4px click-vs-orbit selection gating.
 
 import * as THREE from 'three';
-import type { TerrainBrush, TerrainData } from './advancedTypes';
+import type { TerrainBrush, TerrainData } from '../terrain/types';
 import type { StudioObject, StudioVec3 } from './types';
 import { StudioCameraRig, attachStudioPointer, type StudioDragEndMeta } from './studioViewportInput';
-import { hoverTerrainAt, sculptTerrainAt, selectionIdAt } from './studioInteraction';
-import { updateTerrainBrushCursor } from './terrainWaterAndPhysics';
+import { modifiedBrush } from '../terrain/brushes/options';
+import { createTerrainPointer } from './terrain/pointer';
+import { hoverTerrainAt, selectionIdAt } from './studioInteraction';
+import { updateTerrainBrushCursor } from './terrain/cursor';
 import { raycastMapSurface, updateMapPlacementGhost, type MapPlacementConfig } from './mapPlacement';
 import type { FaceResizeHandlesController } from './faceResizeHandles';
 import type { TransformUpdate } from './multiTransform';
@@ -55,13 +57,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
   } | null = null;
   let pendingClick: { kind: 'select' | 'toggle' | 'clear'; id: string | null } | null = null;
 
-  const sculptAt = (clientX: number, clientY: number) => {
-    const brush = host.getBrush();
-    const hit = sculptTerrainAt(host.getCamera(), host.getEntries(), canvas, clientX, clientY, brush);
-    if (!hit) return;
-    updateTerrainBrushCursor(host.getScene(), hit.cursor, brush);
-    host.onTerrainUpdate(hit.id, hit.terrain);
-  };
+  const sculptAt = createTerrainPointer(host);
 
   const onMove = (e: PointerEvent) => {
     const handles = host.getFaceHandles?.();
@@ -73,8 +69,9 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
 
     const brush = host.getBrush();
     if (brush) {
-      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY);
-      updateTerrainBrushCursor(host.getScene(), hover, brush);
+      if (brush.mode) return;
+      const hover = hoverTerrainAt(host.getCamera(), host.getEntries(), canvas, e.clientX, e.clientY, brush.targetId, brush);
+      updateTerrainBrushCursor(host.getScene(), hover, modifiedBrush(brush, e));
       return;
     }
     const placement = host.getMapPlacement?.();
@@ -96,7 +93,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
         return true;
       }
       if (host.getBrush()) {
-        sculptAt(event.clientX, event.clientY);
+        sculptAt(event, true);
         return true;
       }
       const placement = host.getMapPlacement?.();
@@ -180,7 +177,7 @@ export function attachStudioScenePointer(host: StudioScenePointerHost): () => vo
         return;
       }
       if (host.getBrush()) {
-        sculptAt(event.clientX, event.clientY);
+        sculptAt(event);
         return;
       }
       if (!directDrag || !host.onDirectDrag) return;

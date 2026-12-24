@@ -4,8 +4,9 @@
 export const STDLIB_PRELUDE = `-- Luau stdlib extensions.
 local __mochi_frozen = setmetatable({}, { __mode = "k" })
 
+local originalTypeof = typeof or type
 function typeof(v)
-  local t = type(v)
+  local t = originalTypeof(v)
   if t ~= "table" and t ~= "userdata" then return t end
   if v._isRaycastParams then return "RaycastParams" end
   if v.m00 ~= nil and v.m22 ~= nil and v.x ~= nil then return "CFrame" end
@@ -30,6 +31,7 @@ function typeof(v)
   return t
 end
 
+if _VERSION ~= "Luau" then
 table = table or {}
 function table.find(t, value, init)
   if type(t) ~= "table" then return nil end
@@ -150,6 +152,8 @@ function __mochi_iter(t, s, v)
   return function() return nil end
 end
 
+end
+
 RaycastParams = {}
 function RaycastParams.new()
   return {
@@ -181,7 +185,12 @@ function require(target)
     error("Circular require detected: " .. tostring(info.name), 2)
   end
   __mochi_module_loading[id] = true
-  local fn, compileErr = load(info.code or "", "@" .. tostring(info.name), "t")
+  local fn, compileErr
+  if _VERSION == "Luau" then
+    fn, compileErr = info.factory, info.compileError
+  else
+    fn, compileErr = load(info.code or "", "@" .. tostring(info.name), "t")
+  end
   if fn == nil then
     __mochi_module_loading[id] = nil
     error("Failed to compile module " .. tostring(info.name) .. ": " .. tostring(compileErr), 2)
@@ -215,7 +224,8 @@ local __mochi_lua_services = {
   TweenService = TweenService,
   Lighting = Lighting,
   CollectionService = CollectionService,
-  UserInputService = UserInputService
+  UserInputService = UserInputService,
+  Debris = Debris
 }
 
 local __mochi_wrapped_services = {}
@@ -243,6 +253,7 @@ game = setmetatable({
   TweenService = TweenService,
   CollectionService = CollectionService,
   UserInputService = UserInputService,
+  Debris = Debris,
   GetService = function(_, name)
     local key = tostring(name or "")
     if key == "Workspace" then return world end

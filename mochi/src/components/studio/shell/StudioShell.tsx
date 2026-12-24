@@ -105,7 +105,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     waterLevel,
     handleToggleSculpting,
     handleWaterLevelChange,
-    handleGenerateBiome,
+    handleGenerateBiome, handleApplyTerrain,
     handleFillMaterial
   } = buildShellTerrainActions(doc, isSculpting, onToggleSculpting);
 
@@ -202,6 +202,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           token={token}
           onAddObject={doc.addObject}
           selectedObject={selectedObject}
+          onSelectTerrain={onSelectObject}
           objects={objects}
           brush={brush}
           onBrushChange={onBrushChange}
@@ -215,7 +216,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
           onApplyMaterial={applyMaterial}
           waterLevel={waterLevel}
           onWaterLevelChange={handleWaterLevelChange}
-          onGenerateBiome={handleGenerateBiome}
+          onGenerateBiome={handleGenerateBiome} onApplyTerrain={handleApplyTerrain}
           onFillMaterial={handleFillMaterial}
           selectedIds={selectedIds}
           mapDesigner={mapDesigner}

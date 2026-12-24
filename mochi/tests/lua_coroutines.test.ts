@@ -1,7 +1,7 @@
 // `task.wait` must suspend the script and let the host resume it later. These tests
 // drive the scheduler directly with a fake clock, so nothing depends on wall time.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { PhysicsWorld } from '../src/engine/physics';
 import { GameState } from '../src/engine/runtime/gameState';
@@ -205,5 +205,44 @@ describe('script errors', () => {
     session.node.dispatchUpdate(0.016);
     expect(session.errors().some((entry) => entry.message.includes('handler boom'))).toBe(true);
     session.dispose();
+  });
+});
+
+describe.each(['', '--!lua54\n'])('scheduler deadlines (%j)', (header) => {
+  it('skips finished and sleeping VMs and wakes work queued later by an event', async () => {
+    const session = harness(header + `
+      script.onUpdate.Connect(function()
+        local cancelled = task.delay(1, function() error("cancelled") end)
+        task.delay(2, function()
+          print("due")
+          task.defer(function() print("next frame") end)
+        end)
+        task.cancel(cancelled)
+      end)
+    `);
+    try {
+      await session.context.start();
+      const tick = vi.spyOn(session.context as unknown as { tickFn: (now: number) => void }, 'tickFn');
+      session.frame(0.5);
+      expect(tick).not.toHaveBeenCalled();
+      expect(session.context.isWaiting).toBe(false);
+
+      session.node.dispatchUpdate(0.5);
+      expect(session.context.isWaiting).toBe(true);
+      session.frame(1);
+      expect(tick).not.toHaveBeenCalled();
+      session.frame(1);
+      expect(tick).toHaveBeenCalledTimes(1);
+      expect(session.printed()).toEqual(['due']);
+      session.frame(0);
+      expect(tick).toHaveBeenCalledTimes(2);
+      expect(session.printed()).toEqual(['due', 'next frame']);
+      expect(session.context.isWaiting).toBe(false);
+      session.frame(1);
+      expect(tick).toHaveBeenCalledTimes(2);
+      expect(session.errors()).toEqual([]);
+    } finally {
+      session.dispose();
+    }
   });
 });

@@ -20,7 +20,7 @@ export const ScriptConsole: React.FC<ScriptConsoleProps> = ({
   onClear
 }) => {
   return (
-    <div className="bg-[#090b10] border border-gray-800 rounded-lg p-3 flex flex-col space-y-2 text-xs font-mono">
+    <div className="bg-tone-bg border border-tone-border rounded-lg p-3 flex flex-col space-y-2 text-xs font-mono">
       <div className="flex items-center justify-between border-b border-gray-800/80 pb-2">
         <div className="flex items-center gap-x-2">
           <Terminal className="w-3.5 h-3.5 text-indigo-400" />

@@ -77,7 +77,7 @@ export const StudioSaveVersionsTab: React.FC<{
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="px-3.5 py-1.5 rounded-lg bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 text-xs font-semibold text-studio-accent flex items-center gap-1.5 shrink-0 transition-colors"
+            className="px-3.5 py-1.5 rounded-lg bg-studio-accent/20 hover:bg-studio-accent/30 border border-studio-accent/50 text-xs font-semibold text-studio-accent flex items-center gap-1.5 shrink-0 transition-studio-transform duration-fast ease-studio-out"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? studioT.saveVersionsSavingBtn : studioT.saveVersionsSaveBtn}</span>
@@ -102,7 +102,7 @@ export const StudioSaveVersionsTab: React.FC<{
             {snapshots.map((snap, idx) => (
               <div
                 key={snap.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-studio-card/60 border border-studio-border hover:border-studio-accent/40 transition-colors"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-studio-card/60 border border-studio-border hover:border-studio-accent/40 transition-studio-transform duration-fast ease-studio-out"
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2">
@@ -121,7 +121,7 @@ export const StudioSaveVersionsTab: React.FC<{
                   <button
                     type="button"
                     onClick={() => onRestoreArchive(snap.archive)}
-                    className="px-2.5 py-1 rounded-lg bg-studio-accent/15 hover:bg-studio-accent/25 text-[11px] font-semibold text-studio-accent flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-studio-accent/15 hover:bg-studio-accent/25 text-[11px] font-semibold text-studio-accent flex items-center gap-1 transition-studio-transform duration-fast ease-studio-out"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>{studioT.saveVersionsRestoreBtn}</span>
@@ -130,7 +130,7 @@ export const StudioSaveVersionsTab: React.FC<{
                     type="button"
                     aria-label={studioT.saveVersionsDeleteAria}
                     onClick={() => void onDeleteCheckpoint(snap.id)}
-                    className="p-1.5 rounded-lg bg-studio-bg hover:bg-studio-danger/15 text-studio-muted hover:text-studio-danger transition-colors"
+                    className="p-1.5 rounded-lg bg-studio-bg hover:bg-studio-danger/15 text-studio-muted hover:text-studio-danger transition-studio-transform duration-fast ease-studio-out"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -174,7 +174,7 @@ export const StudioPublishedReleasesTab: React.FC<{
             return (
               <div
                 key={rel.id}
-                className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors ${
+                className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-studio-transform duration-fast ease-studio-out ${
                   isLive ? 'bg-studio-success/10 border-studio-success/40' : 'bg-studio-card/60 border-studio-border'
                 }`}
               >
@@ -204,7 +204,7 @@ export const StudioPublishedReleasesTab: React.FC<{
                   <button
                     type="button"
                     onClick={() => onLoadReleaseIntoStudio(rel)}
-                    className="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-accent/20 border border-studio-border text-[11px] font-semibold text-studio-text hover:text-studio-accent flex items-center gap-1 shrink-0 transition-colors"
+                    className="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-accent/20 border border-studio-border text-[11px] font-semibold text-studio-text hover:text-studio-accent flex items-center gap-1 shrink-0 transition-studio-transform duration-fast ease-studio-out"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>{studioT.publishedReleasesLoadBtn}</span>

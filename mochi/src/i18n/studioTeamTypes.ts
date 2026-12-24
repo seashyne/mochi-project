@@ -47,4 +47,17 @@ export interface StudioTeamTranslations {
   communityPublishGroupLabel: string;
   communityPersonalProject: string;
   activeDevicesHeader: string;
+  accountSettingsNav: string;
+  accountSectionTitle: string;
+  accountSectionHint: string;
+  workspaceSwitcherLabel: string;
+  switchToGroupBtn: string;
+  usingGroupWorkspaceBadge: string;
+  backToPersonalBtn: string;
+  switchAccountBtn: string;
+  createAccountBtn: string;
+  studioSignOutBtn: string;
+  studioPreferencesTitle: string;
+  communityGroupDescPlaceholder: string;
+  welcomeGreeting: string;
 }

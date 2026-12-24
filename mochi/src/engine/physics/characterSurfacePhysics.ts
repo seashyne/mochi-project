@@ -235,12 +235,14 @@ export function computeCameraRelativeVelocity(
   const worldZ = input.forward * cosYaw + input.strafe * sinYaw;
 
   const length = Math.hypot(worldX, worldZ);
-  if (length === 0) {
+  if (!(length > 0) || !Number.isFinite(length)) {
     return { vx: 0, vz: 0, facingAngle: 0 };
   }
 
-  const vx = (worldX / length) * moveSpeed;
-  const vz = (worldZ / length) * moveSpeed;
+  // Keep light stick input proportional and cap diagonal input at full speed.
+  const scale = moveSpeed / Math.max(1, length);
+  const vx = worldX * scale;
+  const vz = worldZ * scale;
   const facingAngle = Math.atan2(worldX, worldZ);
 
   return { vx, vz, facingAngle };

@@ -27,7 +27,7 @@ export const ScriptTemplatesMenu: React.FC<ScriptTemplatesMenuProps> = ({ onAppl
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-1 px-2 py-1 rounded-md bg-studio-card/80 hover:bg-studio-card border border-studio-border/70 text-[11px] font-medium text-studio-muted hover:text-studio-text transition-colors"
+        className="flex items-center gap-1 px-2 py-1 rounded-md bg-studio-card/80 hover:bg-studio-card border border-studio-border/70 text-[11px] font-medium text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
       >
         <Sparkles className="w-3 h-3 text-studio-accent" />
         <span>Templates</span>
@@ -48,7 +48,7 @@ export const ScriptTemplatesMenu: React.FC<ScriptTemplatesMenuProps> = ({ onAppl
                   onApplyTemplate(recipe.label, recipe.code);
                   setOpen(false);
                 }}
-                className="w-full text-start px-2 py-1.5 rounded-md hover:bg-studio-accent/15 text-[11px] text-studio-text transition-colors"
+                className="w-full text-start px-2 py-1.5 rounded-md hover:bg-studio-accent/15 text-[11px] text-studio-text transition-studio-transform duration-fast ease-studio-out"
               >
                 {recipe.label}
               </button>
@@ -66,7 +66,7 @@ export const ScriptTemplatesMenu: React.FC<ScriptTemplatesMenuProps> = ({ onAppl
                   onApplyTemplate(snippet.detail, snippet.rawCode);
                   setOpen(false);
                 }}
-                className="w-full text-start px-2 py-1.5 rounded-md hover:bg-studio-accent/15 text-[11px] text-studio-text transition-colors"
+                className="w-full text-start px-2 py-1.5 rounded-md hover:bg-studio-accent/15 text-[11px] text-studio-text transition-studio-transform duration-fast ease-studio-out"
               >
                 {snippet.detail}
               </button>

@@ -24,7 +24,70 @@ export const DEFAULT_MOVEMENT_LIMITS: MovementLimits = {
 /** The client broadcasts at 20 Hz; anything faster is treated as a 20 Hz step. */
 const MIN_ELAPSED_MS = 50;
 
-export type MovementRejection = 'non-finite' | 'speed' | 'teleport' | 'bounds';
+export type MovementRejection = 'non-finite' | 'speed' | 'teleport' | 'bounds' | 'noclip' | 'fly';
+
+export interface PlayerAirState {
+  airborneMs: number;
+  lastGroundedY: number;
+}
+
+export interface PhysicsCheckWorld {
+  readonly size: number;
+  sweepPlayerMove(prev: { x: number; y: number; z: number }, next: { x: number; y: number; z: number }): {
+    blocked: boolean;
+    x: number;
+    y: number;
+    z: number;
+  };
+  hasGroundBelow(pos: { x: number; y: number; z: number }): boolean;
+}
+
+const MAX_AIRBORNE_HOVER_MS = 2600;
+const MAX_UNSUPPORTED_RISE = 5.0;
+
+/**
+ * Second-stage 3D world authority check:
+ *   1. Anti-Noclip: sweeps prev -> verdict against solid world OBBs.
+ *   2. Anti-Fly: tracks continuous airborne time when no solid floor is below.
+ */
+export function applyWorldPhysicsCheck(
+  world: PhysicsCheckWorld | undefined,
+  previous: Point,
+  verdict: MovementResult,
+  elapsedMs: number,
+  airState: PlayerAirState
+): MovementResult {
+  if (!world || world.size === 0) return verdict;
+
+  const px = finite(previous.x) ?? 0;
+  const py = finite(previous.y) ?? 0;
+  const pz = finite(previous.z) ?? 0;
+  const sweep = world.sweepPlayerMove({ x: px, y: py, z: pz }, { x: verdict.x, y: verdict.y, z: verdict.z });
+  if (sweep.blocked) {
+    return { accepted: false, x: sweep.x, y: sweep.y, z: sweep.z, reason: 'noclip' };
+  }
+
+  const dtMs = Math.max(finite(elapsedMs) ?? MIN_ELAPSED_MS, MIN_ELAPSED_MS);
+  if (world.hasGroundBelow({ x: verdict.x, y: verdict.y, z: verdict.z })) {
+    airState.airborneMs = 0;
+    airState.lastGroundedY = verdict.y;
+    return verdict;
+  }
+
+  airState.airborneMs += dtMs;
+  const riseAboveGround = verdict.y - airState.lastGroundedY;
+  const isRisingOrHovering = verdict.y >= py - 0.05;
+  if (airState.airborneMs > MAX_AIRBORNE_HOVER_MS && isRisingOrHovering && riseAboveGround > MAX_UNSUPPORTED_RISE) {
+    return {
+      accepted: false,
+      x: verdict.x,
+      y: Math.min(verdict.y, py, airState.lastGroundedY + MAX_UNSUPPORTED_RISE),
+      z: verdict.z,
+      reason: 'fly'
+    };
+  }
+  return verdict;
+}
 
 export interface MovementResult {
   accepted: boolean;

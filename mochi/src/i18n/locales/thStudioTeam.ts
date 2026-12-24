@@ -46,5 +46,18 @@ export const thStudioTeam: StudioTeamTranslations = {
   communityNewGameBtn: 'สร้างเกมใหม่ของกลุ่ม',
   communityPublishGroupLabel: 'เผยแพร่ในนามกลุ่มคอมมูนิตี้',
   communityPersonalProject: 'บัญชีส่วนตัว',
-  activeDevicesHeader: 'อุปกรณ์ที่ใช้บัญชีเดียวกัน'
+  activeDevicesHeader: 'อุปกรณ์ที่ใช้บัญชีเดียวกัน',
+  accountSettingsNav: 'บัญชีและการตั้งค่า',
+  accountSectionTitle: 'บัญชี โปรไฟล์ และการตั้งค่า Studio',
+  accountSectionHint: 'จัดการรูปโปรไฟล์ ชื่อที่แสดง อุปกรณ์ที่ล็อกอินอยู่ ธีม และภาษาของ Mochi Studio',
+  workspaceSwitcherLabel: 'พื้นที่ทำงานที่ใช้งานอยู่',
+  switchToGroupBtn: 'สลับไปใช้งานกลุ่มนี้',
+  usingGroupWorkspaceBadge: 'กำลังใช้งานอยู่',
+  backToPersonalBtn: 'กลับไปบัญชีส่วนตัว',
+  switchAccountBtn: 'สลับบัญชี',
+  createAccountBtn: 'สมัครบัญชีใหม่',
+  studioSignOutBtn: 'ออกจากระบบ',
+  studioPreferencesTitle: 'ธีมและการตั้งค่าการทำงาน',
+  communityGroupDescPlaceholder: 'คำอธิบายกลุ่มสั้นๆ (ไม่บังคับ)...',
+  welcomeGreeting: 'ยินดีต้อนรับกลับมา'
 };

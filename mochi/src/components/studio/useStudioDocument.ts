@@ -9,6 +9,7 @@ import { collectClipboard, offsetClipboard, remapClipboard } from '../../engine/
 import type { TransformUpdate } from '../../engine/studio/multiTransform';
 import { createStudioObjectInstance } from './studioObjectFactory';
 import { buildGroupedModel, collectWithDescendants } from './studioDocumentHelpers';
+import { useTerrainTransaction } from './useTerrainTransaction';
 import { useStudioPatchHistory, type CommitOptions } from './useStudioPatchHistory';
 
 export { collectWithDescendants };
@@ -19,6 +20,7 @@ export interface StudioDocumentApi {
   selectedId: string | null;
   selectedObject: StudioObject | null;
   isDirty: boolean;
+  commitTerrain: ReturnType<typeof useTerrainTransaction>;
   canUndo: boolean;
   canRedo: boolean;
   clipboardCount: number;
@@ -27,6 +29,7 @@ export interface StudioDocumentApi {
   cutObjects: (ids: string[]) => void;
   pasteObjects: (target?: { parentId?: string | null; serviceId?: StudioServiceId }) => string[];
   transformMany: (updates: TransformUpdate[]) => void;
+  insertGroup: (parts: StudioObject[]) => void;
   addObject: (type: StudioObjectType, preset?: Partial<StudioObject>) => string;
   updateObject: (id: string, updates: Partial<StudioObject>, options?: CommitOptions) => void;
   reparentObject: (id: string, parentId: string | null, serviceId?: StudioServiceId) => void;
@@ -77,6 +80,7 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
     appliedRevision.current = rebuildRevision;
     const kept = selectedRef.current.filter((id) => objectsRef.current.some((o) => o.id === id));
     sceneEngine.replaceAll(objectsRef.current);
+    if (kept.length !== selectedRef.current.length) setSelectedIds(kept);
     sceneEngine.selectObjects(kept);
   }, [rebuildRevision, sceneEngine]);
 
@@ -88,6 +92,19 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
     setSelectedIds([newId]);
     setIsDirty(true);
     return newId;
+  }, [commit, sceneEngine]);
+
+  // A multi-part model has one undo entry and always selects its root.
+  const insertGroup = useCallback((parts: StudioObject[]) => {
+    if (!parts.length) return;
+    const added = parts.map((part, i) =>
+      createStudioObjectInstance(part.type, part.id, objectsRef.current.length + i + 1, part));
+    commit(prev => [...prev, ...added]);
+    added.forEach(part => sceneEngine.addObject(part));
+    const ids = [added[0].id];
+    setSelectedIds(ids);
+    sceneEngine.selectObjects(ids, true);
+    setIsDirty(true);
   }, [commit, sceneEngine]);
 
   const updateObject = useCallback((id: string, updates: Partial<StudioObject>, options?: CommitOptions) => {
@@ -258,15 +275,16 @@ export function useStudioDocument(sceneEngine: StudioScene, initial: StudioObjec
 
   const handleUndo = useCallback(() => { if (undo()) setIsDirty(true); }, [undo]);
   const handleRedo = useCallback(() => { if (redo()) setIsDirty(true); }, [redo]);
+  const commitTerrain = useTerrainTransaction(commit, sceneEngine, nextObjectId, setSelectedIds, setIsDirty);
   const markSaved = useCallback(() => setIsDirty(false), []);
 
   return {
-    objects, selectedIds,
+    objects, selectedIds, commitTerrain,
     selectedId: selectedIds[0] ?? null,
     selectedObject: objects.find((o) => o.id === selectedIds[0]) ?? null,
     isDirty, canUndo, canRedo, clipboardCount, markSaved,
     copyObjects, cutObjects, pasteObjects, transformMany,
-    addObject, updateObject, reparentObject, transformObject, deleteObjects, duplicateObjects,
+    addObject, insertGroup, updateObject, reparentObject, transformObject, deleteObjects, duplicateObjects,
     toggleAnchor, groupSelected, ungroupSelected,
     select, focusObject, toggleSelect, selectAll,
     replaceObjects, applyRemoteObjects, undo: handleUndo, redo: handleRedo

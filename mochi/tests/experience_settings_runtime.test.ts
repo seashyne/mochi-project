@@ -13,7 +13,7 @@ import { PhysicsWorld, RigidBody, initWasmPhysics, isWasmPhysicsReady } from '..
 import { FollowCamera } from '../src/engine/camera/followCamera';
 import { attachWorld } from '../src/engine/scene/attachWorld';
 import { buildHumanoidAvatar } from '../src/engine/avatar/avatarBuilder';
-import { stepPlayerFrame } from '../src/components/player/playerFrameStep';
+import { stepPlayerFrame } from './playerFrameFixture';
 import { mountPlayableWorldSession } from '../src/components/player/playWorldLoader';
 import { gamesApi } from '../src/api/games';
 import type { MultiplayerManager } from '../src/engine/multiplayerManager';

@@ -5,7 +5,8 @@
 import { Hono } from 'hono';
 import { authMiddleware } from '../middleware/auth';
 import type { AppVariables, MochiEnv } from '../types/env';
-import { debitCoins } from '../services/walletDb';
+import { settlePurchase } from '../services/revenueSettlement';
+import { resolveEscrowDays } from '../services/economyEscrow';
 import { findFileById } from '../services/fileDb';
 import { findCurrentVersion } from '../services/assetVersionDb';
 import {
@@ -106,15 +107,36 @@ marketplaceRouter.post('/:id/buy', authMiddleware, async (c) => {
     return c.json({ error: 'You already own this asset' }, 409);
   }
 
-  const { purchase } = await recordPurchase(c.env.DB, {
-    listing,
-    buyerId: user.id,
-    versionId: listing.pinnedVersionId,
-    debit: async (amount, reason, refId) => {
-      await debitCoins(c.env.DB, user.id, amount, reason, refId);
-    }
-  });
-  return c.json({ success: true, purchase }, 201);
+  try {
+    const { purchase } = await recordPurchase(c.env.DB, {
+      listing,
+      buyerId: user.id,
+      versionId: listing.pinnedVersionId,
+      settle: async (refId) => {
+        const settled = await settlePurchase(c.env.DB, {
+          source: 'marketplace_asset',
+          buyerId: user.id,
+          creatorId: listing.sellerId,
+          priceCoins: listing.priceCoins,
+          refId,
+          buyerReason: `marketplace-purchase:${listing.title}`,
+          creatorReason: `marketplace-sale:${listing.title}`,
+          escrowHoldDays: resolveEscrowDays(c.env)
+        });
+        return {
+          creatorPayout: settled.split.creatorPayout,
+          platformFee: settled.split.platformFee,
+          promoUsed: settled.split.promoUsed,
+          cashUsed: settled.split.cashUsed
+        };
+      }
+    });
+    return c.json({ success: true, purchase }, 201);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Purchase failed';
+    const status = msg.includes('Insufficient') ? 402 : 400;
+    return c.json({ error: msg }, status);
+  }
 });
 
 // POST /api/v1/marketplace/:id/use - Record an insert from the marketplace

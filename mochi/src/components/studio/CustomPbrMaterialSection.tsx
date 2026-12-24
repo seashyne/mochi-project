@@ -154,7 +154,7 @@ export const CustomPbrMaterialSection: React.FC<CustomPbrMaterialSectionProps> =
                 disabled={disabled || isUploading}
                 onClick={() => refs.current[slot.key]?.click()}
                 title={`Upload ${slot.label} map (.png/.jpg/.webp)`}
-                className={`px-1 py-1.5 rounded border text-[9px] font-mono flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                className={`px-1 py-1.5 rounded border text-[9px] font-mono flex flex-col items-center justify-center gap-0.5 transition-studio-transform duration-fast ease-studio-out ${
                   activeUrl
                     ? 'border-studio-success bg-studio-success/12 text-studio-success'
                     : 'border-studio-border bg-studio-card/70 text-studio-muted hover:text-studio-text hover:border-studio-accent/60'
@@ -213,7 +213,7 @@ export const CustomPbrMaterialSection: React.FC<CustomPbrMaterialSectionProps> =
                   disabled={disabled || blocked}
                   onClick={() => onApply({ presetId: null, accessId: item.accessId, url: item.url })}
                   title={`${item.name} - ${item.accessId}`}
-                  className={`relative aspect-square rounded-md overflow-hidden border transition-all ${
+                  className={`relative aspect-square rounded-md overflow-hidden border transition-studio-transform duration-fast ease-studio-out ${
                     selected
                       ? 'border-studio-success ring-1 ring-studio-success/60'
                       : 'border-studio-border hover:border-studio-muted'

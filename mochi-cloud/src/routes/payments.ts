@@ -4,11 +4,21 @@ import { Hono } from 'hono';
 import { authMiddleware } from '../middleware/auth';
 import {
   COIN_PACKS,
+  CREATOR_THB_SATANG_PER_COIN,
+  CREATOR_USD_CENTS_PER_COIN,
+  DEFAULT_DAILY_PAYOUT_LIMIT_COINS,
+  getMinPayoutCoins,
+  MIN_PAYOUT_BY_METHOD,
   MIN_PAYOUT_COINS,
+  resolveFxSatangPerUsd,
   verifyPaymentWebhookSignature,
   type PaymentCurrency,
   type PaymentProvider
 } from '../services/paymentProviders';
+import { CREATOR_SHARE_BPS } from '../services/economyPolicy';
+import { getKycProfile } from '../services/kycDb';
+import { processTopupRefund, recordWebhookEvent } from '../services/paymentRefunds';
+import { syncPlusSubscription } from '../services/plusSubscriptionDb';
 import {
   createPayoutRequest,
   createTopupCheckout,
@@ -36,6 +46,11 @@ paymentsRouter.get('/packs', (c) => {
     success: true,
     packs: COIN_PACKS,
     minPayoutCoins: MIN_PAYOUT_COINS,
+    minPayoutByMethod: MIN_PAYOUT_BY_METHOD,
+    creatorUsdCentsPerCoin: CREATOR_USD_CENTS_PER_COIN,
+    creatorThbSatangPerCoin: CREATOR_THB_SATANG_PER_COIN,
+    fxSatangPerUsd: resolveFxSatangPerUsd(c.env.USD_TO_THB_RATE),
+    creatorShareBps: CREATOR_SHARE_BPS,
     providers: {
       stripe: Boolean(c.env.STRIPE_WEBHOOK_SECRET || c.env.PAYMENT_WEBHOOK_SECRET),
       promptpay: Boolean(c.env.PAYMENT_WEBHOOK_SECRET),
@@ -112,11 +127,59 @@ paymentsRouter.post('/webhook/:provider', async (c) => {
     return c.json({ error: 'Invalid webhook signature' }, 401);
   }
 
-  let parsed: { orderId?: string; providerRef?: string } = {};
+  let parsed: {
+    eventId?: string;
+    eventType?: string;
+    orderId?: string;
+    providerRef?: string;
+    userId?: string;
+    subscriptionId?: string;
+    periodEnd?: string;
+    reason?: string;
+  } = {};
   try {
-    parsed = JSON.parse(rawBody) as { orderId?: string; providerRef?: string };
+    parsed = JSON.parse(rawBody) as typeof parsed;
   } catch {
     return c.json({ error: 'Invalid webhook JSON' }, 400);
+  }
+
+  const eventType = parsed.eventType || 'payment.succeeded';
+  if (parsed.eventId) {
+    const logged = await recordWebhookEvent(c.env.DB, {
+      provider,
+      eventId: String(parsed.eventId),
+      eventType,
+      rawBody
+    });
+    if (logged.duplicate) {
+      return c.json({ success: true, duplicate: true }, 200);
+    }
+  }
+
+  if (eventType === 'payment.refunded' || eventType === 'payment.disputed') {
+    const refunded = await processTopupRefund(
+      c.env.DB,
+      { orderId: parsed.orderId, provider, providerRef: parsed.providerRef },
+      { mode: eventType === 'payment.disputed' ? 'dispute' : 'refund', reason: parsed.reason }
+    );
+    if (!refunded) return c.json({ error: 'Order not found' }, 404);
+    return c.json({ success: true, refund: refunded }, 200);
+  }
+
+  if (eventType === 'subscription.activated' || eventType === 'subscription.renewed' || eventType === 'subscription.cancelled') {
+    if (!parsed.userId || !parsed.subscriptionId) {
+      return c.json({ error: 'userId and subscriptionId are required' }, 400);
+    }
+    const subStatus = eventType === 'subscription.cancelled' ? 'cancelled' : 'active';
+    const sub = await syncPlusSubscription(c.env.DB, {
+      userId: parsed.userId,
+      provider,
+      providerSubId: parsed.subscriptionId,
+      status: subStatus,
+      currentPeriodEnd: parsed.periodEnd || new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      grantMonthlyCoins: subStatus === 'active'
+    });
+    return c.json({ success: true, subscription: sub }, 200);
   }
 
   const fulfilled = await fulfillTopupOrder(c.env.DB, {
@@ -147,11 +210,33 @@ paymentsRouter.post('/payouts', authMiddleware, async (c) => {
   if (!VALID_METHODS.has(method)) {
     return c.json({ error: 'Unsupported payout method' }, 400);
   }
+  const isProd = c.env.ENVIRONMENT === 'production';
+  const kycRequired = c.env.DEVEX_KYC_REQUIRED === 'true' || (isProd && c.env.DEVEX_KYC_REQUIRED !== 'false');
+  if (kycRequired) {
+    const kyc = await getKycProfile(c.env.DB, user.id);
+    if (!kyc || kyc.status !== 'verified') {
+      return c.json({ error: 'KYC verification required before requesting DevEx payouts' }, 403);
+    }
+  }
+
+  const requestedCoins = Math.floor(Number(body.coinsRequested || 0));
+  const dailyLimit = Math.max(MIN_PAYOUT_COINS, Number(c.env.DAILY_PAYOUT_LIMIT_COINS) || DEFAULT_DAILY_PAYOUT_LIMIT_COINS);
+  const myPayouts = await listMyPayoutRequests(c.env.DB, user.id);
+  const sinceMs = Date.now() - 86_400_000;
+  const todayTotal = myPayouts
+    .filter((p) => p.status !== 'rejected' && Date.parse(p.createdAt) >= sinceMs)
+    .reduce((sum, p) => sum + p.coinsRequested, 0);
+  if (todayTotal + requestedCoins > dailyLimit) {
+    return c.json({ error: `Daily payout limit exceeded (${dailyLimit} MC)` }, 429);
+  }
+
   try {
     const result = await createPayoutRequest(c.env.DB, user.id, {
-      coinsRequested: Number(body.coinsRequested || 0),
+      coinsRequested: requestedCoins,
       method,
-      destination: String(body.destination || '')
+      destination: String(body.destination || ''),
+      minCoins: getMinPayoutCoins(method, isProd),
+      fxRateRaw: c.env.USD_TO_THB_RATE
     });
     return c.json({ success: true, ...result }, 201);
   } catch (err: unknown) {

@@ -3,6 +3,7 @@
 // are too far away to matter on large maps.
 
 import * as THREE from 'three';
+import { MODEL_LOD_DECIMATE_DISTANCE, MODEL_LOD_PROXY_DISTANCE } from '../assets/lodThresholds';
 import { cullAndLodBatch } from './wasmCulling';
 
 export const DEFAULT_MODEL_CULL_DISTANCE = 300;
@@ -62,8 +63,8 @@ export function updateDistanceCulling(camera: THREE.Camera): number {
         camX: camera.position.x,
         camY: camera.position.y,
         camZ: camera.position.z,
-        lod0Dist: 60,
-        lod1Dist: 160
+        lod0Dist: MODEL_LOD_DECIMATE_DISTANCE,
+        lod1Dist: MODEL_LOD_PROXY_DISTANCE
       },
       scratchStatus
     );

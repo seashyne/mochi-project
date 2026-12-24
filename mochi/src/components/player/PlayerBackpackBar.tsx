@@ -29,25 +29,25 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
   const equipped = tools.find((tool) => tool.equipped);
 
   return (
-    <div className="absolute bottom-3 inset-x-0 z-20 flex flex-col items-center gap-2 pointer-events-none px-3">
+    <div className="mochi-hud-enter-bottom absolute bottom-3 inset-x-0 z-20 flex flex-col items-center gap-2 pointer-events-none px-3">
       {equipped?.toolTip && (
-        <div className="px-3 py-1 rounded-full bg-[#090b10]/85 border border-white/15 backdrop-blur-md text-[11px] font-semibold text-slate-200 shadow-lg">
+        <div className="mochi-hud-pill px-3 py-1 rounded-full text-[11px] font-semibold mochi-hud-text">
           {equipped.toolTip}
           {equipped.canBeDropped ? ` · ${t.pages.backpackDropHint}` : ''}
         </div>
       )}
 
       {drawerOpen && tools.length > 9 && (
-        <div className="pointer-events-auto p-2 rounded-2xl bg-[#090b10]/90 border border-white/15 backdrop-blur-md shadow-2xl grid grid-cols-5 gap-1.5 max-w-md">
+        <div className="mochi-hud-pill pointer-events-auto p-2 rounded-2xl grid grid-cols-5 gap-1.5 max-w-md">
           {tools.slice(9).map((tool) => (
             <button
               key={tool.id}
               type="button"
               onClick={() => backpack.equipTool(tool.id)}
-              className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[11px] font-semibold transition-all ${
+              className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[11px] font-semibold transition-mochi-ui ${
                 tool.equipped
-                  ? 'bg-sky-500/25 border-sky-400 text-white shadow-md'
-                  : 'bg-white/[0.04] border-white/10 text-slate-200 hover:bg-white/10'
+                  ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text shadow-md'
+                  : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text mochi-hud-hover'
               }`}
             >
               <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
@@ -60,7 +60,7 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
       <div
         role="toolbar"
         aria-label={t.pages.backpackTitle}
-        className="pointer-events-auto inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#090b10]/85 border border-white/15 backdrop-blur-md shadow-2xl"
+        className="mochi-hud-pill pointer-events-auto inline-flex items-center gap-1.5 p-1.5 rounded-2xl"
       >
         {hotbar.map((tool, index) => (
           <button
@@ -69,13 +69,13 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
             onClick={() => backpack.equipSlot(index)}
             aria-pressed={tool.equipped}
             title={tool.toolTip || tool.name}
-            className={`relative flex flex-col items-center justify-center w-14 h-14 rounded-xl border transition-all ${
+            className={`relative flex flex-col items-center justify-center w-14 h-14 rounded-xl border transition-mochi-ui ${
               tool.equipped
-                ? 'bg-sky-500/25 border-sky-400 text-white shadow-[0_0_16px_rgba(56,189,248,0.3)] -translate-y-0.5'
-                : 'bg-white/[0.05] border-white/10 text-slate-200 hover:bg-white/10'
+                ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text shadow-[0_0_16px_color-mix(in_oklab,var(--player-accent)_30%,transparent)] -translate-y-0.5'
+                : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text mochi-hud-hover'
             } ${!tool.enabled ? 'opacity-50' : ''}`}
           >
-            <span className="absolute top-1 start-1.5 text-[10px] font-mono font-bold text-slate-400">
+            <span className="absolute top-1 start-1.5 text-[10px] font-mono font-bold mochi-hud-text-sub">
               {index + 1}
             </span>
             <Wrench className="w-4 h-4 mb-0.5 shrink-0" aria-hidden="true" />
@@ -93,8 +93,8 @@ export const PlayerBackpackBar: React.FC<PlayerBackpackBarProps> = ({ backpack }
             title={`${t.pages.backpackTitle} (~)`}
             className={`flex flex-col items-center justify-center w-12 h-14 rounded-xl border transition-colors ${
               drawerOpen
-                ? 'bg-sky-500/25 border-sky-400 text-white'
-                : 'bg-white/[0.05] border-white/10 text-slate-300 hover:bg-white/10'
+                ? 'bg-[color:var(--player-active)] border-[color:var(--player-accent)] mochi-hud-text'
+                : 'bg-[color:var(--player-hover)] border-[color:var(--player-hud-border)] mochi-hud-text-sub mochi-hud-hover'
             }`}
           >
             <Backpack className="w-4 h-4 mb-0.5" aria-hidden="true" />

@@ -120,7 +120,7 @@ describe('Tier 3 Web E2E: Cross-Feature Combinations (Pairwise)', () => {
     expect(cssContent).toContain('--mochi-border:');
 
     // Verify dark palette values conform to #090b10 / #111216 gaming theme
-    const hasDarkHex = cssContent.includes('#111216') || cssContent.includes('#090b10');
+    const hasDarkHex = ['#111214', '#111216', '#090b10'].some((hex) => cssContent.includes(hex));
     expect(hasDarkHex).toBe(true);
   });
 });

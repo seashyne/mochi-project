@@ -41,22 +41,22 @@ describe('Mochi Dark Gaming UI & 3D Portal Overhaul Verification', () => {
 
   it('defines semantic Mochi dark palette and neon glow shadows in tailwind.config.js', () => {
     const content = fs.readFileSync(path.join(rootDir, 'tailwind.config.js'), 'utf8');
-    expect(content).toContain('#090b10');
-    expect(content).toContain('#0e1118');
-    expect(content).toContain('#131722');
-    expect(content).toContain('#161b26');
-    expect(content).toContain('#1d2433');
-    expect(content).toContain('#00a2ff');
-    expect(content).toContain('#38bdf8');
+    expect(content).toContain('#111214');
+    expect(content).toContain('#191b1f');
+    expect(content).toContain('#1d1f24');
+    expect(content).toContain('#23262c');
+    expect(content).toContain('#282b33');
+    expect(content).toContain('#3b82f6');
+    expect(content).toContain('#60a5fa');
     expect(content).toContain('#6366f1');
-    expect(content).toContain('#10b981');
+    expect(content).toContain('#22c55e');
     expect(content).toContain('#f59e0b');
     expect(content).toContain('boxShadow');
   });
 
   it('defines glassmorphic panels, neon glow cards, dark inputs, and custom scrollbars in src/index.css', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/index.css'), 'utf8');
-    expect(css).toContain('--mochi-bg: #090b10');
+    expect(css).toContain('--mochi-bg: #111214');
     expect(css).toContain('--mochi-surface:');
     expect(css).toContain('--mochi-panel:');
     expect(css).toContain('--mochi-card:');

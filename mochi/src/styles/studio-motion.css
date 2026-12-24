@@ -1,0 +1,86 @@
+/*
+ * Mochi Studio motion tokens - single source of truth for timing, easing and
+ * enter animations. tailwind.config.js maps these onto duration-*, ease-* and
+ * animate-studio-* utilities. Motion values do not depend on the theme, so they
+ * are declared once on :root and inherited by the dark and light themes.
+ */
+
+:root {
+  /* Durations: fast = hover/press, base = tooltips, menus, toasts,
+   * slow = panels, modals and page swaps. Anything slower feels laggy in an editor. */
+  --studio-dur-fast: 120ms;
+  --studio-dur-base: 180ms;
+  --studio-dur-slow: 240ms;
+
+  /* Easing: out = entering (decelerates), in = leaving (accelerates),
+   * in-out = moving between two visible states. */
+  --studio-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --studio-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --studio-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Travel distance for rise and slide animations. Keep it small; large slides read as slow. */
+  --studio-shift-sm: 4px;
+  --studio-shift-md: 8px;
+
+  /* Delay between siblings in a .studio-stagger list. */
+  --studio-stagger-step: 40ms;
+}
+
+/* Enter keyframes. Only transform and opacity are animated: they never trigger
+ * layout, so they do not steal frames from the WebGL viewport. */
+@keyframes studio-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes studio-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--studio-shift-md));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes studio-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/*
+ * Staggered list entrance. Put the class on the parent and its direct children
+ * rise in one after another. Each rule below widens the match, so child N gets
+ * the delay of rule N. Children after the tenth share the last delay.
+ * Use only on parents whose children are all content (no absolute-positioned
+ * decorations), because every direct child is animated.
+ */
+.studio-stagger > * {
+  animation: studio-rise-in var(--studio-dur-slow) var(--studio-ease-out) both;
+}
+
+.studio-stagger > :nth-child(n + 2) { animation-delay: calc(var(--studio-stagger-step) * 1); }
+.studio-stagger > :nth-child(n + 3) { animation-delay: calc(var(--studio-stagger-step) * 2); }
+.studio-stagger > :nth-child(n + 4) { animation-delay: calc(var(--studio-stagger-step) * 3); }
+.studio-stagger > :nth-child(n + 5) { animation-delay: calc(var(--studio-stagger-step) * 4); }
+.studio-stagger > :nth-child(n + 6) { animation-delay: calc(var(--studio-stagger-step) * 5); }
+.studio-stagger > :nth-child(n + 7) { animation-delay: calc(var(--studio-stagger-step) * 6); }
+.studio-stagger > :nth-child(n + 8) { animation-delay: calc(var(--studio-stagger-step) * 7); }
+.studio-stagger > :nth-child(n + 9) { animation-delay: calc(var(--studio-stagger-step) * 8); }
+.studio-stagger > :nth-child(n + 10) { animation-delay: calc(var(--studio-stagger-step) * 9); }
+
+/* theme-soft.css already shortens every animation and transition for reduced
+ * motion, but it does not touch delays. Clear them here so staggered children
+ * appear immediately instead of waiting on an invisible animation. */
+@media (prefers-reduced-motion: reduce) {
+  .studio-stagger > * {
+    animation-delay: 0ms !important;
+  }
+}

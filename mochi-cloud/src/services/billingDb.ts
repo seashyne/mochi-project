@@ -1,12 +1,14 @@
 // D1 persistence for M30 GamePasses, Developer Products, entitlements,
-// and creator revenue sharing (70% creator payout / 30% platform fee).
+// and creator revenue sharing (85% creator / 15% platform fee).
 
 import { findGameByIdOrSlug } from './gameDb';
-import { creditCoins, debitCoins, getOrCreateWallet } from './walletDb';
+import { getCreatorShareRatio } from './economyPolicy';
+import { settlePurchase } from './revenueSettlement';
+import { getGameRevenueSplits } from './revenueSplitsDb';
 
 export type GameProductType = 'gamepass' | 'devproduct';
 
-export const CREATOR_REVENUE_SHARE = 0.7;
+export const CREATOR_REVENUE_SHARE = getCreatorShareRatio('gamepass');
 
 export interface GameProductRecord {
   id: string;
@@ -170,7 +172,8 @@ export async function createGameProduct(
 export async function purchaseGameProduct(
   db: D1Database,
   buyerId: string,
-  productId: string
+  productId: string,
+  opts: { escrowHoldDays?: number } = {}
 ): Promise<{ receipt: ProductPurchaseReceipt; balance: number; ownedPassIds: string[] }> {
   const row = await db
     .prepare(
@@ -190,16 +193,22 @@ export async function purchaseGameProduct(
   }
 
   const priceCoins = Number(row.price_coins);
-  const creatorPayout = Math.floor(priceCoins * CREATOR_REVENUE_SHARE);
-  const platformFee = priceCoins - creatorPayout;
   const purchaseId = `pur_${crypto.randomUUID().slice(0, 14)}`;
   const now = new Date().toISOString();
+  const splits = await getGameRevenueSplits(db, row.game_id);
 
-  await getOrCreateWallet(db, row.creator_id);
-  const debit = await debitCoins(db, buyerId, priceCoins, `buy_${row.product_type}:${row.name}`, purchaseId);
-  if (creatorPayout > 0 && row.creator_id !== buyerId) {
-    await creditCoins(db, row.creator_id, creatorPayout, `creator_sale:${row.name}`, purchaseId, true);
-  }
+  const settled = await settlePurchase(db, {
+    source: row.product_type,
+    buyerId,
+    creatorId: row.creator_id,
+    priceCoins,
+    refId: purchaseId,
+    buyerReason: `buy_${row.product_type}:${row.name}`,
+    creatorReason: `creator_sale:${row.name}`,
+    escrowHoldDays: opts.escrowHoldDays,
+    revenueSplits: splits
+  });
+  const { creatorPayout, platformFee } = settled.split;
 
   await db
     .prepare(
@@ -218,18 +227,11 @@ export async function purchaseGameProduct(
   const ownedPassIds = await getOwnedPassIdsForGame(db, buyerId, row.game_id);
   return {
     receipt: {
-      id: purchaseId,
-      productId: row.id,
-      gameId: row.game_id,
-      buyerId,
-      creatorId: row.creator_id,
-      productType: row.product_type,
-      priceCoins,
-      creatorPayout,
-      platformFee,
-      createdAt: now
+      id: purchaseId, productId: row.id, gameId: row.game_id, buyerId,
+      creatorId: row.creator_id, productType: row.product_type,
+      priceCoins, creatorPayout, platformFee, createdAt: now
     },
-    balance: debit.wallet.balance,
+    balance: settled.buyerBalance,
     ownedPassIds
   };
 }
@@ -276,16 +278,10 @@ export async function getCreatorRevenueSummary(
     totalSales: byGame.reduce((acc, g) => acc + g.salesCount, 0),
     byGame,
     recentSales: (recent.results ?? []).map((r) => ({
-      id: r.id,
-      productId: r.product_id,
-      gameId: r.game_id,
-      buyerId: r.buyer_id,
-      creatorId: r.creator_id,
-      productType: r.product_type,
-      priceCoins: Number(r.price_coins),
-      creatorPayout: Number(r.creator_payout),
-      platformFee: Number(r.platform_fee),
-      createdAt: r.created_at
+      id: r.id, productId: r.product_id, gameId: r.game_id, buyerId: r.buyer_id,
+      creatorId: r.creator_id, productType: r.product_type,
+      priceCoins: Number(r.price_coins), creatorPayout: Number(r.creator_payout),
+      platformFee: Number(r.platform_fee), createdAt: r.created_at
     }))
   };
 }

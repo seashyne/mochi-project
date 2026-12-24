@@ -23,10 +23,10 @@ export interface PresenceVisualConfig {
 
 export const PRESENCE_STATUS_CONFIG: Record<PresenceStatus, PresenceVisualConfig> = {
   online: {
-    dotClass: 'bg-[#00a2ff]',
-    pingClass: 'bg-[#38bdf8]',
-    pillClass: 'bg-[#00a2ff]/12 border-[#00a2ff]/30',
-    textClass: 'text-[#38bdf8]',
+    dotClass: 'bg-tone-accent',
+    pingClass: 'bg-tone-hud',
+    pillClass: 'bg-tone-accent/12 border-tone-accent/30',
+    textClass: 'text-tone-hud',
     defaultLabel: 'Online',
     isActive: true
   },

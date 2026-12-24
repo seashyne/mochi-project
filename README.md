@@ -4,64 +4,33 @@
 > standard for every agent and contributor: file-size limits, i18n placement,
 > dependency policy, parallel-work protocol and the definition of done.
 
-Mochi is an independent, high-performance web-first gaming and creator publishing platform. It delivers real-time 3D game playback directly in desktop and tablet browsers, paired with an integrated creator studio and a serverless edge backend.
+## 1. เริ่มอ่านตรงนี้
 
----
+**[เปิดแผนผังภาษาไทย](docs/START_HERE.html)** ในเบราว์เซอร์จากไฟล์บนเครื่อง เลือกหมวดหรือพิมพ์งานที่อยากแก้ เช่น “ขุดถ้ำ” หรือ “เปลี่ยนสี” แล้วคัดลอกพาธไปวางใน VS Code ด้วย Ctrl+P
 
-## 1. System Overview
+เปิด [Mochi.code-workspace](Mochi.code-workspace) ผ่าน File → Open Workspace from File เพื่อดูโฟลเดอร์ตามหน้าที่ หมวด Mochi ด้านล่างแสดงทั้งโครงการ โฟลเดอร์ย่อยที่ปรากฏซ้ำเป็นทางลัดไปยังไฟล์เดียวกัน ใช้ Terminal → Run Task แล้วเลือกคำสั่งที่ขึ้นต้นด้วย Mochi
 
-Mochi enables creators to build, package, publish, and distribute interactive 3D web games without requiring native binary downloads. Players access games instantly via modern web browsers with sub-second launch times and smooth frame pacing.
+- **อยากลองเล่นก่อน** เปิด [Lantern Cove](examples/Lantern-Cove.mochi) จากหน้าแรกของ Studio ด้วย Open .mochi แล้วกด F5
+- **อยากแก้หน้าจอ** ดู [สี ขนาด ไอคอน SVG และผังแผง](mochi/src/design-system/studio/README.md)
+- **อยากแก้พื้นดิน** ดู [แปรง น้ำ การชน และชื่อไฟล์เดิม](mochi/src/engine/terrain/README.md)
+- **อยากรันบนเครื่อง** ดู [วิธีตั้งค่า](docs/LOCAL_DEV_GUIDE.md) และ [รายงานรุ่น 26.1.32](docs/STUDIO_STRUCTURE_26_1_32.md)
 
-### Core Capabilities
-- Web-First 3D Playback: WebGL2 and WebGPU graphics pipeline with decoupled 60Hz physics and up to 120Hz display interpolation.
-- Creator Publishing Studio: Browser-based authoring, asset bundling, integrity hashing, and one-click cloud deployment.
-- Edge-Native Cloud: Serverless Cloudflare Workers API, D1 relational database, R2 content-addressed storage, and Durable Objects for real-time multiplayer state.
-- Zero-Code Domain Portability: Fully parameterized infrastructure allowing seamless migration from staging domains to any custom domain.
+## 2. Workspace architecture
 
----
+Studio and Player build independently. The portal runs inside Player. Both apps use the same scene format, terrain, physics and scripting code.
 
-## 2. Workspace Architecture
-
-The repository is structured into two completely decoupled sub-projects:
-
-```
-Mochi Project/
-|-- mochi/                    # Frontend Web Client, 3D Runtime & Studio
-|   |-- package.json
-|   |-- tsconfig.json
-|   |-- vite.config.ts
-|   |-- index.html
-|   `-- src/
-|       |-- app/              # Router, layout shell, providers
-|       |-- components/       # Reusable UI controls and navigation
-|       |-- engine/           # 3D game player runtime and loop
-|       |-- studio/           # Creator authoring and manifest editor
-|       |-- services/         # Parameterized API client
-|       `-- types/            # TypeScript data contracts
-|
-|-- mochi-cloud/              # Standalone Cloudflare Workers Backend
-|   |-- package.json
-|   |-- wrangler.jsonc        # Worker bindings (D1, R2, DO)
-|   |-- tsconfig.json
-|   |-- migrations/           # D1 relational database schemas
-|   `-- src/
-|       |-- index.ts          # Worker entry point and router
-|       |-- config/           # Parameterized environment bindings
-|       |-- middleware/       # Dynamic CORS, auth, error handling
-|       |-- routes/           # REST endpoints (health, auth, games, assets)
-|       |-- objects/          # Durable Objects (GameRoom real-time state)
-|       |-- services/         # D1 database and R2 storage services
-|       `-- types/            # API models and request/response types
-|
-`-- docs/                     # Technical Architecture Documentation Suite
-    |-- ARCHITECTURE.md       # System blueprint and topology
-    |-- RUNTIME.md            # 3D player engine and loop mechanics
-    |-- PUBLISHING.md         # Creator publishing and bundle specification
-    |-- ROADMAP.md            # Web-first foundation to mobile progression
-    `-- MIGRATION.md          # Domain rebinding and DNS cutover runbook
-```
-
----
+| Area | Entry point or directory | Responsibility |
+| --- | --- | --- |
+| Studio | [main.tsx](mochi/apps/studio/main.tsx) → [StudioApp.tsx](mochi/src/apps/studio/StudioApp.tsx) | Creation hub and editor |
+| Player and Portal | [main.tsx](mochi/src/apps/player/main.tsx) → [App.tsx](mochi/src/App.tsx) | Discovery, account screens and game viewport |
+| Engine | [engine](mochi/src/engine/) | Shared rendering, physics, animation, runtime and multiplayer |
+| Terrain | [engine/terrain](mochi/src/engine/terrain/) · [editor input](mochi/src/engine/studio/terrain/) | Shared data and calculations, separate editor interactions |
+| Design | [Studio icons](mochi/src/design-system/studio/icons/) · [styles](mochi/src/styles/) | Vector components and app-specific stylesheets |
+| Native Player preview | [Rust app](mochi-player-native/GUIDE_TH.md) | Standalone PC and Android preview with egui and wgpu |
+| Studio PC and Tauri clients | [Tauri](mochi-native/src-tauri/) · [bridges](mochi/src/native/) | Windows, local files and native commands |
+| Compute | [Rust kernel](crates/mochi-kernel/) · [WASM bindings](mochi-physics-wasm/) | Shared native and browser computations |
+| Cloud | [Worker](mochi-cloud/src/index.ts) | API, drafts, storage and real-time rooms |
+| Verification | [client](mochi/tests/) · [cloud](mochi-cloud/tests/) · [scripts](scripts/) | Vitest, packaging checks and Chrome tests |
 
 ## 3. Decoupling and Isolation Invariants
 
@@ -87,50 +56,33 @@ npm run build:wasm
 Compiles the Rust crate, copies `mochi_physics_wasm.wasm` into `mochi/public/wasm`,
 and verifies the exported kernel surface.
 
-### Setting Up the Frontend (`mochi`)
-1. Navigate to the client directory:
-   ```bash
-   cd mochi
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Copy environment configuration:
-   ```bash
-   cp .env.example .env
-   ```
-4. Start the local development server:
-   ```bash
-   npm run dev
-   ```
-5. Open `http://localhost:5173` in a desktop or tablet browser.
+### Local development
 
-### Setting Up the Backend (`mochi-cloud`)
-1. Navigate to the cloud directory:
-   ```bash
-   cd mochi-cloud
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Apply local database migrations:
-   ```bash
-   npx wrangler d1 migrations apply mochi-db --local
-   ```
-4. Start the local Worker runtime:
-   ```bash
-   npm run dev
-   ```
-5. Verify health check at `http://localhost:8787/api/v1/health`.
+From the repository root, run `npm ci` once and check the API configuration before using real data. Start each required service in a separate terminal.
 
----
+```sh
+npm run dev:studio
+npm run dev:player
+npm run dev:cloud
+```
+
+See the [local setup guide](docs/LOCAL_DEV_GUIDE.md) for D1 migrations and Tauri prerequisites. Open [Studio](http://localhost:5174) or [Player](http://localhost:5173) using the port printed by Vite.
+
+### Verification
+
+```sh
+npm run typecheck
+npm run verify:standards
+npm test
+node scripts/verify-project-guide.mjs
+```
+
+The final command checks the offline guide in Chrome. It verifies the source links, VS Code folders, command names and responsive search.
 
 ## 5. Environment Configuration
 
 ### Frontend Variables (`mochi/.env`)
-| Variable | Description | Default Development Value |
+| Variable | Description | Example Local Value |
 |----------|-------------|---------------------------|
 | `VITE_API_URL` | Base URL for mochi-cloud API | `http://localhost:8787` |
 | `VITE_CDN_URL` | Base URL for R2 game assets | `http://localhost:8787/assets` |
@@ -144,7 +96,7 @@ and verifies the exported kernel surface.
 | `API_ORIGIN` | API worker domain | `https://api.tonnam.online` |
 | `CDN_ORIGIN` | Asset delivery domain | `https://assets.tonnam.online` |
 | `ACCESS_ASSETS_URL` | Dedicated origin for creator-uploaded assets (rebind to migrate domains) | `https://assets.tonnam.online` |
-| `CORS_ALLOWED_ORIGINS` | Comma-delimited CORS whitelist | `https://tonnam.online,http://localhost:5173` |
+| `ALLOWED_ORIGINS` | Comma-delimited CORS whitelist | `https://tonnam.online,http://localhost:5173` |
 
 ---
 
@@ -162,4 +114,4 @@ Detailed architectural specifications are maintained in the `docs/` directory:
 
 ## 7. License
 
-This project is licensed under the MIT License. All source code and algorithmic implementations are clean-room and commercially safe.
+See the repository [LICENSE](LICENSE) and [third-party policy](docs/OPEN_SOURCE_POLICY.md). Bundled attributions are in [THIRD_PARTY_NOTICES.txt](mochi/public/THIRD_PARTY_NOTICES.txt).

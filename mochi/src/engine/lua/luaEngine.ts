@@ -1,5 +1,6 @@
 // Core Mochi Lua Engine utilizing WebAssembly sandbox for 120Hz gaming
 
+import luaBinary from 'wasmoon/dist/glue.wasm?url';
 import { LuaFactory, LuaEngine as WasmoonEngine } from 'wasmoon';
 import {
   LuaExecutionResult,
@@ -23,7 +24,7 @@ export class MochiLuaEngine {
   private onFireServerCallback?: (event: string, data?: unknown) => void;
 
   constructor() {
-    this.factory = new LuaFactory();
+    this.factory = new LuaFactory(typeof window === 'undefined' ? undefined : luaBinary);
   }
 
   public setOnFireServer(cb?: (event: string, data?: unknown) => void): void {

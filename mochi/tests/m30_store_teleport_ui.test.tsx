@@ -73,7 +73,7 @@ describe('M30 Client Platform Services, Private Servers & Game Store UI', () => 
 
   it('renders Store & Leaderboard tabs on GameDetailPage without runtime errors', () => {
     const html = renderToStaticMarkup(
-      <I18nProvider initialLang="en">
+      <I18nProvider initialLocale="en">
         <GameDetailPage game={sampleGame} onBack={() => {}} onPlayGame={() => {}} />
       </I18nProvider>
     );

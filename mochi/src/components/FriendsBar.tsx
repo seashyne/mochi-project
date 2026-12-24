@@ -36,7 +36,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
       {/* Section Header & Live Active Counter */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-studio-text tracking-tight">
+          <h2 className="text-sm sm:text-base font-extrabold text-[color:var(--mochi-text)] tracking-tight">
             {t.dashboard.friends}
           </h2>
           <PresenceBadge
@@ -49,7 +49,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
         <button
           type="button"
           onClick={onViewAll}
-          className="text-xs text-slate-600 dark:text-studio-muted hover:text-studio-accent inline-flex items-center gap-1 font-semibold transition-colors"
+          className="text-xs text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-blue)] inline-flex items-center gap-1 font-semibold transition-colors"
         >
           <span>{t.dashboard.viewAll}</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -64,10 +64,10 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
           onClick={onAddFriend}
           className="flex flex-col items-center space-y-1.5 shrink-0 group focus:outline-none"
         >
-          <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-studio-panel border border-dashed border-slate-300 dark:border-studio-border group-hover:border-studio-accent flex items-center justify-center text-slate-600 dark:text-studio-muted group-hover:text-studio-text transition-all">
+          <div className="w-14 h-14 rounded-full bg-[color:var(--mochi-card)] border border-dashed border-[color:var(--mochi-border)] group-hover:border-[color:var(--mochi-blue)] flex items-center justify-center text-[color:var(--mochi-text-muted)] group-hover:text-[color:var(--mochi-text)] transition-mochi-ui">
             <Plus className="w-5 h-5" />
           </div>
-          <span className="text-[11px] font-semibold text-slate-600 dark:text-studio-muted group-hover:text-slate-900 dark:group-hover:text-studio-text truncate max-w-[68px] transition-colors">
+          <span className="text-[11px] font-semibold text-[color:var(--mochi-text-muted)] group-hover:text-[color:var(--mochi-text)] truncate max-w-[68px] transition-colors">
             {t.dashboard.addFriend}
           </span>
         </button>
@@ -77,7 +77,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
           <div
             className="flex flex-col items-center space-y-1 shrink-0 cursor-pointer group w-[74px]"
           >
-            <div className="group-hover:-translate-y-0.5 transition-transform duration-200">
+            <div className="group-hover:-translate-y-0.5 transition-studio-transform duration-base">
               <AvatarFrame
                 initials={(user.displayName || user.username).slice(0, 2).toUpperCase()}
                 tier={user.role === 'admin' ? 'gold' : 'cyber'}
@@ -89,7 +89,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
               />
             </div>
 
-            <span className="text-[11px] font-bold text-slate-800 dark:text-studio-text group-hover:text-studio-accent truncate w-full text-center transition-colors">
+            <span className="text-[11px] font-bold text-[color:var(--mochi-text)] group-hover:text-[color:var(--mochi-blue)] truncate w-full text-center transition-colors">
               {user.displayName || user.username}
             </span>
             <span className="text-[10px] font-mono text-emerald-500 truncate w-full text-center">
@@ -104,7 +104,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
             key={friend.id}
             className="flex flex-col items-center space-y-1 shrink-0 cursor-pointer group w-[74px]"
           >
-            <div className="group-hover:-translate-y-0.5 transition-transform duration-200">
+            <div className="group-hover:-translate-y-0.5 transition-studio-transform duration-base">
               <AvatarFrame
                 initials={friend.name.slice(0, 2)}
                 tier={friend.tier}
@@ -121,10 +121,10 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
               />
             </div>
 
-            <span className="text-[11px] font-bold text-slate-800 dark:text-studio-text group-hover:text-studio-accent truncate w-full text-center transition-colors">
+            <span className="text-[11px] font-bold text-[color:var(--mochi-text)] group-hover:text-[color:var(--mochi-blue)] truncate w-full text-center transition-colors">
               {friend.name}
             </span>
-            <span className="text-[10px] font-mono text-slate-500 dark:text-studio-muted truncate w-full text-center">
+            <span className="text-[10px] font-mono text-[color:var(--mochi-text-muted)] truncate w-full text-center">
               {friend.statusText}
             </span>
           </div>
@@ -132,7 +132,7 @@ export const FriendsBar: React.FC<FriendsBarProps> = ({ friends = [], onViewAll,
 
         {/* Clean Empty State or Guest State */}
         {friends.length === 0 && (
-          <div className="flex items-center px-4 py-3 text-xs text-slate-500 dark:text-studio-muted border border-dashed border-slate-300 dark:border-studio-border/60 rounded-xl whitespace-nowrap">
+          <div className="flex items-center px-4 py-3 text-xs text-[color:var(--mochi-text-muted)] border border-dashed border-[color:var(--mochi-border)] rounded-xl whitespace-nowrap">
             {user
               ? 'No friends online yet'
               : 'Sign in to view friends and online presence'}

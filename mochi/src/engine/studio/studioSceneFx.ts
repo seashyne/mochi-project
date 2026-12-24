@@ -1,3 +1,4 @@
+import { tickModelAnimations } from '../assets/modelPlayback';
 // Live Studio-viewport FX coordinator: multi-chunk terrain streaming around the
 // editor camera, live 3D particle previews, ground grid sync, and dynamic light flicker.
 
@@ -5,8 +6,8 @@ import * as THREE from 'three';
 import { normalizeParticle } from './advancedTypes';
 import { animateSceneLights } from './lightTypes';
 import { ParticleEmitter } from './particleSystem';
-import { TerrainChunkStreamer } from './terrainStreaming';
-import type { TerrainStreamingStats } from './terrainStreamingTypes';
+import { TerrainChunkStreamer } from '../terrain/streaming/chunks';
+import type { TerrainStreamingStats } from '../terrain/streaming/config';
 import { buildObjectMesh } from './studioMeshBuilder';
 import type { StudioCameraRig } from './studioCameraRig';
 import type { StudioObject } from './types';
@@ -109,6 +110,7 @@ export class StudioSceneFxManager {
   update(dt: number, scene: THREE.Scene, camera: THREE.Camera | null): void {
     const step = Math.min(Math.max(dt, 0), 0.08);
     this.elapsed += step;
+    tickModelAnimations(scene, step);
     for (const emitter of this.emitters.values()) {
       emitter.update(step);
     }

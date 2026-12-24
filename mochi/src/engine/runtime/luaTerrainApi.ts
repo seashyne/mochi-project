@@ -10,17 +10,14 @@ import {
   type TerrainBiomeId,
   type TerrainData,
   type TerrainMaterialId
-} from '../studio/advancedTypes';
-import { createTerrainData, decodeTerrainGrid, encodeTerrainGrid } from '../studio/terrainCodec';
-import { carveTerrainTunnel } from '../studio/terrainCaveMesh';
-import { buildTerrainGeometry, createTerrainMaterial } from '../studio/terrainMesh';
-import {
-  fillTerrainMaterial,
-  fillTerrainRegion,
-  generateTerrainBiome,
-  sampleTerrainWorld,
-  syncTerrainWaterSurface
-} from '../studio/terrainBiomesAndWater';
+} from '../terrain/types';
+import { createTerrainData, decodeTerrainGrid, encodeTerrainGrid } from '../terrain/data/codec';
+import { carveTerrainTunnel } from '../terrain/brushes/tunnel';
+import { buildTerrainGeometry, createTerrainMaterial } from '../terrain/meshing/geometry';
+import { fillTerrainMaterial, fillTerrainRegion } from '../terrain/regions/fill';
+import { generateTerrainBiome } from '../terrain/generation/biomes';
+import { sampleTerrainWorld } from '../terrain/collision/sample';
+import { syncTerrainWaterSurface } from '../terrain/water/surface';
 import type { LiveNode } from './liveNode';
 import type { RuntimeApiDeps } from './luaNodeApi';
 import { defineAlias } from './luaProxyUtils';
@@ -107,7 +104,7 @@ export function createLuaTerrainApi(deps: RuntimeApiDeps): Record<string, unknow
       if (!grid) return;
       const lvl = Number(val);
       grid.waterLevel = Number.isFinite(lvl) ? Math.min(TERRAIN_MAX_HEIGHT, Math.max(0, lvl)) : 0;
-      commitTerrainUpdate(deps, node, encodeTerrainGrid(grid));
+      commitTerrainUpdate(deps, node, {...node.def.terrain!, ...encodeTerrainGrid(grid)});
     }
   );
 
@@ -208,7 +205,8 @@ export function createLuaTerrainApi(deps: RuntimeApiDeps): Record<string, unknow
     const biomeStr = String(biomeRaw ?? 'hills').toLowerCase().trim() as TerrainBiomeId;
     const w = Number(widthRaw) || current.width || 24;
     const d = Number(depthRaw) || current.depth || 24;
-    const next = generateTerrainBiome(biomeStr, w, d, current.cellSize, current.voxelHeight);
+    const next = {...generateTerrainBiome(biomeStr, w, d, current.cellSize, current.voxelHeight),
+      smooth:current.smooth, palette:current.palette, waterTint:current.waterTint};
     commitTerrainUpdate(deps, node, next);
   };
   api.generateBiome = api.GenerateBiome;

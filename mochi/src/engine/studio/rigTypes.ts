@@ -1,5 +1,6 @@
 // Character Dummy Rig & Tool Grip schemas, presets, and normalization helpers.
 
+import { EXPLORER_HEAD_SCALE } from '../avatar/explorerGeometry';
 import type { StudioVec3 } from './types';
 import { DEFAULT_AVATAR_COLORS, type HumanoidPart, type UserAvatarColors } from '../avatar/avatarBuilder';
 
@@ -20,7 +21,7 @@ export interface CharacterRigDef {
 }
 
 export const DEFAULT_RIG_PROPORTIONS: CharacterRigProportions = {
-  headScale: 1,
+  headScale: EXPLORER_HEAD_SCALE,
   torsoScale: 1,
   armLength: 1,
   legLength: 1
@@ -144,7 +145,7 @@ export function normalizeCharacterRig(raw: unknown): CharacterRigDef {
       rightLegColor: cleanColor(c.rightLegColor, DEFAULT_AVATAR_COLORS.rightLegColor)
     },
     proportions: {
-      headScale: clamp(p.headScale, 0.5, 2.2, 1),
+      headScale: clamp(p.headScale, 0.5, 2.2, EXPLORER_HEAD_SCALE),
       torsoScale: clamp(p.torsoScale, 0.5, 2.2, 1),
       armLength: clamp(p.armLength, 0.5, 2.2, 1),
       legLength: clamp(p.legLength, 0.5, 2.2, 1)

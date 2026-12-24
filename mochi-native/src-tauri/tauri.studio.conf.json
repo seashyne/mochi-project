@@ -1,6 +1,6 @@
 {
   "productName": "Mochi Studio",
-  "version": "26.0.0",
+  "version": "26.1.32-creator",
   "mainBinaryName": "mochi-studio",
   "identifier": "com.mochi.studio",
   "build": {
@@ -12,14 +12,15 @@
       {
         "label": "main",
         "title": "Mochi Studio",
-        "width": 1440,
-        "height": 900,
+        "width": 1280,
+        "height": 760,
         "minWidth": 1024,
         "minHeight": 680,
         "resizable": true,
+        "maximized": true,
         "center": true,
         "decorations": false,
-        "backgroundColor": "#16171d"
+        "backgroundColor": "#111214"
       }
     ]
   },

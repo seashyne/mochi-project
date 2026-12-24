@@ -12,6 +12,10 @@ import { broadcastFromPlayer, broadcastToSessions, sendToSession, socketForPlaye
 import { handleRoomMessage, type RoomMessageContext, type RoomSession } from './roomMessages';
 import { createRoomGuards, releasePlayerGuards } from './roomGuards';
 import { scheduleMovementAnomalyReport } from './movementAudit';
+import { attachRoomHeartbeat, type RoomHeartbeat } from './roomHeartbeat';
+import { scheduleFlushAlarm } from './roomSession';
+import type { RoomStateSnapshot } from './roomSnapshot';
+import { RoomWorldPhysics } from './roomWorldPhysics';
 
 // Cloudflare Durable Object for multiplayer game rooms with WebSocket presence
 export class GameRoomDO {
@@ -23,6 +27,7 @@ export class GameRoomDO {
   private rateLimiter = new RoomRateLimiter();
   private readonly guards = createRoomGuards();
   private luaRuntime: ServerLuaRuntime;
+  private readonly heartbeat: RoomHeartbeat;
   private playerData: RoomPlayerData | null = null;
   private platform: RoomPlatformBridge | null = null;
   private gameId: string | null = null;
@@ -30,6 +35,7 @@ export class GameRoomDO {
   private scriptLoaded = false;
   private shard: number | null = null;
   private spawnPoints: SpawnPoint[] = [];
+  private readonly worldPhysics = new RoomWorldPhysics();
   private messageContext: RoomMessageContext;
 
   constructor(state: DurableObjectState, env: MochiEnv) {
@@ -44,25 +50,23 @@ export class GameRoomDO {
       getPlayerData: (playerId, key) => this.playerData?.get(playerId, key) ?? null,
       setPlayerData: (playerId, key, value) => {
         this.playerData?.set(playerId, key, value);
-        this.scheduleFlushAlarm();
+        scheduleFlushAlarm(this.state);
       },
       platform: createRoomPlatformHost(
         () => this.platform,
-        (pid, ev, data) => this.sendToPlayer(pid, scriptRpcEvent(ev, data))
+        (pid, ev, data) => this.sendToPlayer(pid, scriptRpcEvent(ev, data)),
+        this.worldPhysics
       )
     });
     this.messageContext = {
       players: this.players,
       rateLimiter: this.rateLimiter,
       luaRuntime: this.luaRuntime,
-      ownership: this.guards.ownership,
-      spawnBudget: this.guards.spawnBudget,
-      scoreGuard: this.guards.scoreGuard,
-      interest: this.guards.interest,
-      movementAudit: this.guards.movementAudit,
+      ...this.guards,
       onMovementAnomaly: (alert) =>
         scheduleMovementAnomalyReport(this.state, this.env.DB, alert, this.gameId),
       spawnPoints: this.spawnPoints,
+      worldPhysics: this.worldPhysics,
       sendToPlayer: (playerId, event) => this.sendToPlayer(playerId, event),
       nextTick: () => ++this.tick,
       broadcast: (event) => this.broadcast(event),
@@ -71,6 +75,8 @@ export class GameRoomDO {
       sendTo: (ws, event) => this.send(ws, event),
       close: (ws) => this.closeSession(ws)
     };
+    this.heartbeat = attachRoomHeartbeat(this.luaRuntime);
+    this.luaRuntime.setRuntimeScheduledHandler(() => this.heartbeat.touch());
   }
 
   // HTTP entry point: diagnostics, manual script load, or a WebSocket upgrade.
@@ -83,16 +89,8 @@ export class GameRoomDO {
     const http = await handleRoomHttp(request, url, {
       env: this.env,
       luaRuntime: this.luaRuntime,
-      snapshot: () => ({
-        activePlayers: this.players.size,
-        players: Array.from(this.players.values()),
-        tick: this.tick,
-        gameId: this.gameId,
-        scriptLoaded: this.scriptLoaded,
-        scriptVersionId: this.scriptVersionId,
-        shard: this.shard,
-        movementAudit: this.guards.movementAudit.summary()
-      })
+      onRuntimeScheduled: () => this.heartbeat.touch(),
+      snapshot: () => this.snapshotState()
     });
     if (http) return http;
 
@@ -111,15 +109,9 @@ export class GameRoomDO {
     const gameId = url.searchParams.get('gameId') || '';
 
     const pair = new WebSocketPair();
-    const client = pair[0];
-    const server = pair[1];
-
+    const [client, server] = [pair[0], pair[1]];
     await this.joinRoom(server, { playerId, username, binary, gameId });
-
-    return new Response(null, {
-      status: 101,
-      webSocket: client
-    });
+    return new Response(null, { status: 101, webSocket: client });
   }
 
   /**
@@ -138,30 +130,39 @@ export class GameRoomDO {
     this.handleSession(ws, options.playerId, options.username, options.binary);
   }
 
-  // Durable backstop: an alarm wakes the room even after eviction to flush data.
-  private scheduleFlushAlarm(): void {
-    try {
-      this.state.storage.setAlarm?.(Date.now() + 1500);
-    } catch {
-      // Storage alarms are unavailable in local test doubles.
-    }
-  }
-
   /** Cloudflare alarm handler: persist any scripted data still held in memory. */
   async alarm(): Promise<void> {
-    await this.playerData?.flushAll();
+    await Promise.all([this.playerData?.flushAll(), this.platform?.flushDataStores()]);
+  }
+
+  private snapshotState(): RoomStateSnapshot {
+    return {
+      activePlayers: this.players.size,
+      players: Array.from(this.players.values()),
+      tick: this.tick,
+      gameId: this.gameId,
+      scriptLoaded: this.scriptLoaded,
+      scriptVersionId: this.scriptVersionId,
+      shard: this.shard,
+      colliderCount: this.worldPhysics.size,
+      authorityMode: '3d-obb-collision',
+      movementAudit: this.guards.movementAudit.summary()
+    };
   }
 
   private async prepareRoom(gameId: string): Promise<void> {
     if (!gameId || (gameId === this.gameId && this.playerData && this.platform)) return;
     this.gameId = gameId;
     const loaded = await prepareGameRoomState(
-      this.env, this.state, this.luaRuntime, gameId, this.shard, this.spawnPoints, this.playerData
+      this.env, this.state, this.luaRuntime, gameId, this.shard, this.spawnPoints, this.playerData,
+      (playerData, platform) => { this.playerData = playerData; this.platform = platform; },
+      this.worldPhysics
     );
     this.scriptLoaded = loaded.scriptLoaded;
     this.scriptVersionId = loaded.scriptVersionId;
     this.playerData = loaded.playerData;
     this.platform = loaded.platform;
+    this.heartbeat.touch();
   }
 
   // Establish and track WebSocket connection session
@@ -173,16 +174,12 @@ export class GameRoomDO {
 
     const initial = this.spawnPoints[0];
     const presence: PlayerPresence = {
-      id: playerId,
-      username,
-      x: initial?.x ?? 0,
-      y: initial?.y ?? 0,
-      z: initial?.z ?? 0,
-      rotation: 0,
-      joinedAt: Date.now()
+      id: playerId, username, x: initial?.x ?? 0, y: initial?.y ?? 0, z: initial?.z ?? 0, rotation: 0, joinedAt: Date.now()
     };
     this.players.set(playerId, presence);
     this.guards.interest.update(playerId, presence.x ?? 0, presence.z ?? 0);
+    // Snapshot before PlayerAdded. Its changes arrive separately as live replication.
+    const states = this.luaRuntime.joinSnapshot();
     this.luaRuntime.addPlayer({ id: playerId, username, x: presence.x, y: presence.y, z: presence.z });
 
     // Notify the newly joined client of the full room state
@@ -192,12 +189,14 @@ export class GameRoomDO {
       timestamp: Date.now(),
       data: {
         playerId,
+        states,
         players: Array.from(this.players.values()),
         tick: this.tick,
         interestRadius: DEFAULT_INTEREST_RADIUS,
         shard: this.shard
       }
     });
+    this.guards.objects.replay((event) => this.send(ws, event));
 
     // Broadcast player_joined event to all other clients
     this.broadcast(
@@ -264,11 +263,14 @@ export class GameRoomDO {
     if (!session) return;
 
     this.sessions.delete(ws);
+    // The same player can still be connected from another tab.
+    if (socketForPlayer(this.sessions, session.playerId)) return;
     this.players.delete(session.playerId);
     this.luaRuntime.removePlayer(session.playerId);
     this.platform?.dropPlayer(session.playerId);
     this.rateLimiter.release(session.playerId);
     releasePlayerGuards(this.guards, session.playerId);
+    this.guards.objects.leave(session.playerId, this.worldPhysics, (event) => this.broadcast(event));
 
     const pending = this.playerData?.drop(session.playerId);
     if (pending) {

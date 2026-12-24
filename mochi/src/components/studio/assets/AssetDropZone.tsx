@@ -38,7 +38,7 @@ export const AssetDropZone: React.FC<AssetDropZoneProps> = ({
         if (disabled || isUploading) return;
         handleFiles(e.dataTransfer.files);
       }}
-      className={`rounded-lg border border-dashed transition-colors ${
+      className={`rounded-lg border border-dashed transition-studio-transform duration-fast ease-studio-out ${
         isDragging ? 'border-studio-accent bg-studio-accent/10' : 'border-studio-border bg-studio-card/40'
       }`}
     >
@@ -64,7 +64,7 @@ export const AssetDropZone: React.FC<AssetDropZoneProps> = ({
       {isUploading && (
         <div className="h-1 mx-2 mb-2 rounded-full bg-studio-bg overflow-hidden">
           <div
-            className="h-full bg-studio-accent transition-all"
+            className="h-full bg-studio-accent transition-studio-transform duration-fast ease-studio-out"
             style={{ width: `${Math.round(uploadProgress * 100)}%` }}
           />
         </div>

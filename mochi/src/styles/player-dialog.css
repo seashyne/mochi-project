@@ -6,13 +6,13 @@ dialog.mochi-game-dialog {
   max-height: 92dvh;
   margin: auto;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--player-dialog-border);
   border-radius: 1.5rem;
-  background: linear-gradient(165deg, rgba(16, 22, 36, 0.98) 0%, rgba(10, 14, 24, 0.99) 100%);
+  background: var(--player-dialog-surface);
   backdrop-filter: blur(26px) saturate(1.35);
   -webkit-backdrop-filter: blur(26px) saturate(1.35);
-  color: #f8fafc;
-  box-shadow: 0 36px 104px -20px rgba(0, 0, 0, 0.96), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: var(--player-dialog-text);
+  box-shadow: var(--player-shadow-dialog);
   overflow: hidden;
 }
 
@@ -26,6 +26,7 @@ dialog.mochi-game-dialog {
 dialog.mochi-game-dialog[open] {
   display: flex;
   flex-direction: column;
+  animation: mochi-pop-in var(--mochi-dur-base) var(--mochi-ease-out) both;
 }
 
 /* Mandatory scroll containment: prevents scrolling inside or over backdrop from chaining to page. */
@@ -36,7 +37,7 @@ dialog.mochi-game-dialog:modal {
 dialog.mochi-game-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(6, 9, 16, 0.72);
+  background: var(--player-scrim);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -65,24 +66,24 @@ dialog.mochi-game-dialog::backdrop {
   padding-inline: 1.1rem;
   font-size: 0.875rem;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--player-dialog-text-sub);
   scroll-snap-align: start;
-  transition: color 140ms ease;
+  transition: color var(--mochi-dur-fast) var(--mochi-ease-out);
 }
 
 .mochi-game-tab:hover {
-  color: #f8fafc;
+  color: var(--player-dialog-text);
 }
 
 .mochi-game-tab[aria-selected='true'] {
-  color: var(--mochi-hud-accent, #38bdf8);
+  color: var(--player-accent);
 }
 
 .mochi-game-tab[aria-selected='true']::after {
   content: '';
   position: absolute;
   inset: auto 0.25rem 0;
-  border-block-end: 3px solid var(--mochi-hud-accent, #38bdf8);
+  border-block-end: 3px solid var(--player-accent);
   border-radius: 999px 999px 0 0;
 }
 
@@ -101,26 +102,26 @@ dialog.mochi-game-dialog::backdrop {
   }
 
   .mochi-game-tablist-vertical .mochi-game-tab[aria-selected='true'] {
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--player-hover);
   }
 
   .mochi-game-tablist-vertical .mochi-game-tab[aria-selected='true']::after {
     inset: 0.45rem auto 0.45rem 0;
     border-block-end: 0;
-    border-inline-start: 3px solid var(--mochi-hud-accent, #38bdf8);
+    border-inline-start: 3px solid var(--player-accent);
     border-radius: 0 999px 999px 0;
   }
 }
 
 .mochi-game-tab:focus-visible {
-  outline: 2px solid var(--mochi-hud-accent, #38bdf8);
+  outline: 2px solid var(--player-accent);
   outline-offset: -2px;
   border-radius: 0.5rem;
 }
 
 /* Accessible native HTML switch control with accent-color + pill fallback styling. */
 .mochi-switch-input {
-  accent-color: var(--mochi-hud-accent, #00a2ff);
+  accent-color: var(--player-accent);
   margin: 0;
   cursor: pointer;
   inline-size: 2.5rem;
@@ -128,7 +129,7 @@ dialog.mochi-game-dialog::backdrop {
 }
 
 .mochi-switch-input:focus-visible {
-  outline: 3px solid var(--mochi-hud-accent, #38bdf8);
+  outline: 3px solid var(--player-accent);
   outline-offset: 3px;
   border-radius: 999px;
 }
@@ -138,9 +139,9 @@ dialog.mochi-game-dialog::backdrop {
     appearance: none;
     position: relative;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.28);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    transition: background-color 150ms ease, border-color 150ms ease;
+    background: var(--mochi-border-light);
+    border: 1px solid var(--player-hud-border);
+    transition: background-color var(--mochi-dur-fast) var(--mochi-ease-out), border-color var(--mochi-dur-fast) var(--mochi-ease-out);
   }
 
   .mochi-switch-input::before {
@@ -153,12 +154,12 @@ dialog.mochi-game-dialog::backdrop {
     border-radius: 999px;
     background: #ffffff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-    transition: transform 150ms ease;
+    transition: transform var(--mochi-dur-fast) var(--mochi-ease-out);
   }
 
   .mochi-switch-input:checked {
-    background: var(--mochi-hud-accent, #00a2ff);
-    border-color: var(--mochi-hud-accent, #38bdf8);
+    background: var(--player-accent);
+    border-color: var(--player-accent);
   }
 
   .mochi-switch-input:checked::before {
@@ -167,7 +168,29 @@ dialog.mochi-game-dialog::backdrop {
 }
 
 .mochi-range-slider {
-  accent-color: var(--mochi-hud-accent, #00a2ff);
+  accent-color: var(--player-accent);
   height: 0.45rem;
   cursor: pointer;
+}
+
+.mochi-game-dialog > div:first-child {
+  background: linear-gradient(110deg, var(--player-accent-soft), transparent 72%);
+}
+.mochi-game-dialog nav { background: var(--mochi-surface); }
+.mochi-game-dialog .mochi-game-tablist { gap: .4rem; }
+.mochi-game-dialog .mochi-game-tab { border-radius: .9rem; padding-inline: 1rem; }
+.mochi-game-dialog .mochi-game-tab[aria-selected='true'] {
+  background: var(--player-accent-soft);
+  color: var(--player-dialog-text);
+}
+.mochi-game-dialog .mochi-game-tab[aria-selected='true'] svg { color: var(--player-accent); }
+.mochi-game-dialog .mochi-game-tab:hover { background-color: var(--player-hover); }
+.mochi-game-dialog .mochi-game-tab:focus-visible { outline: 2px solid var(--player-accent); outline-offset: -2px; }
+.mochi-game-dialog [role='tabpanel'] { min-width: 0; overscroll-behavior: contain; }
+@media (max-width: 767px) {
+  dialog.mochi-game-dialog { border-radius: 1.25rem; width: calc(100dvw - 1rem); }
+  .mochi-game-dialog > div:first-child { padding: .9rem; }
+  .mochi-game-dialog [role='tabpanel'] { padding: .85rem; }
+  .mochi-game-dialog .mochi-game-tab { gap: .4rem; padding-inline: .85rem; }
+  .mochi-game-dialog .mochi-game-tab[aria-selected='true']::after { inset-inline: .8rem; }
 }

@@ -88,7 +88,8 @@ describe('ground detection', () => {
       position: { x: 0, y: 0, z: 0 },
       shape: { type: 'box', halfExtents: { x: 0.5, y: 0.5, z: 0.5 } }
     }));
-    const { controller } = player(world, 0.75, 1.0, 0);
+    const contactY = 0.5 + Math.sqrt(0.5 ** 2 - 0.25 ** 2);
+    const { controller } = player(world, 0.75, contactY, 0);
     controller.update({ x: 0, y: 0 }, false, false, 1 / 60);
     expect(controller.getGrounded()).toBe(true);
   });
@@ -100,12 +101,21 @@ describe('ground detection', () => {
     expect(controller.getGrounded()).toBe(false);
   });
 
-  it('snaps down small steps instead of going airborne', () => {
+  it.each(['auto', 'off'] as const)('snaps a supported player down a small step with CCD %s', (mode) => {
     const world = flatWorld();
-    const { body, controller } = player(world, 0, 1.4, 0);
+    world.ccdMode = mode;
+    world.addBody(new RigidBody({
+      id: 'step', type: 'static', position: { x: 0, y: 0.525, z: 0 },
+      shape: { type: 'box', halfExtents: { x: 1, y: 0.125, z: 1 } }
+    }));
+    const { body, controller } = player(world, 0, 1.15, 0);
     controller.update({ x: 0, y: 0 }, false, false, 1 / 60);
     expect(controller.getGrounded()).toBe(true);
-    expect(body.position.y).toBeLessThan(1.4);
+
+    body.setPosition(2, 1.15, 0);
+    controller.update({ x: 1, y: 0 }, false, false, 1 / 60);
+    expect(controller.getGrounded()).toBe(true);
+    expect(body.position.y).toBeCloseTo(1, 2);
   });
 });
 

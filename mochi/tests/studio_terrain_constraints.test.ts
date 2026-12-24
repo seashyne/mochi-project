@@ -20,10 +20,10 @@ import {
   normalizeTerrainData,
   terrainCellAt,
   terrainOrigin
-} from '../src/engine/studio/terrainCodec';
-import { applyTerrainBrush, terrainStats } from '../src/engine/studio/terrainEdit';
-import { buildTerrainGeometry } from '../src/engine/studio/terrainMesh';
-import { buildTerrainBodies, MAX_TERRAIN_BODIES } from '../src/engine/studio/terrainBodies';
+} from '../src/engine/terrain/data/codec';
+import { applyTerrainBrush, terrainStats } from '../src/engine/terrain/brushes/sculpt';
+import { buildTerrainGeometry } from '../src/engine/terrain/meshing/geometry';
+import { buildTerrainBodies, MAX_TERRAIN_BODIES } from '../src/engine/terrain/collision/bodies';
 import { ParticleEmitter } from '../src/engine/studio/particleSystem';
 import { AdvancedFeatureRuntime } from '../src/engine/studio/advancedRuntime';
 import { parseManifestObjects } from '../src/engine/scene/sceneLoader';

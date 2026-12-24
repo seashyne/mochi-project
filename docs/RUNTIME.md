@@ -251,14 +251,14 @@ animation.trigger("jump")
   rejected at the edge instead of being stored. That validator also cross-checks
   every `state.clipId` against the manifest's `animations` list.
 
-## 7. Scripted Movement (`player.moveTo`)
+## 7. Scripted Movement (`player.moveTo` and `player.moveSwept`)
 
-`player.moveTo(x, z, speed?)` walks the local player to a world position through
-the navigation grid baked from the scene. The path is A* over its convex regions
-plus a funnel pass, falling back to the cell pathfinder when an end is off-mesh.
+`player.moveTo` uses A* over the scene's convex navigation regions followed by a
+funnel pass. Off-mesh endpoints use the cell pathfinder.
 
 | Call | Effect |
 | --- | --- |
+| `player.moveSwept(dx, dy, dz)` or `player:moveSwept(Vector3)` | Moves by a world-space offset up to the first solid. Returns the fraction travelled (0 to 1), or 0 for invalid input |
 | `player.moveTo(x, z, speed?)` | Starts a scripted walk. `speed` is metres per second (default 4). Returns `false` when no route exists |
 | `player.stopMoving()` | Cancels the walk and leaves the player where it stands |
 | `player.isMoving()` | `true` while a walk is in progress |
@@ -280,11 +280,11 @@ end
 - The grid is rebuilt lazily from the resident object list, so a chunked world
   re-bakes as it streams in. Pickups, spawns and `canCollide: false` objects do
   not block; nothing else about the physics step changes.
-- Movement is kinematic: it writes the player position each frame and does not
-  fight the character controller. Gravity and collision response continue
-  outside the walk.
-- Without a bridge (worlds that never sync objects) every call is a no-op and
-  `isMoving()` returns `false`, so a script that navigates still runs anywhere.
+- Each walk segment sweeps the player collider. Humanoid.MoveToFinished reports
+  `true` on arrival and `false` when blocked or stopped.
+- Sweeps preserve velocity and queue crossed triggers for the next physics step.
+  Assigning `player.Position` still teleports. A zero displacement returns 1.
+- Without navigation, walks are unavailable. Direct sweeps need only a physics body.
 - The bake itself runs in the Rust kernel when it is loaded: walkability plus
   connected-region labels, with the TypeScript rasteriser as the fallback. The
   labels let the pathfinder reject an unreachable goal without searching.

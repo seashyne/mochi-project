@@ -21,6 +21,19 @@ Lighting = Lighting or {}
 
 CollectionService = CollectionService or {}
 
+Debris = Debris or {}
+function Debris:AddItem(item, lifetime)
+  if item == nil then return nil end
+  local delay = tonumber(lifetime) or 0
+  if delay < 0 then delay = 0 end
+  task.delay(delay, function()
+    if type(item) == "table" and type(item.Destroy) == "function" then
+      pcall(function() item:Destroy() end)
+    end
+  end)
+  return nil
+end
+
 ${TWEEN_PRELUDE}
 `;
 }

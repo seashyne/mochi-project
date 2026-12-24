@@ -39,7 +39,7 @@ export const CreditsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090b10] text-slate-900 dark:text-[#ffffff] transition-colors">
+    <div className="min-h-screen bg-tone-bg text-tone-text transition-colors">
       <div className="max-w-4xl mx-auto px-6 py-10">
         <a
           href="/"
@@ -68,7 +68,7 @@ export const CreditsPage: React.FC = () => {
         )}
 
         {text.length > 0 && (
-          <pre className="mt-8 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-300 bg-white dark:bg-[#12141a] border border-slate-200 dark:border-white/[0.08] rounded-xl p-5 overflow-x-auto">
+          <pre className="mt-8 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-300 bg-tone-panel border border-slate-200 dark:border-white/[0.08] rounded-xl p-5 overflow-x-auto">
             {text}
           </pre>
         )}

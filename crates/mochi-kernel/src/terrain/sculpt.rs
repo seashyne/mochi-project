@@ -46,7 +46,13 @@ fn js_round(x: f32) -> i32 {
     (x + 0.5).floor() as i32
 }
 
-unsafe fn neighbourhood_avg(orig: *const u8, width: usize, depth: usize, x: usize, z: usize) -> f32 {
+unsafe fn neighbourhood_avg(
+    orig: *const u8,
+    width: usize,
+    depth: usize,
+    x: usize,
+    z: usize,
+) -> f32 {
     let mut sum = 0u32;
     let mut count = 0u32;
     let z0 = z.saturating_sub(1);
@@ -89,7 +95,19 @@ pub fn apply_terrain_brush(
     }
     let total = width * depth;
     let has_caves = !cave_floors_ptr.is_null() && !cave_ceilings_ptr.is_null();
-    let radius = radius_in.clamp(1, 24);
+    // Low nibble is the legacy tool. Higher bits add optional authoring controls.
+    let shape = (tool >> 4) & 3;
+    let direction = (tool >> 6) & 3;
+    let tint = tool & 256 != 0;
+    let source = ((tool >> 9) & 15) as u8;
+    let draw = tool & 8192 != 0;
+    let opacity = if tool & 16384 != 0 {
+        strength_in.clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    let tool = tool & 15;
+    let radius = radius_in.clamp(1, 32);
     let strength = strength_in.clamp(0.0, 8.0);
     let radius_sq = radius * radius;
     let radius_f = radius as f32;
@@ -115,11 +133,16 @@ pub fn apply_terrain_brush(
                 for x in x0..=(x1 as usize) {
                     let dx = x as i32 - centre_x;
                     let dist_sq = dx * dx + dz * dz;
-                    if dist_sq > radius_sq {
+                    if shape != 1 && dist_sq > radius_sq {
                         continue;
                     }
-                    touched += 1;
-                    let falloff = 1.0 - (dist_sq as f32).sqrt() / radius_f;
+                    let falloff = if shape != 0 {
+                        1.0
+                    } else if draw {
+                        (1.0 - dist_sq as f32 / (radius_sq as f32)).sqrt()
+                    } else {
+                        1.0 - (dist_sq as f32).sqrt() / radius_f
+                    };
                     let idx = row + x;
                     let current = *orig_ptr.add(idx) as i32;
                     let current_f = current as f32;
@@ -144,22 +167,39 @@ pub fn apply_terrain_brush(
                             let span = js_round(1.0 + strength).min(next_h - 2).max(2);
                             if has_caves {
                                 *cave_floors_ptr.add(idx) = 1;
-                                *cave_ceilings_ptr.add(idx) = (1 + span).min(next_h - 1).max(0) as u8;
+                                *cave_ceilings_ptr.add(idx) =
+                                    (1 + span).min(next_h - 1).max(0) as u8;
                             }
                         }
                         TOOL_FLATTEN => {
-                            next_h = js_round(current_f + (flatten_height - current_f) * falloff);
+                            if (direction == 1 && current_f > flatten_height)
+                                || (direction == 2 && current_f < flatten_height)
+                            {
+                                continue;
+                            }
+                            next_h = js_round(
+                                current_f + (flatten_height - current_f) * falloff * opacity,
+                            );
                         }
                         TOOL_SMOOTH => {
                             let avg = neighbourhood_avg(orig_ptr, width, depth, x, z);
-                            next_h = js_round(current_f + (avg - current_f) * falloff);
+                            next_h = js_round(current_f + (avg - current_f) * falloff * opacity);
                         }
-                        TOOL_PAINT => *materials_ptr.add(idx) = material_index,
+                        TOOL_PAINT => {
+                            if source != 0 && *materials_ptr.add(idx) + 1 != source {
+                                continue;
+                            }
+                            *materials_ptr.add(idx) = material_index;
+                        }
                         TOOL_WATER => {
                             next_h = js_round(2.0 - falloff).min(current).max(1);
                             *materials_ptr.add(idx) = MAT_WATER;
                         }
                         _ => {}
+                    }
+                    touched += 1;
+                    if tint && next_h > current {
+                        *materials_ptr.add(idx) = material_index;
                     }
                     *heights_ptr.add(idx) = next_h.clamp(0, TERRAIN_MAX_HEIGHT) as u8;
                 }

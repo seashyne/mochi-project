@@ -45,8 +45,9 @@ export function classifyArtifact(fileName) {
 export function buildReleaseManifest({
   dir,
   baseUrl = 'https://assets.tonnam.online/releases',
-  playerVersion = '26.1.0',
-  studioVersion = '26.0.0-creator',
+  playerVersion = '26.2.2',
+  studioVersion = '26.1.2-creator',
+  semver = '0.2.2',
   publishedAt = new Date().toISOString()
 }) {
   const cleanBase = baseUrl.replace(/\/+$/, '');
@@ -89,7 +90,7 @@ export function buildReleaseManifest({
     manifest: {
       playerVersion,
       studioVersion,
-      semver: '0.1.0',
+      semver,
       publishedAt,
       artifacts
     },
@@ -107,10 +108,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const outPath = path.resolve(parseArg('--out', path.join(dir, 'latest.json')));
   const sumsPath = path.resolve(parseArg('--sums', path.join(dir, 'SHA256SUMS.txt')));
   const baseUrl = parseArg('--base-url', 'https://assets.tonnam.online/releases');
-  const playerVersion = parseArg('--player-version', '26.1.0');
-  const studioVersion = parseArg('--studio-version', '26.0.0-creator');
+  const playerVersion = parseArg('--player-version', '26.2.2');
+  const studioVersion = parseArg('--studio-version', '26.1.2-creator');
+  const semver = parseArg('--semver', '0.2.2');
 
-  const { manifest, checksumsText } = buildReleaseManifest({ dir, baseUrl, playerVersion, studioVersion });
+  const { manifest, checksumsText } = buildReleaseManifest({ dir, baseUrl, playerVersion, studioVersion, semver });
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`);
   if (checksumsText) fs.writeFileSync(sumsPath, checksumsText);

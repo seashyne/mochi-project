@@ -83,7 +83,7 @@ describe('Empirical Challenger: Milestone 2 3D Engine Stress Harness', () => {
       expect(Number.isFinite(huge.vx)).toBe(true);
 
       const tiny = computeCameraRelativeVelocity({ forward: 1e-15, strafe: 1e-15 }, 0, 6.0);
-      expect(Math.hypot(tiny.vx, tiny.vz)).toBeCloseTo(6.0, 4);
+      expect(Math.hypot(tiny.vx, tiny.vz)).toBeCloseTo(6 * Math.SQRT2 * 1e-15, 22);
     });
   });
 

@@ -4,7 +4,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { MultiplayerManager } from '../src/engine/multiplayerManager';
-import { getRoomWebSocketUrl, RealtimeRoomClient } from '../src/api/rooms';
+import { PEER_AVATAR_GROUND_OFFSET } from '../src/engine/peerAvatar';
+import { buildAssignedWebSocketUrl, getRoomWebSocketUrl, RealtimeRoomClient } from '../src/api/rooms';
 import { RoomEvent } from '../src/api/types';
 
 describe('Realtime Multiplayer Runtime Subsystem', () => {
@@ -141,6 +142,45 @@ describe('Realtime Multiplayer Runtime Subsystem', () => {
       // Immediate subsequent call should be throttled
       manager.updateLocalPlayer(pos, 0.5);
       expect(mockClient.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('never spawns a ghost self-clone when local player events echo back', () => {
+      manager.setLocalPlayerId('usr_self');
+      const emit = (mockClient as unknown as { emit: (e: RoomEvent) => void }).emit;
+
+      emit({ type: 'player_joined', timestamp: Date.now(), data: { id: 'usr_self', username: 'Self', x: 0, y: 1, z: 0 } });
+      emit({ type: 'player_state', timestamp: Date.now(), data: { id: 'usr_self', username: 'Self', x: 3, y: 1, z: 2 } });
+      expect(manager.getPeers()).toHaveLength(0);
+    });
+
+    it('grounds remote avatar mesh at -0.6 offset with 3D nametag and shortest-angle yaw', () => {
+      const emit = (mockClient as unknown as { emit: (e: RoomEvent) => void }).emit;
+      emit({
+        type: 'player_joined',
+        timestamp: Date.now(),
+        data: { id: 'peer_grounded', username: 'NongMochi', x: 0, y: 0.6, z: 0, rotation: 3.0 }
+      });
+
+      const peer = manager.getPeers()[0];
+      expect(peer.group.children.some((c) => c.name === 'peer_nametag')).toBe(true);
+      const rig = peer.group.children.find((c) => c.name === 'humanoid_avatar');
+      expect(rig?.position.y).toBe(PEER_AVATAR_GROUND_OFFSET);
+
+      // Rotate across +pi -> -pi boundary: should take shortest path (+0.28 rad), not spin backward -6 rad
+      emit({
+        type: 'player_state',
+        timestamp: Date.now(),
+        data: { id: 'peer_grounded', username: 'NongMochi', x: 2, y: 0.6, z: 0, rotation: -3.0 }
+      });
+      manager.update(0.05);
+      expect(Math.abs(peer.group.rotation.y)).toBeGreaterThan(2.9);
+
+      const url = buildAssignedWebSocketUrl(
+        { endpoint: 'https://mochi-game-server-sg.fly.dev/rooms/room_lobby%231?shard=1' },
+        { playerId: 'u1', username: 'NongMochi', binary: true }
+      );
+      expect(url).toContain('username=NongMochi');
+      expect(url).toContain('shard=1');
     });
   });
 });

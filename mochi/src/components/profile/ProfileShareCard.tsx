@@ -32,13 +32,13 @@ export const ProfileShareCard: React.FC<ProfileShareCardProps> = ({ user }) => {
         <span id={uuidLabelId} className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           {t.profile.canonicalUuid}
         </span>
-        <div className="flex items-center justify-between px-3.5 py-2.5 bg-slate-100/70 dark:bg-[#090b10]/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200">
+        <div className="flex items-center justify-between px-3.5 py-2.5 bg-tone-bg/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200">
           <span className="truncate me-3 select-all" aria-labelledby={uuidLabelId}>{user.id}</span>
           <button
             type="button"
             onClick={() => copy('uuid', user.id)}
             aria-label={`${t.profile.copy} ${t.profile.canonicalUuid}`}
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold text-[#38bdf8] hover:text-[#00a2ff] hover:bg-[#38bdf8]/10 transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold text-tone-hud hover:text-tone-accent hover:bg-tone-hud/10 transition-colors shrink-0"
           >
             {copied === 'uuid' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied === 'uuid' ? t.profile.copied : t.profile.copy}</span>
@@ -50,13 +50,13 @@ export const ProfileShareCard: React.FC<ProfileShareCardProps> = ({ user }) => {
         <span id={urlLabelId} className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           {t.profile.shareableUrl}
         </span>
-        <div className="flex items-center justify-between px-3.5 py-2.5 bg-slate-100/70 dark:bg-[#090b10]/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs font-mono text-[#00a2ff] dark:text-[#38bdf8]">
+        <div className="flex items-center justify-between px-3.5 py-2.5 bg-tone-bg/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs font-mono text-tone-accent">
           <span className="truncate me-3 select-all" aria-labelledby={urlLabelId}>{shareUrl}</span>
           <button
             type="button"
             onClick={() => copy('url', shareUrl)}
             aria-label={`${t.profile.copy} ${t.profile.shareableUrl}`}
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold text-[#38bdf8] hover:text-[#00a2ff] hover:bg-[#38bdf8]/10 transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold text-tone-hud hover:text-tone-accent hover:bg-tone-hud/10 transition-colors shrink-0"
           >
             {copied === 'url' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
             <span>{copied === 'url' ? t.profile.copied : t.profile.copy}</span>

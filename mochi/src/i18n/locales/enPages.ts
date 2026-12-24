@@ -1,6 +1,8 @@
 // English copy for the portal social, economy, and settings pages
 
+import { enMessages } from './enMessages';
 import { PagesTranslations } from '../types';
+import { enGameProfile } from './enGameProfile';
 import { enPlayerMenu } from './enPlayerMenu';
 
 export const enPages: PagesTranslations = {
@@ -19,16 +21,7 @@ export const enPages: PagesTranslations = {
   friendStudio: 'In studio',
   friendOffline: 'Offline',
   messageFriend: 'Message',
-  messagesTitle: 'Messages',
-  messagesSubtitle: 'Your conversations with friends and the team',
-  messagesEmpty: 'No conversations yet. Start one with a friend.',
-  newThread: 'New conversation',
-  threadNamePlaceholder: 'Friend name or topic',
-  startChat: 'Start chat',
-  conversationEmpty: 'No messages yet. Send the first one.',
-  messagePlaceholder: 'Type a message...',
-  sendMessage: 'Send',
-  you: 'You',
+  ...enMessages,
   inventoryTitle: 'Inventory',
   inventorySubtitle: 'Cosmetic items you own',
   inventoryEmpty: 'Your inventory is empty',
@@ -131,7 +124,8 @@ export const enPages: PagesTranslations = {
   categoryTycoon: 'Tycoon',
   categoryArena: 'Arena',
   worldsCountSuffix: 'worlds',
-  noWorldsFound: 'No matching 3D worlds found',
+  noWorldsFound: 'No games are available right now',
+  noFilterResults: 'No matching 3D worlds found',
   resetFilters: 'Reset filters',
   featuredSpotlight: 'Featured World',
   playerMenu: 'Menu',
@@ -242,16 +236,7 @@ export const enPages: PagesTranslations = {
   shopTryOn3d: 'Try on in 3D',
   shopClosePreview: 'Close Preview',
   systemClearHint: 'Reset saved theme, language, and interface preferences on this device.',
-  gameDetailsAbout: 'About',
-  gameDetailsServers: 'Servers',
-  gameDetailsLike: 'Like',
-  gameDetailsDislike: 'Dislike',
-  gameDetailsFavorite: 'Favorite',
-  gameDetailsJoinServer: 'Join Server',
-  gameDetailsRefreshServers: 'Refresh',
-  gameDetailsBackCatalog: 'Back',
-  gameDetailsVersions: 'Version History',
-  gameDetailsPlayersOnline: 'online',
+  ...enGameProfile,
   friendFollowJoin: 'Join Friend',
   gameDetailsStore: 'Passes & Store',
   gameDetailsLeaderboard: 'Leaderboard',

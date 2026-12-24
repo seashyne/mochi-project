@@ -161,7 +161,7 @@ export const StudioMapDesignerPanel: React.FC<StudioMapDesignerPanelProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => selectKit(item.id)}
-                className={`studio-card-token border text-start transition-all ${
+                className={`studio-card-token border text-start transition-studio-transform duration-fast ease-studio-out ${
                   active
                     ? 'bg-studio-accent/15 border-studio-accent/70 text-studio-text shadow-sm'
                     : 'bg-studio-card/80 border-studio-border/80 text-studio-text hover:border-studio-accent/50 hover:bg-studio-card'
@@ -232,7 +232,7 @@ export const StudioMapDesignerPanel: React.FC<StudioMapDesignerPanelProps> = ({
               key={bp.id}
               type="button"
               onClick={() => onGenerateBlueprint(bp.id)}
-              className="w-full text-start px-3 py-2 rounded-lg bg-studio-card border border-studio-border hover:border-studio-accent/60 transition-colors"
+              className="w-full text-start px-3 py-2 rounded-lg bg-studio-card border border-studio-border hover:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out"
             >
               <div className="text-xs font-semibold text-studio-text">{bp.name}</div>
               <div className="text-[11px] text-studio-muted truncate mt-0.5">{bp.tagline}</div>

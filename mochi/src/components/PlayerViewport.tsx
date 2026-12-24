@@ -120,7 +120,8 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
       settings: settingsRef,
       profile: profileRef,
       invertCameraY: invertCameraYRef,
-      voice: voiceRef
+      voice: voiceRef,
+      emote: m30.emoteRef
     },
     handlers: {
       onResolvedGame: setResolvedGame,
@@ -143,17 +144,17 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
 
   return (
     <section className={shellClass}>
-      <div ref={stageContainerRef} className="relative w-full h-full overflow-hidden bg-[#090b10]">
+      <div ref={stageContainerRef} className="relative w-full h-full overflow-hidden bg-tone-bg">
         <canvas ref={canvasRef} className="w-full h-full block cursor-grab active:cursor-grabbing" />
         <PlayerViewportHud
-          title={title} description={displayGame?.description || t.player.defaultDesc}
+          title={title} description={displayGame?.description ?? ''}
           displayGame={displayGame} roomId={roomId} loadPhase={loadPhase}
           isPaused={isPaused} isFullscreen={isFullscreen} isChatOpen={isChatOpen}
           isSidebarOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
           settings={settings} perfStats={perfStats} hudState={hudState}
           backpack={runtimeRef.current?.backpack ?? null} consoleSession={consoleSession}
           activeRoomClient={activeRoomClient} audioBus={runtimeRef.current?.audio ?? null}
-          peers={roster.peers} selfId={roster.selfId} shard={roster.shard} inviteUrl={roster.inviteUrl}
+          peers={roster.peers} selfId={roster.selfId} shard={roster.shard} inviteUrl={roster.inviteUrl} serverMeta={roster.serverMeta}
           mutedPeerIds={roster.mutedPeerIds} speakingPeerIds={roster.speakingPeerIds}
           activeInputSummary={activeInputSummary} initialReportTarget={initialReportTarget}
           pauseLabel={t.player.pause} resumeLabel={t.player.resume} resetLabel={t.pages.playerRespawn}
@@ -167,10 +168,12 @@ export const PlayerViewport: React.FC<PlayerViewportProps> = ({
           onToggleMutePeer={roster.toggleMutePeer}
           onOpenReportPeer={(peer) => { setInitialReportTarget({ type: 'player', userId: peer.id, username: peer.username }); openSettings(); }}
           onUpdateSettings={updateSettings} onSetQualityLevel={setQualityLevel} onResetDefaults={resetDefaults}
+          isEmoteWheelOpen={m30.isEmoteWheelOpen} onToggleEmoteWheel={m30.toggleEmoteWheel}
         />
         <PlayerStageModals
-          product={m30.promptProduct} buying={m30.buying} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase}
+          product={m30.promptProduct} buying={m30.buying} error={m30.purchaseError} onConfirm={() => void m30.confirmPurchase()} onCancel={m30.cancelPurchase}
           isEmoteWheelOpen={m30.isEmoteWheelOpen} activeEmoteId={m30.activeEmoteId}
+          customEmotes={m30.emoteCatalog.map(({ id, label }) => ({ id, label }))}
           onTriggerEmote={m30.triggerEmote} onCloseEmoteWheel={m30.closeEmoteWheel}
         />
       </div>

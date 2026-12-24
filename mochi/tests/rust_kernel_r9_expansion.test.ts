@@ -16,9 +16,9 @@ import {
   buildAutoWeldConstraints,
   buildAutoWeldConstraintsTs
 } from '../src/engine/studio/autoWeldOps';
-import { TerrainChunkStreamer } from '../src/engine/studio/terrainStreaming';
-import { buildTerrainGeometry, buildTerrainGeometryAsync } from '../src/engine/studio/terrainMesh';
-import { createTerrainData } from '../src/engine/studio/terrainCodec';
+import { TerrainChunkStreamer } from '../src/engine/terrain/streaming/chunks';
+import { buildTerrainGeometry, buildTerrainGeometryAsync } from '../src/engine/terrain/meshing/geometry';
+import { createTerrainData } from '../src/engine/terrain/data/codec';
 import { buildModelLod, buildModelLodAsync } from '../src/engine/assets/modelLod';
 import type { StudioObject } from '../src/engine/studio/types';
 

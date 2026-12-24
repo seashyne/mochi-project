@@ -7,6 +7,7 @@ import {
 } from '../services/sessionCookie';
 import { MochiEnv, AppVariables } from '../types/env';
 import { isSessionRevoked } from '../services/sessionDb';
+import { resolveJwtSecret } from './jwtSecret';
 
 // Base64url utilities
 function base64UrlEncode(data: Uint8Array): string {
@@ -45,13 +46,40 @@ async function getCryptoKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-// Genuine password hashing with salt and SHA-256
-export async function hashPassword(password: string, salt: string): Promise<string> {
+// Password hashing: PBKDF2-SHA256 (100k iterations) for new hashes; the legacy
+// single-pass SHA-256 hex format stays verifiable and is upgraded on login.
+const PBKDF2_ITERATIONS = 100_000;
+const LEGACY_SHA256_RE = /^[0-9a-f]{64}$/i;
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function derivePbkdf2Hex(password: string, salt: string, iterations: number): Promise<string> {
   const encoder = new TextEncoder();
-  const data = encoder.encode(`${salt}:${password}`);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: encoder.encode(salt), iterations, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return toHex(new Uint8Array(bits));
+}
+
+async function legacySha256Hex(password: string, salt: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(`${salt}:${password}`));
+  return toHex(new Uint8Array(hashBuffer));
+}
+
+/** True for legacy single-pass SHA-256 hex digests that predate PBKDF2. */
+export function isLegacyPasswordHash(expectedHash: string): boolean {
+  return LEGACY_SHA256_RE.test(String(expectedHash ?? '').trim());
+}
+
+export async function hashPassword(password: string, salt: string): Promise<string> {
+  const derived = await derivePbkdf2Hex(password, salt, PBKDF2_ITERATIONS);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${derived}`;
 }
 
 export async function verifyPassword(
@@ -59,8 +87,16 @@ export async function verifyPassword(
   salt: string,
   expectedHash: string
 ): Promise<boolean> {
-  const actualHash = await hashPassword(password, salt);
-  return actualHash === expectedHash;
+  const expected = String(expectedHash ?? '').trim();
+  if (isLegacyPasswordHash(expected)) {
+    const actual = await legacySha256Hex(password, salt);
+    return actual === expected.toLowerCase();
+  }
+  const match = expected.match(/^pbkdf2\$(\d+)\$([0-9a-f]+)$/i);
+  if (!match) return false;
+  const iterations = Math.max(1000, Math.min(600_000, Number(match[1])));
+  const actual = await derivePbkdf2Hex(password, salt, iterations);
+  return actual === match[2].toLowerCase();
 }
 
 // Generate base64url signed HMAC token
@@ -174,7 +210,7 @@ export async function authMiddleware(
   }
 
   const token = resolved.token;
-  const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+  const secret = resolveJwtSecret(c.env);
   const payload = await verifyToken<{
     id: string;
     username: string;
@@ -213,7 +249,7 @@ export async function optionalAuthMiddleware(
 ) {
   const resolved = resolveRequestToken(c);
   if (resolved) {
-    const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
+    const secret = resolveJwtSecret(c.env);
     const payload = await verifyToken<{
       id: string;
       username: string;

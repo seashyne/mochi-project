@@ -16,6 +16,8 @@ export const M21_M26_GLOBALS: Completion[] = [
   { label: 'typeof', type: 'function', detail: 'typeof(val) -> string', info: 'Luau type inspector returning Vector3, CFrame, Color3, Instance, etc.' }
 ];
 
+const waitForChild: Completion = { label: 'WaitForChild', type: 'method', detail: '(name, [timeout]) -> Node?', info: 'Resolves child instance by name.' };
+
 export const M21_M26_NODE_MEMBERS: Completion[] = [
   { label: 'Transparency', type: 'property', detail: 'number (0..1)', info: 'Surface opacity from 0 (opaque) to 1 (invisible).' },
   { label: 'CanCollide', type: 'property', detail: 'boolean', info: 'Whether physical collisions are enabled for this part.' },
@@ -28,7 +30,7 @@ export const M21_M26_NODE_MEMBERS: Completion[] = [
   { label: 'GetChildren', type: 'method', detail: '() -> {Node}', info: 'Returns array of direct child instances.' },
   { label: 'GetDescendants', type: 'method', detail: '() -> {Node}', info: 'Returns array of all descendant instances.' },
   { label: 'FindFirstChildOfClass', type: 'method', detail: '(className) -> Node', info: 'Finds first direct child matching class.' },
-  { label: 'WaitForChild', type: 'method', detail: '(name) -> Node', info: 'Resolves child instance by name.' },
+  waitForChild,
   { label: 'Triggered', type: 'property', detail: 'Signal(player)', info: 'ProximityPrompt signal fired when interaction completes.' },
   { label: 'FireServer', type: 'method', detail: '(...)', info: 'Sends payload from client to server on a RemoteEvent.' },
   { label: 'InvokeServer', type: 'method', detail: '(...) -> result', info: 'Yields coroutine and invokes server RemoteFunction.' },
@@ -42,6 +44,7 @@ export const M21_M26_SERVICE_MEMBERS: Record<string, Completion[]> = {
     { label: 'GetService', type: 'method', detail: '(serviceName) -> Service', info: 'Resolves Workspace, ReplicatedStorage, Lighting, CollectionService, UserInputService, etc.' }
   ],
   workspace: [
+    waitForChild,
     { label: 'CurrentCamera', type: 'property', detail: 'CameraProxy', info: 'Active viewport camera with CameraType, CFrame, FieldOfView, and ray helpers.' },
     { label: 'Terrain', type: 'property', detail: 'TerrainProxy', info: 'Live voxel terrain service: FillBall, FillBlock, GenerateBiome, SetWaterLevel, GetMaterialAt.' },
     { label: 'Raycast', type: 'method', detail: '(origin, dir, [params]) -> RaycastResult', info: 'Casts a 3D physics ray with optional RaycastParams filtering.' }
@@ -60,6 +63,7 @@ export const M21_M26_SERVICE_MEMBERS: Record<string, Completion[]> = {
     { label: 'CarveTunnel', type: 'method', detail: '(startPos, endPos, radius)', info: 'Carves a 3D walkthrough tunnel between two 3D points through terrain.' }
   ],
   world: [
+    waitForChild,
     { label: 'Raycast', type: 'method', detail: '(origin, dir, [params]) -> RaycastResult', info: 'Casts a 3D physics ray with optional RaycastParams filtering.' },
     { label: 'playSound', type: 'method', detail: '(soundId, [position])', info: 'Plays spatial or global sound effect.' },
     { label: 'createPart', type: 'method', detail: '(props) -> LiveNode', info: 'Spawns a runtime 3D part in the world.' }

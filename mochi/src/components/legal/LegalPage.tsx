@@ -163,7 +163,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
                 type="checkbox"
                 defaultChecked={label === L.privacyChoicesEssential}
                 disabled={label === L.privacyChoicesEssential}
-                className="h-4 w-4 accent-[#00a2ff]"
+                className="h-4 w-4 accent-tone-accent"
               />
             </label>
           ))}

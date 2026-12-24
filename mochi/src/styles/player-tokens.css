@@ -1,0 +1,176 @@
+/*
+ * Mochi Player Design Tokens & Modern Minimal HUD Skin
+ * Single theming layer for every Player surface: in-game HUD, dialogs,
+ * overlays and touch controls. Derives all values from the semantic
+ * --mochi-* tokens every theme preset already declares, so switching
+ * any Theme Pack (dark or light) restyles the whole player at once.
+ * Loaded after theme-presets.css so preset blocks always win underneath.
+ */
+
+:root {
+  /* Derived surfaces: quiet graphite glass, no hardcoded hex. */
+  --player-hud-bg: color-mix(in oklab, var(--mochi-surface) 88%, transparent);
+  --player-hud-border: var(--mochi-border-light);
+  --player-hud-text: var(--mochi-text);
+  --player-hud-text-muted: var(--mochi-text-muted);
+
+  /* Accent: one calm accent per theme, never neon. */
+  --player-accent: var(--mochi-blue);
+  --player-accent-soft: color-mix(in oklab, var(--mochi-blue) 16%, transparent);
+  --player-on-accent: var(--mochi-on-accent, #ffffff);
+
+  /* Elevated surfaces: menus, dialogs, drawers. */
+  --player-dialog-surface: color-mix(in oklab, var(--mochi-panel) 96%, transparent);
+  --player-dialog-border: var(--mochi-border-light);
+  --player-dialog-text: var(--mochi-text);
+  --player-dialog-text-sub: var(--mochi-text-sub);
+  --player-drawer-surface: color-mix(in oklab, var(--mochi-surface) 97%, transparent);
+  --player-drawer-border: var(--mochi-border-light);
+  --player-scrim: color-mix(in oklab, var(--mochi-bg) 72%, transparent);
+
+  /* Focus & state. */
+  --player-focus-ring: 0 0 0 2px color-mix(in oklab, var(--mochi-blue) 55%, transparent);
+  --player-hover: color-mix(in oklab, var(--mochi-text) 8%, transparent);
+  --player-hover-strong: color-mix(in oklab, var(--mochi-text) 14%, transparent);
+  --player-active: color-mix(in oklab, var(--mochi-blue) 24%, transparent);
+
+  /* Touch target floor for every mochi-hud-btn. Declared on :root so buttons
+   * rendered outside .mochi-player-shell (in-game drawer, portal dialogs) keep
+   * the 32/44px minimum too. */
+  --player-target-size: 32px;
+
+  /* Shape & elevation: soft 12-16px radii, layered quiet shadows. */
+  --player-radius-sm: 10px;
+  --player-radius-md: 12px;
+  --player-radius-lg: 16px;
+  --player-shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --player-shadow-dialog: 0 36px 104px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --player-blur: 18px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --player-target-size: 44px;
+  }
+}
+
+/* Light themes lift the glass surfaces so HUD stays readable on bright keys. */
+html.light {
+  --player-hud-bg: color-mix(in oklab, var(--mochi-surface) 92%, transparent);
+  --player-dialog-surface: color-mix(in oklab, var(--mochi-panel) 97%, transparent);
+  --player-drawer-surface: color-mix(in oklab, var(--mochi-surface) 98%, transparent);
+  --player-scrim: color-mix(in oklab, var(--mochi-bg) 62%, transparent);
+  --player-shadow-float: 0 12px 32px -14px rgba(15, 23, 42, 0.28);
+  --player-shadow-dialog: 0 36px 104px -24px rgba(15, 23, 42, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --player-focus-ring: 0 0 0 2px color-mix(in oklab, var(--mochi-blue) 45%, transparent);
+}
+
+/* Modern minimal HUD pills: flat token surfaces, hairline borders. */
+.mochi-hud-pill {
+  background: var(--player-hud-bg);
+  backdrop-filter: blur(var(--player-blur)) saturate(1.25);
+  -webkit-backdrop-filter: blur(var(--player-blur)) saturate(1.25);
+  border: 1px solid var(--player-hud-border);
+  box-shadow: var(--player-shadow-float);
+}
+
+.mochi-hud-btn {
+  min-block-size: var(--player-target-size);
+  min-inline-size: var(--player-target-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: var(--player-radius-sm);
+  transition: background-color var(--mochi-dur-fast) var(--mochi-ease-out), color var(--mochi-dur-fast) var(--mochi-ease-out), border-color var(--mochi-dur-fast) var(--mochi-ease-out), transform var(--mochi-dur-fast) var(--mochi-ease-out);
+}
+
+.mochi-hud-btn:active {
+  transform: scale(0.96);
+}
+
+.mochi-hud-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--player-focus-ring);
+}
+
+.mochi-hud-accent-text {
+  color: var(--player-accent);
+}
+
+.mochi-hud-accent-btn {
+  background: var(--mochi-btn-gradient);
+  color: var(--player-on-accent);
+}
+
+.mochi-hud-active-pill {
+  box-shadow: var(--player-focus-ring);
+}
+
+.mochi-hud-scale-compact {
+  --player-target-size: 28px;
+}
+
+.mochi-hud-scale-large {
+  --player-target-size: 38px;
+}
+
+/* Player dialog skin: calm elevated surface, token-only colours. */
+.mochi-dialog-surface {
+  background: var(--player-dialog-surface);
+  backdrop-filter: blur(var(--player-blur));
+  -webkit-backdrop-filter: blur(var(--player-blur));
+  border: 1px solid var(--player-dialog-border);
+  color: var(--player-dialog-text);
+  box-shadow: var(--player-shadow-dialog);
+}
+
+.mochi-dialog-backdrop {
+  background: var(--player-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Drawer (mobile Esc-menu sidebar) skin. */
+.mochi-drawer-surface {
+  background: var(--player-drawer-surface);
+  color: var(--player-hud-text);
+  border-inline-end: 1px solid var(--player-drawer-border);
+  box-shadow: var(--player-shadow-dialog);
+}
+
+.mochi-drawer-backdrop {
+  background: var(--player-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Shared in-game text & hover utilities so components stay class-only. */
+.mochi-hud-text {
+  color: var(--player-hud-text);
+}
+
+.mochi-hud-text-sub {
+  color: var(--player-hud-text-muted);
+}
+
+.mochi-hud-hover {
+  transition: background-color var(--mochi-dur-fast) var(--mochi-ease-out), color var(--mochi-dur-fast) var(--mochi-ease-out);
+}
+
+.mochi-hud-hover:hover {
+  background: var(--player-hover);
+}
+
+.mochi-hud-hover-strong:hover {
+  background: var(--player-hover-strong);
+}
+
+/* Variant forms for the shared HUD classes (Tailwind does not emit these). */
+.hover\:mochi-hud-text:hover {
+  color: var(--player-hud-text);
+}
+
+.group:hover .group-hover\:mochi-hud-accent-text {
+  color: var(--player-accent);
+}

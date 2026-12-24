@@ -3,12 +3,25 @@
 
 import * as THREE from 'three';
 import { buildHumanoidAvatar, type HumanoidAvatarInstance } from '../avatar/avatarBuilder';
+import { applyAppearance, type AppliedLayers } from '../avatar/assetRenderer';
+import { stepCharacterLocomotion } from '../avatar/avatarLocomotion';
+import type { AvatarAssetDescriptor } from '../../api/avatarAssetsTypes';
 import { CharacterPhysicsController, PhysicsWorld, RigidBody } from '../physics';
+import { createPlayerRigidBody, PLAYER_RADIUS } from './playerBody';
 import type { BackpackRuntime } from './backpackRuntime';
 import type { SeatRuntime } from './seatRuntime';
 import { RuntimePlayerHandle, RuntimeVec3 } from './types';
 
 export const PLAYER_BODY_ID = 'playtest_player';
+
+const MOVEMENT_KEYS: Readonly<Record<string, string>> = {
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', Space: ' ',
+  ShiftLeft: 'shiftleft', ShiftRight: 'shiftright'
+};
+
+function gameplayKey(event: KeyboardEvent): string {
+  return MOVEMENT_KEYS[event.code] ?? event.key.toLowerCase();
+}
 
 export class PlaytestPlayer implements RuntimePlayerHandle {
   readonly id = PLAYER_BODY_ID;
@@ -24,26 +37,27 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   private jumpQueued = false;
   private spawn: RuntimeVec3;
   private backpackRef: BackpackRuntime | null = null;
+  private readonly layers: AppliedLayers | null;
 
-  constructor(physics: PhysicsWorld, scene: THREE.Scene, spawn: RuntimeVec3, name = 'Creator') {
+  constructor(
+    physics: PhysicsWorld,
+    scene: THREE.Scene,
+    spawn: RuntimeVec3,
+    name = 'Creator',
+    descriptors: AvatarAssetDescriptor[] = []
+  ) {
     this.name = name;
     this.spawn = { ...spawn };
-    this.body = new RigidBody({
-      id: PLAYER_BODY_ID,
-      type: 'dynamic',
-      position: { x: spawn.x, y: spawn.y + 1, z: spawn.z },
-      shape: { type: 'sphere', radius: 0.5 },
-      material: { friction: 0.35, restitution: 0 },
-      userData: { isPlayer: true }
-    });
+    this.body = createPlayerRigidBody(PLAYER_BODY_ID, { ...spawn, y: spawn.y + 1 });
     physics.addBody(this.body);
     this.controller = new CharacterPhysicsController(this.body, physics);
     this.controller.setSpawnPoint({ x: spawn.x, y: spawn.y + 1, z: spawn.z });
 
     this.avatar = buildHumanoidAvatar();
+    this.layers = descriptors.length > 0 ? applyAppearance(this.avatar, descriptors) : null;
     this.mesh = new THREE.Group();
     this.avatar.root.scale.setScalar(0.75);
-    this.avatar.root.position.set(0, -0.5, 0);
+    this.avatar.root.position.set(0, -PLAYER_RADIUS, 0);
     this.mesh.add(this.avatar.root);
     this.mesh.position.set(spawn.x, spawn.y + 1, spawn.z);
     scene.add(this.mesh);
@@ -73,6 +87,13 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     this.body.setVelocity(0, 0, 0);
     this.body.updateAABB();
     this.mesh.position.set(x, y, z);
+  }
+
+  moveSwept(dx: number, dy: number, dz: number): number {
+    const fraction = this.controller.moveSwept(dx, dy, dz);
+    const p = this.body.position;
+    this.mesh.position.set(p.x, p.y, p.z);
+    return fraction;
   }
 
   setVelocity(x: number, y: number, z: number): void {
@@ -147,30 +168,31 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     };
   }
 
-  update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
-    const forward =
-      (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) -
-      (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
-    const strafe =
-      (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) -
-      (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
+  private lastSeated = false;
 
-    const seated = Boolean(
-      seats?.stepSeatedFrame(dt, { x: strafe, y: forward }, this.jumpQueued, this.controller, null)
-    );
+  stepInput(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
+    const axes = this.getMoveAxes();
+    const seated = Boolean(seats?.stepSeatedFrame(dt, axes, this.jumpQueued, this.controller, null));
+    this.lastSeated = seated;
     if (!seated) {
-      this.controller.update({ x: strafe, y: forward }, this.jumpQueued, this.keys.has('shift'), dt, cameraYaw);
+      const sprint = this.keys.has('shiftleft') || this.keys.has('shiftright') || this.keys.has('shift');
+      this.controller.update(axes, this.jumpQueued, sprint, dt, cameraYaw);
     }
     this.jumpQueued = false;
+  }
 
-    const p = this.controller.getPosition();
+  syncVisual(dt: number, p = this.controller.getPosition()): void {
     this.mesh.position.set(p.x, p.y, p.z);
-    this.mesh.rotation.y = this.controller.getFacingAngle();
-    if (!seated) {
-      const horizSpeed = Math.hypot(this.body.velocity.x, this.body.velocity.z);
-      if (Math.abs(this.body.velocity.y) > 2.0) this.avatar.setJumpPose(true);
-      else this.avatar.stepWalkCycle(horizSpeed, dt);
-    }
+    const targetYaw = this.controller.getFacingAngle();
+    let diff = ((targetYaw - this.mesh.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    this.mesh.rotation.y += diff * (1 - Math.exp(-16 * Math.min(Math.max(dt, 0.001), 0.05)));
+    stepCharacterLocomotion(this.avatar, this.controller, dt, this.lastSeated);
+  }
+
+  update(dt: number, cameraYaw: number, seats?: SeatRuntime | null): void {
+    this.stepInput(dt, cameraYaw, seats);
+    this.syncVisual(dt);
   }
 
   dispose(): void {
@@ -181,6 +203,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     }
     this.keys.clear();
     this.backpackRef = null;
+    this.layers?.dispose();
     this.avatar.dispose();
     this.mesh.removeFromParent();
   }
@@ -190,7 +213,7 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable) {
       return;
     }
-    const key = event.key.toLowerCase();
+    const key = gameplayKey(event);
     if (key === ' ' || key.startsWith('arrow')) event.preventDefault();
     if (key === ' ' && !this.keys.has(' ')) this.jumpQueued = true;
     if (this.backpackRef && key >= '1' && key <= '9') this.backpackRef.equipSlot(Number(key) - 1);
@@ -200,6 +223,6 @@ export class PlaytestPlayer implements RuntimePlayerHandle {
   };
 
   private handleKeyUp = (event: KeyboardEvent): void => {
-    this.keys.delete(event.key.toLowerCase());
+    this.keys.delete(gameplayKey(event));
   };
 }

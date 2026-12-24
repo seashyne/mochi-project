@@ -3,73 +3,73 @@
 @tailwind utilities;
 
 /*
- * Mochi Dark Minimalist Gaming Design System
- * Single Tailwind CSS entrypoint defining semantic CSS custom properties,
- * frosted glassmorphism panels, neon bloom surfaces, and thin custom scrollbars.
+ * Mochi Modern Gaming Clean Design System
+ * Neutral charcoal/obsidian elevation hierarchy with crisp contrast,
+ * unified Thai/Latin typography, and token-driven surface primitives.
  */
 :root,
 .dark {
-  --mochi-bg: #090b10;
-  --mochi-surface: #10141c;
-  --mochi-panel: #141a24;
-  --mochi-sidebar: #0c0f15;
-  --mochi-topbar: #0c0f15;
-  --mochi-card: #171e29;
-  --mochi-card-hover: #1d2632;
-  --mochi-elevated: #1e2632;
-  --mochi-border: rgba(255, 255, 255, 0.07);
-  --mochi-border-light: rgba(255, 255, 255, 0.14);
-  --mochi-glow-cyan: rgba(122, 162, 247, 0.22);
-  --mochi-glow-indigo: rgba(139, 124, 246, 0.20);
-  --mochi-glow-emerald: rgba(52, 211, 153, 0.18);
-  --mochi-text: #e4e8f0;
-  --mochi-text-sub: #b9c1d0;
-  --mochi-text-muted: #8d96a8;
-  --mochi-blue: #6f9ef5;
-  --mochi-blue-hover: #8db4ff;
-  --mochi-green: #10b981;
+  --mochi-bg: #111214;
+  --mochi-surface: #191b1f;
+  --mochi-panel: #1d1f24;
+  --mochi-sidebar: #16171a;
+  --mochi-topbar: rgba(17, 18, 20, 0.90);
+  --mochi-card: #23262c;
+  --mochi-card-hover: #2b2e36;
+  --mochi-elevated: #282b33;
+  --mochi-border: rgba(255, 255, 255, 0.08);
+  --mochi-border-light: rgba(255, 255, 255, 0.16);
+  --mochi-glow-cyan: rgba(59, 130, 246, 0.22);
+  --mochi-glow-indigo: rgba(99, 102, 241, 0.14);
+  --mochi-glow-emerald: rgba(34, 197, 94, 0.20);
+  --mochi-text: #f2f3f5;
+  --mochi-text-sub: #b5bac1;
+  --mochi-text-muted: #828791;
+  --mochi-blue: #3b82f6;
+  --mochi-blue-hover: #60a5fa;
+  --mochi-green: #22c55e;
   --mochi-gold: #f59e0b;
   --mochi-radius-sm: 8px;
   --mochi-radius-md: 12px;
   --mochi-radius-lg: 16px;
 
-  /* Studio dark theme tokens */
-  --studio-bg: #1e1e24;
-  --studio-surface: #222228;
-  --studio-panel: #25252b;
-  --studio-ribbon: #282830;
-  --studio-card: #2a2a32;
-  --studio-border: #363640;
-  --studio-muted: #a0a0ab;
-  --studio-text: #ededf2;
-  --studio-accent: #00a2ff;
+  /* Studio dark theme tokens (synced with src/styles/studio-theme.css) */
+  --studio-bg: #111214;
+  --studio-surface: #191b1f;
+  --studio-panel: #1d1f24;
+  --studio-ribbon: #16171a;
+  --studio-card: #262930;
+  --studio-border: #30333c;
+  --studio-muted: #a0a5b0;
+  --studio-text: #f2f3f5;
+  --studio-accent: #3b82f6;
 }
 
 html.light,
 .light {
-  --mochi-bg: #f4f6f9;
-  --mochi-surface: #fbfcfe;
+  --mochi-bg: #f3f4f6;
+  --mochi-surface: #f8f9fb;
   --mochi-panel: #ffffff;
-  --mochi-sidebar: #eef2f7;
-  --mochi-topbar: #ffffff;
+  --mochi-sidebar: #ebedf0;
+  --mochi-topbar: rgba(255, 255, 255, 0.92);
   --mochi-card: #ffffff;
-  --mochi-card-hover: #f7f9fc;
+  --mochi-card-hover: #f3f5f8;
   --mochi-elevated: #ffffff;
-  --mochi-border: rgba(31, 39, 54, 0.10);
-  --mochi-border-light: rgba(31, 39, 54, 0.18);
+  --mochi-border: rgba(17, 19, 24, 0.09);
+  --mochi-border-light: rgba(17, 19, 24, 0.17);
 
-  --mochi-glow-cyan: rgba(63, 116, 201, 0.16);
-  --mochi-glow-indigo: rgba(99, 102, 241, 0.14);
-  --mochi-glow-emerald: rgba(5, 150, 105, 0.14);
+  --mochi-glow-cyan: rgba(37, 99, 235, 0.15);
+  --mochi-glow-indigo: rgba(79, 70, 229, 0.10);
+  --mochi-glow-emerald: rgba(22, 163, 74, 0.15);
 
-  --mochi-text: #1f2736;
-  --mochi-text-sub: #47536a;
-  --mochi-text-muted: #6b768c;
+  --mochi-text: #111318;
+  --mochi-text-sub: #4b5262;
+  --mochi-text-muted: #687082;
 
-  --mochi-blue: #3f74c9;
-  --mochi-blue-hover: #3261ad;
-  --mochi-green: #059669;
-  --mochi-gold: #b98419;
+  --mochi-blue: #2563eb;
+  --mochi-blue-hover: #1d4ed8;
+  --mochi-green: #16a34a;
+  --mochi-gold: #d97706;
 
   --mochi-radius-sm: 8px;
   --mochi-radius-md: 12px;
@@ -82,7 +82,8 @@ body {
   padding: 0;
   background-color: var(--mochi-bg);
   color: var(--mochi-text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'IBM Plex Sans Thai', sans-serif;
+  font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -90,45 +91,46 @@ body {
   -webkit-touch-callout: none;
 }
 
-/* Translucent frosted glass panel inspired by Linear, Riot Client, and Steam */
-.mochi-glass-panel {
-  background: var(--mochi-panel);
-  background: color-mix(in oklab, var(--mochi-panel) 94%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--mochi-border);
-  box-shadow: 0 16px 38px -20px rgba(0, 0, 0, 0.68), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+.mochi-wordmark {
+  font-family: 'Mitr', 'IBM Plex Sans Thai', sans-serif;
+  font-weight: 600;
 }
 
-/* Interactive gaming card with smooth vertical lift and theme-reactive border bloom */
+/* Elevated panel surface */
+.mochi-glass-panel {
+  background: var(--mochi-panel);
+  border: 1px solid var(--mochi-border);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.58), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Interactive gaming card with crisp elevation & accent border on hover */
 .mochi-card-glow {
   background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
-  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.62), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.55);
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    background-color 220ms ease;
+    transform var(--mochi-dur-base, 180ms) var(--mochi-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--mochi-dur-fast, 120ms) ease,
+    box-shadow var(--mochi-dur-base, 180ms) ease,
+    background-color var(--mochi-dur-fast, 120ms) ease;
   will-change: transform;
 }
 
 .mochi-card-glow:hover {
-  transform: translateY(-3px);
-  border-color: var(--mochi-blue);
-  border-color: color-mix(in oklab, var(--mochi-blue) 45%, transparent);
+  transform: translateY(-2px);
+  background: var(--mochi-card-hover);
+  border-color: color-mix(in oklab, var(--mochi-blue) 50%, transparent);
   box-shadow:
-    0 18px 36px -18px rgba(0, 0, 0, 0.7),
-    0 0 20px -8px var(--mochi-glow-cyan),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    0 16px 32px -14px rgba(0, 0, 0, 0.65),
+    0 0 0 1px color-mix(in oklab, var(--mochi-blue) 22%, transparent);
 }
 
-/* Crisp theme-aware form control with a calm focus ring */
+/* Crisp recessed form control with clear focus ring */
 .mochi-input {
-  background-color: var(--mochi-surface);
+  background-color: var(--mochi-bg);
   border: 1px solid var(--mochi-border-light);
   color: var(--mochi-text);
-  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  transition: border-color var(--mochi-dur-fast, 120ms) ease, box-shadow var(--mochi-dur-fast, 120ms) ease, background-color var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-input::placeholder {
@@ -137,74 +139,72 @@ body {
 
 .mochi-input:focus {
   outline: none;
-  background-color: var(--mochi-elevated);
+  background-color: var(--mochi-surface);
   border-color: var(--mochi-blue);
   box-shadow: 0 0 0 3px var(--mochi-glow-cyan);
 }
 
-/* Primary action button adapting smoothly to every unlocked Theme Pack */
+/* Primary action button: high-contrast, confident CTA adapting to active Theme Pack */
 .mochi-btn-primary {
-  background: var(--mochi-btn-gradient, linear-gradient(135deg, #5b8def 0%, #4672cc 54%, #6d5fd6 100%));
+  background: var(--mochi-btn-gradient, linear-gradient(180deg, #3b82f6 0%, #2563eb 100%));
   color: var(--mochi-on-accent, #ffffff);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 8px 20px -10px var(--mochi-glow-cyan), inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
-  transition: transform 160ms ease, box-shadow 180ms ease, filter 180ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--mochi-blue) 55%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+  transition: transform var(--mochi-dur-fast, 120ms) ease, box-shadow var(--mochi-dur-fast, 120ms) ease, filter var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.07);
   transform: translateY(-1px);
-  box-shadow: 0 12px 26px -10px var(--mochi-glow-cyan), inset 0 1px 0 0 rgba(255, 255, 255, 0.26);
+  box-shadow: 0 8px 20px -6px color-mix(in oklab, var(--mochi-blue) 62%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
 }
 
 .mochi-btn-primary:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.98);
 }
 
-/* Secondary translucent glass button */
+/* Secondary elevated control button */
 .mochi-btn-secondary {
   background: var(--mochi-card);
   color: var(--mochi-text);
   border: 1px solid var(--mochi-border-light);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  transition: background-color var(--mochi-dur-fast, 120ms) ease, border-color var(--mochi-dur-fast, 120ms) ease, color var(--mochi-dur-fast, 120ms) ease;
 }
 
 .mochi-btn-secondary:hover:not(:disabled) {
   background: var(--mochi-card-hover);
-  border-color: var(--mochi-blue);
+  border-color: color-mix(in oklab, var(--mochi-blue) 55%, transparent);
 }
 
-/* Cosmic radial ambient mesh backdrop using active theme glow tokens */
+/* Clean subtle top atmospheric wash (no murky dual-blob haze) */
 .mochi-ambient-mesh {
   background-color: var(--mochi-bg);
   background-image:
-    radial-gradient(ellipse 68% 54% at 18% 12%, var(--mochi-glow-cyan) 0%, transparent 65%),
-    radial-gradient(ellipse 58% 50% at 84% 24%, var(--mochi-glow-indigo) 0%, transparent 68%);
+    radial-gradient(ellipse 80% 42% at 50% -8%, color-mix(in oklab, var(--mochi-blue) 10%, transparent) 0%, transparent 72%);
 }
 
-/* Avatar frame and presence badge helper utilities */
+/* Avatar frame and presence badge helpers */
 .mochi-avatar-frame {
-  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.55);
 }
 
 .mochi-presence-badge {
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
 }
 
 /* Legacy WebKit scrollbar fallback scoped strictly when scrollbar-color is unsupported */
 @supports not (scrollbar-color: auto) {
   ::-webkit-scrollbar {
-    height: 6px;
-    width: 6px;
+    height: 7px;
+    width: 7px;
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--mochi-scrollbar-track, rgba(9, 11, 16, 0.35));
+    background: var(--mochi-scrollbar-track, transparent);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--mochi-scrollbar-thumb, rgba(255, 255, 255, 0.12));
+    background: var(--mochi-scrollbar-thumb, rgba(255, 255, 255, 0.16));
     border-radius: 9999px;
   }
 
@@ -224,21 +224,21 @@ html.light .mochi-glass-panel,
 .light .mochi-glass-panel {
   background: var(--mochi-panel);
   border: 1px solid var(--mochi-border);
-  box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 28px -10px rgba(17, 19, 24, 0.08);
 }
 
 html.light .mochi-card-glow,
 .light .mochi-card-glow {
   background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 2px 10px -2px rgba(17, 19, 24, 0.06);
 }
 
 html.light .mochi-card-glow:hover,
 .light .mochi-card-glow:hover {
-  transform: translateY(-3px);
-  border-color: var(--mochi-blue);
-  box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.12), 0 0 18px -4px var(--mochi-glow-cyan);
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--mochi-blue) 55%, transparent);
+  box-shadow: 0 12px 26px -8px rgba(17, 19, 24, 0.12);
 }
 
 html.light .mochi-input,
@@ -257,7 +257,7 @@ html.light .mochi-input:focus,
 
 html.light .mochi-btn-secondary,
 .light .mochi-btn-secondary {
-  background: var(--mochi-surface);
+  background: var(--mochi-card);
   color: var(--mochi-text);
   border: 1px solid var(--mochi-border-light);
 }
@@ -268,29 +268,21 @@ html.light .mochi-btn-secondary:hover:not(:disabled),
   border-color: var(--mochi-blue);
 }
 
-html.light .mochi-ambient-mesh,
-.light .mochi-ambient-mesh {
-  background-color: var(--mochi-bg);
-  background-image:
-    radial-gradient(ellipse 68% 54% at 18% 12%, var(--mochi-glow-cyan) 0%, transparent 65%),
-    radial-gradient(ellipse 58% 50% at 84% 24%, var(--mochi-glow-indigo) 0%, transparent 68%);
-}
-
 html.light .bg-mochi-grid,
 .light .bg-mochi-grid {
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(17, 19, 24, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 19, 24, 0.05) 1px, transparent 1px);
 }
 
 html.light ::-webkit-scrollbar-track {
-  background: rgba(241, 245, 249, 0.8);
+  background: transparent;
 }
 
 html.light ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.2);
+  background: rgba(17, 19, 24, 0.2);
 }
 
 html.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(2, 132, 199, 0.5);
+  background: var(--mochi-blue);
 }

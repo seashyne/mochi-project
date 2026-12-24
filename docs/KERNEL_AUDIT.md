@@ -138,3 +138,95 @@ than that loses by moving. The working test:
   vector length, a dot product.
 - **Measure it** either way. Three of the ten paths above went the wrong direction,
   and none of them were obvious before timing.
+
+## Convex CCD
+
+Run `cd mochi && npx vitest run tests/physics_ccd.test.ts --reporter=verbose`.
+On this Linux host, 10,000 sphere casts into a rotated thin box after 500
+warmups took 38.80 ms in TypeScript and 12.96 ms through WASM including
+packing. This measures one contact query, not whole-frame throughput.
+PhysicsWorld uses convex_cast for swept candidates whenever the kernel is
+loaded. Its 36-double scratch record holds two shapes and one impact result.
+The real-time loop stays in process on desktop and web. The fallback mirrors
+support mapping, simplex reduction and conservative advancement. Auto mode
+activates at one quarter of the moving collider's inner radius per substep,
+including a bound on angular travel. Use world.ccdMode = 'always' for slow
+grazing contacts or 'off' for the discrete path.
+Each mover pauses independently after 32 impact groups per substep.
+Rotating contacts use local surface speeds and scalar inverse inertia.
+A stationary pivot hitting fixed scenery without bounce loses only its
+blocked rotation. The event response stays inline in TypeScript, with
+convex casts in WASM. Platform carry uses PhysicsWorld.moveSwept against
+a snapshot and queues touch events for the next step.
+
+## Joint corrections and flush starts
+
+After each joint solve, CCD checks the net change from the integrated pose
+to the solver's target. The TypeScript coordinator reuses the existing
+continuous solver on temporary poses with zero friction and restitution.
+It copies back positions only, preserving joint damping, tick interpolation
+and actual momentum. Trigger crossings join the current tick. Auto mode
+skips the extra sweep if every correction stays below the normal threshold.
+Direct teleports and intermediate solver iterations do not trace a path.
+
+The convex cast rechecks face normals at a near-zero starting gap so a
+second pull against the same plate still detects contact. Reproduce with
+`cd mochi && npx vitest run tests/physics_face_contact.test.ts --reporter=verbose`.
+For 10,000 off-centre sphere casts starting flush against a thin box, the
+median of five samples after 500 warmups was 15.48 ms in TypeScript and
+6.31 ms through WASM including packing. These figures cover the cast only.
+
+## Terrain Editor 26.1.30
+
+Run `cd mochi && npx vitest run tests/studio_terrain_editor.test.ts --reporter=verbose`.
+On the Linux x64 development machine, Node 26.13.1, 15 warm-ups and 100 timed calls
+on a 64 × 64 grid produced these mean times in milliseconds.
+
+| Operation | WASM | TypeScript |
+| --- | ---: | ---: |
+| Convert RGBA height and material maps, including buffer copies | 0.067 | 0.128 |
+| Mix two packed biomes, including buffer copies | 0.028 | 0.082 |
+| Box smooth, radius 32, 80% strength, including RLE | 0.201 | 0.257 |
+
+The raw box brush took 0.188 ms through the scratch arena. Real-time editing
+uses the existing in-process brush ABI in web and desktop. Import and blend
+use safe Tokio workers and Rayon on desktop, with WASM and TS fallback.
+The figures exclude image decoding, IPC, WebGL rendering and mesh rebuilds.
+A user-triggered 90 degree region rotation with merge and RLE took 0.338 ms.
+This bounded clipboard operation stays in TypeScript and runs only on Apply.
+Local palette previews use Canvas. Surface grain uses the GPU. No CPU mesh
+pass is added. The kernel build verified 48 required exports at 113,478 bytes.
+
+## Terrain Editor 26.1.31
+
+Run the following commands from the repository root for the comparison.
+
+```sh
+cargo build --release -p mochi-kernel --example terrain_bench --features parallel
+node scripts/benchmark-terrain-pc.mjs
+(cd mochi && npx vitest run tests/terrain_volume.test.ts --reporter=verbose)
+```
+
+On a Linux x64 Core i5-13400F with Chrome 159.0.8154.112, the native Rust
+and browser WASM builds produced 14,736 quads on the same 64 x 64 ramp.
+Both use preallocated input and output arrays. Each number below is the
+median of five means, each with 5 warm-ups and 100 timed calls. The rotation
+samples all 32 vertical cells in each column at 33 degrees about Y.
+
+| CPU operation | Rust with Rayon, ms | WASM in Chrome, ms | Ratio |
+| --- | ---: | ---: | ---: |
+| Surface nets and face emission | 0.4114 | 2.675 | 6.50 |
+| Inverse voxel transform | 0.3310 | 1.302 | 3.93 |
+
+These figures exclude Tauri IPC, object packing, WebGL uploads, drawing and input
+latency. The desktop build uses blocking workers for async mesh and transform
+commands. Interactive edits retain the in-process path. Each bounded brush
+updates 32-bit column masks locally. The nearby-triangle queries, clipboard,
+water overrides and serialized grid assembly remain in TypeScript.
+
+A separate Node 26.13.1 test used a 64 x 64 mountain map and included copies.
+Across 20 calls after 4 warm-ups, meshing took 4.947 ms in WASM and 20.776 ms
+in TS. The full transform took 2.854 ms in WASM and 2.438 ms in TS. The latter
+includes decoding, rotation, merging and re-encoding. Recheck total latency
+with larger editable regions before attributing a UI speedup to the kernel.
+The packaged physics WASM has 50 verified exports and occupies 118,368 bytes.

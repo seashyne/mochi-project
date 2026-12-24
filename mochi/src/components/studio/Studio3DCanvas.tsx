@@ -5,7 +5,7 @@ import { StudioScene, SelectionCallback, TransformCallback, TransformSetCallback
 import { GizmoMode, GizmoSpace, DEFAULT_SNAP_CONFIG, GizmoSnapConfig } from '../../engine/studio/transformGizmo';
 import { STARTER_ENVIRONMENT, type EnvironmentState } from '../../engine/environment/environmentTypes';
 import type { ViewPreset } from '../../engine/studio/studioCameraRig';
-import type { TerrainBrush, TerrainData } from '../../engine/studio/advancedTypes';
+import type { TerrainBrush, TerrainData } from '../../engine/terrain/types';
 import type { MapPlacementConfig } from '../../engine/studio/mapPlacement';
 import type { StudioObject, StudioVec3 } from '../../engine/studio/types';
 import { StudioViewportOverlay } from './StudioViewportOverlay';

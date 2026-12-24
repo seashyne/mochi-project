@@ -2,7 +2,8 @@
 
 import type { EnvironmentState } from '../environment/environmentTypes';
 import { ATMOSPHERE_MOOD_PRESETS } from '../environment/atmospherePresets';
-import { generateTerrainBiome, sampleTerrainWorld } from './terrainBiomesAndWater';
+import { generateTerrainBiome } from '../terrain/generation/biomes';
+import { sampleTerrainWorld } from '../terrain/collision/sample';
 import { buildMapKitObjects, getMapKitItem } from './mapKitCatalog';
 import { DEFAULT_CHARACTER_RIG } from './rigTypes';
 import type { StudioObject } from './types';

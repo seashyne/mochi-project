@@ -3,18 +3,10 @@
 // and quick .GLB/.GLTF import so creators can search and drag models directly into the 3D scene.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Box,
-  CheckCircle2,
-  GripVertical,
-  Plus,
-  Search,
-  Trees,
-  UploadCloud,
-  X,
-  Building2,
-  Sparkles
-} from 'lucide-react';
+import { CheckCircle2, Plus, Stamp, UploadCloud } from 'lucide-react';
+import { FavoriteButton, LibraryEmpty, LibraryFilters, useLibrary } from './StudioLibraryControls';
+import { StudioModelPreview } from './StudioModelPreview';
+import { useStudioCopy } from './useStudioCopy';
 import { defaultApiClient } from '@/api/client';
 import { MAP_KIT_CATALOG, type MapKitItem } from '@/engine/studio/mapKitCatalog';
 import type { StudioObject, StudioObjectType } from '@/engine/studio/types';
@@ -35,6 +27,8 @@ export type ModelBrowserCategory = 'all' | 'structure' | 'nature' | 'gameplay' |
 export interface StudioModelsPanelProps {
   token: string | null;
   onAddObject: (type: StudioObjectType, preset?: StudioObject) => void;
+  onPlace?: (payload: StudioDropPayload) => void;
+  stampId?: string;
   onOpenImport?: () => void;
   onActivateStamp?: (kitId: string) => void;
 }
@@ -45,18 +39,9 @@ interface UnifiedModelCard {
   subtitle: string;
   category: Exclude<ModelBrowserCategory, 'all'>;
   partCount: number;
-  previewColor: string;
   verified: boolean;
   payload: StudioDropPayload;
 }
-
-const CATEGORIES: { id: ModelBrowserCategory; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'structure', label: 'Buildings' },
-  { id: 'nature', label: 'Nature' },
-  { id: 'gameplay', label: 'Gameplay' },
-  { id: 'community', label: 'Prefabs' }
-];
 
 function kitToCard(item: MapKitItem): UnifiedModelCard {
   return {
@@ -65,7 +50,6 @@ function kitToCard(item: MapKitItem): UnifiedModelCard {
     subtitle: `${item.parts.length} ${item.parts.length === 1 ? 'part' : 'parts'} - ${item.footprint.x}x${item.footprint.z}`,
     category: item.category,
     partCount: item.parts.length,
-    previewColor: item.previewColor,
     verified: true,
     payload: { kind: 'kit', kitId: item.id, label: item.name }
   };
@@ -73,40 +57,24 @@ function kitToCard(item: MapKitItem): UnifiedModelCard {
 
 function prefabToCard(entry: ToolboxEntry): UnifiedModelCard {
   const children = Array.isArray(entry.payload?.children) ? entry.payload.children.length : 0;
-  const color = typeof entry.payload?.color === 'string' ? entry.payload.color : '#38bdf8';
   return {
     id: `prefab:${entry.id}`,
     name: entry.name,
     subtitle: entry.description,
     category: 'community',
     partCount: children + 1,
-    previewColor: color,
     verified: entry.verified,
     payload: { kind: 'prefab', entry, label: entry.name }
   };
 }
 
-function categoryIcon(cat: UnifiedModelCard['category']): React.ReactNode {
-  switch (cat) {
-    case 'structure':
-      return <Building2 className="w-4 h-4" />;
-    case 'nature':
-      return <Trees className="w-4 h-4" />;
-    case 'gameplay':
-      return <Sparkles className="w-4 h-4" />;
-    case 'community':
-    default:
-      return <Box className="w-4 h-4" />;
-  }
-}
-
 export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
   token,
   onAddObject,
-  onOpenImport
+  onOpenImport, onPlace, onActivateStamp, stampId
 }) => {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<ModelBrowserCategory>('all');
+  const library = useLibrary('models');
+  const t = useStudioCopy();
   const [cloudEntries, setCloudEntries] = useState<ToolboxEntry[]>([]);
   const [localEntries] = useState<ToolboxEntry[]>(() => loadLocalToolboxEntries());
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -130,7 +98,9 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
   }, [token]);
 
   const allModels = useMemo<UnifiedModelCard[]>(() => {
-    const kitCards = MAP_KIT_CATALOG.map(kitToCard);
+    const featured = ['timber_house', 'pine_tree', 'guard_tower', 'bridge_wood', 'jump_pad_pro', 'oak_tree'];
+    const rank = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
+    const kitCards = [...MAP_KIT_CATALOG].sort((a, b) => rank(a.id) - rank(b.id)).map(kitToCard);
     const seen = new Set<string>();
     const prefabCards: UnifiedModelCard[] = [];
     for (const entry of [...localEntries, ...cloudEntries, ...COMMUNITY_STARTER_PREFABS]) {
@@ -138,147 +108,78 @@ export const StudioModelsPanel: React.FC<StudioModelsPanelProps> = ({
       seen.add(entry.id);
       prefabCards.push(prefabToCard(entry));
     }
-    return [...prefabCards, ...kitCards];
+    return [...kitCards, ...prefabCards];
   }, [cloudEntries, localEntries]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return allModels.filter((item) => {
-      if (category !== 'all' && item.category !== category) return false;
-      if (!q) return true;
-      return `${item.name} ${item.subtitle} ${item.category}`.toLowerCase().includes(q);
-    });
-  }, [allModels, query, category]);
+  const groups = {
+    all: t.libraryAll, structure: t.libraryBuildings, nature: t.libraryNature,
+    gameplay: t.libraryGameplay, community: t.libraryPrefabs
+  };
+  const filtered = allModels.filter(card => library.matches(card.id, card.category,
+    `${groups[card.category]} ${card.name} ${card.subtitle}`));
 
   const handleQuickPlace = (card: UnifiedModelCard) => {
-    const res = instantiateDroppedPayload(card.payload, { x: 0, y: 0, z: 0 }, onAddObject);
-    setFeedback(`Placed ${res.label} (${res.count} ${res.count === 1 ? 'part' : 'parts'})`);
+    if (onPlace) onPlace(card.payload);
+    else instantiateDroppedPayload(card.payload, { x: 0, y: 0, z: 0 }, onAddObject);
+    setFeedback(t.libraryAdded.replace('{name}', card.name));
   };
 
   return (
-    <div data-testid="studio-models-panel" className="space-y-2.5 text-studio-text">
-      <div className="flex items-center gap-1.5">
-        <div className="flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg/85">
-          <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
-          <input
-            data-testid="studio-models-search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search 3D models..."
-            className="w-full bg-transparent text-xs text-studio-text placeholder:text-studio-muted/70 focus:outline-none"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear model search"
-              onClick={() => setQuery('')}
-              className="text-studio-muted hover:text-studio-text transition-colors"
-            >
-              <X className="w-3.5 h-3.5" />
+    <div data-testid="studio-models-panel" className="studio-library">
+      <div className="studio-library-header">
+        <LibraryFilters library={library} groups={groups} count={filtered.length}>
+          {onOpenImport && (
+            <button type="button" data-testid="studio-models-import-btn" onClick={onOpenImport}
+              title={t.importModel} className="studio-library-action px-2">
+              <UploadCloud size={14} /> GLB
             </button>
           )}
-        </div>
-        {onOpenImport && (
-          <button
-            type="button"
-            data-testid="studio-models-import-btn"
-            onClick={onOpenImport}
-            title="Import custom .GLB or .GLTF 3D model"
-            className="px-2 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-card/80 hover:bg-studio-card text-xs font-medium text-studio-accent flex items-center gap-1 shrink-0 transition-colors"
-          >
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span>GLB</span>
-          </button>
-        )}
+        </LibraryFilters>
+        <p role="status" className="text-studio-muted">
+          {stampId ? t.libraryStampHelp : feedback || t.libraryModelHelp}
+        </p>
       </div>
-
-      <div className="flex flex-wrap gap-1">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            data-testid={`studio-models-cat-${cat.id}`}
-            onClick={() => setCategory(cat.id)}
-            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
-              category === cat.id
-                ? 'bg-studio-accent/18 text-studio-accent font-semibold'
-                : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between text-[11px] text-studio-muted">
-        <span>Drag onto 3D viewport or click +</span>
-        <span className="tabular-nums">{filtered.length} models</span>
-      </div>
-
-      {feedback && (
-        <div className="px-2.5 py-1.5 rounded-lg bg-studio-accent/12 text-xs text-studio-accent font-medium">
-          {feedback}
-        </div>
-      )}
-
-      {filtered.length === 0 ? (
-        <div className="py-8 text-center text-xs text-studio-muted">
-          No models match &quot;{query}&quot;
-        </div>
-      ) : (
-        <div className="space-y-1.5">
-          {filtered.map((card) => (
-            <div
-              key={card.id}
-              draggable
-              data-testid={`studio-model-card-${card.id}`}
-              onDragStart={(event) => {
-                setStudioDropPayload(event.dataTransfer, card.payload);
-              }}
-              onDragEnd={() => {
-                clearStudioDropPayload();
-              }}
-              className="group p-2 rounded-xl bg-studio-card/75 hover:bg-studio-card flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition-colors"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span
-                  className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-studio-text bg-studio-bg/75"
-                  style={{ boxShadow: `inset 0 -3px 0 ${card.previewColor}` }}
-                >
-                  {categoryIcon(card.category)}
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-semibold text-studio-text group-hover:text-studio-accent truncate transition-colors">
-                      {card.name}
-                    </span>
-                    {card.verified && (
-                      <CheckCircle2 className="w-3 h-3 text-studio-success shrink-0" />
-                    )}
-                  </div>
-                  <div className="text-[11px] text-studio-muted truncate" title={card.subtitle}>
-                    {card.subtitle}
-                  </div>
-                </div>
+      {!filtered.length && <LibraryEmpty reset={library.reset} />}
+      <div className="studio-library-results" data-list={library.list}>
+        {filtered.map(card => {
+          const kitId = card.payload.kind === 'kit' ? card.payload.kitId : null;
+          const active = stampId === kitId;
+          const addLabel = t.libraryAdd + ' ' + card.name;
+          return (
+            <div key={card.id} data-testid={`studio-model-card-${card.id}`}
+              className="studio-library-item" data-active={active} draggable
+              onDragStart={e => setStudioDropPayload(e.dataTransfer, card.payload)}
+              onDragEnd={clearStudioDropPayload} title={card.name + ' · ' + card.subtitle}>
+              <div className="studio-model-thumb">
+                <StudioModelPreview payload={card.payload} />
               </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <GripVertical className="w-3.5 h-3.5 text-studio-muted/50 group-hover:text-studio-muted transition-colors" />
-                <button
-                  type="button"
-                  data-testid={`studio-model-add-${card.id}`}
-                  onClick={() => handleQuickPlace(card)}
-                  title={`Place ${card.name} in scene`}
-                  className="px-2 py-1 rounded-lg bg-studio-accent/18 hover:bg-studio-accent text-studio-accent hover:text-studio-on-accent text-xs font-semibold inline-flex items-center gap-0.5 transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add</span>
+              <FavoriteButton library={library} id={card.id} name={card.name} />
+              <div className="studio-library-name">
+                <strong>{card.name}</strong>
+                {library.list && <span className="text-studio-muted">{card.subtitle}</span>}
+              </div>
+              <div className="studio-model-actions">
+                <span className="flex items-center gap-1 me-auto tabular-nums text-studio-muted">
+                  {card.verified && <CheckCircle2 className="text-studio-success" size={12} />}
+                  {card.partCount}
+                </span>
+                {kitId && onActivateStamp && (
+                  <button type="button" className="studio-library-action" aria-pressed={active}
+                    data-testid={`studio-model-stamp-${kitId}`} onClick={() => onActivateStamp(kitId)}
+                    title={t.libraryStamp} aria-label={t.libraryStamp + ' ' + card.name}>
+                    <Stamp size={15} />
+                  </button>
+                )}
+                <button type="button" data-testid={`studio-model-add-${card.id}`}
+                  className="studio-library-action studio-model-add" title={addLabel} aria-label={addLabel}
+                  onClick={() => handleQuickPlace(card)}>
+                  <Plus size={16} />
                 </button>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 };

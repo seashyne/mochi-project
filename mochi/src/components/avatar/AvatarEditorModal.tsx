@@ -15,11 +15,11 @@ export const AvatarEditorModal: React.FC<AvatarEditorModalProps> = ({ isOpen, on
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07090f]/85 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-tone-bg/85 backdrop-blur-md">
       <div className="mochi-glass-panel rounded-2xl w-full max-w-5xl lg:h-[min(86dvh,46rem)] max-h-[92dvh] overflow-hidden shadow-mochi-glass flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[color:var(--mochi-border)] bg-[var(--mochi-surface)] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#00a2ff]/15 border border-[#00a2ff]/30 flex items-center justify-center text-[#38bdf8] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-tone-accent/15 border border-tone-accent/30 flex items-center justify-center text-tone-hud shrink-0">
               <Shirt className="w-4 h-4" />
             </div>
             <div className="min-w-0">

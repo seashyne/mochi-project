@@ -101,20 +101,23 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
     };
   }, [runId, title]);
 
-  // Forward new session entries into the editor console.
+  // Keep the subscription and seen IDs stable when forwarding a log re-renders StudioPage.
+  const logRef = useRef(onLog);
+  logRef.current = onLog;
+  const hasLog = Boolean(onLog);
   useEffect(() => {
-    if (!session || !onLog) return;
+    if (!session || !hasLog) return;
     const seen = new Set<string>();
     const forward = () => {
       for (const entry of session.getSnapshot().entries) {
         if (seen.has(entry.id)) continue;
         seen.add(entry.id);
-        onLog(LEVEL_MAP[entry.level] ?? 'info', `[play] ${entry.message}`);
+        logRef.current?.(LEVEL_MAP[entry.level] ?? 'info', `[play] ${entry.message}`);
       }
     };
     forward();
     return session.subscribe(forward);
-  }, [session, onLog]);
+  }, [session, hasLog]);
 
   useEffect(() => {
     canvasRef.current?.focus();
@@ -158,9 +161,9 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
         <button
           type="button"
           onClick={onStop}
-          title="Stop the session (Esc)"
+          title="Stop the session (Esc, Shift+F5)"
           aria-label="Stop playtest"
-          className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-studio-danger/20 border border-studio-danger/50 text-[10px] font-mono uppercase tracking-wider text-studio-danger hover:bg-studio-danger/30 transition-colors backdrop-blur-md"
+          className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-studio-danger/20 border border-studio-danger/50 text-[10px] font-mono uppercase tracking-wider text-studio-danger hover:bg-studio-danger/30 transition-studio-transform duration-fast ease-studio-out backdrop-blur-md"
         >
           <Square className="w-3 h-3" />
           Stop
@@ -173,7 +176,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           onClick={() => setShowProfiler((v) => !v)}
           title="Toggle Performance Profiler (F3)"
           aria-label="Toggle performance profiler"
-          className={`p-1.5 rounded-md border transition-colors backdrop-blur-md ${
+          className={`p-1.5 rounded-md border transition-studio-transform duration-fast ease-studio-out backdrop-blur-md ${
             showProfiler
               ? 'bg-studio-accent/20 border-studio-accent text-studio-accent'
               : 'bg-studio-panel/90 border-studio-border text-studio-muted hover:text-studio-text'
@@ -186,7 +189,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           onClick={toggleMute}
           title={isMuted ? 'Unmute' : 'Mute'}
           aria-label={isMuted ? 'Unmute' : 'Mute'}
-          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-colors backdrop-blur-md"
+          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out backdrop-blur-md"
         >
           {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
         </button>
@@ -195,7 +198,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           onClick={respawnPlayer}
           title="Respawn at SpawnLocation"
           aria-label="Respawn character"
-          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-colors backdrop-blur-md"
+          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out backdrop-blur-md"
         >
           <LocateFixed className="w-3.5 h-3.5" />
         </button>
@@ -204,7 +207,7 @@ export const StudioPlaytestStage: React.FC<StudioPlaytestStageProps> = ({ object
           onClick={restart}
           title="Restart session"
           aria-label="Restart session"
-          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-colors backdrop-blur-md"
+          className="p-1.5 rounded-md bg-studio-panel/90 border border-studio-border text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out backdrop-blur-md"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>

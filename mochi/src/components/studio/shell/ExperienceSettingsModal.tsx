@@ -37,6 +37,7 @@ export interface ExperienceSettingsModalProps {
   onReset: () => void;
   onSaveNow?: () => Promise<void>;
   onOpenPublish?: () => void;
+  onOpenAnalytics?: () => void;
 }
 
 const NAV_ITEMS: { id: ExperienceSettingsTab; label: string; desc: string; icon: React.ReactNode }[] = [
@@ -50,7 +51,7 @@ const NAV_ITEMS: { id: ExperienceSettingsTab; label: string; desc: string; icon:
 
 export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = ({
   open, onClose, title, slug, versionNumber, description,
-  settings, onUpdateMeta, onChange, onReset, onSaveNow, onOpenPublish
+  settings, onUpdateMeta, onChange, onReset, onSaveNow, onOpenPublish, onOpenAnalytics
 }) => {
   const studioT = useOptionalI18n()?.t.studio ?? enStudio;
   const titleId = useId();
@@ -138,7 +139,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors"
+            className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out"
           >
             <X className="w-4 h-4" />
           </button>
@@ -158,7 +159,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
                   data-testid={`exp-settings-tab-${item.id}`}
                   aria-pressed={active}
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-start transition-all shrink-0 ${
+                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-start transition-studio-transform duration-fast ease-studio-out shrink-0 ${
                     active
                       ? 'border-studio-accent/55 bg-studio-accent/16 text-studio-text font-semibold shadow-sm'
                       : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -188,7 +189,13 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             {tab === 'world' && <ExpWorldPhysicsTab settings={settings} onChange={onChange} />}
             {tab === 'avatar' && <ExpAvatarCameraTab settings={settings} onChange={onChange} />}
             {tab === 'security' && <ExpSecurityTab settings={settings} onChange={onChange} />}
-            {tab === 'monetization' && <ExpMonetizationTab settings={settings} onChange={onChange} />}
+            {tab === 'monetization' && (
+              <ExpMonetizationTab
+                settings={settings}
+                onChange={onChange}
+                onOpenMonetizationManager={onOpenAnalytics ? () => { onClose(); onOpenAnalytics(); } : undefined}
+              />
+            )}
           </div>
         </div>
 
@@ -196,7 +203,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-border bg-studio-card text-xs font-medium text-studio-muted hover:text-studio-text transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-border bg-studio-card text-xs font-medium text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{studioT.expSettingsResetBtn}</span>
@@ -205,7 +212,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-studio-border bg-studio-card text-xs font-medium text-studio-text hover:bg-studio-card/80 transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-studio-border bg-studio-card text-xs font-medium text-studio-text hover:bg-studio-card/80 transition-studio-transform duration-fast ease-studio-out"
             >
               {studioT.expSettingsCancelBtn}
             </button>
@@ -214,7 +221,7 @@ export const ExperienceSettingsModal: React.FC<ExperienceSettingsModalProps> = (
               data-testid="exp-settings-save-btn"
               disabled={saving}
               onClick={() => void handleSaveAndClose()}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent text-xs font-semibold shadow-sm transition-studio-transform duration-fast ease-studio-out disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? studioT.expSettingsSavingBtn : studioT.expSettingsSaveBtn}</span>

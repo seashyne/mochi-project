@@ -49,33 +49,33 @@ export const NativeUpdateBanner: React.FC<NativeUpdateBannerProps> = ({ initialU
 
   return (
     <div
-      className="w-full px-4 py-1.5 bg-studio-panel border-b border-studio-border text-xs text-studio-text flex items-center justify-between gap-3 shrink-0"
+      className="w-full px-4 py-2 bg-[var(--mochi-panel)] border-b border-[color:var(--mochi-border)] text-xs text-[color:var(--mochi-text)] flex items-center justify-between gap-3 shrink-0"
       data-testid="native-update-banner"
     >
       <div className="flex items-center gap-2 min-w-0 truncate">
-        <span className="font-semibold text-studio-accent">{t.pages.nativeUpdateReady}</span>
-        {update.latestVersion && <span className="font-mono text-studio-muted">v{update.latestVersion}</span>}
-        {update.sha256 && <span className="font-mono text-[10px] text-studio-muted hidden sm:inline">sha256:{update.sha256.slice(0, 12)}</span>}
+        <span className="font-semibold text-[color:var(--mochi-blue-hover,var(--mochi-blue))]">{t.pages.nativeUpdateReady}</span>
+        {update.latestVersion && <span className="font-mono text-[color:var(--mochi-text-muted)]">v{update.latestVersion}</span>}
+        {update.sha256 && <span className="font-mono text-[10px] text-[color:var(--mochi-text-muted)] hidden sm:inline">sha256:{update.sha256.slice(0, 12)}</span>}
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <a
           href={update.downloadUrl ?? '#'}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-studio-accent text-white font-semibold hover:opacity-90"
+          className="mochi-btn-primary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold"
           data-testid="native-update-download"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{t.pages.nativeUpdateBtn}</span>
         </a>
         <button
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t.auth.close}
-          className="p-1 rounded hover:bg-studio-card text-studio-muted hover:text-studio-text"
+          className="p-1 rounded-lg hover:bg-[var(--mochi-card)] text-[color:var(--mochi-text-muted)] hover:text-[color:var(--mochi-text)]"
           data-testid="native-update-dismiss"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>

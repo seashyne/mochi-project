@@ -11,21 +11,21 @@
   /* Tier 1 & 2: Typography & scale tokens */
   --studio-font-ui: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --studio-font-scale: 1;
-  --studio-text-xs: calc(11px * var(--studio-font-scale));
-  --studio-text-sm: calc(12px * var(--studio-font-scale));
-  --studio-text-base: calc(13px * var(--studio-font-scale));
+  --studio-text-xs: calc(11.5px * var(--studio-font-scale));
+  --studio-text-sm: calc(12.5px * var(--studio-font-scale));
+  --studio-text-base: calc(13.5px * var(--studio-font-scale));
 
   /* Tier 2: Layout & density tokens */
-  --studio-pad-xs: 4px;
-  --studio-pad-sm: 8px;
+  --studio-pad-xs: 5px;
+  --studio-pad-sm: 9px;
   --studio-pad-md: 12px;
   --studio-gap-xs: 4px;
   --studio-gap-sm: 6px;
   --studio-gap-md: 10px;
-  --studio-row-h: 28px;
-  --studio-tab-h: 32px;
-  --studio-ribbon-h: 32px;
-  --studio-splitter-size: 4px;
+  --studio-row-h: 30px;
+  --studio-tab-h: 36px;
+  --studio-ribbon-h: 36px;
+  --studio-splitter-size: 5px;
 
   /* Tier 3: Shape & elevation tokens */
   --studio-radius-control: 8px;
@@ -89,35 +89,35 @@ html.light,
   --studio-radius-panel: 16px;
 }
 
-/* Semantic accent token overrides - desaturated, low-glare modern hues */
+/* Semantic accent token overrides - crisp modern gaming hues */
 :root[data-studio-accent='sky'] {
-  --studio-accent-rgb: 112 152 214;
-  --studio-on-accent-rgb: 16 20 28;
+  --studio-accent-rgb: 59 130 246;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 :root[data-studio-accent='indigo'] {
-  --studio-accent-rgb: 138 148 214;
-  --studio-on-accent-rgb: 18 20 34;
+  --studio-accent-rgb: 99 102 241;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 :root[data-studio-accent='emerald'] {
-  --studio-accent-rgb: 106 178 146;
-  --studio-on-accent-rgb: 14 26 20;
+  --studio-accent-rgb: 16 185 129;
+  --studio-on-accent-rgb: 10 22 16;
 }
 
 :root[data-studio-accent='amber'] {
-  --studio-accent-rgb: 210 172 110;
-  --studio-on-accent-rgb: 28 22 12;
+  --studio-accent-rgb: 245 158 11;
+  --studio-on-accent-rgb: 24 18 5;
 }
 
 :root[data-studio-accent='rose'] {
-  --studio-accent-rgb: 208 132 146;
-  --studio-on-accent-rgb: 30 14 18;
+  --studio-accent-rgb: 244 63 94;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 :root[data-studio-accent='violet'] {
-  --studio-accent-rgb: 162 146 212;
-  --studio-on-accent-rgb: 22 16 34;
+  --studio-accent-rgb: 139 92 246;
+  --studio-on-accent-rgb: 255 255 255;
 }
 
 /* Token-backed Studio structural primitives */
@@ -255,4 +255,25 @@ html.light,
   backdrop-filter: blur(5px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+/* Keep keyboard focus visible inside clipped ribbon and viewport toolbars. */
+.studio-command:focus-visible {
+  outline: 2px solid rgb(var(--studio-text-rgb));
+  outline-offset: -2px;
+}
+
+.studio-command[aria-pressed='true']:has(svg) {
+  position: relative;
+}
+
+.studio-command[aria-pressed='true']:has(svg)::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: 40%;
+  inset-inline-start: 30%;
+  block-size: 2px;
+  background: rgb(var(--studio-accent-rgb));
+  border-radius: var(--studio-radius-control);
 }

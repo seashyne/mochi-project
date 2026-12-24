@@ -27,7 +27,7 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
   const onlineCount = friends.filter((f) => f.presence !== 'offline').length;
 
   return (
-    <section aria-label={p.homeFriendsOnlineTitle} className="space-y-2.5">
+    <section aria-label={p.homeFriendsOnlineTitle} className="portal-friends space-y-2.5" data-empty={!sorted.length}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-extrabold text-[color:var(--mochi-text)]">
@@ -48,12 +48,12 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
         )}
       </div>
 
-      <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 scrollbar-none">
+      <div className="portal-contacts flex items-stretch gap-3 overflow-x-auto pb-1.5">
         {onOpenFriends && (
           <button
             type="button"
             onClick={onOpenFriends}
-            className="shrink-0 w-24 p-2.5 rounded-2xl border border-dashed border-[color:var(--mochi-border-light)] bg-[var(--mochi-card)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center justify-center gap-1.5 transition-colors text-center"
+            className="shrink-0 w-24 p-2.5 rounded-2xl border border-[color:var(--mochi-border-light)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center justify-center gap-1.5 transition-colors text-center"
           >
             <span className="w-11 h-11 rounded-full bg-[var(--mochi-surface)] border border-[color:var(--mochi-border)] flex items-center justify-center text-[color:var(--mochi-blue)]">
               <UserPlus className="w-4 h-4" aria-hidden="true" />
@@ -87,7 +87,7 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
                   onOpenFriends?.();
                 }
               }}
-              className="shrink-0 w-28 p-2.5 rounded-2xl border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center gap-1.5 text-center transition-all group"
+              className="shrink-0 w-28 p-2.5 rounded-2xl border border-[color:var(--mochi-border)] bg-[var(--mochi-card)] hover:bg-[var(--mochi-card-hover)] hover:border-[color:var(--mochi-blue)] flex flex-col items-center gap-1.5 text-center transition-mochi-ui duration-fast ease-mochi-out group"
             >
               <UserAvatar
                 name={friend.name}
@@ -99,10 +99,16 @@ export const HomeFriendsCarousel: React.FC<HomeFriendsCarouselProps> = ({
                 {friend.name}
               </div>
               {isInGame && friend.currentGameId && onFollowFriend ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 text-[10px] font-bold max-w-full truncate">
-                  <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{p.homeJoinFriend}</span>
-                </span>
+                <div className="w-full space-y-1">
+                  <div className="text-[10px] font-medium text-[color:var(--mochi-text-sub)] truncate w-full">
+                    {friend.currentGameTitle || p.friendInGame}
+                    {typeof friend.currentShard === 'number' ? ` #${friend.currentShard}` : ''}
+                  </div>
+                  <span className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 text-[10px] font-bold max-w-full truncate">
+                    <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{p.homeJoinFriend}</span>
+                  </span>
+                </div>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[10px] text-[color:var(--mochi-text-muted)] truncate w-full justify-center">
                   {isStudio && <Hammer className="w-2.5 h-2.5 text-sky-400 shrink-0" aria-hidden="true" />}

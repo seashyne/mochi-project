@@ -1,6 +1,10 @@
 // 3D Physics World: rigid bodies, iterative contact solving, triggers, ray queries.
+import { advanceContinuous, type CcdMode } from './continuous';
 
 import { CollisionManifold, PhysicsVec3, RaycastHit, TriggerEvent } from './types';
+import { sweptMove } from './sweptMove';
+import { solveJointMotion } from './constraintMotion';
+import { computeSubSteps } from './substeps';
 import { RigidBody } from './body';
 import { ColliderUtils } from './collider';
 import { CollisionDetector } from './collision';
@@ -20,7 +24,7 @@ export class PhysicsWorld {
   public gravity: PhysicsVec3;
 
   /** Velocity solver passes per step. Higher values stabilise stacks and piles. */
-  public solverIterations = 4;
+  public solverIterations = 10;
   /** Positional passes; each one re-derives depth so contacts converge. */
   public positionIterations = 3;
   /** Constraint passes per substep; >= 4 auto-routes 16+ joints to Rust/WASM. */
@@ -33,10 +37,13 @@ export class PhysicsWorld {
   public baumgarte = 0.8;
   /** A body may travel at most this far (metres) inside one substep. */
   public maxSubStepDistance = 0.25;
-  public maxSubSteps = 6;
+  public maxSubSteps = 16;
+  /** Auto casts fast movers. Always also casts slow and grazing trajectories. */
+  public ccdMode: CcdMode = 'auto';
 
   private bodies: Map<string, RigidBody> = new Map();
   private triggerListeners: Set<TriggerListener> = new Set();
+  private pendingTouches = new Set<string>();
   private triggers = new TriggerTracker();
   private constraintSolver = new ConstraintSolver();
   private broadphase = new SpatialHash();
@@ -45,6 +52,7 @@ export class PhysicsWorld {
   public useWasmBroadphase = true;
   /** When false, rigid bodies tagged `userData.isPlayer === true` pass through each other. */
   public allowPlayerCollisions = true;
+  private bodyOrder = new Map<string, number>();
   private cachedList: RigidBody[] | null = null;
 
   constructor(gravity: PhysicsVec3 = { x: 0, y: -18.0, z: 0 }) {
@@ -59,6 +67,9 @@ export class PhysicsWorld {
 
   public removeBody(id: string): void {
     this.bodies.delete(id);
+    for (const key of this.pendingTouches) {
+      if (key.startsWith(id + '__') || key.endsWith('__' + id)) this.pendingTouches.delete(key);
+    }
     this.cachedList = null;
   }
 
@@ -93,7 +104,9 @@ export class PhysicsWorld {
 
   public clear(): void {
     this.bodies.clear();
+    this.bodyOrder.clear();
     this.cachedList = null;
+    this.pendingTouches.clear();
     this.triggers.clear();
     this.constraintSolver.clear();
     this.triggerListeners.clear();
@@ -101,13 +114,21 @@ export class PhysicsWorld {
     this.wasmBroadphase.dispose();
   }
 
+  /** Clip a scripted displacement at the first obstacle. Returns the fraction travelled. */
+  public moveSwept(body: RigidBody, delta: PhysicsVec3, ignoreBodyId?: string): number {
+    return sweptMove(body, delta, this.list(), ignoreBodyId, this.allowPlayerCollisions, this.pendingTouches);
+  }
+
   public step(dt: number): void {
-    const steps = this.computeSubSteps(dt);
+    if (!Number.isFinite(dt) || dt <= 0) return;
+    this.constraintSolver.captureAnchors(this.bodies);
+    const steps = computeSubSteps(this.bodies.values(), dt, this.gravity, this.maxSubSteps, this.maxSubStepDistance);
     const h = dt / steps;
-    const overlaps = new Set<string>();
+    const overlaps = this.pendingTouches;
+    this.pendingTouches = new Set<string>();
 
     for (let i = 0; i < steps; i++) {
-      this.substep(h, overlaps);
+      this.substep(h, overlaps, i === 0, i === steps - 1);
     }
 
     // Trigger bookkeeping runs once per step so listeners see enter/stay/exit
@@ -115,25 +136,13 @@ export class PhysicsWorld {
     this.triggers.commit(overlaps, this.emitTriggerEvent, (id) => this.bodies.get(id)?.position);
   }
 
-  /** Fast bodies are split into substeps so thin walls and floors are not skipped. */
-  private computeSubSteps(dt: number): number {
-    let maxTravel = 0;
-    for (const body of this.bodies.values()) {
-      if (body.type !== 'dynamic') continue;
-      const speed = Math.hypot(body.velocity.x, body.velocity.y, body.velocity.z);
-      const travel = speed * dt;
-      if (travel > maxTravel) maxTravel = travel;
-    }
-    if (maxTravel <= this.maxSubStepDistance) return 1;
-    return Math.min(this.maxSubSteps, Math.max(2, Math.ceil(maxTravel / this.maxSubStepDistance)));
-  }
-
-  private substep(dt: number, overlaps: Set<string>): void {
+  private substep(dt: number, overlaps: Set<string>, first: boolean, last: boolean): void {
     const bodiesList = this.list();
 
-    for (const body of bodiesList) body.integrateVelocity(dt, this.gravity);
-    for (const body of bodiesList) body.integratePosition(dt);
-    this.constraintSolver.solve(this.bodies, dt, this.constraintIterations);
+    for (const body of bodiesList) body.integrateVelocity(dt, this.gravity, last);
+    advanceContinuous(bodiesList, dt, first, overlaps, this.allowPlayerCollisions, this.restitutionThreshold, this.ccdMode);
+    solveJointMotion(this.constraintSolver, this.bodies, dt, this.constraintIterations,
+      this.ccdMode, this.allowPlayerCollisions, overlaps);
 
     const manifolds: CollisionManifold[] = [];
     const visitPair = (a: RigidBody, b: RigidBody) => {
@@ -166,8 +175,10 @@ export class PhysicsWorld {
     }
 
     if (manifolds.length > 1) {
-      const idx = new Map<string, number>();
-      for (let i = 0; i < bodiesList.length; i++) idx.set(bodiesList[i].id, i);
+      const idx = this.bodyOrder;
+      if (!idx.size) {
+        for (let i = 0; i < bodiesList.length; i++) idx.set(bodiesList[i].id, i);
+      }
       manifolds.sort((m1, m2) => {
         const a1 = idx.get(m1.bodyA.id) ?? 0;
         const a2 = idx.get(m2.bodyA.id) ?? 0;
@@ -186,7 +197,9 @@ export class PhysicsWorld {
       manifolds.length < 4 ||
       !solveVelocityContactsWasm(manifolds, this.solverIterations, this.restitutionThreshold)
     ) {
-      for (let i = 0; i < this.solverIterations; i++) {
+      // A single contact has no neighbouring impulse to undo its resolution.
+      const passes = manifolds.length <= 1 ? Math.min(1, this.solverIterations) : this.solverIterations;
+      for (let i = 0; i < passes; i++) {
         for (const m of manifolds) this.resolveVelocity(m, i === 0);
       }
     }
@@ -266,7 +279,10 @@ export class PhysicsWorld {
   }
 
   private list(): RigidBody[] {
-    if (!this.cachedList) this.cachedList = Array.from(this.bodies.values());
+    if (!this.cachedList) {
+      this.cachedList = Array.from(this.bodies.values());
+      this.bodyOrder.clear();
+    }
     return this.cachedList;
   }
 

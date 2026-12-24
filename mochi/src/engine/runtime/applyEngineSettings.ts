@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import type { FollowCamera } from '../camera/followCamera';
 import type { PostProcessingPipeline } from '../rendering/PostProcessingPipeline';
 import type { AudioBus } from './audioBus';
+import { resolveAutoQualityLevel } from '../../store/useGameSettingsStore';
+import { computeCoreRenderProfile } from './renderProfile';
 
 export type GraphicsMode = 'auto' | 'manual';
 
@@ -49,30 +51,22 @@ export interface EngineSettingsTargets {
   audio?: AudioBus | null;
 }
 
-const SCALE_TABLE = [0.6, 0.72, 0.85, 0.95, 1.0, 1.15, 1.35, 1.55, 1.8, 2.0] as const;
-const FAR_CLIP_TABLE = [160, 200, 250, 320, 400, 520, 660, 820, 1000, 1250] as const;
-
 export function computeEngineRenderProfile(
   settings: Pick<EngineSettingsValues, 'graphicsMode' | 'qualityLevel' | 'shadowsEnabled' | 'bloomEnabled'>,
   devicePixelRatio = 1
 ): EngineRenderProfile {
-  const autoLevel = devicePixelRatio >= 1.5 ? 7 : 5;
-  const rawLevel = settings.graphicsMode === 'auto' ? autoLevel : settings.qualityLevel;
-  const effectiveLevel = Math.max(1, Math.min(10, Math.round(rawLevel)));
-  const maxDpr = Math.min(Math.max(devicePixelRatio || 1, 1), 2);
-  const targetRatio = SCALE_TABLE[effectiveLevel - 1];
-  const pixelRatio = Number(Math.min(maxDpr, targetRatio).toFixed(2));
-  const farPlane = FAR_CLIP_TABLE[effectiveLevel - 1];
-  const shadows = Boolean(settings.shadowsEnabled) && effectiveLevel >= 3;
-  const bloom = Boolean(settings.bloomEnabled) && effectiveLevel >= 4;
+  // Playtest receives the same store state as the Player, so resolve auto mode
+  // the same way (hardwareConcurrency) instead of guessing from devicePixelRatio.
+  const rawLevel = settings.graphicsMode === 'auto' ? resolveAutoQualityLevel() : settings.qualityLevel;
+  const core = computeCoreRenderProfile(rawLevel, settings, devicePixelRatio);
   return {
-    effectiveLevel,
-    pixelRatio,
-    shadows,
-    bloom,
-    farPlane,
-    maxDrawCalls: 180 + effectiveLevel * 60,
-    maxTriangles: 80_000 + effectiveLevel * 45_000
+    effectiveLevel: core.effectiveLevel,
+    pixelRatio: core.pixelRatio,
+    shadows: core.shadows,
+    bloom: core.bloom,
+    farPlane: core.farPlane,
+    maxDrawCalls: core.maxDrawCalls,
+    maxTriangles: core.maxTriangles
   };
 }
 

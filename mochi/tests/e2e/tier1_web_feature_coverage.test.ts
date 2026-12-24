@@ -149,7 +149,7 @@ describe('Tier 1 Web E2E: Feature Coverage (Happy Path)', () => {
 
     it('T1_R3_04: Verifies absence of light-mode default body elements', () => {
       const indexHtml = fs.readFileSync(path.resolve(__dirname, '../../index.html'), 'utf8');
-      expect(indexHtml).toContain('bg-[#090b10]');
+      expect(indexHtml).toContain('bg-[var(--mochi-bg)]');
       expect(indexHtml).not.toContain('bg-white');
     });
 

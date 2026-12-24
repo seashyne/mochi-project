@@ -1,0 +1,6 @@
+# Keep Fly.io / Docker build context ultra-light (< 150 KB) for crates/mochi-game-server
+*
+!crates/
+!crates/mochi-kernel/**
+!crates/mochi-game-server/**
+crates/**/target

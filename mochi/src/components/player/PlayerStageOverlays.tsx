@@ -130,7 +130,7 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
 
       {allowShiftLock && cameraLockMode === 'shift_lock' && (
         <div className="pointer-events-none absolute inset-0 z-15 flex items-center justify-center" aria-hidden="true">
-          <div className="w-2.5 h-2.5 rounded-full border-2 border-sky-300/90 bg-white/80 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+          <div className="w-2.5 h-2.5 rounded-full border-2 border-[color:var(--player-accent)] bg-[color:var(--player-on-accent)] shadow-[0_0_8px_color-mix(in_oklab,var(--player-accent)_80%,transparent)]" />
         </div>
       )}
 
@@ -138,7 +138,7 @@ export const PlayerStageOverlays: React.FC<PlayerStageOverlaysProps> = ({
 
       {showControlHints && (
         <div className="mochi-player-bottombar absolute inset-x-0 bottom-0 z-10 flex justify-center pointer-events-none">
-          <div className="mochi-hud-pill hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-mono text-slate-300">
+          <div className="mochi-hud-pill hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-mono mochi-hud-text-sub">
             <Terminal className="w-3.5 h-3.5 mochi-hud-accent-text" aria-hidden="true" />
             <span>{t.player.inputController}: {activeInputSummary}</span>
           </div>

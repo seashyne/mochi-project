@@ -1,3 +1,4 @@
+import { RoomObjects } from '../src/do/roomObjects';
 // Phase 6 edge validation: world edits and score-shaped replicated state.
 
 import { describe, expect, it, vi } from 'vitest';
@@ -131,6 +132,7 @@ describe('room relay', () => {
       rateLimiter: new RoomRateLimiter(),
       luaRuntime: {} as never,
       ownership: new OwnershipTable(),
+      objects: new RoomObjects(),
       spawnBudget,
       scoreGuard: new ScoreGuard({ maxValue: 1000, maxGainPerSecond: 100, keys: ['score'] }),
       interest: new InterestIndex(),
@@ -152,6 +154,21 @@ describe('room relay', () => {
     send({ type: 'world_op', senderId: 'p1', data: spawn() });
     send({ type: 'world_op', senderId: 'p1', data: { kind: 'destroy' } });
     expect(broadcast).toHaveLength(1);
+  });
+
+  it('replays only live objects at their latest pose', () => {
+    const { broadcast, send, context } = harness();
+    send({ type: 'world_op', data: spawn({ id: 'one' }) });
+    send({ type: 'world_op', data: spawn({ id: 'two' }) });
+    send({ type: 'world_op', data: { kind: 'destroy', id: 'one' } });
+    send({ type: 'transform_delta', data: { tick: 1, entries: [{id: 'two', x: 6, y: 4, z: 2, ry: 1}] } });
+    const late: RoomEvent[] = [];
+    context.objects.replay((event) => late.push(event));
+    expect(late).toHaveLength(1);
+    expect(late[0]).toMatchObject({ senderId: 'p1', data: {
+      kind: 'spawn', object: { id: 'two', position: { x: 6, y: 4, z: 2 }, rotation: { y: 1 } }
+    } });
+    expect(broadcast[2]).toMatchObject({ data: { kind: 'destroy', id: 'one' } });
   });
 
   it('drops spawns once the per-player budget is spent', () => {

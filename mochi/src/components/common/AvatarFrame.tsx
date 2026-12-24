@@ -34,8 +34,8 @@ export const AVATAR_TIER_STYLES: Record<AvatarFrameTier, { ring: string; glow: s
     glow: 'shadow-[0_0_18px_-3px_rgba(245,158,11,0.55)]'
   },
   cyber: {
-    ring: 'from-[#00a2ff] via-sky-300 to-indigo-500',
-    glow: 'shadow-[0_0_20px_-3px_rgba(0,162,255,0.55)]'
+    ring: 'from-tone-accent via-tone-hud to-tone-accent-2',
+    glow: 'shadow-hud-glow'
   }
 };
 
@@ -73,7 +73,7 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
   status,
   statusTitle,
   shape = 'circle',
-  innerGradient = 'from-[#161b26] via-[#111622] to-[#090b10]',
+  innerGradient = 'from-tone-card via-tone-surface to-tone-bg',
   snapshotUrl,
   className = ''
 }) => {
@@ -95,7 +95,7 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
   return (
     <div className={`relative inline-flex shrink-0 select-none ${className}`}>
       <div
-        className={`mochi-avatar-frame ${sizeConfig.outer} ${sizeConfig.pad} ${radiusClass} bg-gradient-to-tr ${tierConfig.ring} ${tierConfig.glow} transition-transform duration-200`}
+        className={`mochi-avatar-frame ${sizeConfig.outer} ${sizeConfig.pad} ${radiusClass} bg-gradient-to-tr ${tierConfig.ring} ${tierConfig.glow} transition-studio-transform duration-base`}
       >
         <div
           className={`relative w-full h-full overflow-hidden ${innerRadiusClass} bg-gradient-to-b ${innerGradient} flex items-center justify-center font-extrabold tracking-tight text-white border border-white/10 ${sizeConfig.text}`}
@@ -117,7 +117,7 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
       {status && presenceConfig && (
         <div
           title={statusTitle || presenceConfig.defaultLabel}
-          className={`absolute ${sizeConfig.badge} rounded-full border-[#090b10] flex items-center justify-center text-white shadow-md ${presenceConfig.dotClass}`}
+          className={`absolute ${sizeConfig.badge} rounded-full border-tone-bg flex items-center justify-center text-white shadow-md ${presenceConfig.dotClass}`}
         >
           {status === 'in_game' && <Gamepad2 className={sizeConfig.icon} />}
           {status === 'studio' && <Code2 className={sizeConfig.icon} />}

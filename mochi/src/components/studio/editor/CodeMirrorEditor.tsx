@@ -1,4 +1,4 @@
-// React CodeMirror 6 Editor for Mochi Studio Lua 5.4 Scripting
+// React CodeMirror 6 Editor for Mochi Studio Luau Scripting
 
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import {
@@ -17,14 +17,15 @@ import {
   bracketMatching,
   foldGutter,
   foldKeymap,
-  indentOnInput,
-  StreamLanguage
+  indentOnInput
 } from '@codemirror/language';
-import { lua } from '@codemirror/legacy-modes/mode/lua';
+import { luauLanguage } from './luauLanguage';
+import { luauHover } from './luauHover';
 import { closeBrackets, completionKeymap } from '@codemirror/autocomplete';
-import { lintKeymap } from '@codemirror/lint';
+import { lintKeymap, previousDiagnostic } from '@codemirror/lint';
 
 import { studioThemeExtension } from './cmStudioTheme';
+import { useOptionalI18n } from '@/i18n/context';
 import { createLuaLinter, jumpToLine } from './luaLinter';
 import { luaCompletionsExtension } from './luaCompletions';
 import { tokenizeLuaLine, LuaTokenType } from '../luaTokenizer';
@@ -76,6 +77,11 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
   const isSyncingExternalRef = useRef(false);
   const [mounted, setMounted] = useState(false);
 
+  const studioCopy = useOptionalI18n()?.t.studio;
+  const typeMessage = studioCopy?.typeMismatch;
+  const fixLabel = studioCopy?.convertLuauLiteral;
+  const lintCompartment = useMemo(() => new Compartment(), []);
+  const lintExtension = useMemo(() => createLuaLinter((err) => onSyntaxErrorRef.current?.(err), typeMessage, fixLabel), [typeMessage, fixLabel]);
   const readOnlyCompartment = useMemo(() => new Compartment(), []);
   const lines = useMemo(() => (code || '').split('\n'), [code]);
 
@@ -101,9 +107,10 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
         bracketMatching(),
         closeBrackets(),
         highlightActiveLine(),
-        StreamLanguage.define(lua),
+        luauLanguage,
+        luauHover,
         studioThemeExtension,
-        createLuaLinter((err) => onSyntaxErrorRef.current?.(err)),
+        lintCompartment.of(lintExtension),
         luaCompletionsExtension,
         readOnlyCompartment.of(EditorState.readOnly.of(readOnly)),
         EditorView.updateListener.of((update) => {
@@ -122,6 +129,7 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
           ...foldKeymap,
           ...completionKeymap,
           ...lintKeymap,
+          { key: 'Shift-F8', run: previousDiagnostic },
           indentWithTab
         ])
       ]
@@ -138,6 +146,13 @@ export const CodeMirrorEditor: React.FC<CodeMirrorEditorProps> = ({
       viewRef.current = null;
     };
   }, [mounted]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (view && lintCompartment.get(view.state) !== lintExtension) {
+      view.dispatch({ effects: lintCompartment.reconfigure(lintExtension) });
+    }
+  }, [lintCompartment, lintExtension]);
 
   useEffect(() => {
     if (onJumpToLineRef) {

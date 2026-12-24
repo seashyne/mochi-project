@@ -24,6 +24,8 @@ const crateArtifact = path.join(
   'mochi_physics_wasm.wasm'
 );
 const destination = path.join(root, 'mochi', 'public', 'wasm', 'mochi_physics_wasm.wasm');
+/** WASM kernel budget, mirrored by tests/tier5_physics_kernel.test.ts and AGENTS.md. */
+const MAX_WASM_BYTES = 200 * 1024;
 
 if (!fs.existsSync(path.join(crateDir, 'Cargo.toml'))) {
   console.error(`Rust crate not found at ${crateDir}`);
@@ -61,10 +63,15 @@ fs.copyFileSync(artifact, destination);
 
 const bytes = fs.statSync(destination).size;
 console.log(`Copied ${bytes} bytes to ${path.relative(root, destination)}`);
+if (bytes >= MAX_WASM_BYTES) {
+  console.error(`WASM kernel is ${bytes} bytes, over the ${MAX_WASM_BYTES} byte cap`);
+  process.exit(1);
+}
 
 // Fail fast if the kernel is missing an expected export.
 const expected = [
   'vec3_length',
+  'convex_cast',
   'test_aabb_aabb',
   'test_sphere_aabb',
   'ray_intersect_aabb',
@@ -104,6 +111,10 @@ const expected = [
   'audit_accessory_mesh',
   'generate_terrain_chunk',
   'apply_terrain_brush',
+  'rasterize_terrain',
+  'mix_biomes',
+  'volume_mesh',
+  'rotate_voxels',
   'astar_find_path',
   'sample_animation_batch',
   'cull_and_lod_batch',

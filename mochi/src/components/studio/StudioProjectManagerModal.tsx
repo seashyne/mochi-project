@@ -21,7 +21,7 @@ import {
 } from '../../pages/studio/studioArchiveIo';
 import { generateMapId } from '../../routes/studioRouting';
 import { useStudioPreferences } from '../../store/useStudioPreferences';
-import { IconFolder } from './icons';
+import { IconFolder } from '../../design-system/studio/icons';
 import { ProjectSnapshotsTab, SavedProjectsTab } from './StudioProjectManagerTabs';
 
 export interface StudioProjectManagerModalProps {
@@ -49,7 +49,7 @@ export interface StudioProjectManagerModalProps {
 type ManagerTab = 'info' | 'snapshots' | 'projects';
 
 const fieldClass =
-  'w-full px-3 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/80 text-xs text-studio-text focus:outline-none focus:border-studio-accent transition-colors';
+  'w-full px-3 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg border border-studio-border/80 text-xs text-studio-text focus:outline-none focus:border-studio-accent transition-studio-transform duration-fast ease-studio-out';
 
 export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps> = ({
   isOpen, onClose, projectId, title, slug, versionNumber, saveVersion, publishVersion, gameId, description, objectCount,
@@ -160,7 +160,7 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-colors">
+          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-studio-muted hover:text-studio-text hover:bg-studio-card transition-studio-transform duration-fast ease-studio-out">
             <X className="w-4 h-4" />
           </button>
         </header>
@@ -175,7 +175,7 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-xs transition-all shrink-0 ${
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--studio-radius-control)] border text-xs transition-studio-transform duration-fast ease-studio-out shrink-0 ${
                     active
                       ? 'border-studio-accent/55 bg-studio-accent/16 text-studio-text font-semibold shadow-sm'
                       : 'border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
@@ -248,16 +248,16 @@ export const StudioProjectManagerModal: React.FC<StudioProjectManagerModalProps>
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button type="button" onClick={() => void onSaveNow().then(() => { setStatus('Saved project'); return refresh(); })} className="px-3.5 py-2 rounded-lg bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm">
+                  <button type="button" onClick={() => void onSaveNow().then(() => { setStatus('Saved project'); return refresh(); })} className="px-3.5 py-2 rounded-lg bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent font-semibold inline-flex items-center gap-1.5 transition-studio-transform duration-fast ease-studio-out shadow-sm">
                     <Save className="w-3.5 h-3.5" /> Save Now
                   </button>
-                  <button type="button" onClick={() => void onSaveAsCopy().then(() => { setStatus('Created duplicate copy'); return refresh(); })} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-colors">
+                  <button type="button" onClick={() => void onSaveAsCopy().then(() => { setStatus('Created duplicate copy'); return refresh(); })} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-studio-transform duration-fast ease-studio-out">
                     <Copy className="w-3.5 h-3.5" /> Save As Copy
                   </button>
-                  <button type="button" onClick={onExportFile} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-colors">
+                  <button type="button" onClick={onExportFile} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-studio-transform duration-fast ease-studio-out">
                     <Download className="w-3.5 h-3.5" /> Export .mochi
                   </button>
-                  <button type="button" onClick={onImportFile} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-colors">
+                  <button type="button" onClick={onImportFile} className="px-3 py-2 rounded-lg bg-studio-card border border-studio-border/80 text-studio-text hover:border-studio-accent inline-flex items-center gap-1.5 font-medium transition-studio-transform duration-fast ease-studio-out">
                     <Upload className="w-3.5 h-3.5" /> Import .mochi
                   </button>
                 </div>

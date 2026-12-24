@@ -2,6 +2,8 @@
 // components rendered with Mochi Studio's sculpted isometric/duotone icon set.
 
 import React, { useMemo, useState } from 'react';
+import { useOptionalI18n } from '../../i18n/context';
+import { enStudio } from '../../i18n/locales/enStudio';
 import { Plus, Search, X } from 'lucide-react';
 import { StudioObjectType, OBJECT_TYPE_DEFAULTS } from '../../engine/studio/types';
 import { objectTypeIcon } from './shell/objectIcons';
@@ -48,6 +50,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
 
 export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddObject }) => {
   const [query, setQuery] = useState('');
+  const copy = useOptionalI18n()?.t.studio ?? enStudio;
   const [category, setCategory] = useState<PaletteCategory>('all');
 
   const filtered = useMemo(() => {
@@ -61,19 +64,14 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
   }, [query, category]);
 
   return (
-    <div className="p-2.5 rounded-xl bg-studio-panel border border-studio-border/50 text-studio-text space-y-2.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-studio-text tracking-tight">
-          3D Object Palette
-        </span>
-        <span className="text-[11px] text-studio-muted tabular-nums">
-          {filtered.length === PALETTE_ITEMS.length
-            ? `${PALETTE_ITEMS.length} Components`
-            : `${filtered.length} / ${PALETTE_ITEMS.length}`}
+    <div className="text-studio-text space-y-2.5 bg-studio-panel">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h3 className="font-semibold text-[var(--studio-text-sm)]">{copy.objectPalette}</h3>
+        <span aria-live="polite" className="text-studio-muted text-[var(--studio-text-xs)] tabular-nums">
+          {copy.componentCount.replace('{count}', String(filtered.length))}
         </span>
       </div>
-
-      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--studio-radius-control)] bg-studio-bg/80 border border-studio-border/45 focus-within:border-studio-accent/60 transition-colors">
+      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-studio-bg/90 border border-studio-border/50 focus-within:border-studio-accent/60 transition-studio-transform duration-fast ease-studio-out">
         <Search className="w-3.5 h-3.5 text-studio-muted shrink-0" />
         <input
           data-testid="studio-palette-search"
@@ -87,7 +85,7 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
             type="button"
             aria-label="Clear palette search"
             onClick={() => setQuery('')}
-            className="text-studio-muted hover:text-studio-text transition-colors"
+            className="text-studio-muted hover:text-studio-text transition-studio-transform duration-fast ease-studio-out"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -98,13 +96,14 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
         {CATEGORIES.map((cat) => (
           <button
             key={cat.id}
+            aria-pressed={category === cat.id}
             type="button"
             data-testid={`studio-palette-cat-${cat.id}`}
             onClick={() => setCategory(cat.id)}
-            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+            className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold transition-studio-transform duration-fast ease-studio-out ${
               category === cat.id
-                ? 'bg-studio-accent/18 text-studio-accent font-semibold'
-                : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/60'
+                ? 'bg-studio-accent/20 text-studio-accent'
+                : 'text-studio-muted hover:text-studio-text hover:bg-studio-card/70'
             }`}
           >
             {cat.label}
@@ -117,13 +116,14 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
           No matching components
         </div>
       ) : (
-        <div className="studio-kit-grid">
+        <div className="studio-parts-grid grid gap-1.5">
           {filtered.map((item) => {
             const config = OBJECT_TYPE_DEFAULTS[item.type];
             return (
               <button
                 key={item.type}
                 type="button"
+                title={item.desc}
                 draggable
                 onDragStart={(event) => {
                   setStudioDropPayload(event.dataTransfer, {
@@ -134,20 +134,17 @@ export const StudioObjectPalette: React.FC<StudioObjectPaletteProps> = ({ onAddO
                 }}
                 onDragEnd={() => clearStudioDropPayload()}
                 onClick={() => onAddObject(item.type)}
-                className="group p-2 rounded-xl bg-studio-card/70 hover:bg-studio-card border border-studio-border/40 hover:border-studio-accent/45 text-studio-text transition-all text-start flex flex-col justify-between gap-2 cursor-grab active:cursor-grabbing"
+                className="group min-w-0 p-2 rounded-[var(--studio-radius-control)] bg-studio-card/55 hover:bg-studio-card border border-transparent hover:border-studio-accent/45 text-studio-text transition-studio-transform duration-fast ease-studio-out text-start flex items-center gap-2 cursor-grab active:cursor-grabbing"
               >
-                <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-lg bg-studio-bg/80 border border-studio-border/45 group-hover:border-studio-accent/40 flex items-center justify-center group-hover:scale-105 transition-all">
-                    {objectTypeIcon(item.type, 'w-5 h-5')}
-                  </div>
-                  <Plus className="w-3.5 h-3.5 text-studio-muted group-hover:text-studio-accent transition-colors" />
+                <div className="w-7 h-7 rounded-md bg-studio-bg/85 flex items-center justify-center shrink-0 group-hover:scale-105 transition-studio-transform duration-fast ease-studio-out">
+                  {objectTypeIcon(item.type, 'w-[18px] h-[18px]')}
                 </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-studio-text group-hover:text-studio-accent transition-colors truncate">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-semibold text-studio-text group-hover:text-studio-accent transition-studio-transform duration-fast ease-studio-out truncate">
                     {config.label}
                   </div>
-                  <div className="text-[11px] text-studio-muted truncate">{item.desc}</div>
                 </div>
+                <Plus className="w-3 h-3 text-studio-muted/60 group-hover:text-studio-accent shrink-0" />
               </button>
             );
           })}

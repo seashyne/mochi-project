@@ -1,6 +1,17 @@
 // Translations for the redesigned center Esc game menu (Players, Categorized Audio, Customize, Report, Respawn)
 
 export interface PlayerMenuPagesTranslations {
+  hudInvite: string;
+  hudInviteTitle: string;
+  hudRoom: string;
+  hudLink: string;
+  hudCopy: string;
+  hudCopied: string;
+  hudGenerateCode: string;
+  hudSignInForCode: string;
+  hudCodeError: string;
+  hudCopyError: string;
+  hudCopyInvite: string;
   gameTabPlayers: string;
   gameTabAudio: string;
   gameTabCustomize: string;
@@ -26,6 +37,8 @@ export interface PlayerMenuPagesTranslations {
   gfxBloomIntensity: string;
   gfxTargetFps: string;
   gfxFpsAuto: string;
+  gfxBrowserFps: string;
+  gfxFpsLimitHint: string;
   cameraSmoothing: string;
   invertCameraX: string;
   cameraLockFollow: string;
@@ -89,6 +102,14 @@ export interface PlayerMenuPagesTranslations {
   homeRatingLabel: string;
   shopHubItemsTab: string;
   avatarPageHint: string;
+  partyCode: string;
+  partyJoinTitle: string;
+  partyJoinHint: string;
+  partyJoinButton: string;
+  partyJoinFailed: string;
+  partyPlay: string;
+  partyInGame: string;
+  gamePreview: string;
   gameDetailsBtn: string;
   profilePhotoTitle: string;
   profilePhotoHint: string;

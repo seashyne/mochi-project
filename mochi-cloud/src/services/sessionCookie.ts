@@ -38,6 +38,29 @@ export interface SessionCookieOptions {
   maxAgeSeconds?: number;
   /** Defaults to true; only a local http dev server would turn it off. */
   secure?: boolean;
+  /** Optional Domain attribute so the cookie is shared across *.tonnam.online. */
+  domain?: string;
+}
+
+/**
+ * Resolves the cookie Domain attribute from an Origin or Host header. Only the
+ * shared tonnam.online apex/subdomains get a parent-domain cookie; localhost,
+ * IP hosts, and preview hosts stay host-only.
+ */
+export function resolveSessionCookieDomain(originOrHost: string | undefined | null): string | undefined {
+  const raw = String(originOrHost ?? '').trim();
+  if (!raw) return undefined;
+  let hostname = raw;
+  try {
+    hostname = raw.includes('://') ? new URL(raw).hostname : raw.split('/')[0].split(':')[0];
+  } catch {
+    return undefined;
+  }
+  const host = hostname.toLowerCase();
+  if (host === 'tonnam.online' || host.endsWith('.tonnam.online')) {
+    return '.tonnam.online';
+  }
+  return undefined;
 }
 
 export function buildSessionCookie(token: string, options: SessionCookieOptions = {}): string {
@@ -51,6 +74,7 @@ export function buildSessionCookie(token: string, options: SessionCookieOptions 
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${maxAge}`,
+    options.domain ? `Domain=${options.domain}` : '',
     secure ? 'Secure' : ''
   ]
     .filter(Boolean)

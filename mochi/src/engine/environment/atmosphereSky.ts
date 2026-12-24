@@ -30,15 +30,15 @@ export interface DayNightLightProfile {
   atmoOverlayOpacity: number;
 }
 
-const C_DAY_ZENITH = new THREE.Color('#2b6fd4');
-const C_DAY_HORIZON = new THREE.Color('#b9dcff');
-const C_DAY_GROUND = new THREE.Color('#64768c');
-const C_SUNSET_ZENITH = new THREE.Color('#283668');
-const C_SUNSET_HORIZON = new THREE.Color('#ff965a');
-const C_SUNSET_GROUND = new THREE.Color('#3b2c3a');
-const C_NIGHT_ZENITH = new THREE.Color('#050918');
-const C_NIGHT_HORIZON = new THREE.Color('#13203d');
-const C_NIGHT_GROUND = new THREE.Color('#070b14');
+const C_DAY_ZENITH = new THREE.Color('#1b63d6');
+const C_DAY_HORIZON = new THREE.Color('#c4e6ff');
+const C_DAY_GROUND = new THREE.Color('#7eb4de');
+const C_SUNSET_ZENITH = new THREE.Color('#22306a');
+const C_SUNSET_HORIZON = new THREE.Color('#ff9854');
+const C_SUNSET_GROUND = new THREE.Color('#56415c');
+const C_NIGHT_ZENITH = new THREE.Color('#060c1f');
+const C_NIGHT_HORIZON = new THREE.Color('#182b52');
+const C_NIGHT_GROUND = new THREE.Color('#091122');
 
 const C_SUN_NOON = new THREE.Color('#fff8eb');
 const C_SUN_GOLDEN = new THREE.Color('#ff9e59');

@@ -56,7 +56,7 @@ export const DEFAULT_STUDIO_LAYOUT: LayoutNode = {
   id: 'split_root',
   type: 'split',
   direction: 'horizontal',
-  splitRatio: 0.21,
+  splitRatio: 0.19,
   first: {
     id: 'pane_toolbox',
     type: 'pane',
@@ -67,12 +67,12 @@ export const DEFAULT_STUDIO_LAYOUT: LayoutNode = {
     id: 'split_center_right',
     type: 'split',
     direction: 'horizontal',
-    splitRatio: 0.72,
+    splitRatio: 0.76,
     first: {
       id: 'split_viewport_output',
       type: 'split',
       direction: 'vertical',
-      splitRatio: 0.8,
+      splitRatio: 0.85,
       first: {
         id: 'pane_viewport',
         type: 'pane',

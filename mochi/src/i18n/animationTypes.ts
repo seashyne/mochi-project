@@ -52,4 +52,19 @@ export interface AnimationTranslations {
   avatarBonesGroup: string;
   exportEmote: string;
   emoteCopied: string;
+  selectRig: string;
+  importLibrary: string;
+  importing: string;
+  libraryImported: string;
+  libraryFailed: string;
+  packTitle: string;
+  packName: string;
+  packDescription: string;
+  packPrice: string;
+  packEmotes: string;
+  packEmpty: string;
+  packSignIn: string;
+  packPublish: string;
+  packPublished: string;
+  packFailed: string;
 }

@@ -1,12 +1,18 @@
 // Ribbon group bodies per tab. Uses Mochi Studio's custom duotone & isometric
 // 3D icon set so every modeling, sculpting, and scripting tool scans at a glance.
 
+import {
+  Anchor as IconAnchor, Trash2 as IconDelete, Copy as IconDuplicate,
+  BriefcaseBusiness as IconNavAssets, ListTree as IconNavExplorer, SquareTerminal as IconNavOutput,
+  SlidersHorizontal as IconNavProperties, CirclePlay as IconPlaytest, Save as IconSave,
+  Magnet as IconSnapGrid, MountainSnow as IconTerrain, Undo2 as IconUndo
+} from 'lucide-react';
 import React from 'react';
+import { useOptionalI18n } from '@/i18n/context';
 import { Clapperboard, Grid3x3 } from 'lucide-react';
 import { useStudioPreferences } from '@/store/useStudioPreferences';
 import {
   IconAlignBottom,
-  IconAnchor,
   IconBakeLight,
   IconCenterX,
   IconConstraint,
@@ -14,33 +20,22 @@ import {
   IconCsgSeparate,
   IconCsgSubtract,
   IconCsgUnion,
-  IconDelete,
-  IconDuplicate,
   IconGroupParts,
   IconLockPart,
-  IconNavAssets,
-  IconNavExplorer,
-  IconNavOutput,
-  IconNavProperties,
   IconNavScripts,
   IconNavUpload,
   IconParticle,
-  IconPlaytest,
-  IconSave,
-  IconSnapGrid,
   IconSvcGui,
   IconSvcMaterial,
-  IconTerrain,
   IconTruss,
-  IconUndo,
   IconUngroupParts,
   IconWeld
-} from '../icons';
+} from '@/design-system/studio/icons';
 import { RibbonButton, RibbonDivider, RibbonGroup } from './ribbonPrimitives';
 import { BRUSHES, GIZMO_TOOLS, PART_MENU, PartMenuButton } from './ribbonCatalog';
 import type { StudioRibbonActions } from './ribbonTypes';
 
-const sz = 'w-5 h-5';
+const sz = 'w-[22px] h-[22px]';
 
 const RibbonGridToggle: React.FC = () => {
   const showGrid = useStudioPreferences((s) => s.showGrid);
@@ -56,6 +51,12 @@ const RibbonGridToggle: React.FC = () => {
     />
   );
 };
+
+function GameSettingsButton({ onClick }: { onClick: () => void }) {
+  const label = useOptionalI18n()?.t.pages.gameOpenSettings ?? 'Game Settings';
+  return <RibbonButton icon={<IconNavProperties className={sz} />} label={label}
+    onClick={onClick} testId="studio-ribbon-game-settings" />;
+}
 
 export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
   <>
@@ -73,6 +74,7 @@ export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
     <RibbonDivider />
     <RibbonGroup label="Insert">
       <PartMenuButton onAddObject={a.onAddObject} />
+      <RibbonButton icon={<IconTerrain className={sz} />} label="Terrain" onClick={() => a.onOpenToolboxTab('terrain')} />
       <RibbonButton
         icon={<IconSnapGrid className={sz} />}
         label="Snap"
@@ -105,13 +107,7 @@ export const HomeGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
       <>
         <RibbonDivider />
         <RibbonGroup label="Experience">
-          <RibbonButton
-            icon={<IconNavProperties className={sz} />}
-            label="Game Settings"
-            onClick={a.onOpenExperienceSettings}
-            testId="studio-ribbon-game-settings"
-            title="Configure Experience Settings (Basic Info, Permissions, World Physics, Avatar, Security)"
-          />
+          <GameSettingsButton onClick={a.onOpenExperienceSettings} />
         </RibbonGroup>
       </>
     )}
@@ -189,9 +185,10 @@ export const TerrainGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
           key={brush.tool}
           icon={brush.icon}
           label={brush.label}
-          active={a.isSculpting && a.brush.tool === brush.tool}
+          active={a.isSculpting && !a.brush.mode && a.brush.tool === brush.tool}
           onClick={() => {
-            a.onBrushChange({ tool: brush.tool });
+            a.onOpenToolboxTab('terrain');
+            a.onBrushChange({ tool: brush.tool, mode: undefined, draw: false });
             if (!a.isSculpting) a.onToggleSculpting();
           }}
         />
@@ -234,7 +231,7 @@ export const PublishGroups: React.FC<{ a: StudioRibbonActions }> = ({ a }) => (
       <RibbonButton icon={<IconNavUpload className={sz} />} label="Publish" onClick={a.onPublish} />
       <RibbonButton icon={<IconSave className={sz} />} label="Save" disabled={a.isSaving} onClick={a.onSave} />
       {a.onOpenExperienceSettings && (
-        <RibbonButton icon={<IconNavProperties className={sz} />} label="Game Settings" onClick={a.onOpenExperienceSettings} />
+        <GameSettingsButton onClick={a.onOpenExperienceSettings} />
       )}
     </RibbonGroup>
     <RibbonDivider />

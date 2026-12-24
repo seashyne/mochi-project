@@ -1,0 +1,288 @@
+/* Portal, discovery and in-game chrome share the active theme's accent. */
+:root {
+  --mochi-tint: color-mix(in oklab, var(--mochi-blue) 12%, transparent);
+  --mochi-keyline: color-mix(in oklab, var(--mochi-blue) 46%, var(--mochi-border));
+  --mochi-depth: 0 3px 5px -3px color-mix(in oklab, var(--mochi-text) 7%, transparent), 0 12px 32px -12px color-mix(in oklab, var(--mochi-text) 10%, transparent);
+}
+
+/* Preserve custom packs. The two built-in palettes share an indigo accent. */
+:root[data-mochi-theme='theme_quartz_light'] {
+  --mochi-bg: #f4f5fb;
+  --mochi-surface: #f7f8fd;
+  --mochi-card-hover: #f0f2fc;
+  --mochi-text: #161b37;
+  --mochi-text-sub: #4d5572;
+  --mochi-text-muted: #626c89;
+  --mochi-blue: #4945db;
+  --mochi-blue-hover: #3d36bc;
+  --mochi-hud-accent: #4945db;
+  --mochi-border: #e2e5f1;
+  --mochi-border-light: #cdd1e8;
+  --mochi-btn-gradient: linear-gradient(115deg, #5349e8, #3856da);
+}
+
+:root[data-mochi-theme='theme_obsidian_dark'] {
+  --mochi-depth: 0 10px 24px -10px rgb(0 0 0 / 42%);
+  --mochi-bg: #0e1020;
+  --mochi-surface: #181c32;
+  --mochi-panel: #15182a;
+  --mochi-card: #1b1f36;
+  --mochi-card-hover: #242943;
+  --mochi-text: #f6f7ff;
+  --mochi-text-sub: #c2c8df;
+  --mochi-text-muted: #a0a9c8;
+  --mochi-blue: #a4aeff;
+  --mochi-blue-hover: #c4caff;
+  --mochi-hud-accent: #a4aeff;
+  --mochi-btn-gradient: linear-gradient(115deg, #6153ec, #415cd6);
+}
+
+.mochi-page-head {
+  border: 0;
+  padding-block: .4rem;
+  gap: 1rem;
+}
+.mochi-page-head .mochi-icon-badge, .mochi-page > header .mochi-icon-badge {
+  width: 3.1rem;
+  height: 3.1rem;
+  flex: none;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--mochi-on-accent);
+  background: var(--mochi-btn-gradient);
+  box-shadow: 0 6px 16px -7px var(--mochi-keyline);
+}
+.mochi-page-head svg { stroke-width: 1.9; }
+.mochi-page .mochi-page-sub { font-size: .92rem; line-height: 1.6; }
+.mochi-page .mochi-eyebrow { color: var(--mochi-blue-hover); }
+.mochi-page :is(button.mochi-btn-primary,button.mochi-btn-secondary),
+.mochi-page .mochi-tab { min-height: 2.6rem; border-radius: .82rem; font-weight: 700; }
+[data-player-route] button.mochi-btn-primary {
+  box-shadow: 0 3px 7px -4px var(--mochi-keyline);
+  transition: filter .16s ease, box-shadow .16s ease;
+}
+[data-player-route] button.mochi-btn-primary:enabled:hover { filter: brightness(1.08); box-shadow: var(--mochi-depth); }
+[data-player-route] button:disabled { cursor: not-allowed; }
+.mochi-page :is(.mochi-input-soft, .mochi-input) {
+  font-weight: 500;
+  border-color: var(--mochi-border-light);
+  border-radius: .85rem;
+}
+.mochi-page :is(.mochi-input-soft, .mochi-input):focus-visible {
+  outline-color: var(--mochi-blue);
+  box-shadow: var(--player-focus-ring);
+}
+.mochi-page :is(.mochi-panel, .mochi-card-soft, .mochi-inbox) { overflow-wrap: anywhere; }
+.mochi-page .mochi-empty { border-style: dashed; border-radius: 1.25rem; background-color: var(--mochi-panel); }
+.mochi-page .mochi-empty .mochi-icon-badge { color: var(--mochi-blue); background: var(--mochi-tint); }
+.mochi-page .mochi-inbox { border-radius: 1.4rem; }
+.mochi-page .mochi-settings-nav { border-radius: 1.2rem; }
+
+.mochi-page-title,
+.landing-section-title {
+  font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.mochi-page :is(.mochi-panel, .mochi-card-soft),
+.mochi-game-card,
+.landing-game-card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--mochi-border);
+  box-shadow: var(--mochi-depth);
+}
+
+.mochi-page .mochi-row {
+  border-radius: var(--mochi-radius-md);
+}
+
+.mochi-page .mochi-tab[data-active='true'] {
+  background-color: var(--mochi-tint);
+  color: var(--mochi-text);
+  box-shadow: inset 0 0 0 1px var(--mochi-keyline);
+}
+
+:is(.mochi-game-card, .landing-game-card, .mochi-card-soft):hover {
+  border-color: var(--mochi-keyline);
+}
+
+.landing-shell .landing-hero {
+  max-width: 1480px;
+  width: calc(100% - clamp(1rem, 4vw, 4rem));
+  margin: clamp(.5rem, 2vw, 2rem) auto 0;
+  border-radius: calc(var(--mochi-radius-lg) * 1.5);
+  border: 1px solid var(--mochi-border-light);
+  box-shadow: var(--mochi-depth);
+}
+
+.landing-hero .landing-title {
+  text-wrap: balance;
+  letter-spacing: -.025em;
+}
+
+.landing-hero .landing-badge {
+  border-radius: 999px;
+}
+
+.landing-actions :is(.landing-btn-primary, .landing-btn-secondary),
+.mochi-auth .mochi-auth-primary {
+  border-radius: var(--mochi-radius-md);
+  min-height: 44px;
+}
+
+.mochi-auth-card,
+.mochi-dialog-surface,
+.mochi-drawer-surface {
+  background-image: linear-gradient(150deg, var(--mochi-tint), transparent 15rem);
+  border-color: var(--mochi-border-light);
+}
+
+.mochi-auth-card,
+.mochi-dialog-surface {
+  border-radius: var(--mochi-radius-lg);
+}
+
+.mochi-player-sidebar-drawer nav button { min-height: 2.7rem; gap: .5rem; }
+.mochi-player-sidebar-drawer nav [aria-current='page'] {
+  background-color: var(--mochi-tint);
+  color: var(--mochi-text);
+  box-shadow: inset 0 0 0 1px var(--mochi-keyline);
+  font-weight: 700;
+}
+
+.mochi-hud-btn[aria-pressed='true'] {
+  background-color: var(--player-active);
+  box-shadow: inset 0 0 0 1px var(--mochi-keyline);
+}
+
+:is(.mochi-theme-topbar, .mochi-sidebar-portal, .mochi-auth, .mochi-dialog-surface)
+  :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--mochi-blue);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .landing-hero .landing-wrap {
+    padding-inline: 1rem;
+  }
+
+  .landing-hero .landing-actions {
+    flex-wrap: wrap;
+  }
+
+  .landing-hero .landing-actions > * {
+    flex: 1 1 10rem;
+    padding-inline: .75rem;
+  }
+}
+
+.mochi-settings-nav {
+  min-width: 0;
+  background-image: linear-gradient(150deg, var(--mochi-tint), transparent 12rem);
+}
+
+.mochi-settings-nav [aria-current] {
+  box-shadow: inset 0 0 0 1px var(--mochi-keyline);
+}
+
+.mochi-friends-grid,
+.mochi-themes-grid,
+.mochi-inventory-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-width)), 1fr));
+}
+
+.mochi-friends-grid { --tile-width: 18rem; }
+.mochi-themes-grid { --tile-width: 16rem; }
+.mochi-inventory-grid { --tile-width: 13rem; }
+
+.mochi-inventory-grid .mochi-card-soft {
+  overflow-wrap: anywhere;
+  background-image: linear-gradient(140deg, var(--mochi-tint), transparent 65%);
+}
+
+.mochi-inventory-grid button {
+  margin-block-start: auto;
+}
+
+.mochi-inbox {
+  box-shadow: var(--mochi-depth);
+}
+
+.mochi-inbox > * {
+  min-width: 0;
+}
+
+.mochi-inbox [aria-current] {
+  background: var(--mochi-tint);
+  box-shadow: inset 3px 0 var(--mochi-blue);
+}
+
+.mochi-stream {
+  background-image: radial-gradient(ellipse at 100% 0%, var(--mochi-tint), transparent 70%);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.mochi-stream > div {
+  width: fit-content;
+  font-size: .875rem;
+}
+
+.mochi-stream > div > div {
+  flex-wrap: wrap;
+  row-gap: .125rem;
+}
+
+@media (max-width: 1023px) {
+  .mochi-inbox {
+    height: clamp(22rem, 70dvh, 46rem);
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .mochi-inbox[data-chat-open='true'] > aside,
+  .mochi-inbox[data-chat-open='false'] > section {
+    display: none;
+  }
+
+  .mochi-inbox section > :is(form, div) {
+    padding-inline: .75rem;
+  }
+}
+
+.portal-commerce {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .35rem;
+  background: var(--mochi-panel);
+  border-radius: 1.1rem;
+  border: 1px solid var(--mochi-border);
+  box-shadow: var(--mochi-depth);
+  width: fit-content;
+  max-width: 100%;
+}
+.portal-commerce .mochi-tab { justify-content: center; gap: .6rem; }
+.mochi-page .portal-commerce .mochi-tab[data-active='true'] {
+  background: var(--mochi-btn-gradient);
+  color: var(--mochi-on-accent);
+}
+@media (max-width: 639px) {
+  .portal-commerce {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .portal-commerce .mochi-tab {
+    font-size: .82rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: .35rem;
+  }
+  [data-player-route]:has(.portal-dock) .mochi-install {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 6rem - env(safe-area-inset-bottom));
+  }
+}

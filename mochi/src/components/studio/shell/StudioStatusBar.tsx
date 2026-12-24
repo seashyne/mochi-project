@@ -49,9 +49,9 @@ export const StudioStatusBar: React.FC<StudioStatusBarProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-3 h-6 px-2 bg-studio-ribbon border-t border-studio-border shrink-0">
-      <form onSubmit={submit} className="flex items-center gap-1.5 flex-1 min-w-0">
-        <Terminal className="w-3 h-3 text-studio-muted shrink-0" />
+    <div className="studio-status flex items-center gap-3 h-7 px-3 bg-studio-ribbon border-t border-studio-border/55 shrink-0 overflow-hidden">
+      <form onSubmit={submit} className="flex items-center gap-2 flex-1 min-w-0">
+        <Terminal className="w-3.5 h-3.5 text-studio-accent shrink-0" strokeWidth={2.2} />
         <input
           ref={inputRef}
           value={command}
@@ -75,16 +75,20 @@ export const StudioStatusBar: React.FC<StudioStatusBarProps> = ({
             }
           }}
           placeholder="Execute a command with Ctrl+/ - try: play, save, clear, select all, insert block, print('hi')"
-          className="w-full bg-transparent text-[10px] font-mono text-studio-text placeholder:text-studio-muted/70 focus:outline-none"
+          className="w-full bg-transparent text-[11px] font-mono text-studio-text placeholder:text-studio-muted/75 focus:outline-none"
         />
       </form>
 
-      <div className="flex items-center gap-3 text-[10px] font-mono text-studio-muted shrink-0">
-        {selectionLabel && <span className="text-studio-accent truncate max-w-[180px]">{selectionLabel}</span>}
-        <span>{partCount} parts</span>
-        <span className="text-studio-warning">{clockLabel}</span>
+      <div className="flex items-center gap-2.5 text-[11px] font-mono text-studio-muted shrink-0">
+        {selectionLabel && (
+          <span className="px-2 py-0.5 rounded-md bg-studio-accent/15 text-studio-accent font-semibold truncate max-w-[180px]">
+            {selectionLabel}
+          </span>
+        )}
+        <span className="tabular-nums">{partCount} parts</span>
+        <span className="text-studio-warning font-semibold tabular-nums">{clockLabel}</span>
         <span className="hidden sm:inline">{skyLabel}</span>
-        <span className={isDirty ? 'text-studio-warning' : 'text-studio-success'}>
+        <span className={`font-semibold ${isDirty ? 'text-studio-warning' : 'text-studio-success'}`}>
           {isDirty ? 'Unsaved' : lastSavedAt ? `Saved ${lastSavedAt}` : 'Saved'}
         </span>
       </div>

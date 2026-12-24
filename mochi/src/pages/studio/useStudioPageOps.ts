@@ -94,6 +94,11 @@ export function useStudioPageOps(params: UseStudioPageOpsParams) {
   useEffect(() => {
     if (!isPlaying) return undefined;
     const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'F5') {
+        event.preventDefault();
+        if (event.shiftKey) setIsPlaying(false);
+        return;
+      }
       if (event.key !== 'Escape') return;
       const el = document.activeElement as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {

@@ -1,13 +1,56 @@
 // Tier 4 Playwright scenarios R4-R5: Experience Settings, Dedicated Publish Page,
 // Separate Versioning, Lua Scripting, Playtest, and Published Player Runtime.
 
+import assert from 'node:assert/strict';
 import { sampleCanvasPixels, setCodeMirrorContent } from './e2e_studio_prod_helpers.mjs';
 
 async function leavePublishView(page, publishSurface) {
-  const backBtn = publishSurface.locator('button:has-text("Back to Studio")');
+  const backBtn = publishSurface.locator('[data-testid="studio-publish-back"]');
   if (await backBtn.isVisible().catch(() => false)) await backBtn.click();
   else await page.locator('[data-testid="studio-ribbon-tab-home"]').click();
   await page.waitForTimeout(250);
+}
+
+// Exercise the real tool controls. A small, non-square corner keeps the rest of the
+// ocean at the inherited water level and exposes width/depth transposition errors.
+async function configureTerrain(page) {
+  const tool = name => page.getByTestId('studio-' + name);
+  await tool('terrain-edit').click();
+  const surface = page.locator('details').filter({ has: tool('ground-texture') });
+  await surface.locator('summary').click();
+  await surface.locator('input[type=color]').first().fill('#47895d');
+  await tool('ground-texture').selectOption('moss_forest');
+  await surface.locator('summary').click();
+  await tool('brush-sculpt').click();
+  const swatch = tool('material-grass').locator('span');
+  assert.equal(await swatch.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 137, 93)');
+  await tool('brush-select').click();
+  const fields = page.locator('.studio-terrain .terrain-row input[type=number]:visible');
+  for (const [idx, value] of [[2, '5'], [3, '3']]) {
+    await fields.nth(idx).fill(value);
+    await fields.nth(idx).press('Enter');
+  }
+  await tool('brush-sea').click();
+  const level = page.locator('.studio-terrain .terrain-range input[type=number]:visible').first();
+  await level.fill('4.5');
+  await level.press('Enter');
+  await tool('sea-fill').click();
+  await page.keyboard.press('Escape');
+}
+
+function checkTerrain(terrain) {
+  assert.ok(terrain?.heights && terrain?.materials && terrain?.waterLevel > 0, 'Missing island in draft');
+  assert.equal(terrain.smooth, true);
+  assert.ok(terrain.cuts?.split(',').some(run => !run.startsWith('0*')), 'Missing cave cells');
+  assert.equal(terrain.palette?.[0], '#47895d');
+  assert.equal(terrain.textures?.[0], 'moss_forest');
+  const tides = terrain.tides?.split(',').flatMap(run => {
+    const [level, count] = run.split('*').map(Number);
+    return Array(count).fill(level);
+  });
+  const expected = Array.from({length: terrain.width * terrain.depth}, (_, i) =>
+    i % terrain.width < 5 && Math.floor(i / terrain.width) < 3 ? 46 : 0);
+  assert.deepEqual(tides, expected, 'Local water escaped the 5 x 3 selection');
 }
 
 export async function scenarioR4SettingsPublishAndVersioning(page, context, apiState) {
@@ -19,10 +62,22 @@ export async function scenarioR4SettingsPublishAndVersioning(page, context, apiS
   await page.locator('[data-testid="exp-settings-save-btn"]').click();
   await page.locator('[data-testid="experience-settings-modal"]').waitFor({ state: 'hidden', timeout: 5000 });
 
+  // Follow the same terrain data from the editor through reload, publish and the player.
+  await page.getByTestId('studio-ribbon-tab-terrain').click();
+  await page.getByTestId('studio-terrain-create').click();
+  await page.getByTestId('studio-biome-island').click();
+  if (apiState) await page.getByTestId('studio-biome-caves').check();
+  await page.getByTestId('studio-terrain-generate').click();
+  const layerId = await page.locator('.studio-terrain select.studio-catalog-group').inputValue();
+  if (apiState) await configureTerrain(page);
+  await page.getByTestId('studio-ribbon-tab-home').click();
+
   const savesBefore = apiState ? apiState.draftSaves.length : 0;
   await page.locator('[data-testid="studio-topbar-save"]').click();
   await page.waitForTimeout(500);
   const savesAfterFirst = apiState ? apiState.draftSaves.length : 1;
+  const terrain = apiState?.draftSaves.at(-1)?.parsed.objects.find(o => o.id === layerId)?.terrain;
+  if (apiState) checkTerrain(terrain);
   const saveV1 = apiState?.draftSaves[savesAfterFirst - 1]?.saveVersion ?? 0;
 
   if (apiState) {
@@ -93,6 +148,8 @@ export async function scenarioR4SettingsPublishAndVersioning(page, context, apiS
   await page.waitForTimeout(500);
   const saveV2 = apiState?.draftSaves[apiState.draftSaves.length - 1]?.saveVersion ?? 0;
   if (apiState) {
+    const saved = apiState.draftSaves.at(-1).parsed.objects.find(o => o.id === layerId);
+    assert.deepEqual(saved?.terrain, terrain, 'Terrain changed after reloading the draft');
     if (saveV2 <= saveV1) failures.push(`Draft save after publish did not increment saveVersion (${saveV1} -> ${saveV2})`);
     if (apiState.gameVersions.size !== 1) failures.push(`Draft save altered gameVersions count (${apiState.gameVersions.size})`);
   }
@@ -140,7 +197,7 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
     'print("E2E_LUA_OK:" .. tostring(found ~= nil))'
   ].join('\n');
   await setCodeMirrorContent(page, luaSource);
-  await page.locator('button:has-text("Run & Test Script")').click();
+  await page.locator('button[title="Run & Test Script"]').click();
   await page.locator('text=E2E_LUA_OK:true').first().waitFor({ state: 'visible', timeout: 8000 });
 
   // Publish release containing the new ServerScriptService script (v1.0.2).
@@ -177,9 +234,20 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
     throw new Error('Latest published manifest does not contain the R5 script');
   }
 
+  const published = JSON.parse(latestVer.manifestJson).objects.find(o => o.type === 'terrain');
+  const draft = apiState.draftSaves.at(-1).parsed.objects.find(o => o.id === published?.id);
+  assert.ok(draft?.terrain, 'Published map is missing the terrain layer');
+  assert.deepEqual(published.terrain, draft.terrain, 'Publishing changed the terrain grid');
+
   if (ensurePlayerReady) await ensurePlayerReady();
   const playerPage = await context.newPage();
+  checkTerrain(published.terrain);
   const runtimeErrors = [];
+  const textureMaps = new Set();
+  playerPage.on('response', response => {
+    const match = /\/materials\/moss_forest\/(color|roughness|normal)\.jpg$/.exec(response.url());
+    if (match && response.ok()) textureMaps.add(match[1]);
+  });
   playerPage.on('pageerror', (err) => runtimeErrors.push(err.message));
   try {
     await playerPage.goto(`${playerBaseUrl}play/${publishedGame.id}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -192,8 +260,9 @@ export async function scenarioR5ScriptingPlaytestAndPlayerRuntime(page, context,
     }
     const fetchedGame = apiState.requests.some((r) => r === `GET /api/v1/games/${publishedGame.id}`);
     if (!fetchedGame) throw new Error(`Player Runtime did not fetch GET /api/v1/games/${publishedGame.id}`);
+    assert.deepEqual([...textureMaps].sort(), ['color', 'normal', 'roughness'], 'Missing terrain PBR maps in Player');
     if (runtimeErrors.length > 0) throw new Error(`Player Runtime pageerror: ${runtimeErrors.join('; ')}`);
-    return `scriptOutput=E2E_LUA_OK:true, published=${latestVer.versionNumber}, playtestBuckets=${playPx.uniqueBuckets}, playerBuckets=${runtimePx.uniqueBuckets}`;
+    return `scriptOutput=E2E_LUA_OK:true, caves+palette+water+PBR=OK, terrain=${published.terrain.width}x${published.terrain.depth}, published=${latestVer.versionNumber}, playtestBuckets=${playPx.uniqueBuckets}, playerBuckets=${runtimePx.uniqueBuckets}`;
   } finally {
     await playerPage.close();
   }

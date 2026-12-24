@@ -19,6 +19,7 @@ import {
   canAccessGamePlayability
 } from '../services/db';
 import { linkDraftPublishedVersion } from '../services/draftDb';
+import { allocateNextGameNumericId } from '../services/gameIdGen';
 import { canEditGroupProject, canManageGroupGame } from '../services/groupStudioDb';
 import { extractGameMetaFromSettings } from '../services/experienceSettingsValidation';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
@@ -99,12 +100,12 @@ gamesRouter.post('/', authMiddleware, async (c) => {
 
     const body = (await c.req.json().catch(() => null)) as CreateGameRequest | null;
     if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'Invalid JSON body' }, 400);
-    const { title, description, thumbnailUrl } = body;
+    const { title, description, thumbnailUrl, previewVideoUrl } = body;
 
     if (typeof title !== 'string' || title.trim().length === 0) return c.json({ error: 'Game title is required' }, 400);
     const fieldError = validateOptionalGameStringFields(
       body as unknown as Record<string, unknown>,
-      ['description', 'thumbnailUrl', 'slug']
+      ['description', 'thumbnailUrl', 'previewVideoUrl', 'slug']
     );
     if (fieldError) return c.json({ error: fieldError }, 400);
 
@@ -116,14 +117,17 @@ gamesRouter.post('/', authMiddleware, async (c) => {
       return c.json({ error: 'Forbidden: Only group owners or developers can create group games' }, 403);
     }
     const now = new Date().toISOString();
+    const numericId = await allocateNextGameNumericId(c.env.DB);
     const newGame: Game = {
-      id: crypto.randomUUID(),
+      id: String(numericId),
+      numericId,
       slug: finalSlug,
       title: title.trim(),
       description: typeof description === 'string' ? description.trim() || null : null,
       creatorId: user.id,
       groupId,
       thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() || null : null,
+      previewVideoUrl: typeof previewVideoUrl === 'string' ? previewVideoUrl.trim() || null : null,
       status: 'draft',
       currentVersionId: null,
       playCount: 0,
@@ -164,7 +168,7 @@ gamesRouter.patch('/:id', authMiddleware, async (c) => {
   }
   const fieldError = validateOptionalGameStringFields(
     body as unknown as Record<string, unknown>,
-    ['description', 'thumbnailUrl', 'title', 'slug']
+    ['description', 'thumbnailUrl', 'previewVideoUrl', 'title', 'slug']
   );
   if (fieldError) return c.json({ error: fieldError }, 400);
   const { patch, conflictError } = await buildGameUpdatePatch(c.env.DB, game, body);
@@ -203,7 +207,7 @@ gamesRouter.post('/:id/publish', authMiddleware, async (c) => {
     }
     const fieldError = validateOptionalGameStringFields(
       body as unknown as Record<string, unknown>,
-      ['description', 'thumbnailUrl', 'title', 'changelog', 'draftId']
+      ['description', 'thumbnailUrl', 'previewVideoUrl', 'title', 'changelog', 'draftId']
     );
     if (fieldError) return c.json({ error: fieldError }, 400);
     const { versionNumber, changelog, bundleUrl, manifestJson } = body;
@@ -280,8 +284,8 @@ gamesRouter.post('/:id/play', optionalAuthMiddleware, async (c) => {
   if (!allowed) return c.json({ error: 'Forbidden: This experience is restricted' }, 403);
 
   await c.env.DB
-    .prepare('UPDATE games SET play_count = play_count + 1, updated_at = ? WHERE id = ?')
-    .bind(new Date().toISOString(), game.id)
+    .prepare('UPDATE games SET play_count = play_count + 1 WHERE id = ?')
+    .bind(game.id)
     .run();
 
   return c.json({

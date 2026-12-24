@@ -1,0 +1,109 @@
+/*
+ * Mochi Player motion tokens & tactile micro-interactions.
+ * Values mirror studio-motion.css 1:1 (120/180/240ms) and only animate
+ * transform/opacity so the WebGL viewport never pays layout cost.
+ * Keeps strictly 3 @keyframes mochi-* declarations per player_ui_token_coverage.test.ts.
+ */
+
+:root {
+  --mochi-dur-fast: 120ms;
+  --mochi-dur-base: 180ms;
+  --mochi-dur-slow: 240ms;
+
+  --mochi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mochi-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --mochi-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --mochi-shift-sm: 4px;
+  --mochi-shift-md: 8px;
+  --mochi-stagger-step: 40ms;
+}
+
+@keyframes mochi-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mochi-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mochi-shift-md));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mochi-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mochi-page,
+.mochi-game-lobby {
+  animation: mochi-rise-in var(--mochi-dur-slow) var(--mochi-ease-out) both;
+}
+
+.mochi-modal-backdrop {
+  animation: mochi-fade-in var(--mochi-dur-base) var(--mochi-ease-out) both;
+}
+
+.mochi-modal-pop {
+  animation: mochi-pop-in var(--mochi-dur-slow) var(--mochi-ease-out) both;
+}
+
+.mochi-pressable {
+  transition:
+    transform var(--mochi-dur-fast) var(--mochi-ease-out),
+    opacity var(--mochi-dur-fast) var(--mochi-ease-out),
+    background-color var(--mochi-dur-fast) var(--mochi-ease-out),
+    border-color var(--mochi-dur-fast) var(--mochi-ease-out);
+}
+
+.mochi-pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mochi-live-dot {
+  position: relative;
+  display: inline-flex;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.mochi-stagger > * {
+  animation: mochi-rise-in var(--mochi-dur-slow) var(--mochi-ease-out) both;
+}
+
+.mochi-stagger > :nth-child(n + 2) { animation-delay: calc(var(--mochi-stagger-step) * 1); }
+.mochi-stagger > :nth-child(n + 3) { animation-delay: calc(var(--mochi-stagger-step) * 2); }
+.mochi-stagger > :nth-child(n + 4) { animation-delay: calc(var(--mochi-stagger-step) * 3); }
+.mochi-stagger > :nth-child(n + 5) { animation-delay: calc(var(--mochi-stagger-step) * 4); }
+.mochi-stagger > :nth-child(n + 6) { animation-delay: calc(var(--mochi-stagger-step) * 5); }
+.mochi-stagger > :nth-child(n + 7) { animation-delay: calc(var(--mochi-stagger-step) * 6); }
+.mochi-stagger > :nth-child(n + 8) { animation-delay: calc(var(--mochi-stagger-step) * 7); }
+.mochi-stagger > :nth-child(n + 9) { animation-delay: calc(var(--mochi-stagger-step) * 8); }
+.mochi-stagger > :nth-child(n + 10) { animation-delay: calc(var(--mochi-stagger-step) * 9); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mochi-page,
+  .mochi-game-lobby,
+  .mochi-modal-backdrop,
+  .mochi-modal-pop,
+  .mochi-stagger > * {
+    animation: none;
+  }
+
+  .mochi-stagger > * {
+    animation-delay: 0ms !important;
+  }
+}

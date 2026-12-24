@@ -117,7 +117,12 @@ export function buildWorldApi(
   };
   api.findFirstChild = api.findPart;
   api.FindFirstChild = api.findPart;
-  api.WaitForChild = api.findPart;
+  api.__mochi_waitable = true;
+  api.WaitForChild = (name: unknown) => {
+    const child = deps.world.findDirectChild('workspace', name);
+    if (child) return helpers.wrapNode(child);
+    return name === 'Terrain' ? terrainApi : undefined;
+  };
   api.getParts = () => deps.world.getAll().map((node) => helpers.wrapNode(node));
   api.GetChildren = () =>
     deps.world

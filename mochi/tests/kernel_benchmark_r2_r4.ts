@@ -13,10 +13,10 @@ import {
 import { bakeLightmap, packLightmapAtlas, type LightmapChart } from '../src/engine/rendering/lightmapBaker';
 import { bakeLightmapTypeScript } from '../src/engine/rendering/lightmapBakerTs';
 import { normalizeParticle } from '../src/engine/studio/advancedTypes';
-import { createTerrainData, decodeTerrainGrid } from '../src/engine/studio/terrainCodec';
-import { buildTerrainGeometry, buildTerrainGeometryTypeScript } from '../src/engine/studio/terrainMesh';
-import { buildTerrainRectsTypeScript, MAX_TERRAIN_BODIES } from '../src/engine/studio/terrainBodies';
-import { buildTerrainCollidersWasm } from '../src/engine/studio/terrainWasm';
+import { createTerrainData, decodeTerrainGrid } from '../src/engine/terrain/data/codec';
+import { buildTerrainGeometry, buildTerrainGeometryTypeScript } from '../src/engine/terrain/meshing/geometry';
+import { buildTerrainRectsTypeScript, MAX_TERRAIN_BODIES } from '../src/engine/terrain/collision/bodies';
+import { buildTerrainCollidersWasm } from '../src/engine/terrain/compute/mesh';
 import { ParticleEmitter } from '../src/engine/studio/particleSystem';
 import type { StudioObject } from '../src/engine/studio/types';
 

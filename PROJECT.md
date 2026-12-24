@@ -2,6 +2,8 @@
 
 ## Architecture
 
+[Thai project map](docs/START_HERE.html) · [Terrain modules](mochi/src/engine/terrain/README.md) · [Studio design](mochi/src/design-system/studio/README.md)
+
 ### Split apps (Studio vs Player)
 
 The web client builds as two independent apps that share one engine and one API client:
@@ -102,6 +104,8 @@ The web client builds as two independent apps that share one engine and one API 
 | 58 | Luau Syntax, Stdlib, Raycast & Modules    | Line-preserving Luau preprocessor, `onNodeError` lineOffset fix, stdlib, `CFrame.fromMatrix`, `RaycastParams`, `ModuleScript`/`require`, `game:GetService` | M25 | Request R6 |
 | 59 | Remote Comm, Coroutines, Camera & Input   | Multi-coroutine scheduler, `RemoteEvent`/`RemoteFunction`/`BindableEvent`, `Workspace.CurrentCamera`, and `UserInputService` | M26 | Request R7 |
 | 60 | M21-M26 Integration, E2E & Parity         | Cross-milestone E2E tests, `docs/API_PARITY.md` update, full `typecheck`/`verify:standards`/`test`/builds verification | M27 | Request R1, R8 |
+| 61 | Roblox-Style Named DataStores | `DataStoreService:GetDataStore(name, scope)` + `GetGlobalDataStore` on server and Studio playtest: Get/Set/Update/Increment/Remove, ListKeys, automatic 8-version history, preloaded per-room cache, `game:GetService`, and owner-only REST `/api/v1/stores/:gameId/data` | M42 | Request |
+| 62 | Server Runtime Services & Better Tween | Server `TweenService`/`TweenInfo`/`Enum` (9 easing styles), `RunService.Heartbeat`, `task.spawn/delay/defer`, `Players` signals, `HttpService` JSON/GUID, client `Debris`; one `LuaRuntimeClock` driven by a DO heartbeat replaces per-tween timers | M43 | Request |
 
 ## Milestones
 
@@ -143,13 +147,21 @@ The web client builds as two independent apps that share one engine and one API 
 | M33 | Trust Queue, Profanity Filter & Release | `AdminPortal` Trust Queue (`player_reports`), Edge profanity filter, `/download` OS portal & CI SHA-256 native matrix | M29 | DONE (CODE) |
 | M39 | Profiles, Multi-Session Accounts & Group Co-Creation | Uploaded profile photos (`users.avatar_url`), per-surface account sessions with owner-only revoke, community group roster with roles, and role-gated shared group worlds (`group_id` on drafts & games) | M29, M38 | DONE |
 | M40 | Multi-Select Property Editing | Shared-field policy (`sharedPropertyFields.ts`), schema-driven property grid split out of `StudioObjectProperties`, mixed-value badges and `aria-checked` toggles, whole-selection writes through `applyBatchOrSingleObjectUpdate`, localized selection notice in 5 languages | M16, M21 | DONE |
+| M41 | Real Catalog Only | Retired the shipped fallback games (`catalogDefaults.ts`) and added migration `0035` to remove the seeded demo games, so the catalog, home and landing pages list only games that real creators published | M40, M29 | DONE (CODE) |
+| M42 | Named DataStores & Playtest Emulation | Named KV stores with scopes and automatic version history (`0036_datastores.sql`), room preload + ordered write-behind cache, server `game:GetService`, Studio playtest localStorage emulation, and creator REST API | M30 | DONE |
+| M43 | Server Runtime Services & Better Tween | `mochi-cloud/src/services/lua/{luaRuntimeServices,luaTween,luaRuntimeClock,luaEasing,luaTweenValues,luaSignal,luaPlayersService}.ts`, `do/roomHeartbeat.ts`, and client `Debris` prelude; one authoritative clock drives Tween/RunService/task/Players with parity tests | M42 | DONE |
+| M44 | Avatar Trust, Moderation & Mock Cleanup | Admin API for wearable assets (`GET/PATCH /api/v1/admin/avatar-assets`, audit-logged `active`/`delisted`/`blocked`), owner-aware delisted rendering, purchase refusal for non-active assets, edge text filter on every creator publish path, migration `0042` removing the 28 seeded mock accessories and the emptied in-code catalog; Admin Portal "Avatar Assets" tab (`AdminAvatarAssetsTab.tsx`, `api/adminAssets.ts`) with status/slot/search filters, paging and delist/block/restore; the `admin` i18n domain split out of the main locale files; player-facing asset report button on shop items (`AssetReportDialog.tsx` -> `POST /api/v1/avatar-assets/reports`, rows in `player_reports` as `target_type='asset'`, shown in the Admin Portal reports queue) plus migration `0043` creating `admin_audit_logs`; painted-clothing image content scan (`clothingImageScan.ts` + PNG decode) refusing bad metadata/empty art and holding skin-toned artwork for review, with blocked-hash re-upload refusal and 5-language scan copy; `docs/ROADMAP_AVATAR_R6.md` phase 1 | M31, M39 | DONE (CODE) |
+| M45 | Avatar Creator Funnel & Featured Shelf | Outfit Studio entry points from empty shop and empty shirt slots, five procedural starter templates with editable colours in `clothingStarters.ts`, admin-curated featured shelf (`0044_shop_featured.sql`, `/api/v1/shop/items?featured=1`, `POST /api/v1/admin/shop-items/:id/feature`) that stays honest when empty, and `scripts/publish-starter-outfits.mjs` publishing a starter set through the real clothing API | M44 | DONE (CODE) |
+
+| M46 | Full-Body Skin Layer | `skinTemplate.ts` (all six R6 faces on one 1024px canvas) and `skinRenderer.ts` (2% shells under the 6% garment shells); `skin` slot through the clothing publish route, registry, appearance manifest, avatar picker, shop category and `PUT /avatars/me` (`0045_avatar_skin.sql`); skin-tone scan heuristic disabled for this slot only; 5-language copy | M44, M45 | DONE (CODE) |
+
+| M47 | Face & Head Decal Layer | `headDecalTemplate.ts` reuses the six head rectangles of the skin canvas on a 4% shell above the skin and below accessories; `headDecal` slot through the clothing publish route, registry, appearance manifest, avatar picker, shop category and `PUT /avatars/me` (`0046_head_decal.sql`); scan tone exemption shared with the skin slot; 5-language copy | M46 | DONE (CODE) |
+| M48 | Extra Accessory Attach Points | `wrist` (one instance per arm) and `waist` (torso) as first-class registry slots with primitive styles, rig frames, avatar fields (`0047_attach_points.sql`), manifest layers, picker, workbench and shop categories; 5-language copy | M47 | DONE (CODE) |
+| M49 | R6 Animation Library & Emote Packs | Six validated, retargetable clips shipped as JSON and mesh-free GLB with a Studio import row; `0048_emote_packs.sql` groups up to 8 creator-owned emotes behind one shop item, with ownership checked on equip and pack emotes merged into the appearance manifest; `EmotePackPublisher.tsx` and an `emotePackSlot` shop category, 5-language copy; player wheel resolves pack emotes from the appearance manifest and plays them on the live rig through `stepEmoteAnimation` | M48 | DONE (CODE) |
 
 ## Interface Contracts
 
 ### studioRouting.ts <-> App.tsx
-
-|   |   |
-| - | - |
 
 - `parseStudioRoute(pathname: string, search: string)`: returns `{ isStudio: boolean, mapId: string | null }`.
 - `parsePlayRoute(pathname: string)`: returns `{ isPlay: boolean, mapId: string | null }`.
@@ -194,7 +206,9 @@ The web client builds as two independent apps that share one engine and one API 
 
 - The room id in the client is `room_<slug>`; `GET /api/v1/rooms/:id/ws` resolves the shard (`room_<slug>#N`) before forwarding to the Durable Object. `?shard=N` pins a specific instance, and the room echoes its shard in `room_state` and `/state`.
 - On the first join, the DO reads `games.current_version_id` and loads the matching `game_versions.manifest_json` `serverScripts` (enabled only) plus `remoteEvents` with `direction: 'toServer'`. The bundle is cached in DO storage and rebuilt when the version pointer changes.
-- Script globals: `print`, `network.{OnServerEvent,FireClient,Broadcast}`, `room.{onPlayerAdded,onPlayerRemoving,playerCount}`, `state.{get,set}`, `player.data.{get,set,increment}`, `math`, `string`, `table`, `pcall`/`error`/`assert`/`lastError`, `time`, `clock`. `os` is deliberately absent.
+- Script globals: `print`, `network.{OnServerEvent,FireClient,Broadcast}`, `room.{onPlayerAdded,onPlayerRemoving,playerCount}`, `state.{get,set}`, `player.data.{get,set,increment}`, `game:GetService(...)`, `DataStoreService`, `MessagingService`, `TeleportService`, `math`, `string`, `table`, `pcall`/`error`/`assert`/`lastError`, `time`, `clock`. `os` is deliberately absent.
+- `DataStoreService:GetDataStore(name, scope?)` (and `GetGlobalDataStore()`) returns a named store with `GetAsync`/`SetAsync`/`UpdateAsync`/`IncrementAsync`/`RemoveAsync`/`ListKeysAsync`/`GetVersionAsync`/`ListVersionsAsync`; rooms preload the game's entries + ordered scores before server scripts run, serve reads from memory and write through D1 in order. Keys, store names and scopes use `[A-Za-z0-9_.:-]{1,64}`, values are JSON up to 256 KB, and the last 8 versions per key stay in `datastore_versions`.
+- `LuaRuntimeClock` (`services/lua/luaRuntimeClock.ts`) is advanced by `attachRoomHeartbeat()` on a 50 ms DO interval with dt clamped to 0.25 s; it drives `RunService.Heartbeat`, `task.spawn/delay/defer`, `Players.PlayerAdded`/`PlayerRemoving`, and every `TweenService` tween. `task.wait` raises a clear error on the server (no coroutines); `HttpService` is JSON/GUID only.
 - Lua functions may return several values. Only the tail expression of an assignment, return, argument list, or table constructor expands; every other position takes the first value. `pcall` returns `(true, ...results)` or `(false, message)`, and `lastError()` still exposes the message.
 - The player HUD shows the instance and copies `<origin><path>?shard=N`; opening that link pins the shard on the WebSocket route.
 - Lifecycle hooks run with `player.data` bound and are stored outside the remote event registry, so a declared remote event can never reach them.
@@ -205,14 +219,14 @@ The web client builds as two independent apps that share one engine and one API 
 - `PhysicsWorld.raycast(origin, direction, maxDistance, options?)`: `options.ignoreBodyId` skips the caster and `options.includeTriggers` opts trigger volumes into the query (default off).
 - Solver tuning lives on the world: `solverIterations` (velocity passes), `positionIterations` (depth-converging passes), `restitutionThreshold`, `linearSlop`, `maxSubStepDistance`.
 - `RigidBody.rotation` is Euler XYZ in radians. A non-zero rotation on a box switches narrowphase to `oriented.ts` (SAT box-box, sphere-OBB, OBB raycast); `setRotation()` refreshes the world AABB.
-- `CharacterPhysicsController` probes five ground rays spread by `horizontalRadius * 0.6`, accepts surfaces with `normal.y >= minGroundNormalY` (0.7), and snaps down ledges up to `groundSnapDistance`.
+- `CharacterPhysicsController` probes five ground rays spread by `horizontalRadius * 0.6`, accepts surfaces with `normal.y >= minGroundNormalY` (0.7), checks the sphere against the finite top of level boxes, and snaps down ledges up to `groundSnapDistance` when supported. A stationary rider follows the platform’s Euler rotation and translation through the existing swept move.
 
 ## Advanced Authoring Contracts
 
 - Three new `StudioObjectType` values: `terrain`, `constraint`, `particle`. Payloads live on `obj.terrain` / `obj.constraint` / `obj.particle` and are validated on manifest load.
-- Terrain is a column heightfield (`width`/`depth` <= 64, `height` <= 32) with two RLE strings `"value*count,..."` for heights and material indices. `normalizeTerrainData()` rejects malformed or oversized payloads.
-- Terrain meshes emit only exposed faces (top, bottom, four walls) with per-face vertex colours; `buildTerrainBodies()` greedy-merges equal-height cells into at most 512 static boxes. Terrain rotation is not applied to colliders.
-- Sculpt brushes: `raise`, `lower`, `smooth`, `flatten`, `paint`, `erase`. Each is pure and merged into one undo step via `mergeKey: terrain:<id>`.
+- Shared `engine/terrain` stores up to 64 × 64 × 32 cells per layer. RLE heights and materials can carry optional void masks and local tides. See `data/codec.ts` for validation and serialization.
+- Heightfields use exposed faces and merged collision boxes. Volumes use surface meshes and triangle queries. Only editor input and overlays live in `engine/studio/terrain`.
+- Sculpt brushes: `raise`, `lower`, `smooth`, `flatten`, `paint`, `erase`, `cave`, `water`. Each is pure and merged into one undo step via `mergeKey: terrain:<id>`.
 - Constraints: `weld`, `hinge`, `spring`, `rope`, `rod`. `PhysicsWorld.addConstraint()` registers with `ConstraintSolver`, which runs once per substep after integration and before contact solving. Body ids resolve raw or with `physics_`/`trigger_` loader prefixes.
 - Particle emitters are pooled `THREE.Points`; `AdvancedFeatureRuntime` mounts them in playtest and published play, driven by `WorldAttachment.tick(dt)` on the fixed physics tick.
 - `StudioScene.setTerrainBrush()` switches left-drag from camera orbit to sculpting; `setTerrainEditCallback()` reports each brush stroke to the document.
@@ -263,7 +277,7 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 - `mochi/src/components/studio/team/` - Team Create hooks, transport, op helpers and token-only UI
 - `mochi/src/api/studioTeam.ts` - Typed Team Create REST SDK and WebSocket URL builder
 - `mochi-cloud/src/routes/studioTeam.ts` / `src/do/StudioDraftDO.ts` - REST gateway and live room
-- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared modular pure-Rust compute kernel (broadphase, solver, terrain, lightmap, navigation, ugc_audit) and 37-export WASM ABI
+- `crates/mochi-kernel/` & `mochi-physics-wasm/` - Shared modular pure-Rust compute kernel (broadphase, solver, terrain, lightmap, navigation, ugc_audit) and WASM exports checked by `scripts/build-physics-wasm.mjs`
 - `mochi-native/` - Tauri v2 desktop/Android native host (`cache.rs`, `compute.rs`, `deep_link.rs`, `studio_io.rs`, `platform.rs`)
 - `mochi-cloud/src/routes/social.ts` & `reports.ts` - Real D1 friends, direct messages, trades, and player/map reports
 - `mochi-cloud/src/routes/payments.ts` & `do/movementAudit.ts` - M34 Coin top-ups/DevEx payouts (`0029`) and M36 DO movement-envelope Trust Queue audit
@@ -277,7 +291,6 @@ Full scope, deliverables, and contracts live in `docs/ROADMAP_M21_M26.md` (and `
 > Binding standard for every agent and contributor: **`AGENTS.md`**. This section
 > is the summary; `AGENTS.md` is authoritative and adds the parallel-work
 > protocol, i18n placement rules and the definition of done.
-
 - Single Responsibility Principle (SRP): Every file must remain strictly <= 300 lines of code (<= 350 for Rust `.rs` files).
 - Zero Unicode emojis across all files (Probe 4B compliance).
 - Zero legacy platform brand strings (rebrand compliance).

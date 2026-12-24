@@ -5,6 +5,7 @@ export type RoomEventType =
   | 'leave'
   | 'player_state'
   | 'player_respawn'
+  | 'player_emote'
   | 'chat'
   | 'room_state'
   | 'player_joined'

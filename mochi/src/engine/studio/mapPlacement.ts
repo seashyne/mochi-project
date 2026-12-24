@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { getMapKitItem } from './mapKitCatalog';
-import { sampleTerrainWorld } from './terrainWaterAndPhysics';
+import { sampleTerrainWorld } from '../terrain/collision/sample';
 import type { StudioEntry } from './studioInteraction';
 import type { StudioObject, StudioVec3 } from './types';
 

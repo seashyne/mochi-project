@@ -205,11 +205,13 @@ export async function getModelAnimations(url: string): Promise<THREE.AnimationCl
 
 export interface MountModelOptions {
   lod?: boolean;
+  animation?: number | null;
 }
 
 // Full mesh up close, decimated geometry at the mid distance, box proxy beyond.
 // Three.js drives level switching from the render camera automatically.
 import { buildModelLod } from './modelLod';
+import { clearModelAnimation, mountModelAnimation, setModelAnimation } from './modelPlayback';
 
 export {
   buildModelLod,
@@ -225,6 +227,7 @@ export function mountModel(
   options: MountModelOptions = {}
 ): () => void {
   const useLod = options.lod !== false;
+  setModelAnimation(container, options.animation ?? null);
   let cancelled = false;
   loadModelAsset(url)
     .then((model) => {
@@ -237,12 +240,14 @@ export function mountModel(
       } else {
         container.add(model);
       }
+      mountModelAnimation(container, model, animationsCache.get(url) ?? []);
     })
     .catch((error) => {
       console.warn(`Model asset failed to load: ${url}`, error);
     });
   return () => {
     cancelled = true;
+    clearModelAnimation(container);
   };
 }
 

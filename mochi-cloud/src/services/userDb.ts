@@ -88,7 +88,8 @@ export async function findUserByIdentifier(db: D1Database, identifier: string): 
 
 export async function createUser(
   db: D1Database,
-  user: Omit<User, 'numericId'> & { numericId?: number; isVerified?: boolean }
+  user: Omit<User, 'numericId'> & { numericId?: number; isVerified?: boolean },
+  options: { initialCoins?: number } = {}
 ): Promise<User> {
   let assignedNumericId = user.numericId;
 
@@ -136,6 +137,16 @@ export async function createUser(
         user.createdAt,
         user.updatedAt
       )
+      .run();
+  }
+
+  // Production D1 applies the documented 100 MC welcome grant via the column
+  // default. Isolated test environments can opt out explicitly so purchase
+  // tests start from a clean 0 MC wallet.
+  if (options.initialCoins !== undefined) {
+    await db
+      .prepare('UPDATE users SET coins = ?, updated_at = ? WHERE id = ?')
+      .bind(Math.max(0, Math.floor(options.initialCoins)), user.updatedAt, user.id)
       .run();
   }
 

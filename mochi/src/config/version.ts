@@ -11,17 +11,17 @@ export interface AppVersionInfo {
   description: string;
 }
 
-export const PLATFORM_VERSION = '26.1.0';
-export const PLATFORM_SEMVER = '0.1.0';
+export const PLATFORM_VERSION = '26.2.27';
+export const PLATFORM_SEMVER = '0.2.29';
 
 export const MOCHI_VERSIONS = {
   // Web Portal Application (tonnam.online)
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '26.1.0',
-    semver: '0.1.0',
-    buildTag: 'web-26.1.0-0.1.0',
+    version: '26.2.37',
+    semver: '0.2.46',
+    buildTag: 'web-26.2.37-0.2.46',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -30,20 +30,20 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '26.0.0-creator',
-    semver: '0.1.0',
-    buildTag: 'studio-26.0.0-0.1.0',
+    version: '26.1.34-creator',
+    semver: '0.2.45',
+    buildTag: 'studio-26.1.34-0.2.45',
     channel: 'beta' as const,
-    description: 'Full-screen 3D world builder, Lua 5.4 editor, and physics simulator'
+    description: 'Full-screen 3D world builder, Luau editor, and physics simulator'
   },
 
   // 3D Runtime & Game Player Engine
   engine: {
     name: 'Mochi 3D Engine',
     appId: 'mochi-engine',
-    version: '26.1.0-engine',
-    semver: '0.1.0',
-    buildTag: 'engine-wasm-0.1.0',
+    version: '26.2.37-engine',
+    semver: '0.2.46',
+    buildTag: 'engine-wasm-0.2.46',
     channel: 'stable' as const,
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },
@@ -52,9 +52,9 @@ export const MOCHI_VERSIONS = {
   cloud: {
     name: 'Mochi Cloud API',
     appId: 'mochi-cloud',
-    version: '26.1.0-cloud',
-    semver: '0.1.0',
-    buildTag: 'cf-worker-0.1.0',
+    version: '26.2.18-cloud',
+    semver: '0.2.18',
+    buildTag: 'cf-worker-0.2.18',
     channel: 'stable' as const,
     description: 'Cloudflare Workers, D1 database, and R2 asset storage backend'
   },
@@ -63,9 +63,9 @@ export const MOCHI_VERSIONS = {
   mobile: {
     name: 'Mochi Native App',
     appId: 'mochi-mobile',
-    version: '26.1.0-mobile',
-    semver: '0.1.0',
-    buildTag: 'tauri-cap-26.1.0',
+    version: '26.2.6-mobile',
+    semver: '0.2.13',
+    buildTag: 'tauri-cap-26.2.6',
     channel: 'beta' as const,
     description: 'Cross-platform native & mobile player client container'
   }

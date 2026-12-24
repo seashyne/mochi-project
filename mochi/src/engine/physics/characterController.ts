@@ -7,6 +7,8 @@ import { PhysicsVec3 } from './types';
 import { RigidBody } from './body';
 import { PhysicsWorld } from './world';
 import { Vec3Math } from './math';
+import { platformDisplacement } from './characterPlatform';
+import { CONTACT_EPSILON, probeCharacterGround } from './characterGround';
 import {
   computeBounceVelocityY,
   computeCameraRelativeVelocity,
@@ -23,15 +25,12 @@ export interface CharacterControllerConfig {
   jumpVelocity?: number;
   coyoteDurationSec?: number;
   jumpBufferSec?: number;
+  /** Maximum resting contact gap below the feet, in metres. */
   groundRayLength?: number;
   groundSnapDistance?: number;
   /** cos(maxSlope): 0.7 is roughly a 45 degree walkable limit. */
   minGroundNormalY?: number;
 }
-
-const DOWN: PhysicsVec3 = { x: 0, y: -1, z: 0 };
-const GROUND_SKIN = 0.05;
-const PROBE_SPREAD = 0.6;
 
 export class CharacterPhysicsController {
   public body: RigidBody;
@@ -57,7 +56,7 @@ export class CharacterPhysicsController {
       jumpVelocity: config?.jumpVelocity ?? 10.5,
       coyoteDurationSec: config?.coyoteDurationSec ?? 0.15,
       jumpBufferSec: config?.jumpBufferSec ?? 0.15,
-      groundRayLength: config?.groundRayLength ?? 0.3,
+      groundRayLength: config?.groundRayLength ?? 0.02,
       groundSnapDistance: config?.groundSnapDistance ?? 0.2,
       minGroundNormalY: config?.minGroundNormalY ?? 0.7
     };
@@ -122,12 +121,16 @@ export class CharacterPhysicsController {
     this.body.velocity.x += (targetVx - this.body.velocity.x) * Math.min(1.0, accelRate * dt);
     this.body.velocity.z += (targetVz - this.body.velocity.z) * Math.min(1.0, accelRate * dt);
 
-    // Platform riding: inherit moving platform velocity if standing on one
+    // Carry the rider along with the standing platform’s next pose.
     if (standingBody && standingBody.type === 'kinematic') {
-      this.body.position.x += standingBody.velocity.x * dt;
-      this.body.position.y += standingBody.velocity.y * dt;
-      this.body.position.z += standingBody.velocity.z * dt;
-      this.body.updateAABB();
+      const delta = platformDisplacement(this.body.position, standingBody, dt);
+      if (this.world.ccdMode === 'off') {
+        const p = Vec3Math.add(this.body.position, delta);
+        Vec3Math.set(this.body.position, p.x, p.y, p.z);
+        this.body.updateAABB();
+      } else if (Vec3Math.lengthSq(delta) > 0) {
+        this.world.moveSwept(this.body, delta, standingBody.id);
+      }
     }
 
     // Jump handling with coyote time and input buffering
@@ -135,9 +138,10 @@ export class CharacterPhysicsController {
       ? this.config.jumpBufferSec
       : Math.max(0, this.jumpBufferTimer - dt);
 
-    if (this.jumpBufferTimer > 0 && (this.isGrounded || this.coyoteTimer > 0)) {
+    if ((wantsJump || this.jumpBufferTimer > 0) && (this.isGrounded || this.coyoteTimer > 0)) {
       this.body.velocity.y = this.config.jumpVelocity;
       this.isGrounded = false;
+      this.standingOnBodyId = null;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
     }
@@ -187,6 +191,11 @@ export class CharacterPhysicsController {
     return this.body.position;
   }
 
+  /** Script displacement uses the live collider without changing its velocity. */
+  public moveSwept(dx: number, dy: number, dz: number): number {
+    return this.world.moveSwept(this.body, { x: dx, y: dy, z: dz });
+  }
+
   public getFacingAngle(): number {
     return this.facingAngle;
   }
@@ -211,65 +220,33 @@ export class CharacterPhysicsController {
     return 1.0;
   }
 
-  /** Highest walkable surface under the five probe points, or null. */
-  private probeGround(extraLength = 0): { bodyId: string | null; distance: number } | null {
-    const pos = this.body.position;
-    const originY = pos.y - this.halfHeight() + GROUND_SKIN;
-    const spread = this.horizontalRadius() * PROBE_SPREAD;
-    const maxDist = this.config.groundRayLength + GROUND_SKIN + extraLength;
-    const rays = [
-      { origin: { x: pos.x, y: originY, z: pos.z }, direction: DOWN, maxDistance: maxDist },
-      { origin: { x: pos.x + spread, y: originY, z: pos.z }, direction: DOWN, maxDistance: maxDist },
-      { origin: { x: pos.x - spread, y: originY, z: pos.z }, direction: DOWN, maxDistance: maxDist },
-      { origin: { x: pos.x, y: originY, z: pos.z + spread }, direction: DOWN, maxDistance: maxDist },
-      { origin: { x: pos.x, y: originY, z: pos.z - spread }, direction: DOWN, maxDistance: maxDist }
-    ];
-
-    const hits = this.world.raycastBatch(rays, { ignoreBodyId: this.body.id, ignorePassThrough: true });
-    let best: { bodyId: string | null; distance: number } | null = null;
-    for (const hit of hits) {
-      if (!hit.hit || hit.bodyId === this.body.id) continue;
-      if (hit.normal.y < this.config.minGroundNormalY) continue;
-      if (!best || hit.distance < best.distance) {
-        best = { bodyId: hit.bodyId, distance: hit.distance };
+  private checkGrounded(dt: number): void {
+    const vy = this.body.velocity.y;
+    // Only a supported character can follow a step down. In free fall keep
+    // vertical momentum until contact instead of braking in the probe range.
+    const reach = this.isGrounded ? this.config.groundSnapDistance : vy < 0 ? 0 : this.config.groundRayLength;
+    const contact = vy > 0.1 ? null : probeCharacterGround(
+      this.world, this.body, this.halfHeight(), this.horizontalRadius(), reach, this.config.minGroundNormalY
+    );
+    if (contact) {
+      const { drop } = contact;
+      if (!this.isGrounded || drop <= CONTACT_EPSILON || this.snapToGround(drop)) {
+        this.stand(contact.bodyId);
+        return;
       }
     }
-    return best;
-  }
-
-  private checkGrounded(dt: number): void {
-    const rising = this.body.velocity.y > 0.1;
-    const contact = this.probeGround();
-
-    if (contact && !rising) {
-      this.stand(contact.bodyId);
-      return;
-    }
-
-    // Walking off a small ledge: snap down instead of going airborne for a frame.
-    if (!rising && this.snapToGround()) return;
-
     this.isGrounded = false;
     this.standingOnBodyId = null;
     this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
   }
 
-  private snapToGround(): boolean {
-    const contact = this.probeGround(this.config.groundSnapDistance);
-    if (!contact) return false;
-
-    const drop = contact.distance - (this.config.groundRayLength + GROUND_SKIN);
-    if (drop <= 0) {
-      this.stand(contact.bodyId);
-      return true;
+  private snapToGround(drop: number): boolean {
+    if (this.world.ccdMode !== 'off') {
+      const moved = this.world.moveSwept(this.body, { x: 0, y: -drop, z: 0 });
+      return drop * (1 - moved) <= this.config.groundRayLength;
     }
-    if (drop > this.config.groundSnapDistance) return false;
-
-    const impact = Math.max(this.lastAirFallSpeed, -this.body.velocity.y);
     this.body.position.y -= drop;
-    this.body.velocity.y = 0;
     this.body.updateAABB();
-    this.stand(contact.bodyId, impact);
     return true;
   }
 
@@ -289,6 +266,7 @@ export class CharacterPhysicsController {
         return;
       }
     }
+    if (this.body.velocity.y < 0) this.body.velocity.y = 0;
     this.isGrounded = true;
     this.standingOnBodyId = bodyId;
     this.coyoteTimer = this.config.coyoteDurationSec;

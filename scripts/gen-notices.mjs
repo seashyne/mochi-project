@@ -182,7 +182,10 @@ function main() {
     });
   }
 
-  records.sort((a, b) => a.name.localeCompare(b.name));
+  // Pin the collation locale: the host locale (th-TH on some dev machines)
+  // sorts '@scope' differently from CI, which made --check report a stale
+  // notices file even when the dependency graph had not changed.
+  records.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
   // Deduplicate identical license bodies (most MIT texts differ only by the
   // copyright line, so this still keeps the file readable).

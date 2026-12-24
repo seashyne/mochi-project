@@ -35,19 +35,19 @@ export function stepPlaytestPlayerAndCamera(params: {
   capabilities: RuntimeExperienceCapabilities;
   onRespawn: () => void;
   onCountdown: (sec: number) => void;
+  skipPlayerUpdate?: boolean;
 }): void {
-  const { dt, player, followCamera, seats, features, fallRespawn, capabilities, onRespawn, onCountdown } = params;
+  const { dt, player, followCamera, seats, features, fallRespawn, capabilities, onRespawn, onCountdown, skipPlayerUpdate } = params;
   const respawning = fallRespawn.step(dt, player.getPosition().y, onRespawn, onCountdown);
   if (respawning) {
     player.setVelocity(0, 0, 0);
     return;
   }
-  if (capabilities.cameraMode === 'orbital') {
-    const axes = player.getMoveAxes();
-    if (Math.abs(axes.x) > 0.25) followCamera.theta -= axes.x * dt * 1.15;
+  if (!skipPlayerUpdate && capabilities.cameraMode === 'orbital') {
+    followCamera.steerOrbit(player.getMoveAxes().x, dt);
   }
   const swimUp = player.isSwimKeyHeld();
-  player.update(dt, followCamera.getYaw(), seats);
+  if (!skipPlayerUpdate) player.update(dt, followCamera.getYaw(), seats);
   features?.applyPlayerSurfacePhysics(
     { getPosition: () => player.getPosition(), getVelocity: () => player.getVelocity(), setVelocity: (v) => player.setVelocity(v.x, v.y, v.z) },
     dt, { swimUp }

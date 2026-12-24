@@ -189,7 +189,7 @@ export function attachExtendedCharacterAndHumanoid(
     const navActive = deps.navigation?.isMoving() ?? false;
     if (wasNavigating && !navActive) {
       wasNavigating = false;
-      moveToFinished.fire(true);
+      moveToFinished.fire(deps.navigation?.reachedGoal?.() ?? true);
     } else {
       wasNavigating = navActive;
     }

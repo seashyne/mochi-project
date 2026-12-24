@@ -3,7 +3,6 @@
 
 import { useEffect } from 'react';
 import { communitySocialApi } from '../api/communitySocial';
-import { readShardParam } from '../api/rooms';
 import type { GameSummary } from '../api/types';
 import { canAccessAdminPortal, isAdminPathname } from '../api/admin';
 import {
@@ -22,9 +21,8 @@ import type { MochiNavTab } from '../components/MochiNavbar';
 export function useM29PortalSync(params: {
   token: string | null;
   activeTab: MochiNavTab;
-  activeGameId: string | null;
 }): void {
-  const { token, activeTab, activeGameId } = params;
+  const { token, activeTab } = params;
   const syncCommunityPublic = useSocialStore((s) => s.syncCommunityPublic);
 
   useEffect(() => {
@@ -32,12 +30,14 @@ export function useM29PortalSync(params: {
   }, [token, syncCommunityPublic]);
 
   useEffect(() => {
-    if (!token) return;
+    // Only the confirmed room_state in useRoomRoster can publish in_game.
+    if (!token || activeTab === 'player') return;
     const report = () => {
-      const shard = typeof window !== 'undefined' ? readShardParam(window.location.search) : null;
-      const status = activeTab === 'player' ? 'in_game' : 'online';
       void communitySocialApi
-        .sendPresence({ status, gameId: activeTab === 'player' ? activeGameId : null, shard }, token)
+        .sendPresence(
+          { status: 'online', gameId: null, shard: null },
+          token
+        )
         .catch(() => {});
     };
 
@@ -46,7 +46,7 @@ export function useM29PortalSync(params: {
     return () => {
       window.clearInterval(id);
     };
-  }, [token, activeTab, activeGameId]);
+  }, [token, activeTab]);
 }
 
 export function usePortalPopStateSync(setters: {

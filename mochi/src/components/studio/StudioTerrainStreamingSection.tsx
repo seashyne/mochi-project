@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { Globe } from 'lucide-react';
-import type { TerrainBiomeId, TerrainData } from '../../engine/studio/advancedTypes';
+import type { TerrainBiomeId, TerrainData } from '../../engine/terrain/types';
 import {
   DEFAULT_TERRAIN_STREAMING,
   normalizeTerrainStreaming,
   type TerrainStreamingConfig
-} from '../../engine/studio/terrainStreamingTypes';
-import { TERRAIN_BIOMES } from '../../engine/studio/terrainBiomesAndWater';
+} from '../../engine/terrain/streaming/config';
+import { TERRAIN_BIOMES } from '../../engine/terrain/generation/biomes';
 
 export interface StudioTerrainStreamingSectionProps {
   data: TerrainData;
@@ -41,7 +41,7 @@ export const StudioTerrainStreamingSection: React.FC<StudioTerrainStreamingSecti
         <button
           type="button"
           onClick={() => patch({ enabled: !streaming.enabled })}
-          className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-bold transition-colors ${
+          className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-bold transition-studio-transform duration-fast ease-studio-out ${
             streaming.enabled
               ? 'bg-studio-success/20 border-studio-success/50 text-studio-success'
               : 'bg-studio-card border-studio-border text-studio-muted hover:text-studio-text'

@@ -114,6 +114,15 @@ export class RuntimeWorld {
     return this.nodes.size;
   }
 
+  /** Avoid allocating an array of the entire scene for each waiting thread. */
+  findDirectChild(serviceId: string, name: unknown): LiveNode | undefined {
+    for (const node of this.nodes.values()) {
+      if (node.name === name && !node.parent && !node.def.parentId &&
+          (node.def.serviceId ?? 'workspace') === serviceId) return node;
+    }
+    return undefined;
+  }
+
   findByName(name: string): LiveNode | undefined {
     const needle = String(name ?? '').toLowerCase();
     for (const node of this.nodes.values()) {
@@ -141,6 +150,10 @@ export class RuntimeWorld {
     const child = this.nodes.get(childId);
     if (!child) return false;
     if (!parentId) {
+      if (child.parent) {
+        const index = child.parent.children.indexOf(child);
+        if (index >= 0) child.parent.children.splice(index, 1);
+      }
       child.parent = null;
       child.def.parentId = null;
       return true;
@@ -210,6 +223,9 @@ export class RuntimeWorld {
   private linkToParent(child: LiveNode, parentId: string): boolean {
     const parent = this.nodes.get(parentId);
     if (!parent || parent === child) return false;
+    for (let ancestor = parent.parent; ancestor; ancestor = ancestor.parent) {
+      if (ancestor === child) return false;
+    }
     if (child.parent) {
       const previous = child.parent.children.indexOf(child);
       if (previous >= 0) child.parent.children.splice(previous, 1);

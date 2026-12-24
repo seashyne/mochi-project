@@ -15,6 +15,7 @@ import { PlayerStageOverlays } from './PlayerStageOverlays';
 import { PlayerSettingsModal } from './PlayerSettingsModal';
 import { GameLaunchOverlay, type GameLaunchPhase } from './GameLaunchOverlay';
 import type { PlayerPerfSnapshot } from './PlayerPerfStatsBar';
+import type { RoomServerMeta } from './useRoomRoster';
 
 export interface PlayerViewportHudProps {
   title: string;
@@ -39,6 +40,7 @@ export interface PlayerViewportHudProps {
   selfId: string | null;
   shard: number | null;
   inviteUrl?: string | null;
+  serverMeta?: RoomServerMeta | null;
   mutedPeerIds: Set<string>;
   speakingPeerIds: Set<string>;
   activeInputSummary: string;
@@ -64,17 +66,20 @@ export interface PlayerViewportHudProps {
   onUpdateSettings: (patch: Partial<GameSettingsValues>) => void;
   onSetQualityLevel: (level: number) => void;
   onResetDefaults: () => void;
+  isEmoteWheelOpen?: boolean;
+  onToggleEmoteWheel?: () => void;
 }
 
 export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
   title, description, displayGame, roomId, loadPhase,
   isPaused, isFullscreen, isChatOpen, isSidebarOpen, isSettingsOpen, isTabRosterOpen,
   settings, perfStats, hudState, backpack, consoleSession, activeRoomClient, audioBus,
-  peers, selfId, shard, inviteUrl, mutedPeerIds, speakingPeerIds, activeInputSummary,
+  peers, selfId, shard, inviteUrl, serverMeta, mutedPeerIds, speakingPeerIds, activeInputSummary,
   initialReportTarget, pauseLabel, resumeLabel, resetLabel, experienceCapabilities, inputRef,
   onTogglePause, onRestart, onToggleFullscreen, onToggleChat, onCloseChat,
   onToggleTabRoster, onCloseTabRoster, onToggleSidebar, onOpenSettings, onCloseSettings,
-  onLeaveGame, onToggleMutePeer, onOpenReportPeer, onUpdateSettings, onSetQualityLevel, onResetDefaults
+  onLeaveGame, onToggleMutePeer, onOpenReportPeer, onUpdateSettings, onSetQualityLevel, onResetDefaults,
+  isEmoteWheelOpen, onToggleEmoteWheel
 }) => {
   const allowShiftLock = experienceCapabilities?.allowShiftLock ?? true;
   const classicChatEnabled = experienceCapabilities?.classicChatEnabled ?? true;
@@ -86,7 +91,9 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       isPaused={isPaused} isFullscreen={isFullscreen} isChatOpen={isChatOpen}
       isMenuOpen={isSidebarOpen} isSettingsOpen={isSettingsOpen} isTabRosterOpen={isTabRosterOpen}
       isTouchPadVisible={settings.showTouchPad} micMuted={settings.micMuted} cameraLockMode={settings.cameraLockMode}
-      playerCount={peers.length}
+      playerCount={selfId ? peers.length : undefined}
+      gameId={displayGame?.id} roomId={roomId} shard={shard} inviteUrl={inviteUrl} serverMeta={serverMeta}
+      isEmoteWheelOpen={isEmoteWheelOpen} onToggleEmoteWheel={onToggleEmoteWheel}
       allowShiftLock={allowShiftLock} classicChatEnabled={classicChatEnabled} voiceChatEnabled={voiceChatEnabled}
       onToggleMicMute={() => onUpdateSettings({ micMuted: !settings.micMuted })}
       onToggleShiftLock={() => onUpdateSettings({ cameraLockMode: settings.cameraLockMode === 'shift_lock' ? 'free' : 'shift_lock' })}
@@ -108,7 +115,10 @@ export const PlayerViewportHud: React.FC<PlayerViewportHudProps> = ({
       onCloseChat={onCloseChat} onCloseTabRoster={onCloseTabRoster}
       onToggleMutePeer={onToggleMutePeer} onReportPeer={onOpenReportPeer}
       onVirtualMove={(vec) => inputRef.current?.setVirtualJoystick(vec.x, vec.y)}
-      onVirtualAction={(action, active) => inputRef.current?.setVirtualAction(action, active)}
+      onVirtualAction={(action, active) => {
+        if (action === 'jump' && active) inputRef.current?.queueTouchJump();
+        inputRef.current?.setVirtualAction(action, active);
+      }}
     />
     <PlayerSettingsModal
       isOpen={isSettingsOpen} gameTitle={title} gameId={displayGame?.id} roomId={roomId}

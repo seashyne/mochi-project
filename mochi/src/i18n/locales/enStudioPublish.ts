@@ -63,5 +63,19 @@ export const enStudioPublish: StudioPublishTranslations = {
   publishedReleasesSourceCloud: 'Cloud History',
   publishedReleasesSourceLocal: 'Local Cache',
   publishedReleasesLoadBtn: 'Load in Studio',
-  publishedReleasesPublishedPrefix: 'Published'
+  publishedReleasesPublishedPrefix: 'Published',
+  publishMediaTitle: 'Game Cover & Video Preview',
+  publishCoverLabel: 'Cover Image (16:9)',
+  publishCoverEmpty: 'No cover image yet — upload PNG/JPG/WebP or capture from the 3D viewport',
+  publishCoverUploadBtn: 'Upload Image',
+  publishCoverCaptureBtn: 'Capture 3D View',
+  publishVideoLabel: 'Preview Video / Trailer (MP4 / WebM)',
+  publishVideoEmpty: 'No preview video yet — upload a gameplay trailer clip (up to 50 MB)',
+  publishVideoUploadBtn: 'Upload Video',
+  publishMediaRemoveBtn: 'Remove',
+  publishMediaUploading: 'Uploading...',
+  publishMediaTooLarge: 'File exceeds the maximum upload size',
+  publishMediaAuthHint: 'Sign in first to upload media to Mochi Cloud',
+  publishMediaTabVideo: 'Video Preview',
+  publishMediaTabCover: 'Cover Image'
 };

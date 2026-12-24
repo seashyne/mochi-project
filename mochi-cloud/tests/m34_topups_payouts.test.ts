@@ -12,10 +12,10 @@ function createM34MockDb(): D1Database {
     ['u_creator', { id: 'u_creator', username: 'maker', email: 'm@mochi.test', role: 'creator', is_banned: 0 }],
     ['u_admin', { id: 'u_admin', username: 'mod', email: 'a@mochi.test', role: 'admin', is_banned: 0 }]
   ]);
-  const wallets = new Map<string, { user_id: string; balance: number; earned_balance: number; updated_at: string }>([
-    ['u_buyer', { user_id: 'u_buyer', balance: 100, earned_balance: 0, updated_at: '2026-11-20' }],
-    ['u_creator', { user_id: 'u_creator', balance: 1500, earned_balance: 1500, updated_at: '2026-11-20' }],
-    ['u_admin', { user_id: 'u_admin', balance: 100, earned_balance: 0, updated_at: '2026-11-20' }]
+  const wallets = new Map<string, { user_id: string; balance: number; promo_balance: number; purchased_balance: number; earned_balance: number; updated_at: string }>([
+    ['u_buyer', { user_id: 'u_buyer', balance: 100, promo_balance: 100, purchased_balance: 0, earned_balance: 0, updated_at: '2026-11-20' }],
+    ['u_creator', { user_id: 'u_creator', balance: 1500, promo_balance: 0, purchased_balance: 0, earned_balance: 1500, updated_at: '2026-11-20' }],
+    ['u_admin', { user_id: 'u_admin', balance: 100, promo_balance: 100, purchased_balance: 0, earned_balance: 0, updated_at: '2026-11-20' }]
   ]);
   const orders: Array<Record<string, unknown>> = [];
   const payouts: Array<Record<string, unknown>> = [];
@@ -31,6 +31,38 @@ function createM34MockDb(): D1Database {
     if (q.startsWith('SELECT * FROM wallets WHERE user_id = ?')) {
       const w = wallets.get(String(args[0]));
       return { results: w ? [w] : [] };
+    }
+    if (q.startsWith('UPDATE wallets SET balance = balance + ?')) {
+      const uid = String(args[5]);
+      const prev = wallets.get(uid);
+      if (prev) {
+        prev.balance += Number(args[0]);
+        prev.promo_balance += Number(args[1]);
+        prev.purchased_balance += Number(args[2]);
+        prev.earned_balance += Number(args[3]);
+        prev.updated_at = String(args[4]);
+      }
+      return { results: [], changes: prev ? 1 : 0 };
+    }
+    if (q.startsWith('UPDATE wallets SET balance = balance - ?')) {
+      if (q.includes('earned_balance >= ?')) {
+        const uid = String(args[3]);
+        const prev = wallets.get(uid);
+        if (!prev || prev.balance < Number(args[4]) || prev.earned_balance < Number(args[5])) {
+          return { results: [], changes: 0 };
+        }
+        prev.balance -= Number(args[0]);
+        prev.earned_balance -= Number(args[1]);
+        prev.updated_at = String(args[2]);
+        return { results: [], changes: 1 };
+      }
+      const uid = String(args[5]);
+      const prev = wallets.get(uid);
+      if (!prev || prev.balance < Number(args[6])) return { results: [], changes: 0 };
+      prev.balance -= Number(args[0]);
+      prev.earned_balance = Math.max(0, prev.earned_balance - Number(args[3]));
+      prev.updated_at = String(args[4]);
+      return { results: [], changes: 1 };
     }
     if (q.startsWith('UPDATE wallets SET balance = ?, earned_balance = ?')) {
       const uid = String(args[3]);
@@ -75,8 +107,9 @@ function createM34MockDb(): D1Database {
     if (q.startsWith('INSERT INTO creator_payout_requests')) {
       payouts.push({
         id: args[0], creator_id: args[1], coins_requested: args[2], payout_usd_cents: args[3],
-        destination_method: args[4], destination_masked: args[5], status: 'pending',
-        reviewed_by: null, review_note: null, created_at: args[6], reviewed_at: null
+        payout_thb_satang: args[4], fx_rate_satang_per_usd: args[5],
+        destination_method: args[6], destination_masked: args[7], status: 'pending',
+        reviewed_by: null, review_note: null, created_at: args[8], reviewed_at: null
       });
       return { results: [], changes: 1 };
     }
@@ -175,7 +208,7 @@ describe('M34 Real-Money Coin Top-Ups & Creator DevEx Payouts', () => {
     }, env);
     expect(orderRes.status).toBe(201);
     const { order } = (await orderRes.json()) as { order: { id: string; coinsAmount: number; providerRef: string } };
-    expect(order.coinsAmount).toBe(1080); // 1000 + 80 bonus
+    expect(order.coinsAmount).toBe(1050); // 1000 + 50 bonus
 
     // Invalid webhook signature is rejected
     const payload = JSON.stringify({ orderId: order.id, providerRef: order.providerRef });
@@ -196,7 +229,7 @@ describe('M34 Real-Money Coin Top-Ups & Creator DevEx Payouts', () => {
     }, env);
     expect(okHook.status).toBe(200);
     const okData = (await okHook.json()) as { balance: number; alreadyFulfilled: boolean };
-    expect(okData.balance).toBe(1180); // 100 initial + 1080
+    expect(okData.balance).toBe(1150); // 100 initial + 1050 (pack_1000: 1000 + 50 bonus)
     expect(okData.alreadyFulfilled).toBe(false);
 
     const replayHook = await app.request('https://api.test/api/v1/payments/webhook/stripe', {
@@ -207,11 +240,20 @@ describe('M34 Real-Money Coin Top-Ups & Creator DevEx Payouts', () => {
     expect(replayHook.status).toBe(200);
     const replayData = (await replayHook.json()) as { balance: number; alreadyFulfilled: boolean };
     expect(replayData.alreadyFulfilled).toBe(true);
-    expect(replayData.balance).toBe(1180);
+    expect(replayData.balance).toBe(1150);
+
+    // Bonus coins must land in non-cashable promo_balance (cannot mint DevEx earnings)
+    const walletRes = await app.request('https://api.test/api/v1/shop/wallet', {
+      headers: { Authorization: `Bearer ${buyerToken}` }
+    }, env);
+    const walletBody = (await walletRes.json()) as { wallet: { balance: number; purchasedBalance: number; promoBalance: number } };
+    expect(walletBody.wallet.balance).toBe(1150);
+    expect(walletBody.wallet.purchasedBalance).toBe(1000);
+    expect(walletBody.wallet.promoBalance).toBe(150); // 100 starter + 50 non-cashable top-up bonus
   });
 
   it('enforces DevEx payout bounds, masks destinations, and refunds earned balance on admin rejection', async () => {
-    const env = makeEnv();
+    const env = { ...makeEnv(), ENVIRONMENT: 'staging', DEVEX_KYC_REQUIRED: 'false' };
     const creatorToken = await signToken({ id: 'u_creator', username: 'maker', email: 'm@mochi.test', role: 'creator' }, env.JWT_SECRET!);
     const adminToken = await signToken({ id: 'u_admin', username: 'mod', email: 'a@mochi.test', role: 'admin' }, env.JWT_SECRET!);
 
@@ -230,7 +272,7 @@ describe('M34 Real-Money Coin Top-Ups & Creator DevEx Payouts', () => {
     expect(reqRes.status).toBe(201);
     const created = (await reqRes.json()) as { payout: { id: string; destinationMasked: string; payoutUsdCents: number }; earnedBalance: number };
     expect(created.payout.destinationMasked).toBe('******5678');
-    expect(created.payout.payoutUsdCents).toBe(350);
+    expect(created.payout.payoutUsdCents).toBe(450); // 1000 MC * $0.0045 (Roblox: $0.0035)
     expect(created.earnedBalance).toBe(500);
 
     const listAdmin = await app.request('https://api.test/api/v1/admin/payouts?status=pending', {

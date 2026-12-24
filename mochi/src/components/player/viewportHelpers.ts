@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { NormalizedInputState } from '../../engine/inputController';
 import { RuntimeEngine } from '../../engine/runtimeEngine';
-import { CharacterPhysicsController, RigidBody } from '../../engine/physics';
+import { CharacterPhysicsController } from '../../engine/physics';
 import { FollowCamera } from '../../engine/camera/followCamera';
 import { GameRuntime, RuntimePlayerHandle } from '../../engine/runtime';
 import { respawnCharacterAtWorldSpawn } from '../../engine/runtime/respawnPlayer';
@@ -13,7 +13,6 @@ import { ComputedRenderProfile } from './applyGameSettings';
 
 export {
   applyWorldExperienceSettings,
-  stepPlayerFrame,
   type PlayerFrameContext
 } from './playerFrameStep';
 
@@ -149,16 +148,7 @@ export function observeViewportResize(
   };
 }
 
-export function createPlayerRigidBody(playerId: string): RigidBody {
-  return new RigidBody({
-    id: playerId,
-    type: 'dynamic',
-    position: { x: 0, y: 1.0, z: 0 },
-    shape: { type: 'sphere', radius: 0.6 },
-    material: { friction: 0.4, restitution: 0.0 },
-    userData: { isPlayer: true }
-  });
-}
+export { createPlayerRigidBody } from '../../engine/runtime/playerBody';
 
 export const INITIAL_PERF_SNAPSHOT: PlayerPerfSnapshot = {
   fps: 60,
@@ -178,6 +168,7 @@ export function buildPerfSnapshot(
   const diag = engine.renderDiagnostics.getStats();
   return {
     fps,
+    browserFps: engine.getBrowserFrameRate(),
     frameTimeMs,
     drawCalls: diag?.drawCalls ?? 0,
     triangles: diag?.triangles ?? 0,

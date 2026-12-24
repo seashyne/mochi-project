@@ -6,16 +6,15 @@ import { MochiNavbar, MochiNavTab } from './components/MochiNavbar';
 import { Sidebar } from './components/Sidebar';
 import { AppContent } from './components/AppContent';
 import { Footer } from './components/Footer';
-import { AuthModal } from './components/AuthModal';
+import { PortalAuthOverlays } from './components/PortalAuthOverlays';
 import { useAvatarStore } from './store/useAvatarStore';
 import { useSocialStore } from './store/useSocialStore';
 import { gamesApi } from './api/games';
 import { GameSummary } from './api/types';
-import { INITIAL_GAMES, mergePublishedCatalog } from './api/catalogDefaults';
 import {
   parseStudioRoute, parsePlayRoute, resolveStudioExternalUrl, resolveNavPath,
   resolvePlayPath, isStudioPathname, getNavTabFromPathname,
-  buildMapGameSummary, isCreditsPathname,
+  isCreditsPathname,
   resolveLegalPath, getLegalKindFromPathname, parseProfilePathname,
   parseGameDetailPathname, resolveGameDetailPath
 } from './routes/studioRouting';
@@ -27,6 +26,7 @@ import { useAppBootstrap } from './apps/shared/useAppBootstrap';
 import { AppLoadingScreen } from './apps/shared/AppLoadingScreen';
 import { useM29PortalSync, usePortalPopStateSync } from './hooks/useM29PortalSync';
 import { usePortalAuthModal } from './hooks/usePortalAuthModal';
+import { useResponsiveSidebar } from './hooks/useResponsiveSidebar';
 import { NativeUpdateBanner } from './components/common/NativeUpdateBanner';
 import { NativeWindowBar } from './components/common/NativeWindowBar';
 import { useDesktopShellGuard } from './native/useDesktopShellGuard';
@@ -55,14 +55,15 @@ export const App: React.FC = () => {
       | LegalPageKind
       | null
   );
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useResponsiveSidebar();
   const [isPlayerMenuOpen, setIsPlayerMenuOpen] = useState(false);
   const [isGameSettingsOpen, setIsGameSettingsOpen] = useState(false);
   const [profileLookup, setProfileLookup] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseProfilePathname(window.location.pathname).identifier : null
   );
-  const [games, setGames] = useState<GameSummary[]>(INITIAL_GAMES);
-  const [activeGame, setActiveGame] = useState<GameSummary | null>(INITIAL_GAMES[0]);
+  // The catalog starts empty and is filled only with games that real creators published.
+  const [games, setGames] = useState<GameSummary[]>([]);
+  const [catalogState, setCatalogState] = useState<'loading' | 'failed' | 'ready'>('loading');
   const [catalogSearch, setCatalogSearch] = useState('');
 
   const openStudioApp = useCallback((mapId?: string | null) => {
@@ -103,14 +104,15 @@ export const App: React.FC = () => {
   }, [openStudioApp]);
 
   const refreshPublishedGames = useCallback(async () => {
+    setCatalogState('loading');
     try {
-      const res = await gamesApi.list({ limit: 24 });
-      if (res?.games && Array.isArray(res.games) && res.games.length > 0) {
-        const merged = mergePublishedCatalog(res.games);
-        setGames(merged);
-        setActiveGame((curr) => curr ?? merged[0] ?? null);
-      }
-    } catch { /* Fallback */ }
+      const res = await gamesApi.list({ status: 'published', limit: 24 });
+      if (!Array.isArray(res?.games)) throw new Error('Missing game list');
+      setGames(res.games.filter(g => g?.id && g.slug && g.title && g.status === 'published'));
+      setCatalogState('ready');
+    } catch {
+      setCatalogState('failed');
+    }
   }, []);
 
   useEffect(() => { void refreshPublishedGames(); }, [refreshPublishedGames]);
@@ -120,8 +122,8 @@ export const App: React.FC = () => {
     else useSocialStore.getState().clearCloudSession();
   }, [user?.id, token]);
 
-  const { isAuthModalOpen, authMode, handleOpenAuth, handleCloseAuth, handleAuthSuccess } =
-    usePortalAuthModal({ activeTab, navigateToTab });
+  const { isAuthModalOpen, authMode, isAvatarSetupOpen, closeAvatarSetup, handleOpenAuth, handleCloseAuth, handleAuthSuccess } =
+    usePortalAuthModal({ activeTab, navigateToTab, isInitialized, user });
 
   const handleOpenProfile = useCallback(() => {
     setProfileLookup(null);
@@ -144,7 +146,7 @@ export const App: React.FC = () => {
     setProfileLookup,
     setActiveTab
   });
-  useM29PortalSync({ token, activeTab, activeGameId: playMapId || activeGame?.id || null });
+  useM29PortalSync({ token, activeTab });
 
   // Legacy /studio links now hand off to the dedicated Studio app.
   useEffect(() => {
@@ -154,24 +156,21 @@ export const App: React.FC = () => {
     window.location.href = resolveStudioExternalUrl(mapId);
   }, []);
 
-  const handleRequestPlay = (game: GameSummary, shard?: number, accessCode?: string) => {
+  const openGame = (gameId: string, shard?: number, accessCode?: string) => {
     if (!user) { handleOpenAuth('signin'); return; }
-    setActiveGame(game);
     const qs = accessCode ? `?accessCode=${encodeURIComponent(accessCode)}` : shard !== undefined ? `?shard=${shard}` : '';
     if (qs && typeof window !== 'undefined' && window.history?.pushState) {
-      window.history.pushState({}, '', `${resolvePlayPath(game.id)}${qs}`);
-      setPlayMapId(game.id);
+      window.history.pushState({}, '', `${resolvePlayPath(gameId)}${qs}`);
+      setPlayMapId(gameId);
       setDetailGameId(null);
       setActiveTab('player');
       return;
     }
-    navigateToTab('player', game.id);
+    navigateToTab('player', gameId);
   };
   const handleInspectGame = (game: GameSummary) => navigateToTab('game', game.id);
-  const handleFollowFriend = (gameId: string, shard?: number | null, accessCode?: string) => {
-    const match = games.find((g) => g.id === gameId || g.slug === gameId) ?? buildMapGameSummary(gameId, user?.id);
-    handleRequestPlay(match, shard ?? undefined, accessCode);
-  };
+  const handleRequestPlay = (game: GameSummary, shard?: number, code?: string) => openGame(game.id, shard, code);
+  const handleFollowFriend = (gameId: string, shard?: number | null, code?: string) => openGame(gameId, shard ?? undefined, code);
   const handleOpenCreator = (identifier: string) => {
     setProfileLookup(identifier);
     if (typeof window !== 'undefined' && window.history?.pushState) {
@@ -179,18 +178,14 @@ export const App: React.FC = () => {
     }
     setActiveTab('profile');
   };
-  const currentPlayGame = useMemo(() => {
-    if (playMapId) {
-      const match = games.find((g) => g.id === playMapId || g.slug === playMapId);
-      return match || buildMapGameSummary(playMapId, user?.id);
-    }
-    return activeGame;
-  }, [playMapId, games, activeGame, user]);
+  const currentPlayGame = playMapId
+    ? games.find(g => g.id === playMapId || g.slug === playMapId) ?? null
+    : games[0] ?? null;
 
   const detailGame = useMemo(() => {
     if (!detailGameId) return null;
-    return games.find((g) => g.id === detailGameId || g.slug === detailGameId) ?? buildMapGameSummary(detailGameId, user?.id);
-  }, [detailGameId, games, user?.id]);
+    return games.find((g) => g.id === detailGameId || g.slug === detailGameId) ?? detailGameId;
+  }, [detailGameId, games]);
 
   if (!isInitialized) return <AppLoadingScreen />;
   if (isCreditsView) return <CreditsPage />;
@@ -206,11 +201,11 @@ export const App: React.FC = () => {
   const isPlayerMode = activeTab === 'player' && Boolean(user);
   const isAppShell = Boolean(user) || isNativeDesktop;
   const shellClass = isPlayerMode
-    ? 'h-screen h-[100dvh] overflow-hidden bg-[#090b10] text-white flex flex-col font-sans relative'
+    ? 'h-screen h-[100dvh] overflow-hidden bg-tone-bg text-tone-text flex flex-col font-sans relative'
     : `${isAppShell ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen min-h-[100dvh]'} bg-[var(--mochi-bg)] text-[color:var(--mochi-text)] flex flex-col font-sans transition-colors`;
 
   return (
-    <div className={shellClass}>
+    <div className={shellClass} data-player-route={activeTab}>
       <NativeWindowBar appMode="player" subtitle={isPlayerMode ? currentPlayGame?.title : activeTab.toUpperCase()} />
       {!isPlayerMode && (
         <MochiNavbar
@@ -239,8 +234,9 @@ export const App: React.FC = () => {
           <Sidebar
             user={user}
             overlay={isPlayerMode}
+            collapsible={!isPlayerMode}
             isOpen={isPlayerMode ? isPlayerMenuOpen : isSidebarOpen}
-            onClose={isPlayerMode ? () => setIsPlayerMenuOpen(false) : undefined}
+            onClose={isPlayerMode ? () => setIsPlayerMenuOpen(false) : () => setIsSidebarOpen(false)}
             onOpenGameSettings={isPlayerMode ? () => setIsGameSettingsOpen(true) : undefined}
             onLeaveGame={isPlayerMode ? () => navigateToTab('home') : undefined}
             activeSection={activeTab}
@@ -253,12 +249,12 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className={isPlayerMode ? 'flex-1 flex flex-col min-w-0 h-full overflow-hidden relative' : isAppShell ? 'flex-1 flex flex-col min-w-0 h-full overflow-y-auto' : 'flex-1 flex flex-col min-w-0'}>
+        <main key={activeTab} className={isPlayerMode ? 'flex-1 flex flex-col min-w-0 h-full overflow-hidden relative' : isAppShell ? 'flex-1 flex flex-col min-w-0 h-full overflow-y-auto' : 'flex-1 flex flex-col min-w-0'}>
           <AppContent
             activeTab={activeTab}
             user={user}
             games={games}
-            activeGame={activeGame}
+            catalogState={catalogState}
             playMapId={playMapId}
             currentPlayGame={currentPlayGame}
             catalogSearch={catalogSearch}
@@ -284,7 +280,7 @@ export const App: React.FC = () => {
         </main>
       </div>
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={handleCloseAuth} onSuccess={handleAuthSuccess} initialMode={authMode} />
+      <PortalAuthOverlays isAuthModalOpen={isAuthModalOpen} authMode={authMode} isAvatarSetupOpen={isAvatarSetupOpen} userId={user?.id} onCloseAuth={handleCloseAuth} onAuthSuccess={handleAuthSuccess} onCloseAvatarSetup={closeAvatarSetup} onOpenAvatarPage={() => navigateToTab('avatar')} />
       {!isAppShell && <Footer onNavigateLegal={navigateToLegal} />}
       {!isNativeDesktop && (
         <InstallPrompt {...installPrompt} hidden={activeTab === 'player' || isAuthModalOpen} onInstall={installPrompt.install} onDismiss={installPrompt.dismiss} />

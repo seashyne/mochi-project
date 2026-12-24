@@ -16,6 +16,7 @@ import {
 
 export class CollisionDetector {
   public static testCollision(a: RigidBody, b: RigidBody): CollisionManifold | null {
+    if (a.surface || b.surface) return (a.surface ?? b.surface)!.contact(a, b);
     if (a.shape.type === 'sphere' && b.shape.type === 'sphere') {
       return this.testSphereSphere(a, b);
     }
@@ -182,6 +183,7 @@ export class CollisionDetector {
     };
 
     const dir = Vec3Math.normalize(direction);
+    if (body.surface) return body.surface.ray(origin,dir,maxDistance) ?? noHit;
     if (body.shape.type === 'sphere') {
       const oc = Vec3Math.subtract(origin, body.position);
       const b = Vec3Math.dot(oc, dir);

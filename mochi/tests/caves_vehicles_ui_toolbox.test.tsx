@@ -13,15 +13,12 @@ import {
   stepVehicleSuspensionTs, stepVehicleSuspensionWasm, type VehicleSuspensionParams
 } from '../src/engine/physics';
 import { STARTER_ENVIRONMENT } from '../src/engine/environment/environmentTypes';
-import { createTerrainData, decodeTerrainGrid } from '../src/engine/studio/terrainCodec';
-import { applyTerrainBrush } from '../src/engine/studio/terrainEdit';
-import {
-  animateTerrainWater,
-  generateTerrainBiome,
-  syncTerrainWaterSurface
-} from '../src/engine/studio/terrainBiomesAndWater';
-import { buildTerrainGeometry } from '../src/engine/studio/terrainMesh';
-import { buildTerrainBodies } from '../src/engine/studio/terrainBodies';
+import { createTerrainData, decodeTerrainGrid } from '../src/engine/terrain/data/codec';
+import { applyTerrainBrush } from '../src/engine/terrain/brushes/sculpt';
+import { animateTerrainWater, syncTerrainWaterSurface } from '../src/engine/terrain/water/surface';
+import { generateTerrainBiome } from '../src/engine/terrain/generation/biomes';
+import { buildTerrainGeometry } from '../src/engine/terrain/meshing/geometry';
+import { buildTerrainBodies } from '../src/engine/terrain/collision/bodies';
 import { AdvancedFeatureRuntime } from '../src/engine/studio/advancedRuntime';
 import { RuntimeWorld } from '../src/engine/runtime/objectRegistry';
 import { ScriptContext } from '../src/engine/runtime/scriptContext';

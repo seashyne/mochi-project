@@ -39,7 +39,9 @@ export const STARTER_EMOTES: AvatarEmoteDef[] = [
   { id: 'emote_wave', label: 'Wave', durationSec: 2.0 },
   { id: 'emote_dance', label: 'Dance', durationSec: 3.2 },
   { id: 'emote_cheer', label: 'Cheer', durationSec: 2.2 },
-  { id: 'emote_spin', label: 'Spin', durationSec: 1.4 }
+  { id: 'emote_spin', label: 'Spin', durationSec: 1.4 },
+  { id: 'emote_salute', label: 'Salute', durationSec: 2.0 },
+  { id: 'emote_backflip', label: 'Victory Flip', durationSec: 1.5 }
 ];
 
 const BONE_PARTS = new Set<string>(AVATAR_BONE_TARGETS.map((entry) => entry.part));
@@ -125,5 +127,22 @@ export function stepEmoteAnimation(
     avatar.root.rotation.y = (s / 1.4) * Math.PI * 2;
     leftArm.rotation.z = 0.8;
     rightArm.rotation.z = -0.8;
+    return;
+  }
+  if (emoteId.includes('salute')) {
+    rightArm.rotation.x = -Math.PI * 0.72;
+    rightArm.rotation.z = 0.42;
+    leftArm.rotation.x = 0.08;
+    leftArm.rotation.z = 0.05;
+    head.rotation.z = -0.04;
+    return;
+  }
+  if (emoteId.includes('backflip') || emoteId.includes('flip')) {
+    const t = Math.min(1, s / 1.5);
+    torso.rotation.x = -t * Math.PI * 2;
+    leftArm.rotation.x = -Math.PI * 0.65;
+    rightArm.rotation.x = -Math.PI * 0.65;
+    leftLeg.rotation.x = 0.45;
+    rightLeg.rotation.x = 0.45;
   }
 }

@@ -23,6 +23,11 @@ interface CachedShard {
 
 const cache = new Map<string, CachedShard>();
 
+// Deep links may start with room_<game id> before the catalog resolves the slug.
+export function publicGameRoom(slug: string): string {
+  return `room_${slug.toLowerCase().trim()}`;
+}
+
 export function shardRoomId(baseRoomId: string, shard: number): string {
   return `${baseRoomId}#${shard}`;
 }

@@ -65,36 +65,36 @@ describe('Empirical Adversarial Challenge: Milestone 1', () => {
 
   describe('1. WCAG 2.1 Luminance & Contrast Ratios', () => {
     it('confirms studio dark theme background tones have low-glare luminance (< 0.03)', () => {
-      const darkTokens = ['#1e1e24', '#222228', '#25252b', '#282830', '#2a2a32'];
+      const darkTokens = ['#111214', '#16171a', '#191b1f', '#1d1f24', '#262930'];
       for (const hex of darkTokens) {
         expect(relativeLuminance(hex)).toBeLessThan(0.03);
       }
     });
 
-    it('confirms primary text (#ededf2) exceeds WCAG AAA standard (>= 7.0:1) on all dark backgrounds', () => {
-      const surfaces = ['#1e1e24', '#222228', '#25252b', '#282830', '#2a2a32'];
+    it('confirms primary text (#f2f3f5) exceeds WCAG AAA standard (>= 7.0:1) on all dark backgrounds', () => {
+      const surfaces = ['#111214', '#16171a', '#191b1f', '#1d1f24', '#262930'];
       for (const surface of surfaces) {
-        expect(contrastRatio('#ededf2', surface)).toBeGreaterThanOrEqual(12.0);
+        expect(contrastRatio('#f2f3f5', surface)).toBeGreaterThanOrEqual(12.0);
       }
     });
 
-    it('confirms muted text (#a0a0ab) satisfies WCAG AA standard (>= 4.5:1) on all dark backgrounds', () => {
-      const surfaces = ['#1e1e24', '#222228', '#25252b', '#282830', '#2a2a32'];
+    it('confirms muted text (#a0a5b0) satisfies WCAG AA standard (>= 4.5:1) on all dark backgrounds', () => {
+      const surfaces = ['#111214', '#16171a', '#191b1f', '#1d1f24', '#262930'];
       for (const surface of surfaces) {
-        expect(contrastRatio('#a0a0ab', surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio('#a0a5b0', surface)).toBeGreaterThanOrEqual(4.5);
       }
     });
 
-    it('preserves backward compatibility tokens in tailwind.config.js and index.css', () => {
+    it('preserves Modern Gaming Clean tokens in tailwind.config.js and index.css', () => {
       const tailwindContent = fs.readFileSync(path.resolve(__dirname, '../tailwind.config.js'), 'utf8');
-      expect(tailwindContent).toContain('#090b10');
+      expect(tailwindContent).toContain('#111214');
       expect(tailwindContent).toContain('studio:');
-      expect(tailwindContent).toContain('#1e1e24');
 
       const cssContent = fs.readFileSync(path.resolve(__dirname, '../src/index.css'), 'utf8');
-      expect(cssContent).toContain('--mochi-bg: #090b10;');
-      expect(cssContent).toContain('--studio-bg: #1e1e24;');
-      expect(cssContent).toContain('--studio-panel: #25252b;');
+      expect(cssContent).toContain('--mochi-bg: #111214;');
+      expect(cssContent).toContain('--studio-bg: #111214;');
+      expect(cssContent).toContain('--studio-panel: #1d1f24;');
+      expect(cssContent).toContain('--studio-card: #262930;');
     });
   });
 
@@ -114,7 +114,7 @@ describe('Empirical Adversarial Challenge: Milestone 1', () => {
     it('renders add friend trigger button for guest users', () => {
       const html = renderFriendsBar();
       expect(html).toContain('button');
-      expect(html).toContain('dark:border-studio-border');
+      expect(html).toContain('var(--mochi-border)');
     });
   });
 

@@ -31,9 +31,9 @@ export const EmailVerificationCard: React.FC<EmailVerificationCardProps> = ({
 
   if (isVerified && !isExpanded) {
     return (
-      <div className="flex items-center justify-between p-3.5 bg-slate-100/70 dark:bg-[#090b10]/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs">
+      <div className="flex items-center justify-between p-3.5 bg-tone-bg/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs">
         <div className="flex items-center gap-2.5">
-          <Mail className="w-4 h-4 text-[#38bdf8]" />
+          <Mail className="w-4 h-4 text-tone-hud" />
           <span className="font-mono text-slate-700 dark:text-slate-300">{user.email}</span>
         </div>
         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
@@ -85,17 +85,17 @@ export const EmailVerificationCard: React.FC<EmailVerificationCardProps> = ({
   };
 
   return (
-    <div className="p-4 bg-slate-100/70 dark:bg-[#090b10]/80 border border-slate-200 dark:border-white/[0.08] rounded-2xl text-start space-y-3">
+    <div className="p-4 bg-tone-bg/80 border border-slate-200 dark:border-white/[0.08] rounded-2xl text-start space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Mail className="w-4 h-4 text-[#00a2ff]" />
+          <Mail className="w-4 h-4 text-tone-accent" />
           <span className="text-xs font-bold text-slate-900 dark:text-white">{t.profile.securityTitle}</span>
         </div>
         {!isExpanded && (
           <button
             type="button"
             onClick={() => setIsExpanded(true)}
-            className="text-xs font-bold text-[#00a2ff] hover:underline"
+            className="text-xs font-bold text-tone-accent hover:underline"
           >
             {isPlaceholderEmail ? t.profile.addEmail : t.profile.changeEmail}
           </button>

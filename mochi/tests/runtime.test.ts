@@ -48,6 +48,7 @@ describe('Mochi Web Client & Runtime Foundation', () => {
     const state = engine.getState();
     expect(state.isRunning).toBe(false);
     expect(state.isPaused).toBe(false);
-    expect(state.fps).toBe(60);
+    expect(state.fps).toBe(0);
+    expect(state.frameTimeMs).toBe(0);
   });
 });

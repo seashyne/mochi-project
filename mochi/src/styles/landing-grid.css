@@ -47,9 +47,9 @@
 }
 
 .landing-game-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(0, 162, 255, 0.55);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--l-blue) 55%, transparent);
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.48);
 }
 
 .landing-game-card:focus-visible {
@@ -130,8 +130,9 @@
 .landing-empty {
   padding: 40px 20px;
   text-align: center;
-  border: 1px dashed var(--l-line);
-  border-radius: 12px;
+  border: 1px solid var(--l-line);
+  border-radius: 14px;
+  background: var(--l-plate);
   color: var(--l-muted);
   font-size: 14px;
 }

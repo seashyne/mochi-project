@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คู่มือโปรเจกต์ • Mochi Studio</title>
+  <link rel="stylesheet" href="guide/guide.css">
+  <script defer src="guide/catalog.js"></script>
+  <script defer src="guide/guide.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="logo" viewBox="0 0 32 32">
+      <path fill="#13b294" d="M16 1 30 9 16 17 2 9Z"/>
+      <path fill="#008473" d="m2 9 14 8v14L2 23Z"/>
+      <path fill="#0b4550" d="M30 9 16 17v14l14-8Z"/>
+      <path fill="white" d="m9 9 7-4 7 4-7 4Z"/>
+    </symbol>
+    <symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 4H6q-2 0-2 2v10"/></symbol>
+    <symbol id="studio" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5ZM3 7v10l9 5 9-5V7m-9 5v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M6 18a4.5 4.5 0 0 1-.6-9A7 7 0 0 1 19 10a4 4 0 0 1 0 8H6Z"/><path d="M12 14V8m-3 3 3-3 3 3"/></symbol>
+    <symbol id="player" viewBox="0 0 24 24"><path d="M8 5h8q4 0 5 7l1 5q0 5-6-1H8q-6 6-6 1l1-5q1-7 5-7Z"/><path d="M6 11h4m-2-2v4m7-1h.2m2-2h.2"/></symbol>
+    <symbol id="engine" viewBox="0 0 24 24"><path d="M3 7 12 2l9 5-9 5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+    <symbol id="terrain" viewBox="0 0 24 24"><path d="m2 19 7-14 7 14H2Zm11-7 3-5 6 12h-6M6 11l3 2 3-2"/></symbol>
+    <symbol id="design" viewBox="0 0 24 24"><path d="m12 3-8 8 4 7 7-2 4-7-7-6Zm0 0L9 16m6 0 5 5m-5-5-5 5"/><circle cx="12" cy="10" r="1.4"/></symbol>
+    <symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10M2 13h20"/></symbol>
+    <symbol id="kernel" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="เมนูหลัก">
+      <a class="brand" href="#"><svg aria-hidden="true"><use href="#logo"/></svg>Mochi <span>คู่มือโปรเจกต์</span></a>
+      <a href="#map">แผนผัง</a><a href="#run">คำสั่ง</a><a href="#try">ลองสร้างฉาก</a>
+      <a class="workspace" href="../Mochi.code-workspace">ไฟล์ VS Code ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">อยากแก้ส่วนไหนของ Mochi<span>?</span></h1>
+        <p>ค้นหาด้วยชื่องานหรือชื่อไฟล์ แล้วคัดลอกพาธไปเปิดใน VS Code <kbd>Ctrl+P</kbd></p>
+        <search>
+          <svg class="icon" aria-hidden="true"><use href="#search-icon"/></svg>
+          <input id="query" autocomplete="off" type="search" placeholder="ลองพิมพ์ “ขุดถ้ำ” หรือ “เปลี่ยนสี”" aria-label="ค้นหางานและไฟล์" aria-controls="results">
+          <kbd>/</kbd>
+        </search>
+        <div class="shortcuts"><span>ทางลัด</span>
+          <button data-term="ไอคอน">ไอคอน SVG</button><button data-term="จัดแผง">จัดแผง</button>
+          <button data-term="น้ำ">ระดับน้ำ</button><button data-term="ติดตั้ง">ตัวติดตั้ง PC</button>
+        </div>
+      </div>
+      <img src="guide/lantern.svg" alt="เกาะประภาคารและสะพานไม้ในฉากตัวอย่าง Lantern Cove" width="340" height="210">
+    </section>
+    <div class="split" id="map">
+      <section class="map panel" aria-labelledby="map-title">
+        <h2 id="map-title">แผนผังระบบ</h2>
+        <p>เลือกส่วนที่สนใจเพื่อดูไฟล์ที่เกี่ยวข้อง</p>
+        <div class="flow">
+          <div class="nodes" id="apps" role="group" aria-label="สร้างเกม เผยแพร่ และเปิดเล่น"></div>
+          <svg class="connect" viewBox="0 0 300 33" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M45 0v9q0 7 7 7h196q7 0 7-7V0m-105 16v17" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div id="shared"></div>
+        </div>
+        <h3>เครื่องมือและส่วนประกอบ</h3>
+        <div class="nodes" id="modules" role="group" aria-label="ส่วนประกอบ"></div>
+      </section>
+      <section class="panel results" id="results" aria-labelledby="results-title">
+        <div class="result-head">
+          <h2 id="results-title" aria-live="polite" tabindex="-1"></h2>
+          <button id="reset" hidden>ล้างคำค้น</button>
+        </div>
+        <p id="description"></p>
+        <ul id="paths"></ul>
+        <button id="expand" aria-expanded="false" aria-controls="paths" hidden></button>
+      </section>
+    </div>
+    <noscript>เปิด JavaScript เพื่อค้นหาไฟล์ หรืออ่าน <a href="../mochi/src/engine/terrain/README.md">คู่มือ Terrain</a> และ <a href="LOCAL_DEV_GUIDE.md">คู่มือรันบนเครื่อง</a></noscript>
+    <section class="panel commands" id="run" aria-labelledby="run-title">
+      <div><h2 id="run-title">รันและตรวจงาน</h2><p>ใช้เทอร์มินัลจากโฟลเดอร์หลักของโปรเจกต์</p></div>
+      <div id="stages" role="group" aria-label="ขั้นตอนการทำงาน"></div>
+      <div id="instructions"><p id="hint"></p><ul id="commands"></ul></div>
+    </section>
+    <section class="learn" id="try" aria-labelledby="learn-title">
+      <div>
+        <h2 id="learn-title">ลองแก้ฉาก Lantern Cove</h2>
+        <ol>
+          <li>บันทึกงานเดิม กลับหน้าแรกของ Studio แล้วกด <b>Open .mochi</b></li>
+          <li>เปิด <a href="../examples/Lantern-Cove.mochi" download>examples/Lantern-Cove.mochi</a> เลือกชั้นดิน Lantern Cove ใน Explorer</li>
+          <li>ใช้แปรง Cave ขุดทางลอด กด <kbd>F5</kbd> เพื่อทดลองเดิน แล้วกด <kbd>Shift+F5</kbd> เพื่อกลับมาแก้</li>
+        </ol>
+      </div>
+      <aside>
+        <h2>ขอบเขตของรุ่นนี้</h2>
+        <p>ชั้นดินหนึ่งชั้นมีได้ถึง 64 × 64 ช่อง สูง 32 ช่อง ปรับระดับน้ำแยกพื้นที่ได้ ยังไม่มีการจำลองน้ำไหล</p>
+        <p>Studio บน PC ใช้ WebView แสดงหน้าจอและส่งงานคำนวณบางส่วนให้ Rust ยังต้องวัดความลื่นขณะลากแปรงบนเครื่องจริง</p>
+      </aside>
+    </section>
+    <details class="release">
+      <summary>ก่อนปล่อยเวอร์ชันใหม่ ต้องตรวจอะไรบ้าง</summary>
+      <ol>
+        <li>ตรวจ <a href="../mochi/src/config/version.ts">เลขรุ่น</a> ของแอปที่แก้ และเลขแพ็กเกจใน <a href="../package.json">package.json</a> กับ <a href="../mochi/package.json">mochi/package.json</a> ถ้าแพ็ก Studio บนพีซี ให้ตรวจ <a href="../mochi-native/src-tauri/tauri.studio.conf.json">การตั้งค่า Tauri</a> ด้วย</li>
+        <li>รันชุดตรวจงานและสร้างเว็บทั้งสองแอป ลองแก้ บันทึก ย้อนกลับ และเปิดฉากเดิมใน Player ด้วยข้อมูลทดสอบ</li>
+        <li>ติดตั้งแพ็กเกจบนเครื่องเป้าหมาย ทดสอบเข้าสู่ระบบและเปิดไฟล์เดิม ตรวจลายเซ็นและเก็บตัวติดตั้งรุ่นก่อนหน้าไว้เผื่อย้อนกลับ</li>
+        <li>ตรวจบัญชีและปลายทางก่อนเผยแพร่ คำสั่งในหน้านี้สร้างไฟล์และทดสอบในเครื่อง การปล่อยให้ผู้ใช้งานต้องทำแยกต่างหาก</li>
+      </ol>
+    </details>
+    <footer>
+      <a href="../mochi/src/engine/terrain/README.md">โครงสร้าง Terrain ↗</a>
+      <a href="../mochi/src/design-system/studio/README.md">คู่มือออกแบบ ↗</a>
+      <a href="LOCAL_DEV_GUIDE.md">ตั้งค่าเครื่อง ↗</a>
+      <a href="STUDIO_STRUCTURE_26_1_32.md">รายงาน 26.1.32 ↗</a>
+      <a href="STUDIO_TERRAIN_26_1_31.md">ผลทดสอบ 26.1.31 ↗</a>
+    </footer>
+  </main>
+  <div id="status" role="status"></div>
+</body>
+</html>

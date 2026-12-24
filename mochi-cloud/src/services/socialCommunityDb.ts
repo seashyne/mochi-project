@@ -95,16 +95,60 @@ export async function attachFriendPresence(
       if (!row) return { ...f, presence: 'offline' };
       const fresh = now - Date.parse(row.updated_at) <= PRESENCE_STALE_MS;
       const presence: PresenceStatus = fresh ? row.status : 'offline';
+      const fallbackTitle = row.game_id === 'lobby' ? 'Mochi Hub Lobby' : row.game_id;
       return {
         ...f,
         presence,
         currentGameId: presence === 'in_game' ? row.game_id : null,
-        currentGameTitle: presence === 'in_game' ? row.game_title : null,
+        currentGameTitle: presence === 'in_game' ? (row.game_title || fallbackTitle) : null,
         currentShard: presence === 'in_game' ? row.room_shard : null
       };
     });
   } catch {
     return base;
+  }
+}
+
+export interface UserPresenceSnapshot {
+  presence: PresenceStatus;
+  currentGameId: string | null;
+  currentGameTitle: string | null;
+  currentShard: number | null;
+}
+
+export async function getSingleUserPresence(
+  db: D1Database,
+  userId: string
+): Promise<UserPresenceSnapshot> {
+  try {
+    const row = await db
+      .prepare(
+        `SELECT p.status, p.game_id, p.room_shard, p.updated_at, g.title as game_title
+           FROM user_presence p
+           LEFT JOIN games g ON g.id = p.game_id OR g.slug = p.game_id
+          WHERE p.user_id = ?
+          LIMIT 1`
+      )
+      .bind(userId)
+      .first<{
+        status: PresenceStatus;
+        game_id: string | null;
+        room_shard: number | null;
+        updated_at: string;
+        game_title: string | null;
+      }>();
+    if (!row) return { presence: 'offline', currentGameId: null, currentGameTitle: null, currentShard: null };
+    const fresh = Date.now() - Date.parse(row.updated_at) <= PRESENCE_STALE_MS;
+    const presence: PresenceStatus = fresh ? row.status : 'offline';
+    const fallbackTitle = row.game_id === 'lobby' ? 'Mochi Hub Lobby' : row.game_id;
+    return {
+      presence,
+      currentGameId: presence === 'in_game' ? row.game_id : null,
+      currentGameTitle: presence === 'in_game' ? (row.game_title || fallbackTitle) : null,
+      currentShard: presence === 'in_game' ? row.room_shard : null
+    };
+  } catch {
+    return { presence: 'offline', currentGameId: null, currentGameTitle: null, currentShard: null };
   }
 }
 

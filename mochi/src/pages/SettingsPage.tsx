@@ -25,6 +25,8 @@ export interface SettingsPageProps {
   onSignOut?: () => void;
   onOpenProfile?: () => void;
   onOpenThemeStore?: () => void;
+  onFollowFriend?: (gameId: string, shard?: number | null) => void;
+  onOpenMessages?: (identifier: string) => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -35,7 +37,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onClearLookup,
   onSignOut,
   onOpenProfile,
-  onOpenThemeStore
+  onOpenThemeStore,
+  onFollowFriend,
+  onOpenMessages
 }) => {
   const { t } = useI18n();
   const p = t.pages;
@@ -69,7 +73,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start">
-        <aside className="mochi-card-soft p-2">
+        <aside className="mochi-settings-nav mochi-card-soft p-2">
           <nav
             aria-label={p.settingsTitle}
             className="flex flex-nowrap overflow-x-auto gap-1.5 lg:flex-col lg:overflow-visible"
@@ -84,13 +88,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   aria-current={isActive ? 'page' : undefined}
                   className={`shrink-0 lg:w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors border ${
                     isActive
-                      ? 'bg-[#6f9ef5]/15 text-[color:var(--mochi-text)] border-[#6f9ef5]/45 shadow-sm'
-                      : 'border-transparent text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-slate-200/50 dark:hover:bg-white/[0.04]'
+                      ? 'bg-tone-accent/15 text-[color:var(--mochi-text)] border-tone-accent/45 shadow-sm'
+                      : 'border-transparent text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] hover:bg-[var(--mochi-card)]'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#38bdf8]' : 'text-[color:var(--mochi-text-muted)]'
+                      isActive ? 'text-tone-hud' : 'text-[color:var(--mochi-text-muted)]'
                     }`}
                   />
                   <span>{label}</span>
@@ -108,6 +112,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onSelectGame={onSelectGame}
               onOpenAvatar={() => setIsAvatarOpen(true)}
               onClearLookup={onClearLookup}
+              onFollowFriend={onFollowFriend}
+              onOpenMessages={onOpenMessages}
             />
           )}
 

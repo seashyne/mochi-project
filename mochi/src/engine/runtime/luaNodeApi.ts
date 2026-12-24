@@ -10,7 +10,7 @@ import { rotationMatrix } from '../physics/oriented';
 import { makeCFrameValue, readCFrameValue } from './cframeBridge';
 import { attachMaterialProps } from './luaMaterialProps';
 import { attachNodeAttributes } from './nodeAttributes';
-import { findChild, isA } from './nodeClasses';
+import { findChild, isA, primaryClassName } from './nodeClasses';
 import { attachNodePivot } from './nodePivot';
 import { buildWorldApi } from './luaWorldApi';
 import { attachWorldUiApi } from './luaWorldUiApi';
@@ -41,6 +41,7 @@ export interface NavigationBridge {
   moveTo: (x: number, z: number, speed?: number) => boolean;
   stop: () => void;
   isMoving: () => boolean;
+  reachedGoal?: () => boolean;
 }
 
 /** Scripted NPC movement. Keys are object ids or display names. */
@@ -94,7 +95,8 @@ const proxyOwner = new WeakMap<object, LiveNode>();
 
 export function nodeFromLuaValue(value: unknown): LiveNode | undefined {
   if (!value || typeof value !== 'object') return undefined;
-  return proxyOwner.get(value as object);
+  // Folder and service wrappers retain the original host proxy for Parent writes.
+  return proxyOwner.get(value) ?? proxyOwner.get((value as { __mochi_raw?: object }).__mochi_raw ?? value);
 }
 
 /** Re-exported so existing importers keep working; it lives in luaProxyUtils now. */
@@ -125,7 +127,8 @@ export function createLuaNode(node: LiveNode, deps: RuntimeApiDeps): Record<stri
     node.name = String(value ?? '');
     notifyChanged(node, 'Name');
   });
-  defineAlias(proxy, ['type', 'ClassName'], () => node.type, () => undefined);
+  defineAlias(proxy, ['type'], () => node.type, () => undefined);
+  defineAlias(proxy, ['ClassName'], () => primaryClassName(node.type), () => undefined);
   defineAlias(proxy, ['position', 'Position'], () => node.position, (value) => {
     const vec = toVec3(value);
     node.setPosition(vec.x, vec.y, vec.z);
@@ -234,10 +237,12 @@ export function createLuaNode(node: LiveNode, deps: RuntimeApiDeps): Record<stri
     return match ? createLuaNode(match, deps) : undefined;
   };
   proxy.findFirstChild = proxy.FindFirstChild;
-  // The world exists before a script starts, so waiting for a child is a lookup that
-  // cannot block. It is an alias rather than a yield so a missing name returns nil
-  // instead of hanging the script.
-  proxy.WaitForChild = proxy.FindFirstChild;
+  // The Lua scheduler retries this exact, direct-child lookup on later ticks.
+  proxy.__mochi_waitable = true;
+  proxy.WaitForChild = (name: unknown) => {
+    const child = node.children.find(item => item.name === name);
+    return child ? createLuaNode(child, deps) : undefined;
+  };
   proxy.IsA = (className: unknown) => isA(node.def.type, String(className ?? ''));
 
   if (node.type === 'module_script') {

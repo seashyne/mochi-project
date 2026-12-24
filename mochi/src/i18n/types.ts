@@ -1,5 +1,6 @@
 import type { InstallTranslations } from './installTypes';
 import type { PagesTranslations } from './pagesTypes';
+import type { AdminTranslations } from './adminTypes';
 import type { LegalTranslations } from './legalTypes';
 import type { StudioTranslations } from './studioTypes';
 export type { PagesTranslations } from './pagesTypes'; export type { LegalTranslations } from './legalTypes';
@@ -102,8 +103,6 @@ export interface TranslationDictionary {
     sendLoginCode: string;
     loginCodeSent: string;
     qrDesc: string;
-    authorizeTestPlayer: string;
-    authorizeAdmin: string;
   };
   dashboard: {
     homeTitle: string;
@@ -230,37 +229,8 @@ export interface TranslationDictionary {
     allRightsReserved: string;
     copyright: string;
   };
-  admin: {
-    navLabel: string;
-    title: string;
-    subtitle: string;
-    refresh: string;
-    tabDashboard: string;
-    tabUsers: string;
-    tabGames: string;
-    tabAudit: string;
-    onlineUsers: string;
-    totalPlays: string;
-    totalGames: string;
-    registeredUsers: string;
-    userSearchPlaceholder: string;
-    gameSearchPlaceholder: string;
-    role: string;
-    coins: string;
-    status: string;
-    active: string;
-    suspended: string;
-    ban: string;
-    unban: string;
-    save: string;
-    approve: string;
-    unpublish: string;
-    feature: string;
-    featured: string;
-    auditHeader: string;
-    accessDeniedTitle: string;
-    accessDeniedDesc: string;
-    returnHome: string;
-  };
-  pages: PagesTranslations; install: InstallTranslations; animation: import('./animationTypes').AnimationTranslations; team: import('./studioTeamTypes').StudioTeamTranslations; legal: LegalTranslations;
+  admin: AdminTranslations;
+  pages: PagesTranslations; install: InstallTranslations; animation: import('./animationTypes').AnimationTranslations; team: import('./studioTeamTypes').StudioTeamTranslations; legal: LegalTranslations; clothing: import('./clothingTypes').ClothingTranslations;
+  creatorPortal: import('./creatorPortalTypes').CreatorPortalTranslations;
+  wallet: import('./walletTypes').WalletTranslations;
 }

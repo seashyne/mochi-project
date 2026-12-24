@@ -53,6 +53,16 @@ export class ConstraintSolver {
     return this.cachedList;
   }
 
+  /** Bind before gravity or initial velocity changes the authored offset. */
+  captureAnchors(bodies: Map<string, RigidBody>): void {
+    for (const c of this.list()) {
+      if (c.anchor || (c.kind !== 'weld' && c.kind !== 'hinge')) continue;
+      const a = resolveConstraintBody(bodies, c.bodyAId)?.position;
+      const b = resolveConstraintBody(bodies, c.bodyBId)?.position;
+      if (a && b) c.anchor = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+    }
+  }
+
   solve(bodies: Map<string, RigidBody>, _dt: number, iterations = 1): void {
     const items = this.list();
     if (items.length === 0 || iterations <= 0) return;

@@ -13,9 +13,15 @@ import '../../src/styles/fonts.css';
 import '../../src/theme-soft.css';
 import '../../src/styles/theme-presets.css';
 import '../../src/styles/studio-theme.css';
+import '../../src/styles/studio-motion.css';
 import '../../src/styles/studio-presets.css';
 import '../../src/styles/studio-tokens.css';
 import '../../src/styles/auth.css';
+import '../../src/styles/studio-workspace.css';
+import '../../src/styles/studio-desktop.css';
+import '../../src/styles/studio-library.css';
+import '../../src/styles/studio-authoring.css';
+import '../../src/styles/studio-terrain.css';
 
 // Sync the theme & UI design-token stores with the document attributes already hydrated.
 useThemeStore.getState().initTheme();

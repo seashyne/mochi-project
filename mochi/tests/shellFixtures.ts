@@ -5,7 +5,7 @@
 import { vi } from 'vitest';
 import type { StudioRibbonActions } from '../src/components/studio/shell/ribbonTypes';
 import type { StudioMenuActions } from '../src/components/studio/shell/StudioMenuBar';
-import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/studio/advancedTypes';
+import { DEFAULT_TERRAIN_BRUSH } from '../src/engine/terrain/types';
 import type { StudioObject } from '../src/engine/studio/types';
 
 export const ALL_PANELS = { toolbox: true, explorer: true, properties: true, output: true };

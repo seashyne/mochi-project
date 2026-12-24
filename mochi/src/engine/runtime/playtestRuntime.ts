@@ -8,6 +8,7 @@ import { StudioObject } from '../studio/types';
 import { AudioBus } from './audioBus';
 import { GameState } from './gameState';
 import { RuntimeApiDeps, createPlayerApi } from './luaNodeApi';
+import { PLAYER_RADIUS } from './playerBody';
 import { createRuntimeNavigation } from './runtimeNavigation';
 import { createRuntimeAgents, type RuntimeAgents } from './runtimeAgents';
 import { RuntimeWorld } from './objectRegistry';
@@ -30,7 +31,9 @@ import { BackpackRuntime } from './backpackRuntime';
 import { SeatRuntime } from './seatRuntime';
 import { WorldUiRuntime } from './worldUiRuntime';
 import { PlaytestSoundLoop } from './playtestSoundLoop';
+import { PlaytestPhysicsStep } from './playtestPhysicsStep';
 import { PlaytestProfiler, type PlaytestPerfStats } from './playtestProfiler';
+import { animateSceneLights } from '../studio/lightTypes';
 
 export interface PlaytestRuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -49,6 +52,7 @@ export class PlaytestRuntime {
   private readonly sounds = new PlaytestSoundLoop(this.audio);
   private readonly profiler = new PlaytestProfiler();
   private readonly physics = new PhysicsWorld();
+  private readonly playerPhysics = new PlaytestPhysicsStep();
   private readonly options: PlaytestRuntimeOptions;
   private readonly contexts: ScriptContext[] = [];
   private bundle: PlaytestSceneBundle | null = null;
@@ -142,11 +146,11 @@ export class PlaytestRuntime {
     this.detachControls = bundle.attachControls();
     this.detachTriggers = this.physics.onTrigger(this.handleTrigger);
 
-    const navigation = createRuntimeNavigation(player, { agentRadius: 0.2 });
+    const navigation = createRuntimeNavigation(player, { agentRadius: PLAYER_RADIUS });
     navigation.setObjects(objects);
     this.navigation = navigation;
     this.agents = createRuntimeAgents((key) => world.get(key) ?? world.findByName(key) ?? null, () => navigation.grid(), {
-      staticBodies: () => [{ position: player.getPosition(), radius: 0.5 }]
+      staticBodies: () => [{ position: player.getPosition(), radius: PLAYER_RADIUS }]
     });
     this.agents.setObjects(objects);
     const io = createSessionIo();
@@ -172,6 +176,7 @@ export class PlaytestRuntime {
 
     this.running = true;
     this.lastTime = performance.now();
+    this.playerPhysics.reset(player);
     this.frame = requestAnimationFrame(this.tick);
     this.logSink('info', `Session live — ${world.count()} objects, ${this.contexts.length} scripts`, 'runtime');
   }
@@ -191,6 +196,7 @@ export class PlaytestRuntime {
       player: this.player, audio: this.audio, state: this.state, fallbackSpawn: this.spawnPoint,
       notifyMessage, onSyncVisual: (pos) => this.player?.mesh.position.set(pos.x, pos.y, pos.z)
     });
+    this.playerPhysics.reset(this.player);
   }
 
   /** Applies shared Player/Studio user settings (audio buses, spatial audio, camera, graphics). */
@@ -240,14 +246,14 @@ export class PlaytestRuntime {
     const tScript0 = performance.now();
     (this.deps?.playerApi as { pollSignals?: () => void } | undefined)?.pollSignals?.();
     this.contexts.forEach((context) => context.advance());
-    world.applyAuthoritativeTransforms();
     const tPhys0 = performance.now();
-    this.physics.step(dt);
-    world.syncFromPhysics();
+    this.playerPhysics.advance(dt, this.physics, world, player, bundle.followCamera, this.seats, this.experienceCapabilities.cameraMode);
     const physicsMs = performance.now() - tPhys0;
+    player.syncVisual(dt, this.playerPhysics.displayPosition);
     this.navigation?.update(dt);
     this.agents?.update(dt);
     this.features?.update(dt);
+    animateSceneLights(bundle.scene, this.simTime); bundle.tickAnimations(dt);
     for (const node of world.getAll()) {
       node.dispatchUpdate(dt);
       if (node.def.type === 'coin' && node.visible) node.def.rotation.y += dt * 2.2;
@@ -258,13 +264,14 @@ export class PlaytestRuntime {
       dt, player, followCamera: bundle.followCamera, seats: this.seats, features: this.features,
       fallRespawn: this.fallRespawn, capabilities: this.experienceCapabilities,
       onRespawn: () => this.respawn('Respawned after falling'),
-      onCountdown: (sec) => this.state.notify(`Respawning in ${Math.ceil(sec)}s`, Math.min(sec, 3))
+      onCountdown: (sec) => this.state.notify(`Respawning in ${Math.ceil(sec)}s`, Math.min(sec, 3)),
+      skipPlayerUpdate: true
     });
     this.backpack?.step(dt);
     const position = player.getPosition();
     this.features?.updateStreamingFocus(position.x, position.z);
     this.sounds.update(dt, position);
-    bundle.followCamera.setTarget(position);
+    bundle.followCamera.setTarget(this.playerPhysics.displayPosition);
     this.audio.setListener(position, bundle.followCamera.getYaw());
     bundle.followCamera.update(bundle.camera, dt);
     bundle.environment.update(dt, bundle.camera.position, position);

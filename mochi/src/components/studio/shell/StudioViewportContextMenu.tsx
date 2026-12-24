@@ -55,7 +55,7 @@ export interface StudioViewportContextMenuProps {
 }
 
 const ITEM =
-  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-colors text-start';
+  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] text-[11.5px] text-studio-text hover:bg-studio-accent/20 focus:bg-studio-accent/20 focus:outline-none transition-studio-transform duration-fast ease-studio-out text-start';
 
 export const StudioViewportContextMenu: React.FC<StudioViewportContextMenuProps> = ({
   hitObject, selectedCount, x, y, canPaste, gridVisible, onClose, onFocus,

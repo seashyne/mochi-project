@@ -9,9 +9,11 @@ import path from 'node:path';
 import { I18nProvider } from '../src/i18n/context';
 import {
   DEFAULT_STUDIO_UI_TOKENS,
+  STUDIO_SURFACE_THEMES,
   sanitizeStudioUiTokens,
   useStudioUiTokens
 } from '../src/store/useStudioUiTokens';
+import { StudioThemePicker } from '../src/components/studio/StudioThemePicker';
 import {
   WORKSPACE_PRESETS,
   isValidLayoutTree,
@@ -21,6 +23,7 @@ import {
 } from '../src/components/studio/layout/layoutPresets';
 import { StudioWorkspaceCustomizer } from '../src/components/studio/shell/StudioWorkspaceCustomizer';
 import { WorkspaceTokenTab } from '../src/components/studio/shell/WorkspaceTokenTab';
+import { THEME_BOOT_PLACEHOLDER, buildThemeBootScript } from '../src/theme/themeBoot';
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -61,7 +64,8 @@ describe('Studio CSS Design Tokens & Customizable Workspace Layout', () => {
     const studioEntry = fs.readFileSync(path.join(ROOT, 'apps/studio/main.tsx'), 'utf8');
     const studioHtml = fs.readFileSync(path.join(ROOT, 'apps/studio/index.html'), 'utf8');
     expect(studioEntry).toContain('studio-tokens.css');
-    expect(studioHtml).toContain('mochi_studio_ui_tokens_v1');
+    expect(studioHtml).toContain(THEME_BOOT_PLACEHOLDER);
+    expect(buildThemeBootScript({ studio: true })).toContain('mochi_studio_ui_tokens_v1');
   });
 
   it('sanitizes and updates Studio UI token store cleanly', () => {
@@ -149,5 +153,25 @@ describe('Studio CSS Design Tokens & Customizable Workspace Layout', () => {
     expect(tokenHtml).toContain('Accent Token');
     expect(tokenHtml).toContain('Ribbon Toolbar');
     expect(tokenHtml).not.toMatch(/bg-(slate|gray|zinc|neutral)-/);
+  });
+
+  it('exposes 6 curated Studio surface themes, sanitizes surface tokens, and renders StudioThemePicker cleanly', () => {
+    expect(STUDIO_SURFACE_THEMES).toHaveLength(6);
+    const presetsCss = fs.readFileSync(path.join(ROOT, 'src/styles/studio-presets.css'), 'utf8');
+    for (const skin of STUDIO_SURFACE_THEMES) {
+      expect(presetsCss).toContain(`data-studio-surface='${skin.id}'`);
+    }
+
+    expect(sanitizeStudioUiTokens({ surface: 'midnight' }).surface).toBe('midnight');
+    expect(sanitizeStudioUiTokens({ surface: 'bogus' as never }).surface).toBe('default');
+    expect(buildThemeBootScript({ studio: true })).toContain('studioSurface');
+
+    const pickerHtml = renderToStaticMarkup(<StudioThemePicker showControls />);
+    expect(pickerHtml).toContain('data-testid="studio-theme-picker"');
+    expect(pickerHtml).toContain('Obsidian Pro');
+    expect(pickerHtml).toContain('Midnight Deck');
+    expect(pickerHtml).toContain('Emerald Pine');
+    expect(pickerHtml).toContain('Nordic Frost');
+    expect(pickerHtml).not.toMatch(/bg-(slate|gray|zinc|neutral)-/);
   });
 });

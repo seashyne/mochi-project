@@ -1,6 +1,7 @@
 // Root workspace dock container rendering the recursive split tree and dock overlays.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { revealStudioPanel } from './revealStudioPanel';
 import { filterTreeByVisibility } from './layoutMutations';
 import { findNodeById, isPaneNode } from './layoutTreeOps';
 import type { LayoutContextValue, LayoutNode, StudioPanelId, StudioPanelSlots } from './layoutTypes';
@@ -13,23 +14,27 @@ import { useStudioLayout } from './useStudioLayout';
 
 export interface StudioDockContainerProps {
   slots: StudioPanelSlots;
+  toolboxTab?: string;
   panels?: Record<string, boolean>;
   initialLayout?: LayoutNode;
   resetSignal?: number;
   layoutOverride?: { version: number; tree: LayoutNode } | null;
   onLayoutChange?: (tree: LayoutNode) => void;
   onClosePanel?: (panelId: StudioPanelId) => void;
+  chromelessViewport?: boolean;
   className?: string;
 }
 
 export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
   slots,
+  toolboxTab,
   panels,
   initialLayout,
   resetSignal = 0,
   layoutOverride = null,
   onLayoutChange,
   onClosePanel,
+  chromelessViewport = false,
   className
 }) => {
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -63,6 +68,20 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
   useEffect(() => {
     onLayoutChange?.(layout);
   }, [layout, onLayoutChange]);
+
+  const previous = useRef({ panels, toolboxTab, layoutOverride, resetSignal, chromelessViewport });
+  useEffect(() => {
+    const prev = previous.current;
+    previous.current = { panels, toolboxTab, layoutOverride, resetSignal, chromelessViewport };
+    if (!panels || chromelessViewport || prev.chromelessViewport || prev.layoutOverride !== layoutOverride ||
+      resetSignal !== prev.resetSignal) return;
+    for (const id of ['explorer', 'properties', 'output', 'toolbox'] as const) {
+      if (panels[id] && (!prev.panels?.[id] || (id === 'toolbox' && toolboxTab !== prev.toolboxTab))) {
+        setMaximizedPaneId(null);
+        setLayout(tree => revealStudioPanel(tree, id));
+      }
+    }
+  }, [panels, toolboxTab, layoutOverride, resetSignal, chromelessViewport, setLayout]);
 
   const handleClosePanel = useCallback(
     (panelId: StudioPanelId) => {
@@ -131,7 +150,8 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
       resetLayout,
       registerPaneRect,
       maximizedPaneId,
-      toggleMaximizePane
+      toggleMaximizePane,
+      chromelessViewport
     }),
     [
       displayedLayout,
@@ -145,13 +165,15 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
       resetLayout,
       registerPaneRect,
       maximizedPaneId,
-      toggleMaximizePane
+      toggleMaximizePane,
+      chromelessViewport
     ]
   );
 
   const renderNode = (node: LayoutNode): React.ReactNode => {
     if (isPaneNode(node)) {
-      return <StudioTabPane key={node.id} pane={node} />;
+      const pane = findNodeById(effectiveLayout, node.id);
+      return pane && isPaneNode(pane) ? <StudioTabPane key={node.id} pane={pane} /> : null;
     }
     return (
       <StudioSplitNode
@@ -171,7 +193,8 @@ export const StudioDockContainer: React.FC<StudioDockContainerProps> = ({
           className ?? ''
         }`}
       >
-        {renderNode(displayedLayout)}
+        {/* Keep the viewport in its original React branch through hide, maximize and restore. */}
+        {renderNode(layout)}
         <StudioDockIndicator
           dragState={dragState}
           target={dragState?.target ?? null}

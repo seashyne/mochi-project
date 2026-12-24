@@ -197,6 +197,36 @@ pub async fn mochi_build_terrain_colliders(req: TerrainCollidersRequest) -> Resu
 }
 
 #[tauri::command]
+pub async fn mochi_mix_biomes(
+    a: Vec<u8>, b: Vec<u8>, width: usize, band: u32, seed: u32,
+) -> Result<Vec<u8>, String> {
+    if width == 0 || width > 64 || a.is_empty() || a.len() > width * 64 * 4 ||
+        a.len() % (width * 4) != 0 || b.len() != a.len() {
+        return Err("Invalid biome dimensions".into());
+    }
+    tokio::task::spawn_blocking(move || {
+        let mut out = vec![0; a.len()];
+        mochi_kernel::native_api::mix_biomes_safe(&a, &b, width, band, seed, &mut out);
+        out
+    }).await.map_err(|e| format!("Biome worker failed: {e}"))
+}
+
+#[tauri::command]
+pub async fn mochi_rasterize_terrain(
+    pixels: Vec<u8>, colors: Vec<u8>, palette: Vec<u8>, peak: u8, base: u8,
+) -> Result<Vec<u8>, String> {
+    if pixels.is_empty() || pixels.len() > 64 * 64 * 4 || pixels.len() % 4 != 0 ||
+        (!colors.is_empty() && pixels.len() != colors.len()) || palette.len() != 33 || peak > 32 || base > 10 {
+        return Err("Invalid terrain raster".into());
+    }
+    tokio::task::spawn_blocking(move || {
+        let mut out = vec![0; pixels.len() / 2];
+        mochi_kernel::native_api::rasterize_terrain_safe(&pixels, &colors, &palette, peak, base, &mut out);
+        out
+    }).await.map_err(|e| format!("Terrain image worker failed: {e}"))
+}
+
+#[tauri::command]
 pub async fn mochi_generate_terrain_chunk(req: TerrainChunkRequest) -> Result<TerrainChunkResponse, String> {
     if req.cells == 0 || req.cells > MAX_TERRAIN_DIM {
         return Err(format!("Chunk cells must be in 1..={MAX_TERRAIN_DIM}"));
@@ -267,6 +297,20 @@ pub async fn mochi_simplify_mesh(req: SimplifyMeshRequest) -> Result<SimplifyMes
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn terrain_editor_commands() {
+        tokio::runtime::Runtime::new().unwrap().block_on(async {
+            let a = vec![10,10,10,1,1,1,1,1,1,8,8,8];
+            let b = vec![2,2,2,3,3,3,0,0,0,0,0,0];
+            let grid = mochi_mix_biomes(a,b,3,2,8).await.unwrap();
+            assert_eq!(grid, [10,6,2,1,3,3,1,0,0,8,0,0]);
+            assert!(mochi_mix_biomes(vec![],vec![],0,2,8).await.is_err());
+            let raster = mochi_rasterize_terrain(vec![255;4],vec![],vec![0;33],12,5).await.unwrap();
+            assert_eq!(raster, [12,5]);
+            assert!(mochi_rasterize_terrain(vec![1],vec![],vec![],12,5).await.is_err());
+        });
+    }
 
     #[test]
     fn native_compute_pack_and_bake_roundtrip() {

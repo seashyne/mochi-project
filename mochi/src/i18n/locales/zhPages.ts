@@ -1,6 +1,8 @@
 // Simplified Chinese copy for the portal social, economy, and settings pages
 
+import { zhMessages } from './zhMessages';
 import { PagesTranslations } from '../types';
+import { zhGameProfile } from './zhGameProfile';
 import { zhPlayerMenu } from './zhPlayerMenu';
 
 export const zhPages: PagesTranslations = {
@@ -19,16 +21,7 @@ export const zhPages: PagesTranslations = {
   friendStudio: '在工作室',
   friendOffline: '离线',
   messageFriend: '发消息',
-  messagesTitle: '消息',
-  messagesSubtitle: '你与好友和团队的对话',
-  messagesEmpty: '还没有对话。和好友开始聊天吧。',
-  newThread: '新对话',
-  threadNamePlaceholder: '好友名或话题',
-  startChat: '开始聊天',
-  conversationEmpty: '还没有消息。发送第一条吧。',
-  messagePlaceholder: '输入消息...',
-  sendMessage: '发送',
-  you: '你',
+  ...zhMessages,
   inventoryTitle: '物品栏',
   inventorySubtitle: '你拥有的外观物品',
   inventoryEmpty: '物品栏是空的',
@@ -131,7 +124,8 @@ export const zhPages: PagesTranslations = {
   categoryTycoon: '大亨',
   categoryArena: '竞技场',
   worldsCountSuffix: '个世界',
-  noWorldsFound: '未找到匹配的 3D 世界',
+  noWorldsFound: '暂无可玩的游戏',
+  noFilterResults: '未找到匹配的 3D 世界',
   resetFilters: '重置筛选',
   featuredSpotlight: '今日精选',
   playerMenu: '菜单',
@@ -242,16 +236,7 @@ export const zhPages: PagesTranslations = {
   shopTryOn3d: '3D 试穿',
   shopClosePreview: '关闭预览',
   systemClearHint: '重置此设备上保存的主题、语言与界面偏好设置。',
-  gameDetailsAbout: '游戏介绍',
-  gameDetailsServers: '服务器',
-  gameDetailsLike: '点赞',
-  gameDetailsDislike: '踩',
-  gameDetailsFavorite: '收藏',
-  gameDetailsJoinServer: '加入服务器',
-  gameDetailsRefreshServers: '刷新',
-  gameDetailsBackCatalog: '返回',
-  gameDetailsVersions: '版本历史',
-  gameDetailsPlayersOnline: '人在线',
+  ...zhGameProfile,
   friendFollowJoin: '跟随加入',
   gameDetailsStore: '通行证与商店',
   gameDetailsLeaderboard: '全球排行榜',

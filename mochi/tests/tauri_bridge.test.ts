@@ -17,7 +17,7 @@ import {
 } from '../src/native/tauriBridge';
 import { isNative } from '../src/native/nativeBridge';
 import { bakeLightmapAtlasAsync, type LightmapChart } from '../src/engine/rendering/lightmapBaker';
-import { buildTerrainMeshAsync } from '../src/engine/studio/terrainWasm';
+import { buildTerrainMeshAsync } from '../src/engine/terrain/compute/mesh';
 
 const win = globalThis as unknown as {
   window?: Record<string, unknown>;

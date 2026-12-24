@@ -9,6 +9,9 @@ import {
   normalizeProximityPrompt,
   normalizeSurfaceGui
 } from '../studio/advancedTypes';
+import { normalizeLight } from '../studio/lightTypes';
+import { normalizeSound } from '../studio/soundTypes';
+import { normalizeCharacterRig } from '../studio/rigTypes';
 
 const MAX_CSG_FLOATS = 150_000;
 
@@ -65,6 +68,27 @@ function sanitizeTags(raw: unknown): string[] | undefined {
   return out.length > 0 ? out : undefined;
 }
 
+function sanitizeClampedVec3(
+  raw: unknown,
+  min: number,
+  max: number
+): { x: number; y: number; z: number } | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const rec = raw as Record<string, unknown>;
+  if (
+    typeof rec.x !== 'number' || !Number.isFinite(rec.x) ||
+    typeof rec.y !== 'number' || !Number.isFinite(rec.y) ||
+    typeof rec.z !== 'number' || !Number.isFinite(rec.z)
+  ) {
+    return undefined;
+  }
+  return {
+    x: Math.max(min, Math.min(max, rec.x)),
+    y: Math.max(min, Math.min(max, rec.y)),
+    z: Math.max(min, Math.min(max, rec.z))
+  };
+}
+
 export function sanitizeExtendedObjectFields(rec: Record<string, unknown>): Partial<StudioObject> {
   const transparency =
     typeof rec.transparency === 'number' && Number.isFinite(rec.transparency)
@@ -74,18 +98,8 @@ export function sanitizeExtendedObjectFields(rec: Record<string, unknown>): Part
   const attributes = sanitizeAttributes(rec.attributes);
   const tags = sanitizeTags(rec.tags);
   const toolTip = typeof rec.toolTip === 'string' && rec.toolTip.trim() ? rec.toolTip.slice(0, 120) : undefined;
-  const rawGrip = rec.gripOffset as Record<string, unknown> | undefined;
-  const gripOffset =
-    rawGrip &&
-    typeof rawGrip.x === 'number' && Number.isFinite(rawGrip.x) &&
-    typeof rawGrip.y === 'number' && Number.isFinite(rawGrip.y) &&
-    typeof rawGrip.z === 'number' && Number.isFinite(rawGrip.z)
-      ? {
-          x: Math.max(-5, Math.min(5, rawGrip.x)),
-          y: Math.max(-5, Math.min(5, rawGrip.y)),
-          z: Math.max(-5, Math.min(5, rawGrip.z))
-        }
-      : undefined;
+  const gripOffset = sanitizeClampedVec3(rec.gripOffset, -5, 5);
+  const gripRotation = sanitizeClampedVec3(rec.gripRotation, -Math.PI * 2, Math.PI * 2);
   const maxSpeed =
     typeof rec.maxSpeed === 'number' && Number.isFinite(rec.maxSpeed)
       ? Math.max(0, Math.min(200, rec.maxSpeed))
@@ -129,10 +143,14 @@ export function sanitizeExtendedObjectFields(rec: Record<string, unknown>): Part
     ...(typeof rec.canBeDropped === 'boolean' ? { canBeDropped: rec.canBeDropped } : {}),
     ...(typeof rec.requiresHandle === 'boolean' ? { requiresHandle: rec.requiresHandle } : {}),
     ...(gripOffset ? { gripOffset } : {}),
+    ...(gripRotation ? { gripRotation } : {}),
     ...(maxSpeed !== undefined ? { maxSpeed } : {}),
     ...(torque !== undefined ? { torque } : {}),
     ...(turnSpeed !== undefined ? { turnSpeed } : {}),
     ...(typeof rec.seatDisabled === 'boolean' ? { seatDisabled: rec.seatDisabled } : {}),
+    ...(rec.light && typeof rec.light === 'object' ? { light: normalizeLight(rec.light) } : {}),
+    ...(rec.sound && typeof rec.sound === 'object' ? { sound: normalizeSound(rec.sound) } : {}),
+    ...(rec.rig && typeof rec.rig === 'object' ? { rig: normalizeCharacterRig(rec.rig) } : {}),
     ...(rec.proximityPrompt && typeof rec.proximityPrompt === 'object'
       ? { proximityPrompt: normalizeProximityPrompt(rec.proximityPrompt) }
       : {}),

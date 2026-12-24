@@ -289,8 +289,8 @@ describe('M23: 3D World UI, Interaction & Visual Effects', () => {
     expect(html).toContain('Boss Arena');
     expect(html).toContain('Treasure Chest');
     expect(html).toContain('Loot');
-    expect(html).toContain('width:60%');
-
+    // Scaled fill, not width-animated: a HUD frame never re-runs layout.
+    expect(html).toContain('transform:scaleX(0.6)');
     const ppGroups = buildObjectPropertyGroups(makeObj('pp', 'proximity_prompt'), () => {}).map((g) => g.title);
     const hlGroups = buildObjectPropertyGroups(makeObj('hl', 'highlight'), () => {}).map((g) => g.title);
     expect(ppGroups).toContain('ProximityPrompt');

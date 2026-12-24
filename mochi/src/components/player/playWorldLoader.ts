@@ -26,7 +26,8 @@ export interface MountedWorldHandle {
 }
 
 export async function resolvePlayableGameDetails(
-  activeGame: GameSummary | null
+  activeGame: GameSummary | null,
+  token?: string | null
 ): Promise<PlayableGameResolution> {
   if (!activeGame) return { gameMeta: null };
 
@@ -39,7 +40,7 @@ export async function resolvePlayableGameDetails(
   if (!lookupKey) return { gameMeta: activeGame };
 
   try {
-    const detail = await gamesApi.get(lookupKey);
+    const detail = await gamesApi.get(lookupKey, token);
     const versions = Array.isArray(detail.versions) ? detail.versions : [];
     const activeVersion =
       versions.find((v) => v.id === detail.game?.currentVersionId) ??
@@ -57,6 +58,7 @@ export async function resolvePlayableGameDetails(
 
 export function mountPlayableWorldSession(params: {
   activeGame: GameSummary | null;
+  token?: string | null;
   scene: THREE.Scene;
   engine: RuntimeEngine;
   runtime: GameRuntime;
@@ -69,12 +71,12 @@ export function mountPlayableWorldSession(params: {
   onReady: () => void;
   onApplySettings: () => void;
 }): MountedWorldHandle {
-  const { activeGame, scene, engine, runtime, canvas, followCamera, physics, onGameResolved, onExperienceSettings, onSpawn, onReady, onApplySettings } = params;
+  const { activeGame, token, scene, engine, runtime, canvas, followCamera, physics, onGameResolved, onExperienceSettings, onSpawn, onReady, onApplySettings } = params;
   let attachment: WorldAttachment | null = null;
   let ready = false;
   let disposed = false;
 
-  void resolvePlayableGameDetails(activeGame)
+  void resolvePlayableGameDetails(activeGame, token)
     .then(async ({ manifestJson, gameMeta }) => {
     if (disposed) return;
     if (gameMeta) onGameResolved(gameMeta);
@@ -126,7 +128,13 @@ export function mountPlayableWorldSession(params: {
 
   return {
     update: (pos) => (attachment ? attachment.update(pos) : true),
-    tick: (dt) => attachment?.tick?.(dt),
+    tick: (dt) => {
+      attachment?.tick?.(dt);
+      const cam = engine.getCamera();
+      if (attachment?.environment && cam) {
+        attachment.environment.update(dt, cam.position, followCamera.target);
+      }
+    },
     isReady: () => ready,
     syncRuntime: (rt) => { if (attachment && rt) rt.sync(attachment.getObjects(), attachment.getBindings()); },
     dispose: () => {

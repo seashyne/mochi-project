@@ -127,7 +127,7 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
   };
 
   const tabs: { id: GameMenuTabId; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'players', label: t.pages.gameTabPlayers, icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />, badge: peers.length },
+    { id: 'players', label: t.pages.gameTabPlayers, icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />, badge: selfId ? peers.length : undefined },
     { id: 'graphics', label: t.pages.gameTabGraphics, icon: <MonitorPlay className="w-4 h-4 shrink-0" aria-hidden="true" /> },
     { id: 'audio', label: t.pages.gameTabAudio, icon: <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" /> },
     { id: 'controls', label: t.pages.gameTabControls, icon: <Keyboard className="w-4 h-4 shrink-0" aria-hidden="true" /> },
@@ -161,28 +161,28 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
       }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-white/10">
+      <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[color:var(--player-hud-border)]">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl mochi-hud-accent-btn flex items-center justify-center shrink-0">
             <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id={titleId} className="text-base font-black text-white tracking-tight truncate">
+              <h2 id={titleId} className="text-base font-black mochi-hud-text tracking-tight truncate">
                 {t.pages.gameMenuTitle}
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 mochi-hud-accent-text truncate max-w-[14rem]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[color:var(--player-hover)] mochi-hud-accent-text truncate max-w-[14rem]">
                 {gameTitle}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 truncate">{t.pages.gameMenuSubtitle}</p>
+            <p className="text-[11px] mochi-hud-text-sub truncate">{t.pages.gameMenuSubtitle}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close settings menu"
-          className="mochi-hud-btn px-2 text-slate-300 hover:text-white hover:bg-white/10 shrink-0"
+          className="mochi-hud-btn px-2 mochi-hud-text-sub hover:text-[color:var(--player-hud-text)] mochi-hud-hover shrink-0"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -192,7 +192,7 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
       <div className="flex-1 min-h-0 flex flex-col md:flex-row">
         <nav
           aria-label={t.pages.gameMenuTitle}
-          className="md:w-60 shrink-0 border-b md:border-b-0 md:border-e border-white/10 p-2.5 md:p-3.5 bg-white/[0.02]"
+          className="md:w-60 shrink-0 border-b md:border-b-0 md:border-e border-[color:var(--player-hud-border)] p-2.5 md:p-3.5 bg-[color:var(--player-hover)]"
         >
           <div role="tablist" aria-label={t.pages.gameMenuTitle} className="mochi-game-tablist mochi-game-tablist-vertical">
             {tabs.map((tab, idx) => {
@@ -213,7 +213,7 @@ export const PlayerSettingsModal: React.FC<PlayerSettingsModalProps> = ({
                   {tab.icon}
                   <span className="flex-1 text-start truncate">{tab.label}</span>
                   {typeof tab.badge === 'number' && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-slate-200 tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[color:var(--player-hover)] mochi-hud-text tabular-nums">
                       {tab.badge}
                     </span>
                   )}

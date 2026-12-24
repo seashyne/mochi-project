@@ -4,11 +4,20 @@
 
 .mochi-game-lobby {
   width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
   min-height: 100%;
-  padding: 1rem 1.5rem 1.25rem;
+  padding: 1.5rem 2rem 2.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .mochi-game-lobby {
+    padding: 1rem 1rem 2rem;
+    gap: 1.125rem;
+  }
 }
 
 .mochi-lobby-grid {
@@ -46,14 +55,14 @@
   background: var(--mochi-card);
   border: 1px solid var(--mochi-border);
   box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.72);
-  transition: transform 200ms ease, border-color 200ms ease, box-shadow 220ms ease, background-color 200ms ease;
+  transition: transform var(--mochi-dur-base) var(--mochi-ease-out), border-color var(--mochi-dur-base) var(--mochi-ease-out), box-shadow var(--mochi-dur-base) var(--mochi-ease-out), background-color var(--mochi-dur-base) var(--mochi-ease-out);
 }
 
 .mochi-game-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   background: var(--mochi-card-hover);
-  border-color: var(--mochi-blue);
-  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.78), 0 0 24px -10px var(--mochi-glow-cyan);
+  border-color: color-mix(in oklab, var(--mochi-blue) 55%, transparent);
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.72);
 }
 
 .mochi-game-card:has(.mochi-game-card-trigger:focus-visible) {
@@ -65,7 +74,7 @@
   position: relative;
   overflow: clip;
   border-bottom: 1px solid var(--mochi-border);
-  background: linear-gradient(135deg, #0b1930 0%, #111827 55%, #1d1536 100%);
+  background: linear-gradient(135deg, var(--mochi-surface) 0%, var(--mochi-card) 100%);
 }
 
 .mochi-game-card-img {
@@ -74,7 +83,7 @@
   height: auto;
   display: block;
   object-fit: cover;
-  transition: transform 360ms ease, filter 280ms ease;
+  transition: transform var(--mochi-dur-slow) var(--mochi-ease-out), filter var(--mochi-dur-slow) var(--mochi-ease-out);
 }
 
 .mochi-game-card:hover .mochi-game-card-img {
@@ -87,7 +96,7 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(8, 11, 17, 0.42) 0%, rgba(8, 11, 17, 0.05) 42%, rgba(8, 11, 17, 0.82) 100%);
+    linear-gradient(180deg, rgba(12, 13, 16, 0.36) 0%, rgba(12, 13, 16, 0.04) 44%, rgba(12, 13, 16, 0.80) 100%);
 }
 
 .mochi-game-card-body {
@@ -121,6 +130,7 @@
 }
 
 .mochi-game-card-trigger::after {
+  z-index: 12;
   content: "";
   position: absolute;
   inset: 0;
@@ -164,4 +174,117 @@ html.light .mochi-game-card:hover,
 .light .mochi-game-card:hover {
   border-color: var(--mochi-blue);
   box-shadow: 0 18px 34px -14px rgba(15, 23, 42, 0.18), 0 0 20px -8px var(--mochi-glow-cyan);
+}
+
+.mochi-game-profile {
+  container: profile / inline-size;
+  overflow-wrap: anywhere;
+}
+
+.mochi-profile-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--mochi-card);
+  border: 1px solid var(--mochi-border);
+  border-radius: 24px;
+  overflow: clip;
+  box-shadow: 0 14px 36px -24px var(--mochi-glow-cyan);
+}
+
+.mochi-profile-media {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.mochi-profile-media > :is(video, img) {
+  position: absolute;
+  inset: 0;
+}
+
+.mochi-profile-media > video {
+  object-fit: contain;
+}
+
+.mochi-live-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--mochi-blue) 9%, transparent);
+  color: var(--mochi-blue);
+}
+
+.mochi-live-link:hover {
+  background: color-mix(in oklab, var(--mochi-blue) 16%, transparent);
+}
+
+.mochi-live-link .mochi-playing,
+.mochi-game-card-footer .mochi-playing {
+  color: var(--mochi-text-sub);
+}
+
+.mochi-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--mochi-card);
+  border: 1px solid var(--mochi-border);
+  border-radius: 18px;
+  padding: 1.125rem 0;
+}
+
+.mochi-profile-stats > div {
+  text-align: center;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding-inline: 0.5rem;
+}
+
+.mochi-profile-stats > div + div {
+  border-inline-start: 1px solid var(--mochi-border);
+}
+
+.mochi-profile-stats dt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mochi-text-sub);
+}
+
+.mochi-profile-stats dd {
+  margin-top: 0.375rem;
+  color: var(--mochi-text);
+  font-weight: 750;
+  font-size: clamp(0.8rem, 2cqw, 1.125rem);
+  font-variant-numeric: tabular-nums;
+}
+
+@container profile (min-width: 760px) {
+  .mochi-profile-stage {
+    grid-template-columns: minmax(0, 1.4fr) minmax(330px, 1fr);
+  }
+
+  .mochi-profile-media {
+    aspect-ratio: auto;
+    min-height: 32cqw;
+  }
+}
+
+@container profile (max-width: 500px) {
+  .mochi-profile-stats dt {
+    flex-direction: column;
+    font-size: 0.6875rem;
+  }
+
+  #game-profile-tabs .mochi-tab {
+    flex: 1 1 40%;
+    justify-content: center;
+  }
 }

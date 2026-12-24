@@ -77,6 +77,16 @@ export function createPlayerApi(deps: RuntimeApiDeps): Record<string, unknown> {
     return total;
   };
   api.getScore = (category: unknown) => deps.state.getScore(String(category ?? 'Score'));
+  api.moveSwept = (...raw: unknown[]) => {
+    const args = raw[0] === api ? raw.slice(1) : raw;
+    const [x, y, z] = args;
+    const delta = args.length === 1 && x && typeof x === 'object'
+      ? toVec3(x, { x: NaN, y: NaN, z: NaN })
+      : args.length === 3 && typeof x === 'number' && typeof y === 'number' && typeof z === 'number'
+        ? { x, y, z } : null;
+    if (!delta || !Number.isFinite(Math.hypot(delta.x, delta.y, delta.z))) return 0;
+    return deps.player.moveSwept?.(delta.x, delta.y, delta.z) ?? 0;
+  };
   api.setVelocity = (x: unknown, y: unknown, z: unknown) => deps.player.setVelocity(Number(x) || 0, Number(y) || 0, Number(z) || 0);
   api.applyImpulse = (x: unknown, y: unknown, z: unknown) => deps.player.applyImpulse(Number(x) || 0, Number(y) || 0, Number(z) || 0);
   api.respawn = () => {

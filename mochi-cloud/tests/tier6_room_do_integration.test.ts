@@ -2,6 +2,7 @@
 // published server script, dispatch RPCs to it, and persist player data to D1.
 
 import { describe, expect, it } from 'vitest';
+import { readPublicServers } from '../src/services/gameEngagementDb';
 import { GameRoomDO } from '../src/do/GameRoomDO';
 import type { MochiEnv } from '../src/types/env';
 
@@ -112,6 +113,34 @@ async function join(room: GameRoomDO, playerId: string): Promise<FakeSocket> {
   return socket;
 }
 
+it('delivers scripted world edits to current and late peers through the room socket', async () => {
+  const { env } = fakeEnv();
+  const { state } = fakeState();
+  const room = new GameRoomDO(state, env);
+  const author = await join(room, 'author');
+  const viewer = await join(room, 'viewer');
+  const send = (ws: FakeSocket, type: string, data: unknown) => ws.emit('message', { data: JSON.stringify({ type, data }) });
+  const worldOps = (ws: FakeSocket) => ws.sent.map((text) => JSON.parse(text)).filter((packet) => packet.type === 'world_op');
+  send(author, 'world_op', { kind: 'spawn', object: {
+    id: 'inst_bridge', type: 'block', position: { x: 0, y: 4, z: 0 }, scale: { x: 4, y: 1, z: 3 }
+  } });
+  send(viewer, 'world_op', { kind: 'destroy', id: 'inst_bridge' });
+  expect(worldOps(viewer).map((op) => op.data.kind)).toEqual(['spawn']);
+
+  send(author, 'transform_delta', { tick: 1, entries: [{ id: 'inst_bridge', x: 4, y: 4, z: 2, ry: 0.2 }] });
+  const late = await join(room, 'late');
+  expect(worldOps(late)).toMatchObject([{ data: { kind: 'spawn', object: { position: { x: 4, y: 4, z: 2 } } } }]);
+  send(author, 'world_op', { kind: 'destroy', id: 'inst_bridge' });
+  expect(worldOps(late).map((op) => op.data.kind)).toEqual(['spawn', 'destroy']);
+  expect(worldOps(await join(room, 'after'))).toEqual([]);
+
+  send(author, 'world_op', { kind: 'spawn', object: { id: 'inst_second', type: 'block' } });
+  author.emit('close', {});
+  expect(worldOps(late).at(-1)?.data).toEqual({ kind: 'destroy', id: 'inst_second' });
+  viewer.emit('close', {});
+  late.emit('close', {});
+});
+
 function sendRpc(socket: FakeSocket, eventName: string, data: unknown): void {
   socket.emit('message', { data: JSON.stringify({ type: 'script_rpc', timestamp: 0, data: { eventName, data } }) });
 }
@@ -186,5 +215,57 @@ describe('GameRoomDO server scripting', () => {
     sendRpc(socket, 'NotDeclared', {});
 
     expect(socket.sent.some((entry) => entry.includes('script_rpc'))).toBe(false);
+  });
+});
+
+describe('Game profile live population', () => {
+  it('tracks real room joins and leaves across tabs and overflow without counting private rooms', async () => {
+    const { env } = fakeEnv();
+    const rooms = new Map<string, GameRoomDO>();
+    const get = (key: string) => {
+      if (!rooms.has(key)) rooms.set(key, new GameRoomDO(fakeState().state, env));
+      return rooms.get(key)!;
+    };
+    env.GAME_ROOM = { idFromName: (name: string) => name, get } as unknown as DurableObjectNamespace;
+    const snapshot = () => readPublicServers(env, 'room_valley');
+    expect((await snapshot()).activePlayers).toBe(0);
+    await join(get('room_valley_private'), 'invitee');
+    const first = await join(get('room_valley#0'), 'p1');
+    const otherTab = await join(get('room_valley#0'), 'p1');
+    const overflow = await join(get('room_valley#8'), 'p1');
+    const second = await join(get('room_valley#8'), 'p2');
+    expect((await snapshot()).activePlayers).toBe(2);
+    first.emit('close', {});
+    overflow.emit('close', {});
+    expect((await snapshot()).activePlayers).toBe(2);
+    otherTab.emit('close', {});
+    expect((await snapshot()).activePlayers).toBe(1);
+    second.emit('close', {});
+    expect((await snapshot()).activePlayers).toBe(0);
+  });
+
+  it('counts the whole roster before limiting visible names and distinguishes missing telemetry from zero', async () => {
+    const { env } = fakeEnv();
+    expect((await readPublicServers(env, 'room_valley')).activePlayers).toBeNull();
+    const players = Array.from({ length: 14 }, (_, i) => ({ id: String(i), username: 'name' + i }));
+    let broken = false;
+    env.GAME_ROOM = {
+      idFromName: (name: string) => name,
+      get: (name: string) => ({
+        fetch: async () => {
+          if (name.endsWith('#2') && broken) throw new Error('unavailable');
+          const roster = name.endsWith('#1') ? players : [];
+          return Response.json({ activePlayers: roster.length, players: roster });
+        }
+      })
+    } as unknown as DurableObjectNamespace;
+    const snapshot = await readPublicServers(env, 'room_valley');
+    expect(snapshot.activePlayers).toBe(14);
+    expect(snapshot.servers[1].players).toHaveLength(12);
+    broken = true;
+    expect((await readPublicServers(env, 'room_valley')).activePlayers).toBeNull();
+    broken = false;
+    env.DEDICATED_SERVER_URL = 'https://region.example';
+    expect((await readPublicServers(env, 'room_valley', 40)).activePlayers).toBeNull();
   });
 });

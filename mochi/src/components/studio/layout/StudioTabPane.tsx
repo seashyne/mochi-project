@@ -17,26 +17,34 @@ export const StudioTabPane: React.FC<StudioTabPaneProps> = ({ pane }) => {
     startDrag,
     registerPaneRect,
     maximizedPaneId,
-    toggleMaximizePane
+    toggleMaximizePane,
+    chromelessViewport
   } = useStudioLayoutContext();
   const isMaximized = maximizedPaneId === pane.id;
+  const hideChrome = Boolean(chromelessViewport && pane.activeTabId === 'viewport');
 
   return (
     <div
       ref={(el) => registerPaneRect(pane.id, el)}
       data-pane-id={pane.id}
-      className="flex flex-col flex-1 min-w-0 min-h-0 h-full w-full bg-studio-panel overflow-hidden border border-studio-border/40"
+      className={
+        hideChrome
+          ? 'flex flex-col flex-1 min-w-0 min-h-0 h-full w-full bg-studio-bg overflow-hidden'
+          : 'flex flex-col flex-1 min-w-0 min-h-0 h-full w-full bg-studio-panel overflow-hidden border border-studio-border/40'
+      }
     >
-      <StudioTabBar
-        paneId={pane.id}
-        tabs={pane.tabs}
-        activeTabId={pane.activeTabId}
-        isMaximized={isMaximized}
-        onSelectTab={(tabId) => selectTab(pane.id, tabId)}
-        onCloseTab={closePanel}
-        onToggleMaximize={toggleMaximizePane ? () => toggleMaximizePane(pane.id) : undefined}
-        onStartDragTab={(tabId, e) => startDrag(tabId, pane.id, e)}
-      />
+      {!hideChrome && (
+        <StudioTabBar
+          paneId={pane.id}
+          tabs={pane.tabs}
+          activeTabId={pane.activeTabId}
+          isMaximized={isMaximized}
+          onSelectTab={(tabId) => selectTab(pane.id, tabId)}
+          onCloseTab={closePanel}
+          onToggleMaximize={toggleMaximizePane ? () => toggleMaximizePane(pane.id) : undefined}
+          onStartDragTab={(tabId, e) => startDrag(tabId, pane.id, e)}
+        />
+      )}
 
       <div
         className={`${

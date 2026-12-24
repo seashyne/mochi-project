@@ -1,18 +1,20 @@
-// Durable Object bridge connecting GameRoomDO server Lua to M30 persistence:
-// player GamePass entitlements, global OrderedDataStore, MessagingService, and TeleportService.
+// Durable Object bridge connecting GameRoomDO server Lua to persistence:
+// player GamePass entitlements, named DataStores, OrderedDataStore,
+// MessagingService, and TeleportService.
 
 import { getOwnedPassIdsForGame } from '../services/billingDb';
-import {
-  incrementOrderedStoreScore,
-  publishCrossShardMessage,
-  setOrderedStoreScore
-} from '../services/globalStoreDb';
+import { acknowledgeDevProductReceipt, listPendingDevProductReceipts, type PendingDevProductReceipt } from '../services/productReceipts';
+import { publishCrossShardMessage } from '../services/globalStoreDb';
 import type { ServerPlatformHost } from '../services/lua/luaPlatformServices';
 import type { ServerLuaRuntime } from '../services/serverLua';
 import type { MochiEnv } from '../types/env';
 import type { SpawnPoint } from './roomMovement';
-import { ensureRoomScript, fetchRoomSpawnPoints } from './roomScriptBundle';
+import { ensureRoomScript, fetchRoomWorldGeometry } from './roomScriptBundle';
 import { RoomPlayerData } from './roomPlayerData';
+import { RoomDataStores } from './roomDataStores';
+import type { RoomWorldPhysics } from './roomWorldPhysics';
+
+type FlushScheduler = (task: Promise<void>) => void;
 
 function scheduleWaitUntil(state: DurableObjectState, task: Promise<void>): void {
   try {
@@ -36,18 +38,18 @@ function initRoomPersistence(
   };
 }
 
-type FlushScheduler = (task: Promise<void>) => void;
-
 export class RoomPlatformBridge {
   private ownedPassesByPlayer = new Map<string, Set<string>>();
-  private orderedStores = new Map<string, Map<string, number>>();
+  public readonly dataStores: RoomDataStores;
 
   constructor(
     private readonly db: D1Database | undefined,
     private readonly gameId: string,
     private readonly schedule: FlushScheduler = () => {},
     private readonly shardLabel = ''
-  ) {}
+  ) {
+    this.dataStores = new RoomDataStores(db, gameId, schedule);
+  }
 
   public async loadPlayerEntitlements(playerId: string): Promise<void> {
     if (!this.db || !this.gameId) return;
@@ -80,44 +82,50 @@ export class RoomPlatformBridge {
     return Array.from(this.ownedPassesByPlayer.get(playerId) ?? []);
   }
 
+  public async loadPendingReceipts(playerId: string): Promise<PendingDevProductReceipt[]> {
+    if (!this.db || !this.gameId) return [];
+    return listPendingDevProductReceipts(this.db, this.gameId, playerId);
+  }
+
+  public async acknowledgeReceipt(receiptId: string, playerId: string): Promise<boolean> {
+    if (!this.db) return false;
+    const res = await acknowledgeDevProductReceipt(this.db, receiptId, playerId);
+    return Boolean(res);
+  }
+
+  /** Preloads named + ordered DataStores before the room script runs. */
+  public async loadDataStores(): Promise<void> {
+    await this.dataStores.load();
+  }
+
+  public async flushDataStores(): Promise<void> {
+    await this.dataStores.flush();
+  }
+
+  public orderedGet(storeName: string, key: string): number | null {
+    return this.dataStores.orderedGet(storeName, key);
+  }
+
   public orderedSet(storeName: string, key: string, score: number): void {
-    const cleanScore = Math.trunc(Number(score)) || 0;
-    let store = this.orderedStores.get(storeName);
-    if (!store) {
-      store = new Map();
-      this.orderedStores.set(storeName, store);
-    }
-    store.set(key, cleanScore);
-    if (this.db && this.gameId) {
-      this.schedule(
-        setOrderedStoreScore(this.db, this.gameId, storeName, key, cleanScore).then(() => {}).catch(() => {})
-      );
-    }
+    this.dataStores.orderedSet(storeName, key, score);
   }
 
   public orderedIncrement(storeName: string, key: string, delta: number): number {
-    let store = this.orderedStores.get(storeName);
-    if (!store) {
-      store = new Map();
-      this.orderedStores.set(storeName, store);
-    }
-    const next = (store.get(key) ?? 0) + (Math.trunc(Number(delta)) || 0);
-    store.set(key, next);
-    if (this.db && this.gameId) {
-      this.schedule(
-        incrementOrderedStoreScore(this.db, this.gameId, storeName, key, delta).then(() => {}).catch(() => {})
-      );
-    }
-    return next;
+    return this.dataStores.orderedIncrement(storeName, key, delta);
   }
 
-  public orderedGetSorted(storeName: string, ascending: boolean, pageSize: number): Array<{ key: string; value: number }> {
-    const store = this.orderedStores.get(storeName);
-    if (!store) return [];
-    return Array.from(store.entries())
-      .map(([key, value]) => ({ key, value }))
-      .sort((a, b) => (ascending ? a.value - b.value : b.value - a.value))
-      .slice(0, Math.max(1, Math.min(100, pageSize)));
+  public orderedRemove(storeName: string, key: string): number | null {
+    return this.dataStores.orderedRemove(storeName, key);
+  }
+
+  public orderedGetSorted(
+    storeName: string,
+    ascending: boolean,
+    pageSize: number,
+    minValue?: number,
+    maxValue?: number
+  ): Array<{ key: string; value: number }> {
+    return this.dataStores.orderedGetSorted(storeName, ascending, pageSize, minValue, maxValue);
   }
 
   public publishMessage(topic: string, payload: unknown): void {
@@ -132,7 +140,8 @@ export class RoomPlatformBridge {
 
 export function createRoomPlatformHost(
   getBridge: () => RoomPlatformBridge | null,
-  fireClient: (playerId: string, eventName: string, data: unknown) => void
+  fireClient: (playerId: string, eventName: string, data: unknown) => void,
+  worldPhysics?: RoomWorldPhysics
 ): ServerPlatformHost {
   return {
     ownsGamePass: (pid, passId) => getBridge()?.ownsGamePass(pid, passId) ?? false,
@@ -141,10 +150,28 @@ export function createRoomPlatformHost(
       fireClient(pid, '__mochi_prompt_purchase', { productId, productType }),
     orderedSet: (store, key, val) => getBridge()?.orderedSet(store, key, val),
     orderedIncrement: (store, key, delta) => getBridge()?.orderedIncrement(store, key, delta) ?? delta,
-    orderedGetSorted: (store, asc, pageSize) => getBridge()?.orderedGetSorted(store, asc, pageSize) ?? [],
+    orderedGet: (store, key) => getBridge()?.orderedGet(store, key) ?? null,
+    orderedRemove: (store, key) => getBridge()?.orderedRemove(store, key) ?? null,
+    orderedGetSorted: (store, asc, pageSize, min, max) =>
+      getBridge()?.orderedGetSorted(store, asc, pageSize, min, max) ?? [],
+    dataStoreGet: (store, scope, key) => getBridge()?.dataStores.get(store, scope, key) ?? null,
+    dataStoreSet: (store, scope, key, value) => getBridge()?.dataStores.set(store, scope, key, value) ?? 1,
+    dataStoreRemove: (store, scope, key) => getBridge()?.dataStores.remove(store, scope, key) ?? null,
+    dataStoreIncrement: (store, scope, key, delta) =>
+      getBridge()?.dataStores.increment(store, scope, key, delta) ?? delta,
+    dataStoreListKeys: (store, scope, prefix, pageSize) =>
+      getBridge()?.dataStores.listKeys(store, scope, prefix, pageSize) ?? [],
+    dataStoreGetVersion: (store, scope, key, version) =>
+      getBridge()?.dataStores.getVersion(store, scope, key, version) ?? null,
+    dataStoreListVersions: (store, scope, key, limit) =>
+      getBridge()?.dataStores.listVersions(store, scope, key, limit) ?? [],
     publishMessage: (topic, payload) => getBridge()?.publishMessage(topic, payload),
     teleportPlayer: (pid, targetGameId, opts) =>
-      fireClient(pid, '__mochi_teleport', { targetGameId, accessCode: opts.accessCode ?? null, teleportData: opts.data ?? null })
+      fireClient(pid, '__mochi_teleport', { targetGameId, accessCode: opts.accessCode ?? null, teleportData: opts.data ?? null }),
+    raycast: (origin, direction, maxDist, ignoreIds) =>
+      worldPhysics?.raycast(origin, direction, maxDist, ignoreIds) ?? null,
+    queryRadius: (center, radius) => worldPhysics?.queryRadius(center, radius) ?? [],
+    getColliderCount: () => worldPhysics?.size ?? 0
   };
 }
 
@@ -155,20 +182,26 @@ export async function prepareGameRoomState(
   gameId: string,
   shard: number | null,
   spawnPoints: SpawnPoint[],
-  existingData: RoomPlayerData | null
+  existingData: RoomPlayerData | null,
+  onPlatformReady?: (playerData: RoomPlayerData, platform: RoomPlatformBridge) => void,
+  worldPhysics?: RoomWorldPhysics
 ): Promise<{
   scriptLoaded: boolean;
   scriptVersionId: string | null;
   playerData: RoomPlayerData;
   platform: RoomPlatformBridge;
 }> {
+  const { playerData, platform } = initRoomPersistence(env.DB, state, gameId, shard, existingData);
+  // Publish the bridge before scripts load so top-level DataStore calls reach it.
+  onPlatformReady?.(playerData, platform);
+  await platform.loadDataStores();
+  const geom = await fetchRoomWorldGeometry(env, state.storage, gameId);
+  spawnPoints.splice(0, spawnPoints.length, ...geom.spawns);
+  worldPhysics?.load(geom.colliders);
   const result = await ensureRoomScript(env, state.storage, luaRuntime, gameId);
   const scriptLoaded = result.status === 'loaded' || result.status === 'cached';
   if (result.status === 'error') {
     console.warn(`Server script failed to load for ${gameId}: ${result.error}`);
   }
-  const spawns = await fetchRoomSpawnPoints(env, state.storage, gameId);
-  spawnPoints.splice(0, spawnPoints.length, ...spawns);
-  const { playerData, platform } = initRoomPersistence(env.DB, state, gameId, shard, existingData);
   return { scriptLoaded, scriptVersionId: result.versionId ?? null, playerData, platform };
 }

@@ -77,7 +77,7 @@ export const StudioEnvironmentPanel: React.FC<StudioEnvironmentPanelProps> = ({
           type="button"
           onClick={onReset}
           title="Reset to starter environment"
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono text-studio-muted hover:text-studio-text hover:bg-studio-card/60 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono text-studio-muted hover:text-studio-text hover:bg-studio-card/60 transition-studio-transform duration-fast ease-studio-out"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Starter</span>
@@ -105,7 +105,7 @@ export const StudioEnvironmentPanel: React.FC<StudioEnvironmentPanelProps> = ({
                 })
               }
               title={preset.label}
-              className={`relative aspect-square rounded-lg overflow-hidden border transition-all ${
+              className={`relative aspect-square rounded-lg overflow-hidden border transition-studio-transform duration-fast ease-studio-out ${
                 selected
                   ? 'border-studio-accent ring-1 ring-studio-accent/60'
                   : 'border-studio-border hover:border-studio-muted'

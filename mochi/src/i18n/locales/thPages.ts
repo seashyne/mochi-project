@@ -1,6 +1,8 @@
 // Thai copy for the portal social, economy, and settings pages
 
+import { thMessages } from './thMessages';
 import { PagesTranslations } from '../types';
+import { thGameProfile } from './thGameProfile';
 import { thPlayerMenu } from './thPlayerMenu';
 
 export const thPages: PagesTranslations = {
@@ -19,16 +21,7 @@ export const thPages: PagesTranslations = {
   friendStudio: 'อยู่ในสตูดิโอ',
   friendOffline: 'ออฟไลน์',
   messageFriend: 'ส่งข้อความ',
-  messagesTitle: 'ข้อความ',
-  messagesSubtitle: 'บทสนทนาของคุณกับเพื่อนและทีมงาน',
-  messagesEmpty: 'ยังไม่มีบทสนทนา เริ่มคุยกับเพื่อนได้เลย',
-  newThread: 'บทสนทนาใหม่',
-  threadNamePlaceholder: 'ชื่อเพื่อนหรือหัวข้อ',
-  startChat: 'เริ่มแชท',
-  conversationEmpty: 'ยังไม่มีข้อความ ส่งข้อความแรกได้เลย',
-  messagePlaceholder: 'พิมพ์ข้อความ...',
-  sendMessage: 'ส่ง',
-  you: 'คุณ',
+  ...thMessages,
   inventoryTitle: 'คลังไอเทม',
   inventorySubtitle: 'ไอเทมตกแต่งที่คุณเป็นเจ้าของ',
   inventoryEmpty: 'ยังไม่มีไอเทมในคลัง',
@@ -131,7 +124,8 @@ export const thPages: PagesTranslations = {
   categoryTycoon: 'ไทคูน',
   categoryArena: 'อารีนา',
   worldsCountSuffix: 'เวิลด์',
-  noWorldsFound: 'ไม่พบโลก 3 มิติที่ตรงกับการค้นหา',
+  noWorldsFound: 'ยังไม่มีเกมให้เล่นในขณะนี้',
+  noFilterResults: 'ไม่พบโลก 3 มิติที่ตรงกับการค้นหา',
   resetFilters: 'ล้างตัวกรอง',
   featuredSpotlight: 'เกมแนะนำวันนี้',
   playerMenu: 'เมนู',
@@ -242,16 +236,7 @@ export const thPages: PagesTranslations = {
   shopTryOn3d: 'ลองสวมใส่ 3 มิติ',
   shopClosePreview: 'ปิดตัวอย่าง',
   systemClearHint: 'รีเซ็ตการตั้งค่าธีม ภาษา และรูปแบบหน้าจอบนอุปกรณ์นี้',
-  gameDetailsAbout: 'เกี่ยวกับเกม',
-  gameDetailsServers: 'เซิร์ฟเวอร์',
-  gameDetailsLike: 'ถูกใจ',
-  gameDetailsDislike: 'ไม่ถูกใจ',
-  gameDetailsFavorite: 'รายการโปรด',
-  gameDetailsJoinServer: 'เข้าเซิร์ฟเวอร์',
-  gameDetailsRefreshServers: 'รีเฟรช',
-  gameDetailsBackCatalog: 'กลับ',
-  gameDetailsVersions: 'ประวัติเวอร์ชัน',
-  gameDetailsPlayersOnline: 'คนออนไลน์',
+  ...thGameProfile,
   friendFollowJoin: 'ตามไปเล่น',
   gameDetailsStore: 'ร้านค้าในเกม',
   gameDetailsLeaderboard: 'กระดานอันดับโลก',

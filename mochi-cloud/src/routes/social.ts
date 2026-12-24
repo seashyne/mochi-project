@@ -13,6 +13,7 @@ import {
   resolveSocialTarget,
   sendDirectMessage
 } from '../services/socialDb';
+import { discoverPlayers, searchPlayers } from '../services/socialSearchDb';
 import { acceptTradeOffer, cancelTradeOffer, createTradeOffer } from '../services/tradeDb';
 import { attachFriendPresence } from '../services/socialCommunityDb';
 import { sanitizeChatText } from '../services/profanityFilter';
@@ -24,7 +25,24 @@ export const socialRouter = new Hono<{
 
 socialRouter.use('*', authMiddleware);
 
-// Friends
+// Friends & Live Player Search / Discovery
+socialRouter.get('/search', async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const q = (c.req.query('q') || '').trim();
+  const limit = Number(c.req.query('limit') || 10);
+  const safeLimit = Number.isFinite(limit) ? limit : 10;
+  if (!q) {
+    if (c.req.query('discover') === '1') {
+      const players = await discoverPlayers(c.env.DB, user.id, safeLimit);
+      return c.json({ success: true, players }, 200);
+    }
+    return c.json({ success: true, players: [] }, 200);
+  }
+  const players = await searchPlayers(c.env.DB, user.id, q, safeLimit);
+  return c.json({ success: true, players }, 200);
+});
+
 socialRouter.get('/friends', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);

@@ -19,6 +19,22 @@ function makeSandbox() {
 }
 
 describe('M25 Server Luau (mochi-cloud)', () => {
+  it('runs the same typed helpers as Studio and preserves parser diagnostics', () => {
+    const { sandbox, output } = makeSandbox();
+    const res = sandbox.run(`
+      export type Box<T> = { value: T }
+      local function add<T>(a: number, b: number): number return a + b end
+      local box: Box<number> = { value = 100 }
+      local health: number = box.value :: number
+      health += add(1, 2)
+      print(health)
+    `);
+    expect(res.ok, res.error).toBe(true);
+    expect(output).toEqual(['103']);
+    const bad = sandbox.run('type X = {\n n: number\n}\nlocal bad: number = )');
+    expect(bad.error).toContain('line 4');
+  });
+
   it('supports backtick interpolation, if-expressions, compound assignments, and continue', () => {
     const { sandbox, output } = makeSandbox();
     const res = sandbox.run(`

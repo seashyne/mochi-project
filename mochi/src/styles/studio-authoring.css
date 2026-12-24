@@ -1,0 +1,76 @@
+/* Keep the viewport and its content visually dominant. */
+.studio-shell-root .studio-ribbon-tabs { height: min(30px, var(--studio-ribbon-h)); }
+.studio-shell-root .studio-tool-tray { padding-block: 4px; }
+.studio-shell-root .studio-tool-tray > div > span { display: none; }
+.studio-shell-root .studio-tool-tray .studio-command {
+  color: rgb(var(--studio-text-rgb) / .93);
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  min-height: 48px;
+  gap: 4px;
+}
+.studio-tool-tray .studio-command[aria-pressed='true']::after { display: none; }
+.studio-shell-root .studio-tool-tray .studio-command:hover:not(:disabled) { background: rgb(var(--studio-card-rgb)); }
+.studio-shell-root .studio-tool-tray .studio-command[aria-pressed='true'] {
+  background: rgb(var(--studio-text-rgb) / .07);
+}
+.studio-shell-root .studio-tool-tray > div:first-child .studio-command[aria-pressed='true'] {
+  background: rgb(var(--studio-accent-rgb) / .22);
+  box-shadow: inset 0 -2px rgb(var(--studio-accent-rgb));
+}
+.studio-tool-tray button > span:first-child > svg { width: 22px; height: 22px; }
+.studio-tool-tray .studio-command svg,
+.studio-shell-root .studio-tools-rail svg { color: inherit; }
+.studio-tool-tray button svg.lucide, .studio-tools-rail svg.lucide { stroke-width: 1.7; }
+.studio-shell-root .studio-tool-tray > div:not(:first-child) .studio-command[aria-pressed='true'] {
+  background: transparent;
+  color: rgb(var(--studio-text-rgb));
+}
+.studio-shell-root .studio-tool-tray > div:not(:first-child) .studio-command[aria-pressed='true'] svg {
+  color: rgb(var(--studio-accent-rgb));
+}
+.studio-tool-tray [data-testid='studio-ribbon-playtest'] svg { color: rgb(var(--studio-accent-rgb)); }
+.studio-shell-root [data-testid='studio-topbar-play'] {
+  background: rgb(var(--studio-accent-rgb));
+  border-radius: var(--studio-radius-control);
+}
+.studio-shell-root [data-testid='studio-topbar-play']:hover { filter: brightness(1.12); }
+.studio-shell-root .studio-tools-rail { width: 42px; padding: 5px 3px; }
+.studio-shell-root .studio-tools-rail button { height: 35px; box-shadow: none; color: rgb(var(--studio-muted-rgb)); }
+.studio-shell-root .studio-tools-rail button:hover { color: rgb(var(--studio-text-rgb)); }
+.studio-shell-root .studio-tools-rail nav button[aria-pressed='true'] {
+  color: rgb(var(--studio-text-rgb));
+  background-color: rgb(var(--studio-accent-rgb) / .2);
+}
+.studio-tools-rail button > span:last-child { display: none; }
+.studio-tools-rail nav button svg { width: 19px; height: 19px; }
+.studio-tabbar [role='tab'][aria-selected='true'] {
+  background: rgb(var(--studio-panel-rgb));
+  box-shadow: none;
+  border-bottom: none;
+}
+.studio-tabbar [role='tab'] svg { color: rgb(var(--studio-muted-rgb)); }
+.studio-shell-root .studio-inspector > div:first-child { background-image: none; }
+.studio-shell-root .studio-tree-actions { padding-block: 4px; }
+.studio-shell-root .studio-view-tools [role="toolbar"] button {
+  border-color: transparent;
+  min-height: 27px;
+  box-shadow: none;
+}
+.studio-shell-root .studio-view-tools [role="toolbar"] button[aria-pressed="true"] {
+  background-color: rgb(var(--studio-accent-rgb) / .18);
+  color: rgb(var(--studio-text-rgb));
+}
+.studio-view-tools .studio-command::after { display: none; }
+.studio-shell-root .studio-model-thumb { background: rgb(var(--studio-surface-rgb)); }
+@media (max-width: 1080px) {
+  .studio-shell-root .studio-tool-tray { gap: 2px; padding-inline: 5px; }
+  .studio-shell-root .studio-tool-tray .studio-command { padding-inline: 3px; min-width: 42px; }
+}
+@media (max-height: 710px) {
+  .studio-shell-root .studio-tools-rail button { height: 30px; }
+}
+@media (max-height: 610px) {
+  .studio-shell-root .studio-tools-rail button { height: 27px; }
+}

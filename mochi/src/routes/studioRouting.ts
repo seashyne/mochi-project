@@ -1,7 +1,6 @@
 // Studio and Play URL Route Synchronization and Parameter Parsing
 // Pure routing helpers for Mochi Studio (/studio) and Play (/play, /game) pathname parsing
 
-import { GameSummary } from '../api/types';
 import { parseGameDetailPathname, resolveGameDetailPath } from './gameRouting';
 
 export { parseGameDetailPathname, resolveGameDetailPath };
@@ -53,9 +52,7 @@ export function isStudioSubdomain(hostname?: string): boolean {
   const lower = host.toLowerCase();
   return (
     lower === 'studio.tonnam.online' || lower === 'studio.lenout.com' ||
-    lower === 'studio-game.lenout.com' ||
-    lower.startsWith('studio.') ||
-    lower.startsWith('studio-')
+    lower === 'studio-game.lenout.com' || lower.startsWith('studio.') || lower.startsWith('studio-')
   );
 }
 
@@ -75,6 +72,10 @@ function resolveAppBase(kind: 'player' | 'studio'): string {
     const host = window.location.hostname.toLowerCase();
     if (host.endsWith('tonnam.online')) {
       return kind === 'player' ? 'https://tonnam.online' : 'https://studio.tonnam.online';
+    }
+    if (host.endsWith('.workers.dev') && (host.startsWith('mochi-studio.') || host.startsWith('mochi-web.'))) {
+      const target = kind === 'player' ? host.replace(/^mochi-studio\./, 'mochi-web.') : host.replace(/^mochi-web\./, 'mochi-studio.');
+      return `https://${target}`;
     }
   }
   return '';
@@ -212,7 +213,7 @@ export const SIMPLE_NAV_PATHS: Record<string, string> = {
   profile: '/profile',
   settings: '/settings',
   download: '/download',
-  plus: '/plus'
+  plus: '/plus', topup: '/topup'
 };
 
 export function resolveNavPath(tab: string): string {
@@ -235,6 +236,8 @@ export function getNavTabFromPathname(pathname: string): string | null {
   if (isPlayPathname(clean)) return 'player';
   if (parseGameDetailPathname(clean).isGameDetail) return 'game';
   if (parseProfilePathname(clean).isProfile) return 'profile';
+  // The Outfit Studio is a sub-view of the avatar tab (see routes/outfitRouting.ts).
+  if (clean === '/avatar/outfits') return 'avatar';
   const entry = Object.entries(SIMPLE_NAV_PATHS).find(([, path]) => path === clean);
   return entry ? entry[0] : null;
 }
@@ -278,20 +281,4 @@ export function getAuthModeFromHash(hash: string): AuthModeTag | null {
     qr: 'qr'
   };
   return map[clean] || null;
-}
-
-export function buildMapGameSummary(mapId: string, creatorId = 'creator'): GameSummary {
-  return {
-    id: mapId,
-    slug: mapId,
-    title: `Map: ${mapId}`,
-    description: 'Mochi Experience',
-    creatorId,
-    thumbnailUrl: null,
-    status: 'published',
-    playCount: 1,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    currentVersion: 'v1.0.0'
-  };
 }

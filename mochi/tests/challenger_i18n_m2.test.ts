@@ -31,6 +31,8 @@ describe('Empirical Challenger: i18n Milestone 2 Stress Harness', () => {
     'auth',
     'avatarEditor',
     'catalog',
+    'clothing',
+    'creatorPortal',
     'dashboard',
     'footer',
     'landing',
@@ -41,7 +43,8 @@ describe('Empirical Challenger: i18n Milestone 2 Stress Harness', () => {
     'player',
     'profile',
     'studio',
-    'team'
+    'team',
+    'wallet'
   ];
 
   const EMOJI_REGEX =

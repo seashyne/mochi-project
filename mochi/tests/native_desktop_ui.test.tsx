@@ -7,7 +7,7 @@ import { AppLoadingScreen } from '../src/apps/shared/AppLoadingScreen';
 import { StudioHub } from '../src/components/studio/StudioHub';
 import { I18nProvider } from '../src/i18n/context';
 import { NativePlayerWelcome } from '../src/components/player/NativePlayerWelcome';
-import { INITIAL_GAMES } from '../src/api/catalogDefaults';
+import { INITIAL_GAMES } from './catalogFixtures';
 import {
   closeNativeWindow,
   isNativeWindowMaximized,
@@ -63,14 +63,18 @@ describe('Bespoke Native Desktop App Shell & UX', () => {
   it('renders NativePlayerWelcome for installed desktop Player without marketing web chrome', () => {
     const noop = () => {};
     const html = renderToString(
-      <NativePlayerWelcome
-        games={INITIAL_GAMES}
-        onOpenSignIn={noop}
-        onOpenSignUp={noop}
-        onRequestPlay={noop}
-        onBrowseCatalog={noop}
-      />
+      <I18nProvider initialLocale="en">
+        <NativePlayerWelcome
+          games={INITIAL_GAMES}
+          onOpenSignIn={noop}
+          onOpenSignUp={noop}
+          onRequestPlay={noop}
+          onInspectGame={noop}
+          onBrowseCatalog={noop}
+        />
+      </I18nProvider>
     );
+    expect(html).toContain('Details · Neon Sky Obby');
     expect(html).toContain('native-player-welcome');
     expect(html).toContain('DESKTOP APP');
     expect(html).toContain('Featured 3D Worlds');

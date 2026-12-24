@@ -2,10 +2,13 @@
 // purchase with server-authoritative Mochi Coins, and apply immediately.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Coins, Palette, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { Check, Palette, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { ThemePlusBanner } from '../components/theme/ThemePlusBanner';
 import { useI18n } from '../i18n/context';
 import { useAuthStore } from '../store/useAuthStore';
+import { useSocialStore } from '../store/useSocialStore';
 import { useThemeStore } from '../store/useThemeStore';
+import { CoinIcon } from '../components/common/CoinIcon';
 import { shopApi } from '../api/shop';
 import { ShopItem } from '../api/shopTypes';
 import { THEME_PRESETS, ThemePreset } from '../theme/themeCatalog';
@@ -29,6 +32,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
   const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
   const updateUser = useAuthStore((s) => s.updateUser);
+  const isPlusMember = useSocialStore((s) => s.isPlusMember);
 
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const previewPresetId = useThemeStore((s) => s.previewPresetId);
@@ -87,7 +91,13 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
     [priceById]
   );
 
-  const ownedSet = useMemo(() => new Set<string>(ownedPresetIds), [ownedPresetIds]);
+  const ownedSet = useMemo(() => {
+    const base = new Set<string>(ownedPresetIds);
+    if (isPlusMember) {
+      for (const preset of THEME_PRESETS) base.add(preset.id);
+    }
+    return base;
+  }, [ownedPresetIds, isPlusMember]);
 
   const filteredPresets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -174,8 +184,8 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
                 onClick={() => setIsWalletOpen(true)}
                 className="mochi-chip font-mono text-amber-600 dark:text-amber-300 bg-amber-500/15 border-amber-500/35 hover:bg-amber-500/20 transition-colors"
               >
-                <Coins className="w-4 h-4 text-amber-500" aria-hidden="true" />
-                <span>{(user.coins ?? 100).toLocaleString()} MC</span>
+                <CoinIcon className="w-4 h-4" />
+                <span>{(user.coins ?? 0).toLocaleString()} MC</span>
               </button>
             )}
             <button
@@ -190,6 +200,8 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
         }
       />
 
+      <ThemePlusBanner isPlusMember={isPlusMember} labels={t.wallet} onOpenPlus={onNavigateTab ? () => onNavigateTab('plus') : undefined} />
+
       {notice && (
         <div role="status" className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
           <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -198,7 +210,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
       )}
 
       {/* Search, Filters & Sort */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="flex flex-col md:flex-row flex-wrap md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {filterTabs.map((tab) => (
             <button
@@ -240,7 +252,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
       </div>
 
       {/* Theme Preview Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="mochi-themes-grid grid gap-4">
         {filteredPresets.map((preset) => (
           <ThemePreviewCard
             key={preset.id}
@@ -259,7 +271,7 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
       <ThemeBuyModal
         preset={buyingPreset}
         price={buyingPreset ? resolvePrice(buyingPreset) : 0}
-        balance={user?.coins ?? 100}
+        balance={user?.coins ?? 0}
         isPurchasing={isPurchasing}
         error={purchaseError}
         onClose={() => setBuyingPreset(null)}
@@ -270,7 +282,8 @@ export const ThemeStorePage: React.FC<ThemeStorePageProps> = ({ onOpenAuth, onNa
         isOpen={isWalletOpen}
         onClose={() => setIsWalletOpen(false)}
         token={token || undefined}
-        initialBalance={user?.coins ?? 100}
+        initialBalance={user?.coins ?? 0}
+        onOpenTopupPage={onNavigateTab ? () => onNavigateTab('topup') : undefined}
       />
     </div>
   );

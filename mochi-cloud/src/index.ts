@@ -3,6 +3,7 @@ import { MochiEnv, AppVariables } from './types/env';
 import { corsMiddleware } from './middleware/cors';
 import { isCdnHostname, serveCdnRequest } from './services/cdnServe';
 import { healthRouter } from './routes/health';
+import { CLOUD_PLATFORM_SEMVER, CLOUD_PLATFORM_VERSION } from './config/version';
 import { authRouter } from './routes/auth';
 import { accountProfilesRouter } from './routes/accountProfiles';
 import { authRecoveryRouter } from './routes/authRecovery';
@@ -18,6 +19,11 @@ import { assetAccessRouter } from './routes/assetAccess';
 import { roomsRouter } from './routes/rooms';
 import { adminRouter } from './routes/admin';
 import { avatarsRouter } from './routes/avatars';
+import { clothingRouter } from './routes/clothing';
+import { bodyPartsRouter } from './routes/bodyParts';
+import { avatarAssetsRouter } from './routes/avatarAssets';
+import { emotePacksRouter } from './routes/emotePacks';
+import { assetReportsRouter } from './routes/avatarAssetReports';
 import { shopRouter } from './routes/shop';
 import { partiesRouter } from './routes/parties';
 import { telemetryRouter } from './routes/telemetry';
@@ -27,10 +33,15 @@ import { socialCommunityRouter } from './routes/socialCommunity';
 import { groupStudioRouter } from './routes/groupStudio';
 import { billingRouter } from './routes/billing';
 import { globalStoresRouter } from './routes/globalStores';
+import { dataStoresRouter } from './routes/dataStores';
 import { teleportRouter } from './routes/teleport';
 import { toolboxRouter } from './routes/toolbox';
 import { marketplaceRouter } from './routes/marketplace';
 import { paymentsRouter } from './routes/payments';
+import { plusPaymentsRouter } from './routes/plusPayments';
+import { economyRouter } from './routes/economy';
+import { adminEconomyRouter } from './routes/adminEconomy';
+import { releaseMatureEscrow } from './services/economyEscrow';
 import { GameRoomDO } from './do/GameRoomDO';
 import { StudioDraftDO } from './do/StudioDraftDO';
 
@@ -49,6 +60,15 @@ app.use('*', async (c, next) => {
   await next();
 });
 
+// Global security headers for REST & edge responses
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+});
+
 // Global parameterized CORS middleware for standard REST endpoints
 app.use('*', corsMiddleware);
 
@@ -57,8 +77,8 @@ app.get('/', (c) => {
   return c.json({
     name: 'mochi-cloud-api',
     description: 'Mochi Project Standalone Cloud Backend API',
-    version: '26.1.0',
-    semver: '0.1.0',
+    version: CLOUD_PLATFORM_VERSION,
+    semver: CLOUD_PLATFORM_SEMVER,
     docs: '/api/v1/health'
   });
 });
@@ -80,7 +100,14 @@ app.route('/api/v1/assets', assetsRouter);
 app.route('/api/v1/files', filesRouter);
 app.route('/api/v1/access', assetAccessRouter);
 app.route('/api/v1/rooms', roomsRouter);
+app.route('/api/v1/admin/economy', adminEconomyRouter);
 app.route('/api/v1/admin', adminRouter);
+// Descriptor/appearance routes precede the /:userId catch-all in avatarsRouter.
+app.route('/api/v1/avatars', avatarAssetsRouter);
+app.route('/api/v1/avatars', emotePacksRouter);
+app.route('/api/v1/avatar-assets', assetReportsRouter);
+app.route('/api/v1/avatars/clothing', clothingRouter);
+app.route('/api/v1/avatars/body-part', bodyPartsRouter);
 app.route('/api/v1/avatars', avatarsRouter);
 app.route('/api/v1/shop', shopRouter);
 app.route('/api/v1/parties', partiesRouter);
@@ -91,10 +118,13 @@ app.route('/api/v1/social', socialCommunityRouter);
 app.route('/api/v1/social', socialRouter);
 app.route('/api/v1/billing', billingRouter);
 app.route('/api/v1/stores', globalStoresRouter);
+app.route('/api/v1/stores', dataStoresRouter);
 app.route('/api/v1/teleport', teleportRouter);
 app.route('/api/v1/toolbox', toolboxRouter);
 app.route('/api/v1/marketplace', marketplaceRouter);
+app.route('/api/v1/payments/plus', plusPaymentsRouter);
 app.route('/api/v1/payments', paymentsRouter);
+app.route('/api/v1/economy', economyRouter);
 
 // Global 404 handler
 app.notFound((c) => {
@@ -107,12 +137,14 @@ app.notFound((c) => {
   );
 });
 
-// Global error handler
+// Global error handler (masks raw internal details in production)
 app.onError((err, c) => {
+  console.error('[mochi-cloud] unhandled error:', err);
+  const isProd = c.env.ENVIRONMENT === 'production';
   return c.json(
     {
       error: 'Internal Server Error',
-      message: err.message
+      message: isProd ? 'An unexpected server error occurred' : err.message
     },
     500
   );
@@ -121,5 +153,10 @@ app.onError((err, c) => {
 // Export Durable Object class binding for Cloudflare Workers runtime
 export { GameRoomDO, StudioDraftDO };
 
-// Export standard Worker fetch handler
-export default app;
+// Export standard Worker fetch + scheduled cron handler (releases mature 14-day creator escrow)
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller: ScheduledController, env: MochiEnv, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(releaseMatureEscrow(env.DB));
+  }
+};

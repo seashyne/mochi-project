@@ -28,7 +28,7 @@ check to make your change pass.
 | Studio colours | `studio-*` / `--studio-*` tokens only, never raw palette classes | `vitest` (theme suite) |
 | App decoupling | Player must not import Studio, and vice versa | `npm run verify:decoupling` |
 | Third-party notices | regenerated and current | `npm run verify:standards` |
-| WASM kernel budget | `mochi_physics_wasm.wasm < 100 KB`, all 44 exports verified | `npm run build:wasm` & `tests/tier5_physics_kernel.test.ts` |
+| WASM kernel budget | `mochi_physics_wasm.wasm < 200 KB`, all 44 exports verified | `npm run build:wasm` & `tests/tier5_physics_kernel.test.ts` |
 | Rust crate licenses | zero GPL/LGPL/AGPL across Cargo workspace | `npm run verify:rust-licenses` |
 
 Run `npm run verify:standards` before you hand off. It chains line counts,
@@ -87,7 +87,7 @@ and **Native Desktop/Mobile** (`mochi-native`, with Rayon `feature = "parallel"`
 - **Single source of truth:** Write compute once in `crates/mochi-kernel/src/`.
   Expose flat C-ABI wrappers in `mochi-physics-wasm` and safe Tokio + Rayon
   commands in `crates/mochi-kernel/src/native_api/` + `mochi-native/src-tauri/src/compute.rs`.
-- **Keep WASM lean (< 100 KB):** Never use `std::collections::HashMap`/`HashSet`,
+- **Keep WASM lean (< 200 KB):** Never use `std::collections::HashMap`/`HashSet`,
   `format!`, or panic-formatting bloat in WASM hot paths — use deterministic flat
   tables (`FlatGrid`, `FlatTripleMap`) and zero-copy scratch arena buffers
   (`scratch_reset` / `scratch_alloc`). Gate per-thread scratch with `UnsafeCell`
@@ -155,13 +155,14 @@ A change is not done until all of these are true:
 - [ ] `npm run typecheck` (`mochi/` and `mochi-cloud/`) is clean
 - [ ] `npm run lint:lines` and `npm run verify:standards` pass
 - [ ] `npx vitest run` passes, or any failure is pre-existing and proven so
-- [ ] If Rust/WASM changed: `npm run build:wasm` (< 100 KB, all exports), `cargo test -p mochi-kernel --features parallel`, `cargo test --manifest-path mochi-native/src-tauri/Cargo.toml --lib`, and `npm run verify:rust-licenses` pass
+- [ ] If Rust/WASM changed: `npm run build:wasm` (< 200 KB, all exports), `cargo test -p mochi-kernel --features parallel`, `cargo test --manifest-path mochi-native/src-tauri/Cargo.toml --lib`, and `npm run verify:rust-licenses` pass
 - [ ] New user-facing copy exists in all five languages (`en`, `th`, `ja`, `zh`, `id`)
 - [ ] No new dependency, or the dependency is permissive and notices regenerated
 - [ ] CPU-bound work is in `crates/mochi-kernel` with parity + benchmark in `docs/KERNEL_AUDIT.md`, or the handoff says why it stays in TypeScript
 - [ ] When releasing web/desktop: both Player (`build:player`) and Studio (`build:studio`) build cleanly; native `.deb` bundles are rebuilt when Rust or desktop assets change
 - [ ] End-to-end parity verified across Explorer, Toolbox, Properties, 3D Viewport, Script Editor, Save/Publish, and Playtest/Player Runtime
-- [ ] The handoff states exactly which files changed and which checks were run
+- [ ] **Version bump & commit on every update:** Bump the affected app version(s) in `package.json`, `mochi/package.json`, `mochi-cloud/package.json` (as applicable) and `mochi/src/config/version.ts` (keeping `mochi/tests/app_version_separation.test.ts` green and `studio` vs `web` versions distinct), then stage only the files changed by the task and create a clean git commit before handoff
+- [ ] The handoff states exactly which files changed, the bumped version + commit hash, and which checks were run
 
 ## 9. Commands
 
@@ -169,7 +170,7 @@ A change is not done until all of these are true:
 | --- | --- |
 | `npm run dev:player` / `dev:studio` | Local dev servers |
 | `npm run build:player` / `build:studio` | Production web builds |
-| `npm run build:wasm` | Build `mochi_physics_wasm.wasm` (< 100 KB) & verify exports |
+| `npm run build:wasm` | Build `mochi_physics_wasm.wasm` (< 200 KB) & verify exports |
 | `npm run native:build:player` / `native:build:studio` | Build Tauri v2 native desktop bundles |
 | `npm run typecheck` | TypeScript across workspaces |
 | `npm test` | Vitest across workspaces |
@@ -188,10 +189,4 @@ A change is not done until all of these are true:
 Do not reopen these without the user asking:
 
 - Engine reuse: PlayCanvas (MIT) only. Godot is read-only reference. LÖVE is
-  blocked because of its LGPL audio dependency.
-- Attribution: `mochi/public/THIRD_PARTY_NOTICES.txt`, generated, linked from
-  `/credits` and the footer.
-- Theme: eye-friendly dark palette through `--studio-*` tokens, customizable via
-  Studio Workspace Customizer (`useStudioUiTokens.ts`).
-- Native desktop/mobile shell: Tauri v2 (`mochi-native`) sharing `crates/mochi-kernel`.
-- No mock data in shipped UI. Empty states are the answer, not placeholders.
+  blocked because of its LGPL

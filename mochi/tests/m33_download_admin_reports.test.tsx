@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from '../src/i18n/context';
 import { DownloadPage, detectClientOs } from '../src/pages/DownloadPage';
+import { MOCHI_VERSIONS } from '../src/config/version';
 import { AdminReportsQueue } from '../src/components/admin/AdminReportsQueue';
 import { getNavTabFromPathname, resolveNavPath } from '../src/routes/studioRouting';
 
@@ -17,16 +18,17 @@ describe('M33 Download Portal & Admin Trust Queue UI', () => {
     expect(resolveNavPath('download')).toBe('/download');
   });
 
-  it('renders dual-set CalVer + 0.1.0 SemVer badges on DownloadPage and renders AdminReportsQueue', () => {
+  it('renders current Player and Studio version badges on DownloadPage and renders AdminReportsQueue', () => {
     const dlHtml = renderToStaticMarkup(
-      <I18nProvider initialLang="en">
+      <I18nProvider initialLocale="en">
         <DownloadPage />
       </I18nProvider>
     );
     expect(dlHtml).toContain('Download Mochi Native App');
-    expect(dlHtml).toContain('26.1.0');
-    expect(dlHtml).toContain('26.0.0-creator');
-    expect(dlHtml).toContain('0.1.0');
+    for (const app of [MOCHI_VERSIONS.web, MOCHI_VERSIONS.studio]) {
+      expect(dlHtml).toContain(app.version);
+      expect(dlHtml).toContain(`Core v${app.semver}`);
+    }
 
     const queueHtml = renderToStaticMarkup(<AdminReportsQueue />);
     expect(queueHtml).toContain('Trust &amp; Safety Reports Queue');

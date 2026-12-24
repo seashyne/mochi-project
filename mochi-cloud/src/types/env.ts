@@ -26,7 +26,7 @@ export interface MochiEnv {
   // Parameterized public asset CDN distribution URL (e.g. "https://assets.tonnam.online")
   PUBLIC_ASSETS_URL?: string;
 
-  // Parameterized 3D models CDN distribution URL (e.g. "https://assets.tonnam.online/models")
+  // Parameterized 3D models CDN distribution URL (e.g. "https://models.tonnam.online")
   PUBLIC_MODELS_URL?: string;
 
   // Dedicated origin for creator-uploaded access assets. Rebinding this single
@@ -64,6 +64,14 @@ export interface MochiEnv {
   PAYMENT_WEBHOOK_SECRET?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   PAYMENT_SANDBOX_ENABLED?: string;
+  DEVEX_KYC_REQUIRED?: string;
+  USD_TO_THB_RATE?: string;
+  DAILY_PAYOUT_LIMIT_COINS?: string;
+  ESCROW_HOLD_DAYS?: string;
+
+  // Hybrid dedicated Rust 60 Hz game server routing (optional; falls back to Edge DO)
+  DEDICATED_SERVER_URL?: string;
+  DEDICATED_SERVER_REGIONS?: string;
 }
 
 // Variables available in Hono context

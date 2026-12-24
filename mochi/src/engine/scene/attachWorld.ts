@@ -1,3 +1,4 @@
+import { tickModelAnimations } from '../assets/modelPlayback';
 // Attaches a game world (v1 inline or v2 chunked) to a scene and reports the
 // spawn point. Chunked worlds resolve asynchronously and dispose safely when
 // the player unmounts before download completes.
@@ -10,6 +11,7 @@ import { loadChunkedWorld, parseChunkedManifest, type ChunkedWorldLoadResult } f
 import { SceneBinding } from './sceneBindings';
 import { setOccludersFromPhysics } from './occlusionCulling';
 import { AdvancedFeatureRuntime } from '../studio/advancedRuntime';
+import { animateSceneLights } from '../studio/lightTypes';
 import { AnimationPlayer, createMeshResolver } from '../animation/animationPlayer';
 import { AnimationStateMachineRuntime } from '../animation/stateMachineRuntime';
 import { readAnimationStateMachine } from '../animation/stateMachineManifest';
@@ -171,6 +173,8 @@ export function attachWorld(
     getState: animationControls.getAnimationState
   };
 
+  let lightTime = 0;
+
   if (!chunked) {
     const result = loadWorldFromManifest(scene, rawManifest, physicsWorld);
     const features = new AdvancedFeatureRuntime(scene, physicsWorld);
@@ -189,9 +193,16 @@ export function attachWorld(
       environment,
       getObjects: () => result.objects,
       getBindings: () => result.bindings,
-      ready: result.ready.then(() => result.spawnPoint),
+      ready: result.ready.then(() => features.resolveSafeSpawnPosition(result.spawnPoint)),
       update: () => true,
-      tick: (dt) => { features.update(dt); if (machine) machine.update(dt); else player.update(dt); },
+      tick: (dt) => {
+        lightTime += dt;
+        features.update(dt);
+        animateSceneLights(scene, lightTime);
+        tickModelAnimations(scene, dt);
+        if (machine) machine.update(dt);
+        else player.update(dt);
+      },
       dispose: () => {
         machine?.dispose();
         player.dispose();
@@ -217,7 +228,7 @@ export function attachWorld(
       mountedObjectCount = result.objects.length;
       startClips(result.meshes);
       setOccludersFromPhysics(physicsWorld);
-      return result.spawnPoint;
+      return features.resolveSafeSpawnPosition(result.spawnPoint);
     });
 
   return {
@@ -250,7 +261,14 @@ export function attachWorld(
       }
       return loaded.isReadyAt(position);
     },
-    tick: (dt) => { features.update(dt); if (machine) machine.update(dt); else player.update(dt); },
+    tick: (dt) => {
+      lightTime += dt;
+      features.update(dt);
+      animateSceneLights(scene, lightTime);
+      tickModelAnimations(scene, dt);
+      if (machine) machine.update(dt);
+      else player.update(dt);
+    },
     dispose: () => {
       abort.abort();
       machine?.dispose();

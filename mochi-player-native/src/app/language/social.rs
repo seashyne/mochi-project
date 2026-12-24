@@ -1,0 +1,37 @@
+translations! {
+    profile_hint: "ชื่อผู้ใช้หรือ #ID", "Username or #ID", "ユーザー名または #ID", "用户名或 #ID", "Nama atau #ID";
+    open_profile: "ดูโปรไฟล์", "Open profile", "プロフィールを見る", "查看资料", "Lihat profil";
+    profile_intro: "ค้นหาด้วยชื่อผู้ใช้หรือหมายเลขประจำตัว", "Enter a username or player ID.", "ユーザー名かプレイヤーIDを入力", "输入用户名或玩家 ID", "Masukkan nama atau ID pemain.";
+    published: "เกมที่เผยแพร่", "Published games", "公開中のゲーム", "已发布的游戏", "Game terbit";
+    no_published: "ยังไม่มีเกมที่เผยแพร่แบบสาธารณะ", "No public games published.", "公開ゲームはありません。", "暂未发布公开游戏", "Belum ada game publik.";
+    request: "ส่งคำขอเป็นเพื่อน", "Send request", "フレンド申請", "发送好友申请", "Kirim permintaan";
+    pending: "รอตอบรับคำขอ", "Request pending", "申請中", "等待回复", "Menunggu jawaban";
+    incoming: "คำขอที่ได้รับ", "Received requests", "届いた申請", "收到的申请", "Permintaan masuk";
+    outgoing: "คำขอที่ส่งแล้ว", "Sent requests", "送った申請", "发出的申请", "Permintaan terkirim";
+    accept: "ยอมรับ", "Accept", "承認", "接受", "Terima";
+    decline: "ปฏิเสธ", "Decline", "拒否", "拒绝", "Tolak";
+    withdraw: "ยกเลิกคำขอ", "Cancel request", "申請を取り消す", "取消申请", "Batalkan permintaan";
+    remove: "ลบเพื่อน", "Remove", "削除", "删除好友", "Hapus";
+    remove_confirm: "ยืนยันการลบเพื่อน", "Confirm removal", "削除を確定", "确认删除", "Konfirmasi hapus";
+    remove_question: "ลบ {name} ออกจากรายชื่อเพื่อนไหม", "Remove {name} from your friends?", "{name} をフレンドから削除しますか？", "要删除好友 {name} 吗？", "Hapus {name} dari teman?";
+    friend_updated: "อัปเดตรายชื่อเพื่อนแล้ว", "Friend list updated.", "フレンド一覧を更新しました。", "已更新好友列表", "Daftar teman diperbarui.";
+    no_requests: "เซิร์ฟเวอร์นี้ยังไม่เปิดรับคำขอเป็นเพื่อน", "This server has not enabled friend requests yet.", "このサーバーではフレンド申請が無効です。", "此服务器未启用好友申请。", "Server ini belum mendukung permintaan teman.";
+    empty_friends: "ยังไม่มีเพื่อน", "No friends yet.", "フレンドがいません。", "暂无好友", "Belum ada teman.";
+    online: "คนออนไลน์", "online", "人がオンライン", "人在线", "online";
+    no_players: "ไม่พบผู้เล่นที่ตรงกัน", "No matching players.", "プレイヤーが見つかりません。", "未找到玩家", "Pemain tidak ditemukan.";
+    search: "ค้นหา", "Search", "検索", "搜索", "Cari";
+    message: "ส่งข้อความ", "Message", "メッセージ", "发消息", "Kirim pesan";
+    inbox: "การสนทนา", "Conversations", "会話", "会话", "Percakapan";
+    empty_inbox: "ยังไม่มีการสนทนา", "No conversations yet.", "会話はありません。", "暂无会话", "Belum ada percakapan.";
+    you: "คุณ", "You", "あなた", "你", "Anda";
+    recipient: "ชื่อผู้ใช้หรือ #ID ผู้รับ", "Recipient username or #ID", "宛先のユーザー名または #ID", "收件人用户名或 #ID", "Nama penerima atau #ID";
+    compose: "เขียนข้อความ", "Write a message", "メッセージを入力", "输入消息", "Tulis pesan";
+    send: "ส่ง", "Send", "送信", "发送", "Kirim";
+    sent: "ส่งข้อความแล้ว", "Message sent.", "送信しました。", "已发送", "Pesan terkirim.";
+    like: "ชอบ", "Like", "いいね", "喜欢", "Suka";
+    dislike: "ไม่ชอบ", "Dislike", "低評価", "不喜欢", "Tidak suka";
+    favorite: "รายการโปรด", "Favorite", "お気に入り", "收藏", "Favorit";
+    vote_login: "เข้าสู่ระบบเพื่อโหวตหรือบันทึกเกมโปรด", "Sign in to vote or save favorites", "評価やお気に入り登録にはログイン", "登录以评价或收藏", "Masuk untuk menilai atau menyimpan favorit";
+    servers: "เซิร์ฟเวอร์ที่เปิดอยู่", "Live servers", "稼働中のサーバー", "在线服务器", "Server aktif";
+    server: "เซิร์ฟเวอร์", "Server", "サーバー", "服务器", "Server";
+}

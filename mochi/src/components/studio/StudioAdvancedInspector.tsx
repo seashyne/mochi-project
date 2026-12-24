@@ -15,13 +15,10 @@ import {
   TERRAIN_MATERIAL_COLORS,
   TERRAIN_MATERIALS
 } from '../../engine/studio/advancedTypes';
-import { createTerrainData } from '../../engine/studio/terrainCodec';
-import { terrainStats } from '../../engine/studio/terrainEdit';
-import {
-  fillTerrainMaterial,
-  generateTerrainBiome,
-  TERRAIN_BIOMES
-} from '../../engine/studio/terrainBiomesAndWater';
+import { createTerrainData } from '../../engine/terrain/data/codec';
+import { terrainStats } from '../../engine/terrain/brushes/sculpt';
+import { fillTerrainMaterial } from '../../engine/terrain/regions/fill';
+import { generateTerrainBiome, TERRAIN_BIOMES } from '../../engine/terrain/generation/biomes';
 
 export interface StudioAdvancedInspectorProps {
   selectedObject: StudioObject | null;

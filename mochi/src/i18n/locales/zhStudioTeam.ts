@@ -46,5 +46,18 @@ export const zhStudioTeam: StudioTeamTranslations = {
   communityNewGameBtn: '新建社区游戏',
   communityPublishGroupLabel: '以社区名义发布游戏',
   communityPersonalProject: '个人账号',
-  activeDevicesHeader: '已登录此账号的设备'
+  activeDevicesHeader: '已登录此账号的设备',
+  accountSettingsNav: '账号与设置',
+  accountSectionTitle: '账号、个人资料与 Studio 设置',
+  accountSectionHint: '管理你的头像、显示名称、已登录设备、主题与语言偏好。',
+  workspaceSwitcherLabel: '当前工作区',
+  switchToGroupBtn: '切换到此群组工作区',
+  usingGroupWorkspaceBadge: '当前工作区',
+  backToPersonalBtn: '返回个人账号',
+  switchAccountBtn: '切换账号',
+  createAccountBtn: '注册新账号',
+  studioSignOutBtn: '退出登录',
+  studioPreferencesTitle: '外观与工作区偏好',
+  communityGroupDescPlaceholder: '简短的社区介绍（选填）...',
+  welcomeGreeting: '欢迎回来'
 };

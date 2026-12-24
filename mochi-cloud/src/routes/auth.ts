@@ -13,18 +13,23 @@ import {
   updateUserDisplayName,
   updateUserPassword
 } from '../services/db';
-import { hashPassword, verifyPassword, signToken, authMiddleware } from '../middleware/auth';
-import { buildSessionCookie, clearSessionCookie } from '../services/sessionCookie';
+import {
+  hashPassword,
+  verifyPassword,
+  isLegacyPasswordHash,
+  resolveRequestToken,
+  authMiddleware
+} from '../middleware/auth';
+import { resolveJwtSecret } from '../middleware/jwtSecret';
+import { clearSessionCookie, resolveSessionCookieDomain } from '../services/sessionCookie';
+import { getSingleUserPresence } from '../services/socialCommunityDb';
 import { createOtpRecord } from '../services/otpService';
 import { sendTransactionalEmail, buildOtpEmailTemplate } from '../services/emailService';
-import { fetchUserFlags, sanitizeUser } from './authHelpers';
+import { fetchUserFlags, issueSessionForUser, sanitizeUser } from './authHelpers';
 import { authVerificationRouter } from './authVerification';
 import {
-  maskIpHint,
   normalizeSurface,
-  parseDeviceLabel,
-  revokeAccountSession,
-  upsertAccountSession
+  revokeAccountSession
 } from '../services/sessionDb';
 
 export const authRouter = new Hono<{
@@ -85,7 +90,7 @@ authRouter.post('/register', async (c) => {
       gender: gender?.trim() || null,
       createdAt: now,
       updatedAt: now
-    });
+    }, { initialCoins: c.env.ENVIRONMENT === 'test' ? 0 : undefined });
 
     try {
       await provisionDefaultAvatar(c.env.DB, createdUser.id);
@@ -94,21 +99,13 @@ authRouter.post('/register', async (c) => {
     }
 
     if (instant) {
-      const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
-      const sid = `sess_${crypto.randomUUID().slice(0, 16)}`;
-      const token = await signToken(
-        { id: createdUser.id, numericId: createdUser.numericId, username: createdUser.username, email: createdUser.email, role: createdUser.role, sid },
-        secret,
-        7 * 24 * 3600
-      );
-      await upsertAccountSession(c.env.DB, {
-        id: sid,
-        userId: createdUser.id,
-        deviceLabel: parseDeviceLabel(c.req.header('User-Agent')),
+      const { token, sessionId: sid, setCookie } = await issueSessionForUser(c.env, createdUser, {
+        userAgent: c.req.header('User-Agent'),
         surface: 'player',
-        ipHint: maskIpHint(c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For'))
+        ip: c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For'),
+        originOrHost: c.req.header('Origin') || c.req.header('Host')
       });
-      c.header('Set-Cookie', buildSessionCookie(token));
+      c.header('Set-Cookie', setCookie);
       return c.json({
         success: true,
         message: 'Account created successfully',
@@ -152,11 +149,21 @@ authRouter.post('/login', async (c) => {
     const cleanIdentifier = email.trim().toLowerCase();
     let user = await findUserByEmail(c.env.DB, cleanIdentifier);
     if (!user) user = await findUserByUsername(c.env.DB, cleanIdentifier);
+    if (!user && cleanIdentifier.endsWith('@game.tonnam.online')) {
+      user = await findUserByUsername(c.env.DB, cleanIdentifier.slice(0, -'@game.tonnam.online'.length));
+    }
     if (!user) return c.json({ error: 'Invalid credentials' }, 401);
 
     const [salt, expectedHash] = user.passwordHash.split(':');
     const isValid = await verifyPassword(password, salt, expectedHash);
     if (!isValid) return c.json({ error: 'Invalid credentials' }, 401);
+
+    // Transparently upgrade legacy single-pass SHA-256 hashes to PBKDF2 on login.
+    if (isLegacyPasswordHash(expectedHash)) {
+      const nextSalt = crypto.randomUUID();
+      const upgradedHash = `${nextSalt}:${await hashPassword(password, nextSalt)}`;
+      await updateUserPassword(c.env.DB, user.id, upgradedHash).catch(() => {});
+    }
 
     const userRow = await fetchUserFlags(c.env.DB, user.id);
     if (userRow?.is_banned === 1 || user.isBanned === true) {
@@ -166,26 +173,15 @@ authRouter.post('/login', async (c) => {
       return c.json({ error: 'Account not verified', requiresVerification: true, email: user.email }, 403);
     }
 
-    const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
-    const sid = `sess_${crypto.randomUUID().slice(0, 16)}`;
-    const token = await signToken(
-      { id: user.id, numericId: user.numericId, username: user.username, email: user.email, role: user.role, sid },
-      secret,
-      7 * 24 * 3600
-    );
-    await upsertAccountSession(c.env.DB, {
-      id: sid,
-      userId: user.id,
-      deviceLabel: parseDeviceLabel(
-        c.req.header('User-Agent'),
-        typeof body.deviceLabel === 'string' ? body.deviceLabel : undefined
-      ),
+    const { token, sessionId: sid, setCookie } = await issueSessionForUser(c.env, user, {
+      userAgent: c.req.header('User-Agent'),
+      deviceLabel: typeof body.deviceLabel === 'string' ? body.deviceLabel : undefined,
       surface: normalizeSurface(body.surface),
-      ipHint: maskIpHint(c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For'))
+      ip: c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For'),
+      originOrHost: c.req.header('Origin') || c.req.header('Host')
     });
-
-    // The browser client uses the httpOnly cookie; native callers keep the token.
-    c.header('Set-Cookie', buildSessionCookie(token));
+    // Browser clients use the HttpOnly cookie across .tonnam.online; native callers keep the token.
+    c.header('Set-Cookie', setCookie);
     return c.json({ user: sanitizeUser(user, true, userRow), token, sessionId: sid }, 200);
   } catch (err) {
     return c.json({ error: `Login failed: ${(err as Error).message}` }, 500);
@@ -267,22 +263,32 @@ authRouter.get('/users/:identifier', async (c) => {
   if (!user) return c.json({ error: 'User not found' }, 404);
 
   const userRow = await fetchUserFlags(c.env.DB, user.id);
-  const gamesRes = await listGames(c.env.DB, { creatorId: user.id, limit: 12 });
-  return c.json({ user: sanitizeUser(user, userRow?.is_verified === 1, userRow), games: gamesRes.games }, 200);
+  const [gamesRes, presence] = await Promise.all([
+    listGames(c.env.DB, { creatorId: user.id, limit: 12 }),
+    getSingleUserPresence(c.env.DB, user.id)
+  ]);
+  return c.json(
+    { user: { ...sanitizeUser(user, userRow?.is_verified === 1, userRow), ...presence }, games: gamesRes.games },
+    200
+  );
 });
 
 // POST /api/v1/auth/logout - Clears the session cookie and revokes current sid if present.
 authRouter.post('/logout', async (c) => {
-  const authHeader = c.req.header('Authorization');
-  if (authHeader?.startsWith('Bearer ')) {
-    const token = authHeader.slice(7).trim();
-    const secret = c.env.JWT_SECRET || 'mochi-dev-secret-key-change-in-production';
-    const { verifyToken } = await import('../middleware/auth');
-    const payload = token ? await verifyToken<{ id: string; sid?: string }>(token, secret) : null;
-    if (payload?.id && payload?.sid && c.env.DB) {
-      await revokeAccountSession(c.env.DB, payload.id, payload.sid);
+  const resolved = resolveRequestToken(c);
+  if (resolved) {
+    try {
+      const secret = resolveJwtSecret(c.env);
+      const { verifyToken } = await import('../middleware/auth');
+      const payload = await verifyToken<{ id: string; sid?: string }>(resolved.token, secret);
+      if (payload?.id && payload?.sid && c.env.DB) {
+        await revokeAccountSession(c.env.DB, payload.id, payload.sid);
+      }
+    } catch {
+      // Always clear cookie even if token is invalid or secret is missing.
     }
   }
-  c.header('Set-Cookie', clearSessionCookie());
+  const cookieDomain = resolveSessionCookieDomain(c.req.header('Origin') || c.req.header('Host'));
+  c.header('Set-Cookie', clearSessionCookie({ domain: cookieDomain }));
   return c.json({ success: true }, 200);
 });

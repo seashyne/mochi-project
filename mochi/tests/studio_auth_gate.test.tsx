@@ -33,7 +33,7 @@ describe('Studio sign-in agreement', () => {
   });
 
   it('ignores modal close while still signed out, so the workbench stays locked', () => {
-    expect(SRC).toContain('if (!user) return;');
+    expect(SRC).toMatch(/const handleCloseAuth = \(\) => \{\s*if \(!user && !useAuthStore\.getState\(\)\.user\) return;\s*setIsAuthOpen\(false\);/);
   });
 
   it('shows the sign-in subtitle on the native window bar while signed out', () => {

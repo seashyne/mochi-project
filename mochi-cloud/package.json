@@ -2,7 +2,7 @@
   "name": "mochi-cloud",
   "private": true,
   "license": "UNLICENSED",
-  "version": "0.1.0",
+  "version": "0.2.18",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@luau-rs/luau": "0.739.0",
     "hono": "^4.7.2"
   },
   "devDependencies": {

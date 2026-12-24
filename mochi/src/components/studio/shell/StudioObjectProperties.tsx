@@ -12,6 +12,7 @@ import type { SharedFieldKey } from '@/engine/studio/sharedPropertyFields';
 import { PropertyGroupsView } from './propertyControls';
 import { buildObjectPropertyGroups } from './objectPropertySchema';
 import { useStudioMixedCopy } from './useStudioMixedCopy';
+import { useModelAnimationProperty } from './useModelAnimationProperty';
 
 export {
   COLOR_PRESETS,
@@ -38,11 +39,13 @@ export const StudioObjectProperties: React.FC<StudioObjectPropertiesProps> = ({
 }) => {
   const [sizeAnchor, setSizeAnchor] = useState<SizeAnchorMode>('pos');
   const mixedCopy = useStudioMixedCopy();
+  const modelAnimation = useModelAnimationProperty(object, onUpdate);
   const groups = buildObjectPropertyGroups(object, onUpdate, {
     onOpenMaterialLibrary,
     sizeAnchor,
     onSizeAnchorChange: setSizeAnchor
   });
+  if (modelAnimation) groups.push(modelAnimation);
 
   return (
     <PropertyGroupsView

@@ -5,9 +5,8 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowUpDown, Layers, Search, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { GameSummary } from '../api/types';
-import { PresenceBadge } from './common/PresenceBadge';
 import { GameCard3D } from './home/GameCard3D';
-import { deduplicateGames, getCategoryLabel, inferWorldCategory, type WorldCategory } from './home/gameThumbHelpers';
+import { deduplicateGames, getCategoryLabel, gameGenre, matchesGenre, type WorldCategory } from './home/gameThumbHelpers';
 
 export interface GameCatalogProps {
   games: GameSummary[];
@@ -24,14 +23,14 @@ const CATEGORIES: CatalogCategory[] = ['All', 'Featured', 'Parkour', 'Tycoon', '
 function matchesCategory(game: GameSummary, category: CatalogCategory): boolean {
   if (category === 'All') return true;
   if (category === 'Featured') {
-    return Boolean(game.isFeatured) || game.playCount >= 1000;
+    return game.isFeatured === true;
   }
-  return inferWorldCategory(game) === category;
+  return matchesGenre(game, category);
 }
 
 export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onInspectGame, initialSearch = '' }) => {
   const { t } = useI18n();
-  const searchId = useId();
+  const searchId = 'catalog-filter';
   const sortId = useId();
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState<CatalogCategory>('All');
@@ -49,6 +48,8 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
       return (
         game.title.toLowerCase().includes(q) ||
         (game.description && game.description.toLowerCase().includes(q)) ||
+        game.creatorName?.toLowerCase().includes(q) ||
+        game.groupName?.toLowerCase().includes(q) ||
         game.slug.toLowerCase().includes(q)
       );
     });
@@ -62,34 +63,30 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
   }, [games, searchQuery, selectedCategory, sortMode]);
 
   return (
-    <section className="mochi-page">
-      <div className="mochi-glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+    <section className="mochi-page portal-catalog">
+      <div className="portal-filters space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[color:var(--mochi-text)] tracking-tight">
+              <h1 className="mochi-page-title font-extrabold text-[color:var(--mochi-text)] tracking-tight">
                 {t.catalog.title}
               </h1>
-              <PresenceBadge
-                status="online"
-                label={`${filteredGames.length} ${t.pages.worldsCountSuffix}`}
-                size="sm"
-              />
+              <span className="mochi-chip">{`${filteredGames.length} ${t.pages.worldsCountSuffix}`}</span>
             </div>
             <p className="text-xs sm:text-sm text-[color:var(--mochi-text-sub)] max-w-2xl">
               {t.catalog.subtitle}
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div className="relative w-full sm:w-72">
+          <div className="portal-catalog-search flex items-center gap-2.5">
+            <div className="relative flex-1 min-w-0 sm:min-w-56">
               <label htmlFor={searchId} className="sr-only">
                 {t.catalog.searchPlaceholder}
               </label>
               <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id={searchId}
-                type="search"
+                type="search" aria-keyshortcuts="/"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.catalog.searchPlaceholder}
@@ -111,7 +108,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
               <label htmlFor={sortId} className="sr-only">
                 {t.catalog.sortWorlds}
               </label>
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#38bdf8] absolute start-3 pointer-events-none" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-tone-hud absolute start-3 pointer-events-none" />
               <select
                 id={sortId}
                 value={sortMode}
@@ -119,10 +116,10 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
                 aria-label={t.catalog.sortWorlds}
                 className="mochi-input ps-8 pe-5 py-2 rounded-xl text-xs font-semibold cursor-pointer appearance-none"
               >
-                <option value="popular" className="bg-white dark:bg-[#0e1118] text-slate-900 dark:text-white">
+                <option value="popular" className="bg-tone-panel text-slate-900 dark:text-white">
                   {t.catalog.sortPopular}
                 </option>
-                <option value="newest" className="bg-white dark:bg-[#0e1118] text-slate-900 dark:text-white">
+                <option value="newest" className="bg-tone-panel text-slate-900 dark:text-white">
                   {t.catalog.sortNewest}
                 </option>
               </select>
@@ -131,7 +128,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
         </div>
 
         <div
-          className="mochi-pill-row pt-3 border-t border-slate-200 dark:border-white/[0.06]"
+          className="mochi-pill-row portal-chips"
           role="group"
           aria-label={t.catalog.title}
         >
@@ -143,7 +140,7 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-all inline-flex items-center gap-1.5 border ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-mochi-ui inline-flex items-center gap-1.5 border ${
                   isSelected
                     ? 'mochi-btn-primary border-transparent shadow-mochi-cyan'
                     : 'bg-[var(--mochi-surface)] hover:bg-[var(--mochi-card-hover)] text-[color:var(--mochi-text-sub)] hover:text-[color:var(--mochi-text)] border-[color:var(--mochi-border)]'
@@ -160,8 +157,10 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
       {filteredGames.length === 0 ? (
         <div className="mochi-glass-panel rounded-2xl p-12 text-center space-y-3">
           <Layers className="w-9 h-9 text-slate-500 mx-auto" />
-          <div className="text-sm font-bold text-slate-900 dark:text-white">{t.pages.noWorldsFound}</div>
-          <button
+          <div className="text-sm font-bold text-[color:var(--mochi-text)]" role="status">
+            {games.length ? t.pages.noFilterResults : t.pages.noWorldsFound}
+          </div>
+          {games.length > 0 && <button
             type="button"
             onClick={() => {
               setSearchQuery('');
@@ -170,12 +169,12 @@ export const GameCatalog: React.FC<GameCatalogProps> = ({ games, onPlayGame, onI
             className="mochi-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold"
           >
             {t.pages.resetFilters}
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="mochi-discover-grid">
           {filteredGames.map((game, index) => {
-            const genreLabel = getCategoryLabel(inferWorldCategory(game), t.pages);
+            const genreLabel = gameGenre(game);
             return (
               <GameCard3D
                 key={game.id}

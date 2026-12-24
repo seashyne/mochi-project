@@ -44,7 +44,7 @@ function CodeView({ code, highlightLine }: { code: string; highlightLine?: numbe
 function LevelIcon({ level }: { level: ConsoleEntry['level'] }) {
   if (level === 'error') return <CircleAlert className="w-3 h-3 text-rose-400" />;
   if (level === 'warn') return <AlertTriangle className="w-3 h-3 text-amber-400" />;
-  return <Info className="w-3 h-3 text-[#38bdf8]" />;
+  return <Info className="w-3 h-3 text-tone-hud" />;
 }
 
 export const SessionTerminal: React.FC<SessionTerminalProps> = ({
@@ -139,10 +139,10 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090b10]/90 border border-white/10 text-[11px] font-mono text-slate-300 hover:text-white hover:border-[#38bdf8]/40 transition-colors"
+          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-tone-bg/90 border border-tone-border text-[11px] font-mono text-slate-300 hover:text-white hover:border-tone-hud/40 transition-colors"
           title="Open Output (F9)"
         >
-          <Terminal className="w-3.5 h-3.5 text-[#38bdf8]" />
+          <Terminal className="w-3.5 h-3.5 text-tone-hud" />
           {title}
           <span className="ms-1 text-slate-500 tabular-nums">{snapshot.entries.length}</span>
         </button>
@@ -160,12 +160,12 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
 
   return (
     <div className={`pointer-events-none ${containerClassName}`}>
-    <div className={`pointer-events-auto flex flex-col rounded-xl overflow-hidden border border-white/[0.1] bg-[#090b10]/95 backdrop-blur-md shadow-2xl ${className}`}>
+    <div className={`pointer-events-auto flex flex-col rounded-xl overflow-hidden border border-tone-border bg-tone-bg/95 backdrop-blur-md shadow-2xl ${className}`}>
       <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-white/[0.08] bg-black/30">
-        <Terminal className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+        <Terminal className="w-3.5 h-3.5 text-tone-hud shrink-0" />
         <span className="text-[11px] font-bold text-slate-200 me-1">{title}</span>
-        <button type="button" onClick={() => setTab('output')} className={`px-2 py-0.5 rounded text-[10px] font-mono ${tab === 'output' ? 'bg-[#38bdf8]/20 text-[#7dd3fc]' : 'text-slate-500 hover:text-slate-300'}`}>Output</button>
-        <button type="button" onClick={() => setTab('scripts')} className={`px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1 ${tab === 'scripts' ? 'bg-[#38bdf8]/20 text-[#7dd3fc]' : 'text-slate-500 hover:text-slate-300'}`}>
+        <button type="button" onClick={() => setTab('output')} className={`px-2 py-0.5 rounded text-[10px] font-mono ${tab === 'output' ? 'bg-tone-hud/20 text-tone-hud' : 'text-slate-500 hover:text-slate-300'}`}>Output</button>
+        <button type="button" onClick={() => setTab('scripts')} className={`px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1 ${tab === 'scripts' ? 'bg-tone-hud/20 text-tone-hud' : 'text-slate-500 hover:text-slate-300'}`}>
           <FileCode2 className="w-3 h-3" /> Scripts ({snapshot.scripts.length})
         </button>
         <div className="flex-1" />
@@ -207,7 +207,7 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
                     {hasCode ? (isExpanded ? <ChevronDown className="w-3 h-3 mt-0.5 shrink-0 text-slate-600" /> : <ChevronRight className="w-3 h-3 mt-0.5 shrink-0 text-slate-600" />) : <span className="w-3 shrink-0" />}
                     <LevelIcon level={entry.level} />
                     <span className="text-slate-600 shrink-0 tabular-nums">{new Date(entry.timestamp).toLocaleTimeString()}</span>
-                    {entry.source && <span className={`shrink-0 ${entry.level === 'error' ? 'text-rose-300' : 'text-[#7dd3fc]'}`}>[{entry.source}]</span>}
+                    {entry.source && <span className={`shrink-0 ${entry.level === 'error' ? 'text-rose-300' : 'text-tone-hud'}`}>[{entry.source}]</span>}
                     <span className={`break-all ${entry.level === 'error' ? 'text-rose-200' : entry.level === 'warn' ? 'text-amber-200' : 'text-slate-300'}`}>{entry.message}</span>
                   </button>
                   {isExpanded && (
@@ -215,7 +215,7 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
                       {entry.code ? (
                         <CodeView code={entry.code} highlightLine={entry.line} />
                       ) : (
-                        <button type="button" onClick={() => entry.source && openScript(entry.source)} className="text-[10px] text-[#7dd3fc] hover:underline">
+                        <button type="button" onClick={() => entry.source && openScript(entry.source)} className="text-[10px] text-tone-hud hover:underline">
                           View {entry.source} source
                         </button>
                       )}
@@ -232,7 +232,7 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
           </div>
           {snapshot.canExecute && (
             <form onSubmit={submitCommand} className="flex items-center gap-1.5 px-2 py-1.5 border-t border-white/[0.08] bg-black/30">
-              <span className="font-mono text-xs text-[#38bdf8]">&gt;</span>
+              <span className="font-mono text-xs text-tone-hud">&gt;</span>
               <input
                 value={command}
                 onChange={(event) => setCommand(event.target.value)}
@@ -244,7 +244,7 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
                 spellCheck={false}
                 className="flex-1 min-w-0 bg-transparent outline-none font-mono text-[11px] text-slate-200 placeholder:text-slate-600"
               />
-              <button type="submit" className="px-2 py-0.5 rounded bg-[#38bdf8]/15 text-[#7dd3fc] text-[10px] font-mono hover:bg-[#38bdf8]/25">Run</button>
+              <button type="submit" className="px-2 py-0.5 rounded bg-tone-hud/15 text-tone-hud text-[10px] font-mono hover:bg-tone-hud/25">Run</button>
             </form>
           )}
         </>
@@ -257,7 +257,7 @@ export const SessionTerminal: React.FC<SessionTerminalProps> = ({
                 key={script.source}
                 type="button"
                 onClick={() => setSelectedScript(script.source)}
-                className={`w-full text-start px-2 py-1 truncate text-[11px] font-mono ${activeScript?.source === script.source ? 'bg-[#38bdf8]/15 text-[#7dd3fc]' : 'text-slate-400 hover:text-white'}`}
+                className={`w-full text-start px-2 py-1 truncate text-[11px] font-mono ${activeScript?.source === script.source ? 'bg-tone-hud/15 text-tone-hud' : 'text-slate-400 hover:text-white'}`}
               >
                 {script.source}
               </button>

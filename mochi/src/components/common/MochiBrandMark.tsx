@@ -15,8 +15,8 @@ export const MochiBrandMark: React.FC<MochiBrandMarkProps> = ({
   className = ''
 }) => {
   const gradId = variant === 'studio' ? 'mochi-mark-studio' : 'mochi-mark-player';
-  const start = variant === 'studio' ? '#38bdf8' : '#22d3ee';
-  const end = variant === 'studio' ? '#6366f1' : '#0ea5e9';
+  const start = variant === 'studio' ? '#3b82f6' : '#3b82f6';
+  const end = variant === 'studio' ? '#6366f1' : '#60a5fa';
 
   return (
     <svg

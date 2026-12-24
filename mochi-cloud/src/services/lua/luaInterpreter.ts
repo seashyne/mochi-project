@@ -18,7 +18,10 @@ export interface LuaHostApi {
   setState(key: string, value: unknown): void;
   getState(key: string): unknown;
   playerCount(): number;
+  getPlayers?: () => LuaTable[];
   platform?: ServerPlatformHost;
+  /** Called whenever a deferred task or tween gets queued. */
+  onRuntimeScheduled?: () => void;
 }
 
 export interface LuaInterpreterOptions {
@@ -276,6 +279,7 @@ export class LuaInterpreter implements EvaluatorHost {
       throw new LuaRuntimeError('call depth limit exceeded');
     }
     try {
+      if (fn.invokeVm) return fn.invokeVm(args);
       const scope = new Environment(fn.env);
       fn.params.forEach((param, index) => scope.declare(param, args[index] ?? null));
       try {

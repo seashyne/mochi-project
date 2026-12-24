@@ -4,6 +4,7 @@
 // player along the waypoints at a fixed speed, consuming several waypoints in a
 // single tick when the frame is long, and never overshoots the last one.
 
+import type { RuntimePlayerHandle } from './types';
 import { arrive } from '../navigation/steering';
 
 export interface WorldWaypoint {
@@ -12,10 +13,7 @@ export interface WorldWaypoint {
 }
 
 /** The only surface a waypoint follower needs, so agents and the player share it. */
-export interface NavigableBody {
-  getPosition(): { x: number; y: number; z: number };
-  setPosition(x: number, y: number, z: number): void;
-}
+export type NavigableBody = Pick<RuntimePlayerHandle, 'getPosition' | 'setPosition' | 'moveSwept'>;
 
 export const DEFAULT_MOVE_SPEED = 4;
 // Seconds the walk spends slowing into its final waypoint.
@@ -25,6 +23,9 @@ export class PlayerNavigator {
   private waypoints: WorldWaypoint[] = [];
   private index = 0;
   private speed = DEFAULT_MOVE_SPEED;
+  private reached = false;
+
+  get reachedGoal(): boolean { return this.reached; }
 
   constructor(private readonly player: NavigableBody) {}
 
@@ -32,9 +33,10 @@ export class PlayerNavigator {
     return this.waypoints.length > 0;
   }
 
-  /** Returns false when the route is empty; the caller already failed earlier. */
+  /** Reject malformed routes before the first segment can move the body. */
   begin(waypoints: WorldWaypoint[], speed?: number): boolean {
-    if (waypoints.length === 0) return false;
+    if (!waypoints.length || waypoints.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.z))) return false;
+    this.reached = false;
     this.waypoints = [...waypoints];
     this.index = 0;
     const requested = Number(speed);
@@ -43,6 +45,7 @@ export class PlayerNavigator {
   }
 
   stop(): void {
+    if (this.isActive) this.reached = false;
     this.waypoints = [];
     this.index = 0;
   }
@@ -67,21 +70,30 @@ export class PlayerNavigator {
       const dz = target.z - position.z;
       const distance = Math.hypot(dx, dz);
 
-      if (distance <= budget) {
-        position.x = target.x;
-        position.z = target.z;
-        budget -= distance;
-        this.index += 1;
-      } else if (distance > 0) {
-        position.x += (dx / distance) * budget;
-        position.z += (dz / distance) * budget;
-        budget = 0;
-      } else {
-        this.index += 1;
+      if (distance === 0) {
+        this.index++;
+        continue;
       }
+
+      // Sweep each leg separately. A single chord between the frame endpoints
+      // can cut through a corner or miss a trigger on an intermediate leg.
+      const length = Math.min(budget, distance);
+      const mx = dx * (length / distance);
+      const mz = dz * (length / distance);
+      if (this.player.moveSwept && this.player.moveSwept(mx, 0, mz) < 1) {
+        this.stop();
+        return;
+      }
+      position.x += mx;
+      position.z += mz;
+      budget -= length;
+      if (length === distance) this.index++;
     }
 
-    this.player.setPosition(position.x, position.y, position.z);
-    if (this.index >= this.waypoints.length) this.stop();
+    if (!this.player.moveSwept) this.player.setPosition(position.x, position.y, position.z);
+    if (this.index >= this.waypoints.length) {
+      this.stop();
+      this.reached = true;
+    }
   }
 }

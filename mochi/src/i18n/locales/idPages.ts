@@ -1,6 +1,8 @@
 // Indonesian copy for the portal social, economy, and settings pages
 
+import { idMessages } from './idMessages';
 import { PagesTranslations } from '../types';
+import { idGameProfile } from './idGameProfile';
 import { idPlayerMenu } from './idPlayerMenu';
 
 export const idPages: PagesTranslations = {
@@ -19,16 +21,7 @@ export const idPages: PagesTranslations = {
   friendStudio: 'Di studio',
   friendOffline: 'Offline',
   messageFriend: 'Pesan',
-  messagesTitle: 'Pesan',
-  messagesSubtitle: 'Percakapan kamu dengan teman dan tim',
-  messagesEmpty: 'Belum ada percakapan. Mulai satu dengan teman.',
-  newThread: 'Percakapan baru',
-  threadNamePlaceholder: 'Nama teman atau topik',
-  startChat: 'Mulai obrolan',
-  conversationEmpty: 'Belum ada pesan. Kirim yang pertama.',
-  messagePlaceholder: 'Tulis pesan...',
-  sendMessage: 'Kirim',
-  you: 'Kamu',
+  ...idMessages,
   inventoryTitle: 'Inventaris',
   inventorySubtitle: 'Item kosmetik yang kamu miliki',
   inventoryEmpty: 'Inventaris kamu kosong',
@@ -131,7 +124,8 @@ export const idPages: PagesTranslations = {
   categoryTycoon: 'Taipan',
   categoryArena: 'Arena',
   worldsCountSuffix: 'dunia',
-  noWorldsFound: 'Tidak ada dunia 3D yang cocok',
+  noWorldsFound: 'Belum ada game yang tersedia',
+  noFilterResults: 'Tidak ada dunia 3D yang cocok',
   resetFilters: 'Atur ulang filter',
   featuredSpotlight: 'Dunia Unggulan',
   playerMenu: 'Menu',
@@ -242,16 +236,7 @@ export const idPages: PagesTranslations = {
   shopTryOn3d: 'Coba di 3D',
   shopClosePreview: 'Tutup Pratinjau',
   systemClearHint: 'Atur ulang preferensi tema, bahasa, dan tampilan yang tersimpan di perangkat ini.',
-  gameDetailsAbout: 'Tentang',
-  gameDetailsServers: 'Server',
-  gameDetailsLike: 'Suka',
-  gameDetailsDislike: 'Tidak Suka',
-  gameDetailsFavorite: 'Favorit',
-  gameDetailsJoinServer: 'Gabung Server',
-  gameDetailsRefreshServers: 'Segarkan',
-  gameDetailsBackCatalog: 'Kembali',
-  gameDetailsVersions: 'Riwayat Versi',
-  gameDetailsPlayersOnline: 'aktif',
+  ...idGameProfile,
   friendFollowJoin: 'Ikut Main',
   gameDetailsStore: 'Pass & Toko',
   gameDetailsLeaderboard: 'Papan Skor',

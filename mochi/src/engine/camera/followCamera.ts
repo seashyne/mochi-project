@@ -36,6 +36,7 @@ export class FollowCamera {
   public enabled = true;
 
   private isInitialized = false;
+  private smoothedTarget: THREE.Vector3;
 
   constructor(config?: FollowCameraConfig) {
     this.target = new THREE.Vector3(
@@ -43,6 +44,7 @@ export class FollowCamera {
       config?.target?.y ?? 1.0,
       config?.target?.z ?? 0
     );
+    this.smoothedTarget = this.target.clone();
     this.radius = config?.radius ?? 7.5;
     this.minRadius = config?.minRadius ?? 2.0;
     this.maxRadius = config?.maxRadius ?? 22.0;
@@ -79,7 +81,12 @@ export class FollowCamera {
     this.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.phi - dy * this.sensitivity));
   }
 
+  public steerOrbit(strafe: number, dt: number): void {
+    if (this.enabled && Math.abs(strafe) > 0.25) this.theta -= strafe * dt * 1.15;
+  }
+
   public zoom(deltaZoom: number): void {
+    if (!this.enabled) return;
     this.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.radius + deltaZoom));
   }
 
@@ -105,16 +112,17 @@ export class FollowCamera {
   }
 
   public teleportToTarget(): void {
-    const centerY = this.target.y + this.heightOffset;
+    this.smoothedTarget.copy(this.target);
+    const centerY = this.smoothedTarget.y + this.heightOffset;
     const sinPhi = Math.sin(this.phi);
     const cosPhi = Math.cos(this.phi);
     const rightX = -Math.cos(this.theta) * this.shoulderOffset;
     const rightZ = Math.sin(this.theta) * this.shoulderOffset;
 
     this.currentPosition.set(
-      this.target.x + rightX - this.radius * sinPhi * Math.sin(this.theta),
+      this.smoothedTarget.x + rightX - this.radius * sinPhi * Math.sin(this.theta),
       centerY + this.radius * cosPhi,
-      this.target.z + rightZ - this.radius * sinPhi * Math.cos(this.theta)
+      this.smoothedTarget.z + rightZ - this.radius * sinPhi * Math.cos(this.theta)
     );
   }
 
@@ -122,23 +130,27 @@ export class FollowCamera {
 
   public update(camera: THREE.PerspectiveCamera, dt: number): void {
     if (!this.enabled) return;
-    const centerY = this.target.y + this.heightOffset;
+    const safeDt = Math.min(Math.max(dt, 0.001), 0.05);
+    const horizRate = 1 - Math.exp(-Math.max(4, this.smoothSpeed) * safeDt);
+    const vertRate = 1 - Math.exp(-Math.max(4, this.smoothSpeed * 0.85) * safeDt);
+
+    this.smoothedTarget.x += (this.target.x - this.smoothedTarget.x) * horizRate;
+    this.smoothedTarget.y += (this.target.y - this.smoothedTarget.y) * vertRate;
+    this.smoothedTarget.z += (this.target.z - this.smoothedTarget.z) * horizRate;
+
+    const centerY = this.smoothedTarget.y + this.heightOffset;
     const sinPhi = Math.sin(this.phi);
     const cosPhi = Math.cos(this.phi);
     const rightX = -Math.cos(this.theta) * this.shoulderOffset;
     const rightZ = Math.sin(this.theta) * this.shoulderOffset;
 
-    const desiredX = this.target.x + rightX - this.radius * sinPhi * Math.sin(this.theta);
+    const desiredX = this.smoothedTarget.x + rightX - this.radius * sinPhi * Math.sin(this.theta);
     const desiredY = centerY + this.radius * cosPhi;
-    const desiredZ = this.target.z + rightZ - this.radius * sinPhi * Math.cos(this.theta);
+    const desiredZ = this.smoothedTarget.z + rightZ - this.radius * sinPhi * Math.cos(this.theta);
 
-    const lerpRate = Math.min(1.0, Math.max(0.001, this.smoothSpeed * dt));
-    this.currentPosition.x += (desiredX - this.currentPosition.x) * lerpRate;
-    this.currentPosition.y += (desiredY - this.currentPosition.y) * lerpRate;
-    this.currentPosition.z += (desiredZ - this.currentPosition.z) * lerpRate;
-
+    this.currentPosition.set(desiredX, desiredY, desiredZ);
     camera.position.copy(this.currentPosition);
-    camera.lookAt(this.target.x + rightX, centerY, this.target.z + rightZ);
+    camera.lookAt(this.smoothedTarget.x + rightX, centerY, this.smoothedTarget.z + rightZ);
   }
 
   public reset(theta = 0, phi = 1.12, radius = 7.5): void {

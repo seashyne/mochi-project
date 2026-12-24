@@ -32,6 +32,10 @@ export interface MarketplacePurchase {
   buyerId: string;
   sellerId: string;
   priceCoins: number;
+  creatorPayout?: number;
+  platformFee?: number;
+  promoUsed?: number;
+  cashUsed?: number;
   versionId: string | null;
   createdAt: string;
 }
@@ -60,6 +64,10 @@ interface PurchaseRow {
   buyer_id: string;
   seller_id: string;
   price_coins: number;
+  creator_payout?: number | null;
+  platform_fee?: number | null;
+  promo_used?: number | null;
+  cash_used?: number | null;
   version_id: string | null;
   created_at: string;
 }
@@ -91,6 +99,10 @@ function mapPurchase(row: PurchaseRow): MarketplacePurchase {
     buyerId: row.buyer_id,
     sellerId: row.seller_id,
     priceCoins: row.price_coins,
+    creatorPayout: row.creator_payout ?? undefined,
+    platformFee: row.platform_fee ?? undefined,
+    promoUsed: row.promo_used ?? undefined,
+    cashUsed: row.cash_used ?? undefined,
     versionId: row.version_id,
     createdAt: row.created_at
   };
@@ -194,13 +206,18 @@ export interface RecordPurchaseInput {
   listing: MarketplaceListing;
   buyerId: string;
   versionId: string | null;
-  debit: (amount: number, reason: string, refId: string) => Promise<void>;
+  settle?: (refId: string) => Promise<{
+    creatorPayout: number;
+    platformFee: number;
+    promoUsed: number;
+    cashUsed: number;
+  }>;
+  debit?: (amount: number, reason: string, refId: string) => Promise<void>;
 }
 
 /**
  * Writes the purchase row and the buyer's standing read grant together.
- * `debit` runs first (it throws on insufficient funds), so a payment that
- * fails leaves no grant behind.
+ * `settle` (or legacy `debit`) runs first so a payment that fails leaves no grant behind.
  */
 export async function recordPurchase(
   db: D1Database,
@@ -209,15 +226,31 @@ export async function recordPurchase(
   const { listing, buyerId } = input;
   const now = new Date().toISOString();
   const purchaseId = `buy_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
+  let creatorPayout = 0;
+  let platformFee = 0;
+  let promoUsed = 0;
+  let cashUsed = listing.priceCoins;
   if (listing.priceCoins > 0) {
-    await input.debit(listing.priceCoins, 'marketplace-purchase', purchaseId);
+    if (input.settle) {
+      const split = await input.settle(purchaseId);
+      creatorPayout = split.creatorPayout;
+      platformFee = split.platformFee;
+      promoUsed = split.promoUsed;
+      cashUsed = split.cashUsed;
+    } else if (input.debit) {
+      await input.debit(listing.priceCoins, 'marketplace-purchase', purchaseId);
+    }
   }
   await db
     .prepare(
-      `INSERT INTO marketplace_purchases (id, listing_id, buyer_id, seller_id, price_coins, version_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO marketplace_purchases
+         (id, listing_id, buyer_id, seller_id, price_coins, creator_payout, platform_fee, promo_used, cash_used, version_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(purchaseId, listing.id, buyerId, listing.sellerId, listing.priceCoins, input.versionId, now)
+    .bind(
+      purchaseId, listing.id, buyerId, listing.sellerId, listing.priceCoins,
+      creatorPayout, platformFee, promoUsed, cashUsed, input.versionId, now
+    )
     .run();
   const grant: AccessGrant = {
     id: `grt_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`,
@@ -232,15 +265,14 @@ export async function recordPurchase(
     createdAt: now
   };
   await createGrant(db, grant);
-  return { purchase: {
-    id: purchaseId,
-    listingId: listing.id,
-    buyerId,
-    sellerId: listing.sellerId,
-    priceCoins: listing.priceCoins,
-    versionId: input.versionId,
-    createdAt: now
-  }, grant };
+  return {
+    purchase: {
+      id: purchaseId, listingId: listing.id, buyerId, sellerId: listing.sellerId,
+      priceCoins: listing.priceCoins, creatorPayout, platformFee, promoUsed,
+      cashUsed, versionId: input.versionId, createdAt: now
+    },
+    grant
+  };
 }
 
 export async function incrementListingUses(db: D1Database, listingId: string): Promise<void> {

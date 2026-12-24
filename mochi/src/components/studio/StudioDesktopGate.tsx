@@ -81,7 +81,7 @@ export const StudioDesktopGate: React.FC<StudioDesktopGateProps> = ({
               data-testid="gate-return-home"
               type="button"
               onClick={onReturnHome}
-              className="flex-1 px-4 py-2.5 rounded-xl font-medium text-sm bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent transition-colors shadow-lg shadow-studio-accent/20"
+              className="flex-1 px-4 py-2.5 rounded-xl font-medium text-sm bg-studio-accent hover:bg-studio-accent/90 text-studio-on-accent transition-studio-transform duration-fast ease-studio-out shadow-lg shadow-studio-accent/20"
             >
               Back to Home
             </button>
@@ -92,7 +92,7 @@ export const StudioDesktopGate: React.FC<StudioDesktopGateProps> = ({
               data-testid="gate-navigate-catalog"
               type="button"
               onClick={onNavigateCatalog}
-              className="flex-1 px-4 py-2.5 rounded-xl font-medium text-sm bg-studio-card hover:bg-studio-card/80 text-studio-text border border-studio-border transition-colors"
+              className="flex-1 px-4 py-2.5 rounded-xl font-medium text-sm bg-studio-card hover:bg-studio-card/80 text-studio-text border border-studio-border transition-studio-transform duration-fast ease-studio-out"
             >
               Play Games
             </button>
@@ -102,7 +102,7 @@ export const StudioDesktopGate: React.FC<StudioDesktopGateProps> = ({
             data-testid="gate-copy-link"
             type="button"
             onClick={handleCopyLink}
-            className="px-4 py-2.5 rounded-xl font-medium text-sm bg-studio-card/60 hover:bg-studio-card/40 text-studio-muted border border-studio-border/60 transition-colors"
+            className="px-4 py-2.5 rounded-xl font-medium text-sm bg-studio-card/60 hover:bg-studio-card/40 text-studio-muted border border-studio-border/60 transition-studio-transform duration-fast ease-studio-out"
           >
             {copied ? 'Link Copied' : 'Copy Link'}
           </button>
@@ -115,7 +115,7 @@ export const StudioDesktopGate: React.FC<StudioDesktopGateProps> = ({
               data-testid="gate-force-continue"
               type="button"
               onClick={onForceContinue}
-              className="text-xs text-studio-muted hover:text-studio-text underline underline-offset-4 transition-colors"
+              className="text-xs text-studio-muted hover:text-studio-text underline underline-offset-4 transition-studio-transform duration-fast ease-studio-out"
             >
               Continue anyway (Experimental)
             </button>

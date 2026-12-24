@@ -1,0 +1,145 @@
+{
+  "folders": [
+    {
+      "name": "01 Studio · เครื่องมือสร้างฉาก",
+      "path": "mochi/src/components/studio"
+    },
+    {
+      "name": "02 Player · หน้าผู้เล่น",
+      "path": "mochi/src/components/player"
+    },
+    {
+      "name": "03 Portal · หน้าเว็บ",
+      "path": "mochi/src/pages"
+    },
+    {
+      "name": "04 Studio PC · Tauri",
+      "path": "mochi-native/src-tauri"
+    },
+    {
+      "name": "05 Player PC · Rust และ Android",
+      "path": "mochi-player-native"
+    },
+    {
+      "name": "06 Engine · ระบบเกม",
+      "path": "mochi/src/engine"
+    },
+    {
+      "name": "07 Terrain · ภูมิประเทศ",
+      "path": "mochi/src/engine/terrain"
+    },
+    {
+      "name": "08 Rust · งานคำนวณ",
+      "path": "crates/mochi-kernel"
+    },
+    {
+      "name": "09 Cloud · เซิร์ฟเวอร์",
+      "path": "mochi-cloud"
+    },
+    {
+      "name": "10 Design · ไอคอน",
+      "path": "mochi/src/design-system"
+    },
+    {
+      "name": "11 Styles · สีและขนาด",
+      "path": "mochi/src/styles"
+    },
+    {
+      "name": "12 Examples · ฉากตัวอย่าง",
+      "path": "examples"
+    },
+    {
+      "name": "13 Tests · เว็บและเอนจิน",
+      "path": "mochi/tests"
+    },
+    {
+      "name": "14 Docs · คู่มือ",
+      "path": "docs"
+    },
+    {
+      "name": "Mochi",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/target": true,
+      "**/dist": true,
+      "**/dist-studio": true,
+      "**/dist-player": true,
+      "**/.wrangler": true,
+      "**/coverage": true,
+      "**/*.tsbuildinfo": true,
+      "**/.git-ntfs-corrupt-bak": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Mochi · เปิด Studio",
+        "type": "shell",
+        "command": "npm run dev:studio",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Mochi · เปิด Player",
+        "type": "shell",
+        "command": "npm run dev:player",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Mochi · ตรวจ TypeScript",
+        "type": "shell",
+        "command": "npm run typecheck",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": "$tsc"
+      },
+      {
+        "label": "Mochi · ทดสอบทุกแพ็กเกจ",
+        "type": "shell",
+        "command": "npm run test",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Mochi · ตรวจโครงสร้าง",
+        "type": "shell",
+        "command": "npm run verify:standards",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Mochi · สร้าง Studio สำหรับเว็บ",
+        "type": "shell",
+        "command": "npm run build:studio",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Mochi · สร้าง Player สำหรับเว็บ",
+        "type": "shell",
+        "command": "npm run build:player",
+        "options": {
+          "cwd": "${workspaceFolder:Mochi}"
+        },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

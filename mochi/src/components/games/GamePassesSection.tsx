@@ -1,11 +1,26 @@
 // M30 GamePasses & Developer Products storefront inside /games/:id.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Coins, Loader2, Plus, Sparkles } from 'lucide-react';
+import { Check, Crown, Gem, Loader2, Plus, Rocket, Shield, Sparkles, Zap } from 'lucide-react';
+import { CoinIcon } from '../common/CoinIcon';
 import { billingApi, type GameProduct, type GameProductType } from '../../api/platformM30';
 import type { GameSummary } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import { useAuthStore } from '../../store/useAuthStore';
+
+const PASS_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  crown: Crown,
+  sparkles: Sparkles,
+  zap: Zap,
+  shield: Shield,
+  gem: Gem,
+  rocket: Rocket
+};
+
+function ProductBadgeIcon({ icon, className = 'w-4 h-4' }: { icon?: string; className?: string }) {
+  const Icon = PASS_ICONS[icon || 'sparkles'] ?? Sparkles;
+  return <Icon className={className} aria-hidden="true" />;
+}
 
 export interface GamePassesSectionProps {
   game: GameSummary;
@@ -124,7 +139,7 @@ export const GamePassesSection: React.FC<GamePassesSectionProps> = ({ game, onRe
       {errorMsg && <p className="text-xs font-semibold text-rose-400">{errorMsg}</p>}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[#00a2ff]" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-tone-accent" /></div>
       ) : products.length === 0 ? (
         <div className="mochi-card-soft text-center py-8 text-xs text-[color:var(--mochi-text-sub)]">
           {p.gamePassesEmpty}
@@ -133,15 +148,24 @@ export const GamePassesSection: React.FC<GamePassesSectionProps> = ({ game, onRe
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {products.map((prod) => (
             <div key={prod.id} className="mochi-card-soft flex items-center justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="font-bold text-sm text-[color:var(--mochi-text)] truncate">{prod.name}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--mochi-surface-2)] text-[10px] font-bold uppercase text-[color:var(--mochi-text-muted)]">
-                    {prod.productType}
-                  </span>
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-[var(--mochi-surface-2)] border border-[color:var(--mochi-border)] text-amber-400 flex items-center justify-center shrink-0">
+                  <ProductBadgeIcon icon={prod.icon} className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm text-[color:var(--mochi-text)] truncate">{prod.name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--mochi-surface-2)] text-[10px] font-bold uppercase text-[color:var(--mochi-text-muted)]">
+                      {prod.productType === 'gamepass' ? 'GamePass' : 'DevProduct'}
+                    </span>
+                    {prod.salesCount > 0 && (
+                      <span className="text-[10px] font-mono text-[color:var(--mochi-text-muted)]">
+                        {prod.salesCount} sold
+                      </span>
+                    )}
+                  </div>
+                  {prod.description && <p className="text-xs text-[color:var(--mochi-text-sub)] truncate">{prod.description}</p>}
                 </div>
-                {prod.description && <p className="text-xs text-[color:var(--mochi-text-sub)] truncate">{prod.description}</p>}
               </div>
 
               {prod.owned ? (
@@ -155,7 +179,7 @@ export const GamePassesSection: React.FC<GamePassesSectionProps> = ({ game, onRe
                   onClick={() => void handleBuy(prod)}
                   className="mochi-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shrink-0"
                 >
-                  <Coins className="w-3.5 h-3.5" />
+                  <CoinIcon className="w-4 h-4" />
                   <span>{p.gamePassBuy} {prod.priceCoins} MC</span>
                 </button>
               )}

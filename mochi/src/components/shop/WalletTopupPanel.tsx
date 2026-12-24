@@ -1,7 +1,8 @@
 // M34 Coin Pack top-up & Creator DevEx cashout panels embedded inside WalletModal.
 
 import React, { useEffect, useState } from 'react';
-import { Banknote, CheckCircle2, Coins, CreditCard } from 'lucide-react';
+import { Banknote, CheckCircle2, CreditCard } from 'lucide-react';
+import { CoinIcon } from '../common/CoinIcon';
 import { paymentsApi, type CoinPack, type PayoutRequest, type TopupOrder } from '../../api/payments';
 import { useOptionalI18n } from '../../i18n/context';
 import { bundledCatalog } from '../../i18n/registry';
@@ -128,7 +129,7 @@ export const WalletTopupPanel: React.FC<WalletTopupPanelProps> = ({
               className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 hover:border-amber-500/50 text-start space-y-1 transition-colors disabled:opacity-50"
             >
               <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
-                <span className="inline-flex items-center gap-1"><Coins className="w-3.5 h-3.5 text-amber-500" /> {pack.coins}</span>
+                <span className="inline-flex items-center gap-1"><CoinIcon className="w-4 h-4" /> {pack.coins}</span>
                 {pack.bonusCoins > 0 && <span className="text-[10px] text-emerald-500">+{pack.bonusCoins}</span>}
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">

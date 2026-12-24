@@ -1,6 +1,6 @@
 {
   "productName": "Mochi Player",
-  "version": "26.1.0",
+  "version": "26.2.2",
   "mainBinaryName": "mochi-player",
   "identifier": "com.mochi.game",
   "build": {
@@ -19,7 +19,7 @@
         "resizable": true,
         "center": true,
         "decorations": false,
-        "backgroundColor": "#0c0f16"
+        "backgroundColor": "#111214"
       }
     ]
   },

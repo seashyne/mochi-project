@@ -1,0 +1,24 @@
+/*
+ * Mochi brand identity tokens.
+ *
+ * Unified onto the crisp cobalt accent and neutral charcoal surfaces shared
+ * by Player (tonnam.online), Studio (studio.tonnam.online), Creator Hub
+ * (create.tonnam.online), and Admin (admin.tonnam.online).
+ */
+
+:root {
+  --mochi-brand: var(--mochi-blue, #3b82f6);
+  --mochi-brand-hover: var(--mochi-blue-hover, #60a5fa);
+
+  /* Foreground drawn on top of the brand mark. */
+  --mochi-brand-ink: var(--mochi-on-accent, #ffffff);
+
+  /* Sign-in / secondary high-contrast pill synced to neutral surfaces. */
+  --mochi-brand-ink-strong: var(--mochi-blue, #2563eb);
+  --mochi-brand-ink-strong-hover: var(--mochi-blue-hover, #1d4ed8);
+  --mochi-brand-paper: var(--mochi-blue, #3b82f6);
+  --mochi-brand-paper-hover: var(--mochi-blue-hover, #60a5fa);
+
+  /* Crisp ambient shadow under the brand mark. */
+  --mochi-brand-shadow: color-mix(in oklab, var(--mochi-blue, #3b82f6) 42%, transparent);
+}

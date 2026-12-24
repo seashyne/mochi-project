@@ -1,0 +1,37 @@
+# Fly.io configuration for Mochi Dedicated 60 Hz Rust Game Server (Singapore region)
+# Auto-stops when idle (min_machines_running = 0) so free credit lasts as long as possible.
+
+app = 'mochi-game-server-sg'
+primary_region = 'sin'
+
+[build]
+  dockerfile = 'crates/mochi-game-server/Dockerfile'
+
+[env]
+  MOCHI_SERVER_BIND = '0.0.0.0:7777'
+  MOCHI_SERVER_REGION = 'sin'
+  MOCHI_API_URL = 'https://api.tonnam.online'
+
+[http_service]
+  internal_port = 7777
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+  [http_service.concurrency]
+    type = 'connections'
+    hard_limit = 200
+    soft_limit = 150
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '5s'
+    method = 'GET'
+    path = '/health'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

@@ -15,6 +15,7 @@ export {
 
 export interface GameRow {
   id: string;
+  numeric_id?: number | null;
   slug: string;
   title: string;
   description: string | null;
@@ -22,6 +23,7 @@ export interface GameRow {
   group_id?: string | null;
   group_name?: string | null;
   thumbnail_url: string | null;
+  preview_video_url?: string | null;
   status: 'draft' | 'published' | 'rejected' | 'archived';
   current_version_id: string | null;
   play_count: number;
@@ -53,8 +55,15 @@ export function mapGameRow(row: GameRow): Game {
     row.playability === 'friends' || row.playability === 'private' ? row.playability : 'public';
   const rawMax = Number(row.max_players);
   const maxPlayers = Number.isFinite(rawMax) && rawMax >= 1 ? Math.min(60, Math.round(rawMax)) : 16;
+  const numericId =
+    typeof row.numeric_id === 'number' && row.numeric_id > 0
+      ? row.numeric_id
+      : /^\d+$/.test(row.id)
+        ? Number(row.id)
+        : undefined;
   return {
     id: row.id,
+    numericId,
     slug: row.slug,
     title: row.title,
     description: row.description,
@@ -62,6 +71,7 @@ export function mapGameRow(row: GameRow): Game {
     groupId: row.group_id ?? null,
     groupName: row.group_name ?? null,
     thumbnailUrl: row.thumbnail_url,
+    previewVideoUrl: row.preview_video_url ?? null,
     status: row.status,
     currentVersionId: row.current_version_id,
     playCount: row.play_count,
@@ -168,6 +178,8 @@ export async function listGames(
 }
 
 export async function findGameByIdOrSlug(db: D1Database, idOrSlug: string): Promise<Game | null> {
+  const clean = idOrSlug.trim().replace(/^#/, '');
+  const asNum = /^\d+$/.test(clean) ? Number(clean) : null;
   try {
     const query = `
       SELECT g.*, u.display_name as creator_name, v.version_number as current_version, grp.name as group_name
@@ -175,21 +187,19 @@ export async function findGameByIdOrSlug(db: D1Database, idOrSlug: string): Prom
       LEFT JOIN users u ON g.creator_id = u.id
       LEFT JOIN game_versions v ON g.current_version_id = v.id
       LEFT JOIN groups grp ON g.group_id = grp.id
-      WHERE g.id = ? OR g.slug = ?
+      WHERE g.id = ? OR g.slug = ?${asNum !== null ? ' OR g.numeric_id = ?' : ''}
       LIMIT 1
     `;
-    const row = await db.prepare(query).bind(idOrSlug, idOrSlug).first<GameRow>();
+    const stmt = asNum !== null ? db.prepare(query).bind(clean, clean, asNum) : db.prepare(query).bind(clean, clean);
+    const row = await stmt.first<GameRow>();
     return row ? mapGameRow(row) : null;
   } catch {
     const fallback = `
       SELECT g.*, u.display_name as creator_name, v.version_number as current_version
-      FROM games g
-      LEFT JOIN users u ON g.creator_id = u.id
-      LEFT JOIN game_versions v ON g.current_version_id = v.id
-      WHERE g.id = ? OR g.slug = ?
-      LIMIT 1
+      FROM games g LEFT JOIN users u ON g.creator_id = u.id LEFT JOIN game_versions v ON g.current_version_id = v.id
+      WHERE g.id = ? OR g.slug = ? LIMIT 1
     `;
-    const row = await db.prepare(fallback).bind(idOrSlug, idOrSlug).first<GameRow>();
+    const row = await db.prepare(fallback).bind(clean, clean).first<GameRow>();
     return row ? mapGameRow(row) : null;
   }
 }
@@ -205,23 +215,14 @@ export async function createGame(db: D1Database, game: Game): Promise<Game> {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
-      game.id,
-      game.slug,
-      game.title,
-      game.description,
-      game.creatorId,
-      game.thumbnailUrl,
-      game.status,
-      game.currentVersionId,
-      game.playCount,
-      playability,
-      maxPlayers,
-      genre,
-      allowPrivateServers ? 1 : 0,
-      game.createdAt,
-      game.updatedAt
+      game.id, game.slug, game.title, game.description, game.creatorId, game.thumbnailUrl,
+      game.status, game.currentVersionId, game.playCount, playability, maxPlayers, genre,
+      allowPrivateServers ? 1 : 0, game.createdAt, game.updatedAt
     )
     .run();
+  if (typeof game.numericId === 'number' && game.numericId > 0) {
+    try { await db.prepare('UPDATE games SET numeric_id = ? WHERE id = ?').bind(game.numericId, game.id).run(); } catch { /* Legacy DB */ }
+  }
   let resolvedGroupName: string | null = game.groupName ?? null;
   if (game.groupId) {
     try {
@@ -235,7 +236,12 @@ export async function createGame(db: D1Database, game: Game): Promise<Game> {
       }
     } catch { /* Legacy mock DBs may omit group_id column */ }
   }
-  return { ...game, groupName: resolvedGroupName, playability, maxPlayers, genre, allowPrivateServers };
+  if (game.previewVideoUrl) {
+    try {
+      await db.prepare('UPDATE games SET preview_video_url = ? WHERE id = ?').bind(game.previewVideoUrl, game.id).run();
+    } catch { /* Legacy mock DBs may omit preview_video_url column */ }
+  }
+  return { ...game, groupName: resolvedGroupName, previewVideoUrl: game.previewVideoUrl ?? null, playability, maxPlayers, genre, allowPrivateServers };
 }
 
 export async function createGameVersion(

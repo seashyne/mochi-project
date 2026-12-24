@@ -8,8 +8,8 @@ import {
   generateStreamChunkData,
   generateStreamChunkDataAsync,
   generateStreamChunksBatchAsync
-} from '../src/engine/studio/terrainStreamingNoise';
-import { DEFAULT_TERRAIN_STREAMING } from '../src/engine/studio/terrainStreamingTypes';
+} from '../src/engine/terrain/streaming/noise';
+import { DEFAULT_TERRAIN_STREAMING } from '../src/engine/terrain/streaming/config';
 
 function buildGrid(side: number): { positions: Float32Array; indices: Uint32Array } {
   const positions = new Float32Array(side * side * 3);

@@ -5,6 +5,8 @@ export * from './collider';
 export * from './body';
 export * from './collision';
 export * from './world';
+export type { CcdMode } from './continuous';
+export { convexCast, type Impact } from './convexCast';
 export * from './constraints';
 export * from './triggerTracker';
 export * from './characterController';

@@ -27,7 +27,7 @@ export function createUploadUrl(
   const assetKey = generateAssetKey(prefix, filename);
 
   const apiHost = env.API_HOSTNAME || 'api.tonnam.online';
-  const modelsBase = env.PUBLIC_MODELS_URL || 'https://assets.tonnam.online/models';
+  const modelsBase = env.PUBLIC_MODELS_URL || 'https://models.tonnam.online';
   const publicBase = isModel
     ? modelsBase
     : env.PUBLIC_ASSETS_URL || 'https://assets.tonnam.online';
