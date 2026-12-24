@@ -2,7 +2,7 @@
   "name": "mochi-cloud",
   "private": true,
   "license": "UNLICENSED",
-  "version": "0.2.16",
+  "version": "0.2.18",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

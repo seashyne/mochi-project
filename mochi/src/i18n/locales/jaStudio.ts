@@ -240,6 +240,8 @@ export const jaStudio: StudioTranslations = {
   expSettingsResetBtn: '初期値に戻す',
   expSettingsCancelBtn: 'キャンセル',
   expSettingsSaveBtn: '設定を保存',
+  modelClip: 'モデルのアニメーション',
+  modelClipRest: 'レストポーズ',
   propsMixed: '異なる',
   propsMixedTitle: '選択中のパーツで、この値が一致していません。編集すると選択中のすべてに適用されます。',
   propsSelectionParts: '個のパーツを選択中',

@@ -1,12 +1,32 @@
+pub(crate) mod assets;
+mod frame;
+pub(crate) mod lights;
+mod motion;
+use frame::Frame;
+use motion::Motion;
 mod avatar;
+mod model;
+mod model_animation;
+mod model_rig;
+mod parts;
+mod pipeline;
+mod runtime_parts;
+mod terrain;
+pub use pipeline::setup;
+use pipeline::texture_group;
+mod shadow;
+mod stage;
+use crate::environment::Lighting;
 use crate::{play::Player, world::World};
 pub use avatar::Look;
 use bytemuck::{Pod, Zeroable};
-use eframe::egui::{PaintCallbackInfo, Rect, Ui};
+use eframe::egui::{self, PaintCallbackInfo, Rect, Ui};
 use eframe::egui_wgpu::{
     Callback, CallbackResources, CallbackTrait, RenderState, ScreenDescriptor,
 };
 use glam::{Mat4, Quat, Vec3};
+pub use stage::scene_vertices;
+use std::ops::Range;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 
@@ -16,6 +36,19 @@ struct Vertex {
     position: [f32; 3],
     normal: [f32; 3],
     color: [f32; 3],
+    uv: [f32; 2],
+    pbr: [f32; 3],
+    surface: [f32; 2], // opacity and emission
+}
+
+impl Vertex {
+    fn white() -> Self {
+        Self {
+            color: [1.; 3],
+            surface: [1., 0.],
+            ..Self::zeroed()
+        }
+    }
 }
 
 #[repr(C)]
@@ -23,9 +56,13 @@ struct Vertex {
 struct Camera {
     view_projection: [[f32; 4]; 4],
     eye: [f32; 4],
+    inverse: [[f32; 4]; 4],
+    lighting: Lighting,
+    clock: [f32; 4],
+    poses: [avatar::Pose; 17],
+    lights: [lights::Uniform; lights::MAX_LIGHTS],
+    sun_matrix: [[f32; 4]; 4],
 }
-
-const AVATAR_VERTICES: u64 = 36 * 48;
 
 fn cuboid(out: &mut Vec<Vertex>, transform: Mat4, color: [f32; 3]) {
     let faces = [
@@ -51,182 +88,173 @@ fn cuboid(out: &mut Vec<Vertex>, transform: Mat4, color: [f32; 3]) {
             position: transform.transform_point3(points[i]).to_array(),
             normal,
             color,
+            ..Vertex::white()
         }));
     }
 }
 
-pub fn scene_vertices(world: &World) -> Scene {
-    let mut vertices = Vec::with_capacity(world.blocks.len() * 36);
-    for block in &world.blocks {
-        cuboid(&mut vertices, block.transform, block.color);
+struct Batch {
+    range: Range<usize>,
+    image: usize,
+    transparent: bool,
+}
+impl Batch {
+    fn push(batches: &mut Vec<Self>, range: Range<usize>, image: usize, transparent: bool) {
+        if range.is_empty() {
+            return;
+        }
+        if let Some(last) = batches.last_mut().filter(|b| {
+            b.range.end == range.start && b.image == image && b.transparent == transparent
+        }) {
+            last.range.end = range.end;
+        } else {
+            batches.push(Self {
+                range,
+                image,
+                transparent,
+            });
+        }
     }
-    Scene(Arc::new(vertices))
 }
 
 #[derive(Clone)]
-pub struct Scene(Arc<Vec<Vertex>>);
+pub struct Scene(Arc<stage::Stage>);
+
+struct Uploaded {
+    scene: Scene,
+    buffer: wgpu::Buffer,
+    images: Vec<wgpu::BindGroup>,
+    panorama: Option<wgpu::BindGroup>,
+    offsets: wgpu::Buffer,
+}
 
 struct Graphics {
+    shadows: shadow::Shadows,
     pipeline: wgpu::RenderPipeline,
     binding: wgpu::BindGroup,
     camera: wgpu::Buffer,
     avatar: wgpu::Buffer,
-    stage: Option<(Scene, wgpu::Buffer)>,
+    zero_offset: wgpu::Buffer,
+    stage: Option<Uploaded>,
+    runtime: Option<runtime_parts::Uploaded>,
+    textures: wgpu::BindGroupLayout,
+    white: wgpu::BindGroup,
+    sky: wgpu::RenderPipeline,
+    transparent: wgpu::RenderPipeline,
 }
 
-pub fn setup(state: &RenderState) {
-    let device = &state.device;
-    let camera = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("Player camera"),
-        size: size_of::<Camera>() as u64,
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let avatar = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("Player avatar"),
-        size: AVATAR_VERTICES * size_of::<Vertex>() as u64,
-        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("Player camera layout"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-            ty: wgpu::BindingType::Buffer {
-                ty: wgpu::BufferBindingType::Uniform,
-                has_dynamic_offset: false,
-                min_binding_size: None,
-            },
-            count: None,
-        }],
-    });
-    let binding = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("Player camera group"),
-        layout: &layout,
-        entries: &[wgpu::BindGroupEntry {
-            binding: 0,
-            resource: camera.as_entire_binding(),
-        }],
-    });
-    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("Player blocks"),
-        source: wgpu::ShaderSource::Wgsl(include_str!("scene.wgsl").into()),
-    });
-    let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("Player scene layout"),
-        bind_group_layouts: &[Some(&layout)],
-        immediate_size: 0,
-    });
-    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some("Player scene"), layout: Some(&pipeline_layout),
-        vertex: wgpu::VertexState {
-            module: &shader, entry_point: Some("vertex"),
-            compilation_options: Default::default(),
-            buffers: &[Some(wgpu::VertexBufferLayout {
-                array_stride: size_of::<Vertex>() as u64,
-                step_mode: wgpu::VertexStepMode::Vertex,
-                attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x3],
-            })],
-        },
-        fragment: Some(wgpu::FragmentState {
-            module: &shader, entry_point: Some("fragment"),
-            compilation_options: Default::default(),
-            targets: &[Some(state.target_format.into())],
-        }),
-        primitive: Default::default(),
-        depth_stencil: Some(wgpu::DepthStencilState {
-            format: wgpu::TextureFormat::Depth24Plus, depth_write_enabled: Some(true),
-            depth_compare: Some(wgpu::CompareFunction::Less),
-            stencil: Default::default(), bias: Default::default(),
-        }),
-        multisample: Default::default(),
-        multiview_mask: None,
-        cache: None,
-    });
-    state.renderer.write().callback_resources.insert(Graphics {
-        pipeline,
-        binding,
-        camera,
-        avatar,
-        stage: None,
-    });
-}
-
-struct Frame {
-    scene: Option<Scene>,
-    camera: Camera,
-    avatar: Vec<Vertex>,
-}
-
-impl CallbackTrait for Frame {
-    fn prepare(
-        &self,
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        _: &ScreenDescriptor,
-        _: &mut wgpu::CommandEncoder,
-        resources: &mut CallbackResources,
-    ) -> Vec<wgpu::CommandBuffer> {
-        let Some(graphics) = resources.get_mut::<Graphics>() else {
-            return Vec::new();
-        };
-        if let Some(current) = &self.scene {
-            if graphics
-                .stage
-                .as_ref()
-                .is_none_or(|(loaded, _)| !Arc::ptr_eq(&loaded.0, &current.0))
-            {
-                let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("Published scene"),
-                    contents: bytemuck::cast_slice(&current.0),
-                    usage: wgpu::BufferUsages::VERTEX,
-                });
-                graphics.stage = Some((current.clone(), buffer));
-            }
-        }
-        queue.write_buffer(&graphics.camera, 0, bytemuck::bytes_of(&self.camera));
-        queue.write_buffer(&graphics.avatar, 0, bytemuck::cast_slice(&self.avatar));
-        Vec::new()
-    }
-
-    fn paint(
-        &self,
-        _: PaintCallbackInfo,
-        pass: &mut wgpu::RenderPass<'static>,
-        resources: &CallbackResources,
-    ) {
-        let Some(graphics) = resources.get::<Graphics>() else {
-            return;
-        };
-
-        pass.set_pipeline(&graphics.pipeline);
-        pass.set_bind_group(0, &graphics.binding, &[]);
-        if let (Some(_), Some((scene, buffer))) = (&self.scene, &graphics.stage) {
-            pass.set_vertex_buffer(0, buffer.slice(..));
-            pass.draw(0..scene.0.len() as u32, 0..1);
-        }
-        pass.set_vertex_buffer(0, graphics.avatar.slice(..));
-        pass.draw(0..self.avatar.len() as u32, 0..1);
+pub fn release_scene(state: &RenderState) {
+    if let Some(g) = state
+        .renderer
+        .write()
+        .callback_resources
+        .get_mut::<Graphics>()
+    {
+        g.stage = None;
+        g.runtime = None;
     }
 }
 
-pub fn draw(ui: &Ui, rect: Rect, scene: &Scene, player: &Player, world: &World, look: &Look) {
+pub fn draw(
+    ui: &Ui,
+    rect: Rect,
+    scene: &Scene,
+    player: &Player,
+    world: &World,
+    look: &Look,
+    room: &crate::room::Room,
+) {
     if !rect.is_positive() {
         return;
     }
+    let time = ui.input(|i| i.time as f32);
     let (view_projection, eye) = player.camera(world, rect.width() / rect.height());
+    let mut poses = [avatar::Pose::zeroed(); 17];
+    poses[0] = look.pose(
+        player.feet,
+        player.facing,
+        player.stride,
+        !player.grounded,
+        time,
+        world.avatar_scale,
+    );
+    let mut avatar = vec![if world.first_person {
+        Vec::new()
+    } else {
+        look.ranges()
+    }];
+    let default_look = Look::new(None, None, &[]);
+    let mut labels = Vec::new();
+    for (index, peer) in room.peers.values().take(16).enumerate() {
+        poses[index + 1] = default_look.pose(
+            peer.feet,
+            peer.yaw,
+            peer.stride,
+            false,
+            time,
+            world.avatar_scale,
+        );
+        avatar.push(default_look.ranges());
+        let clip = view_projection * (peer.feet + Vec3::Y * (2.45 * world.avatar_scale)).extend(1.);
+        if clip.w > 0. {
+            let pos = clip.truncate() / clip.w;
+            if pos.x.abs() <= 1. && pos.y.abs() <= 1. && (0. ..=1.).contains(&pos.z) {
+                labels.push((
+                    egui::pos2(
+                        rect.center().x + pos.x * rect.width() * 0.5,
+                        rect.center().y - pos.y * rect.height() * 0.5,
+                    ),
+                    &peer.name,
+                ));
+            }
+        }
+    }
     ui.painter().add(Callback::new_paint_callback(
         rect,
         Frame {
             scene: Some(scene.clone()),
+            motion: Motion::new(scene, world),
+            runtime: scene
+                .0
+                .runtime
+                .lock()
+                .ok()
+                .and_then(|mut cache| cache.frame(world)),
+            skinned: skin_vertices(scene, world),
             camera: Camera {
                 view_projection: view_projection.to_cols_array_2d(),
                 eye: eye.extend(1.0).to_array(),
+                inverse: view_projection.inverse().to_cols_array_2d(),
+                lighting: scene.0.lighting,
+                sun_matrix: shadow::matrix(
+                    player.feet,
+                    scene.0.lighting.light,
+                    eye.distance(player.feet),
+                )
+                .to_cols_array_2d(),
+                clock: [time, 0., 0., 0.],
+                poses,
+                lights: lights::uniforms(&world.lights, time),
             },
-            avatar: avatar::vertices(player.feet, player.facing, player.stride, look),
+            avatar,
         },
     ));
+    for (position, name) in labels {
+        ui.painter().text(
+            position + egui::vec2(0., 1.),
+            egui::Align2::CENTER_BOTTOM,
+            name,
+            egui::FontId::proportional(13.),
+            egui::Color32::BLACK,
+        );
+        ui.painter().text(
+            position,
+            egui::Align2::CENTER_BOTTOM,
+            name,
+            egui::FontId::proportional(13.),
+            egui::Color32::WHITE,
+        );
+    }
 }
 
 pub fn preview(ui: &Ui, rect: Rect, angle: f32, look: &Look) {
@@ -246,12 +274,50 @@ pub fn preview(ui: &Ui, rect: Rect, angle: f32, look: &Look) {
         rect,
         Frame {
             scene: None,
+            motion: Motion::default(),
+            runtime: None,
+            skinned: Vec::new(),
             camera: Camera {
                 view_projection: (projection * view).to_cols_array_2d(),
                 // The portrait has its own front-facing light.
                 eye: eye.extend(0.).to_array(),
+                poses: {
+                    let mut poses = [avatar::Pose::zeroed(); 17];
+                    poses[0] = look.pose(Vec3::ZERO, angle, 0., false, 0., 1.);
+                    poses
+                },
+                ..Camera::zeroed()
             },
-            avatar: avatar::vertices(Vec3::ZERO, angle, 0., look),
+            avatar: vec![look.ranges()],
         },
     ));
+}
+
+fn skin_vertices(scene: &Scene, world: &World) -> Vec<(usize, Vec<Vertex>)> {
+    scene
+        .0
+        .animated_models
+        .iter()
+        .filter_map(|entry| {
+            let block = &world.blocks[entry.index];
+            if !block.visible {
+                return None;
+            }
+            let (rig, local) = &*entry.model;
+            let mut posed = vec![Vertex::white(); local.len()];
+            rig.place(
+                local,
+                &mut posed,
+                model_rig::Pose {
+                    named: &block.bones,
+                    animation: block
+                        .model_animation
+                        .map(|clip| (clip, world.animation_time)),
+                },
+                block.transform,
+                block.opacity,
+            );
+            Some((entry.start, posed))
+        })
+        .collect()
 }

@@ -1,4 +1,4 @@
-use crate::world::World;
+use crate::{render, world::World};
 use serde::Deserialize;
 use std::time::Duration;
 
@@ -76,7 +76,9 @@ pub fn list() -> Result<Vec<Game>, String> {
 }
 
 pub struct LoadedWorld {
+    pub game_id: String,
     pub scene: World,
+    pub mesh: render::Scene,
     pub published_version: String,
 }
 
@@ -106,8 +108,19 @@ impl Detail {
             .manifest_json
             .as_deref()
             .ok_or("The active published version has no scene manifest.")?;
+        let mut scene = World::from_manifest(self.game.title, manifest)?;
+        let mesh = render::scene_vertices(&mut scene)?;
+        let mut sounds = render::assets::Downloads::new();
+        for emitter in &mut scene.sounds {
+            if let Some(source) = emitter.source() {
+                let sample = sounds.asset(source).map(std::sync::Arc::from);
+                emitter.load(sample);
+            }
+        }
         Ok(LoadedWorld {
-            scene: World::from_manifest(self.game.title, manifest)?,
+            game_id: self.game.id,
+            scene,
+            mesh,
             published_version: version.version_number.clone(),
         })
     }

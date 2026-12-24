@@ -240,6 +240,8 @@ export const enStudio: StudioTranslations = {
   expSettingsResetBtn: 'Reset Defaults',
   expSettingsCancelBtn: 'Cancel',
   expSettingsSaveBtn: 'Save Settings',
+  modelClip: 'Model animation',
+  modelClipRest: 'Rest pose',
   propsMixed: 'Mixed',
   propsMixedTitle: 'Selected parts disagree on this value. Editing it applies to all of them.',
   propsSelectionParts: 'parts selected',

@@ -244,6 +244,8 @@ export interface StudioTranslations extends StudioPublishTranslations {
   propsMixed: string;
   /** Explanation shown when the selection disagrees on a shared value. */
   propsMixedTitle: string;
+  modelClip: string;
+  modelClipRest: string;
   /** Notice shown when several parts are selected, after the count. */
   propsSelectionParts: string;
   /** Word before the name of the part being edited in the selection notice. */

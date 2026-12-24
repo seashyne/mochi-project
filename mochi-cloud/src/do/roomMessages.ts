@@ -13,10 +13,10 @@ import {
   type PlayerAirState,
   type SpawnPoint
 } from './roomMovement';
-import { buildColliderFromObject, type RoomWorldPhysics } from './roomWorldPhysics';
+import type { RoomWorldPhysics } from './roomWorldPhysics';
 import type { OwnershipTable } from './roomOwnership';
 import type { SpawnBudget } from './worldOpValidation';
-import { validateWorldOp } from './worldOpValidation';
+import type { RoomObjects } from './roomObjects';
 import type { ScoreGuard } from './scoreGuard';
 import { sanitizeChatText } from '../services/profanityFilter';
 import {
@@ -45,6 +45,7 @@ export interface RoomMessageContext {
   /** The room's authority record for replicated object transforms. */
   ownership: OwnershipTable;
   spawnBudget: SpawnBudget;
+  objects: RoomObjects;
   scoreGuard: ScoreGuard;
   interest: InterestIndex;
   movementAudit?: MovementAuditGuard;
@@ -173,27 +174,7 @@ export function handleRoomMessage(
     }
 
     case 'world_op': {
-      // Shape, position bounds and size are checked before the relay; a spawn loop
-      // is also capped per player, not just by the generic rate limiter.
-      const payload = event.data;
-      const verdict = validateWorldOp(payload);
-      if (!verdict.ok) break;
-      if (verdict.kind === 'spawn' && !context.spawnBudget.allow(session.playerId)) break;
-      if (context.worldPhysics && payload && typeof payload === 'object') {
-        const op = payload as { kind?: string; id?: string; object?: Record<string, unknown> };
-        if (verdict.kind === 'spawn' && op.object) {
-          const col = buildColliderFromObject(op.object);
-          if (col) context.worldPhysics.upsert(col);
-        } else if (verdict.kind === 'destroy' && typeof op.id === 'string') {
-          context.worldPhysics.remove(op.id);
-        }
-      }
-      context.broadcast({
-        type: 'world_op',
-        senderId: session.playerId,
-        timestamp: Date.now(),
-        data: payload
-      });
+      context.objects.handle(context, session, event.data);
       break;
     }
 
@@ -232,6 +213,7 @@ export function handleRoomMessage(
       // byte on every connection.
       const deliveries = new Map<string, typeof entries>();
       for (const entry of entries) {
+        context.objects.pose(context.worldPhysics, session.playerId, entry);
         for (const observer of context.interest.observersOf(entry.x, entry.z)) {
           if (observer === session.playerId) continue;
           const list = deliveries.get(observer) ?? [];

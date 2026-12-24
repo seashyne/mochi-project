@@ -145,7 +145,7 @@ export function attachModelObject(
 ): () => void {
   if (!obj.assetUrl) return () => {};
 
-  const cancelMount = mountModel(container, obj.assetUrl, { lod: true });
+  const cancelMount = mountModel(container, obj.assetUrl, { lod: true, animation: obj.modelAnimation });
   if (partColliderMode(obj) === 'inert') return cancelMount;
 
   const ready = getModelColliderData(obj.assetUrl).then((data) => {

@@ -1,3 +1,4 @@
+import { tickModelAnimations } from '../assets/modelPlayback';
 // Attaches a game world (v1 inline or v2 chunked) to a scene and reports the
 // spawn point. Chunked worlds resolve asynchronously and dispose safely when
 // the player unmounts before download completes.
@@ -198,6 +199,7 @@ export function attachWorld(
         lightTime += dt;
         features.update(dt);
         animateSceneLights(scene, lightTime);
+        tickModelAnimations(scene, dt);
         if (machine) machine.update(dt);
         else player.update(dt);
       },
@@ -263,6 +265,7 @@ export function attachWorld(
       lightTime += dt;
       features.update(dt);
       animateSceneLights(scene, lightTime);
+      tickModelAnimations(scene, dt);
       if (machine) machine.update(dt);
       else player.update(dt);
     },

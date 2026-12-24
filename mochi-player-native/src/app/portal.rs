@@ -76,6 +76,14 @@ impl Portal {
         }
     }
 
+    pub(super) fn room_token(&self) -> Option<String> {
+        self.member.token()
+    }
+
+    pub(super) fn player_name(&self) -> &str {
+        self.member.name().unwrap_or("Guest")
+    }
+
     pub(super) fn look(&self) -> crate::render::Look<'_> {
         self.member.look()
     }

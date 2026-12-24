@@ -16,11 +16,17 @@ impl App {
             session.touch = TouchControls::default();
         }
         let focused = ui.input(|i| i.focused);
-        if !focused || self.settings {
+        if !focused || self.settings || session.room_open {
             session.touch = TouchControls::default();
         }
 
-        let active = !self.settings && focused;
+        let dt = ui.input(|i| i.stable_dt);
+        session.room.poll(&mut session.player, dt);
+        session
+            .gameplay
+            .network(&mut session.room, &mut session.world, &mut session.player);
+        session.room.replicate(&mut session.world);
+        let active = !self.settings && !session.room_open && focused;
         let fps = if active {
             session.meter.sample(ui.ctx())
         } else {
@@ -28,6 +34,7 @@ impl App {
             None
         };
         if active {
+            ui.input(|input| session.gameplay.input(&input.events));
             let mut input = ui.input(|i| {
                 let mut input = Input::default();
                 if desktop {
@@ -64,14 +71,21 @@ impl App {
                 ui.input(|i| session.touch.collect(hud, &i.events, &mut input));
             }
             session.player.advance(
-                &session.world,
+                &mut session.world,
                 input,
-                ui.input(|i| i.stable_dt),
+                dt,
                 self.sensitivity,
                 self.invert_y,
+                |world, player| session.gameplay.tick(world, player),
             );
         }
 
+        let (_, right) = session.player.basis();
+        for request in session.gameplay.sounds() {
+            session.audio.play(request, session.player.feet, right);
+        }
+        session.room.broadcast(&session.player);
+        session.room.publish_bodies(&session.world);
         render::draw(
             ui,
             rect,
@@ -79,6 +93,7 @@ impl App {
             &session.player,
             &session.world,
             &self.portal.look(),
+            &session.room,
         );
         if !desktop && !self.settings {
             session.touch.draw(hud, ui.painter(), l.jump());
@@ -116,6 +131,11 @@ impl App {
                         {
                             toggle_lock = true;
                         }
+                        let status = super::room::status(session.room.status, l);
+                        if ui.button(status).clicked() {
+                            session.room_open = !session.room_open;
+                            session.touch = TouchControls::default();
+                        }
                         ui.label(RichText::new(&session.world.title).strong());
                         ui.small(format!("v{}", session.published_version));
                     });
@@ -125,7 +145,7 @@ impl App {
             session.player.shift_lock = !session.player.shift_lock;
             grab(ui.ctx(), session.player.shift_lock);
         }
-        if (!focused || self.settings) && session.player.shift_lock {
+        if (!focused || self.settings || session.room_open) && session.player.shift_lock {
             session.player.shift_lock = false;
             grab(ui.ctx(), false);
         }
@@ -143,6 +163,18 @@ impl App {
                     ui.label(l.sensitivity());
                     ui.add(egui::Slider::new(&mut self.sensitivity, 0.0015..=0.012));
                     ui.checkbox(&mut self.invert_y, l.invert_y());
+                    ui.add(
+                        egui::Slider::new(&mut session.audio.volume, 0.0..=1.0)
+                            .text(l.game_volume()),
+                    );
+                    let issues = session.gameplay.issues();
+                    if !issues.is_empty() {
+                        ui.collapsing(l.script_messages(), |ui| {
+                            for issue in issues {
+                                ui.small(issue);
+                            }
+                        });
+                    }
                     if desktop {
                         ui.small(l.controls());
                     }
@@ -162,14 +194,14 @@ impl App {
         }
         {
             let mut message = String::from(l.geometry());
-            if hud.width() >= 560. {
+            if session.world.sky_unavailable {
+                message.push_str(" · ");
+                message.push_str(l.sky_unavailable());
+            } else if hud.width() >= 560. && session.world.skipped == 0 {
                 message.push_str(" · ");
                 message.push_str(l.materials());
             }
-            if session.world.has_script {
-                message.push_str(" · ");
-                message.push_str(l.scripts());
-            }
+
             if session.world.skipped > 0 {
                 message.push_str(&format!(" · {} {}", l.skipped(), session.world.skipped));
             }
@@ -181,6 +213,23 @@ impl App {
                 Color32::WHITE,
             );
         }
+        let scores = session.gameplay.scores();
+        if !scores.is_empty() || session.gameplay.notice().is_some() {
+            egui::Area::new(egui::Id::unique("game_scores"))
+                .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-14., 70.))
+                .interactable(false)
+                .show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        for (name, value) in scores {
+                            ui.label(format!("{name}  {value}"));
+                        }
+                        if let Some(notice) = session.gameplay.notice() {
+                            ui.label(notice);
+                        }
+                    });
+                });
+        }
+        super::room::panel(ui, session, l);
         if leave {
             self.leave(ui.ctx());
         }

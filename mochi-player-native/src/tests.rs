@@ -25,7 +25,7 @@ const FRAME: f32 = 1.0 / 60.0;
 fn uses_map_spawn_and_retains_real_geometry() {
     let world = world(manifest());
     assert_eq!(world.blocks.len(), 2);
-    assert!(world.has_script);
+    assert!(!world.scripts.is_empty());
     assert!(world.spawn.y > world.blocks[1].max.y);
 }
 
@@ -34,7 +34,6 @@ fn rejects_paid_and_unplayable_manifests() {
     for settings in [
         json!({"paidAccessEnabled":true}),
         json!({"playability":"private"}),
-        json!({"cameraMode":"lock_first_person"}),
     ] {
         let mut value = manifest();
         value["experienceSettings"] = settings;
@@ -44,47 +43,68 @@ fn rejects_paid_and_unplayable_manifests() {
 
 #[test]
 fn jump_and_ground_collision_use_fixed_ticks() {
-    let world = world(manifest());
+    let mut world = world(manifest());
     let mut player = Player::new(&world);
+    let mut game = crate::gameplay::Gameplay::new(&mut world, &mut player, "Guest");
     for _ in 0..10 {
-        player.advance(&world, Input::default(), FRAME, 0.004, false);
+        player.advance(&mut world, Input::default(), FRAME, 0.004, false, |w, p| {
+            game.tick(w, p)
+        });
     }
     let ground = player.feet.y;
     let jump = Input {
         jump: true,
         ..Default::default()
     };
-    player.advance(&world, jump, FRAME / 2.0, 0.004, false);
-    player.advance(&world, Input::default(), FRAME / 2.0, 0.004, false);
+    player.advance(&mut world, jump, FRAME / 2.0, 0.004, false, |w, p| {
+        game.tick(w, p)
+    });
+    player.advance(
+        &mut world,
+        Input::default(),
+        FRAME / 2.0,
+        0.004,
+        false,
+        |w, p| game.tick(w, p),
+    );
     assert!(player.feet.y > ground);
     for _ in 0..120 {
-        player.advance(&world, Input::default(), FRAME, 0.004, false);
+        player.advance(&mut world, Input::default(), FRAME, 0.004, false, |w, p| {
+            game.tick(w, p)
+        });
     }
     assert!((player.feet.y - ground).abs() < 0.001);
 }
 
 #[test]
 fn right_and_forward_follow_the_camera_heading() {
-    let world = world(manifest());
+    let mut world = world(manifest());
     let mut player = Player::new(&world);
+    let mut game = crate::gameplay::Gameplay::new(&mut world, &mut player, "Guest");
     let right = Input {
         movement: Vec2::X,
         ..Default::default()
     };
-    player.advance(&world, right, FRAME, 0.004, false);
+    player.advance(&mut world, right, FRAME, 0.004, false, |w, p| {
+        game.tick(w, p)
+    });
     assert!(player.feet.x < 0.0);
     let orbit = Input {
         orbit: Vec2::new(-std::f32::consts::FRAC_PI_2 / 0.004, 0.0),
         ..Default::default()
     };
-    player.advance(&world, orbit, FRAME, 0.004, false);
+    player.advance(&mut world, orbit, FRAME, 0.004, false, |w, p| {
+        game.tick(w, p)
+    });
     let start = player.feet;
     for _ in 0..12 {
         let forward = Input {
             movement: Vec2::Y,
             ..Default::default()
         };
-        player.advance(&world, forward, FRAME, 0.004, false);
+        player.advance(&mut world, forward, FRAME, 0.004, false, |w, p| {
+            game.tick(w, p)
+        });
     }
     assert!(player.feet.x > start.x + 0.1);
     assert!((player.feet.z - start.z).abs() < 0.005);
@@ -102,4 +122,49 @@ fn shift_lock_camera_does_not_cross_a_wall_at_the_shoulder() {
     let (_, eye) = player.camera(&world, 1.6);
     assert!(eye.x > -0.5 && eye.x < 0.0);
     assert!(eye.distance(Vec3::ZERO) > 0.0);
+}
+
+#[test]
+fn first_person_obeys_studio_radius_and_disables_shoulder_offset() {
+    let mut data = manifest();
+    data["experienceSettings"] = json!({"cameraMode":"lock_first_person","allowShiftLock":true});
+    let mut world = world(data);
+    let mut player = Player::new(&world);
+    let mut game = crate::gameplay::Gameplay::new(&mut world, &mut player, "Guest");
+    assert!(world.first_person && !world.can_shift_lock);
+    for (zoom, expected) in [(0., 0.6), (10., 0.8), (-10., 0.5)] {
+        player.advance(
+            &mut world,
+            Input {
+                zoom,
+                ..Input::default()
+            },
+            FRAME,
+            0.004,
+            false,
+            |w, p| game.tick(w, p),
+        );
+        let (_, eye) = player.camera(&world, 1.6);
+        assert!((eye.distance(player.feet + Vec3::Y * 1.42) - expected).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn terrain_floor_supports_player_and_water_does_not_block_camera() {
+    let mut world = world(json!({"objects":[{"type":"terrain","terrain":{
+        "width":8,"depth":1,"cellSize":16,"voxelHeight":1,
+        "heights":"3*8","materials":"6*8","waterLevel":6
+    }}]}));
+    let mut player = Player::new(&world);
+    let mut game = crate::gameplay::Gameplay::new(&mut world, &mut player, "Guest");
+    for _ in 0..20 {
+        player.advance(&mut world, Input::default(), FRAME, 0.004, false, |w, p| {
+            game.tick(w, p)
+        });
+    }
+    assert!(player.grounded);
+    assert!((player.feet.y - 2.).abs() < 1e-5);
+    let (_, eye) = player.camera(&world, 1.6);
+    assert!(eye.y > 6.);
+    assert!((eye.distance(player.feet + Vec3::Y * 1.42) - 8.).abs() < 1e-5);
 }

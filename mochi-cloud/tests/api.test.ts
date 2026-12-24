@@ -36,7 +36,7 @@ describe('Mochi Cloud API - Health, CORS & Infrastructure', () => {
       const json = (await res.json()) as Record<string, unknown>;
       expect(json.status).toBe('ok');
       expect(json.service).toBe('mochi-cloud');
-      expect(json.apps).toMatchObject({ web: '26.2.27', cloud: '26.2.16-cloud' });
+      expect(json.apps).toMatchObject({ web: '26.2.27', cloud: '26.2.18-cloud' });
       expect(json.version).toBe('26.2.27');
       expect(json.semver).toBe('0.2.29');
       expect(typeof json.timestamp).toBe('string');

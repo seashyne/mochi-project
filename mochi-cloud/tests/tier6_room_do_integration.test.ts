@@ -113,6 +113,34 @@ async function join(room: GameRoomDO, playerId: string): Promise<FakeSocket> {
   return socket;
 }
 
+it('delivers scripted world edits to current and late peers through the room socket', async () => {
+  const { env } = fakeEnv();
+  const { state } = fakeState();
+  const room = new GameRoomDO(state, env);
+  const author = await join(room, 'author');
+  const viewer = await join(room, 'viewer');
+  const send = (ws: FakeSocket, type: string, data: unknown) => ws.emit('message', { data: JSON.stringify({ type, data }) });
+  const worldOps = (ws: FakeSocket) => ws.sent.map((text) => JSON.parse(text)).filter((packet) => packet.type === 'world_op');
+  send(author, 'world_op', { kind: 'spawn', object: {
+    id: 'inst_bridge', type: 'block', position: { x: 0, y: 4, z: 0 }, scale: { x: 4, y: 1, z: 3 }
+  } });
+  send(viewer, 'world_op', { kind: 'destroy', id: 'inst_bridge' });
+  expect(worldOps(viewer).map((op) => op.data.kind)).toEqual(['spawn']);
+
+  send(author, 'transform_delta', { tick: 1, entries: [{ id: 'inst_bridge', x: 4, y: 4, z: 2, ry: 0.2 }] });
+  const late = await join(room, 'late');
+  expect(worldOps(late)).toMatchObject([{ data: { kind: 'spawn', object: { position: { x: 4, y: 4, z: 2 } } } }]);
+  send(author, 'world_op', { kind: 'destroy', id: 'inst_bridge' });
+  expect(worldOps(late).map((op) => op.data.kind)).toEqual(['spawn', 'destroy']);
+  expect(worldOps(await join(room, 'after'))).toEqual([]);
+
+  send(author, 'world_op', { kind: 'spawn', object: { id: 'inst_second', type: 'block' } });
+  author.emit('close', {});
+  expect(worldOps(late).at(-1)?.data).toEqual({ kind: 'destroy', id: 'inst_second' });
+  viewer.emit('close', {});
+  late.emit('close', {});
+});
+
 function sendRpc(socket: FakeSocket, eventName: string, data: unknown): void {
   socket.emit('message', { data: JSON.stringify({ type: 'script_rpc', timestamp: 0, data: { eventName, data } }) });
 }

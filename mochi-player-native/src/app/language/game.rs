@@ -1,4 +1,11 @@
 translations! {
+    game_volume: "ระดับเสียงเกม", "Game volume", "ゲーム音量", "游戏音量", "Volume game";
+    room: "ห้องออนไลน์", "Online room", "オンラインルーム", "在线房间", "Ruang daring";
+    room_connecting: "กำลังเข้าห้อง", "Joining room", "接続中", "正在加入房间", "Bergabung";
+    room_offline: "เล่นบนเครื่อง", "Playing locally", "ローカルプレイ", "本地游玩", "Bermain lokal";
+    room_players: "ผู้เล่น", "Players", "プレイヤー", "玩家", "Pemain";
+    room_chat: "พิมพ์ข้อความ", "Type a message", "メッセージを入力", "输入消息", "Ketik pesan";
+    room_send: "ส่ง", "Send", "送信", "发送", "Kirim";
     opening: "กำลังเปิด", "Opening", "読み込み中", "正在打开", "Membuka";
     games: "เกม", "Games", "ゲーム", "游戏", "Game";
     game_settings: "ตั้งค่าเกม", "Game settings", "ゲーム設定", "游戏设置", "Pengaturan game";
@@ -8,7 +15,8 @@ translations! {
     jump: "กระโดด", "Jump", "ジャンプ", "跳跃", "Lompat";
     geometry: "ตัวอย่างฉาก", "Geometry preview", "シーンプレビュー", "场景预览", "Pratinjau adegan";
     materials: "วัสดุและแสงตัวอย่าง", "Preview materials and lighting", "仮の材質と照明", "预览材质与光照", "Material dan cahaya pratinjau";
-    scripts: "ปิดสคริปต์", "Scripts inactive", "スクリプト無効", "脚本已停用", "Skrip nonaktif";
+    sky_unavailable: "โหลดท้องฟ้าไม่ได้", "Sky unavailable", "空を読み込めません", "天空加载失败", "Langit tidak tersedia";
+    script_messages: "ข้อความจากสคริปต์", "Script messages", "スクリプトメッセージ", "脚本消息", "Pesan skrip";
     skipped: "วัตถุที่ไม่รองรับ", "Unsupported objects", "未対応オブジェクト", "不支持的物体", "Objek tak didukung";
     head: "ศีรษะ", "Head", "頭", "头", "Kepala";
     torso: "ลำตัว", "Torso", "胴体", "躯干", "Badan";

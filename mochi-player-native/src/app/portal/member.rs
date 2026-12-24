@@ -45,7 +45,7 @@ pub(super) struct Member {
 }
 
 impl Member {
-    fn token(&self) -> Option<String> {
+    pub(super) fn token(&self) -> Option<String> {
         self.session.as_ref().map(|session| session.token.clone())
     }
 

@@ -1,6 +1,7 @@
 // Translates declarative specs (Studio objects, Instance.new calls) into live nodes:
 // builds the mesh, derives a collider, and keeps the genre-standard class aliases in one place.
 
+import { mountModel } from '../assets/modelLoader';
 import { RigidBody } from '../physics';
 import { buildPartRigidBody } from '../scene/sceneBodies';
 import { buildObjectMesh } from '../studio/studioMeshBuilder';
@@ -145,6 +146,7 @@ export function buildLiveNode(def: StudioObject): LiveNode {
   const mesh = buildObjectMesh(def);
   const body = buildNodeBody(def);
   const node = new LiveNode(def, mesh, body);
+  if (def.type === 'model' && def.assetUrl) mountModel(mesh, def.assetUrl, { animation: def.modelAnimation });
   if ((def.serviceId ?? 'workspace') !== 'workspace') {
     node.mesh.visible = false;
   }

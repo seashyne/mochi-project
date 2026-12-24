@@ -6,6 +6,7 @@ import { SpawnBudget } from './worldOpValidation';
 import { ScoreGuard } from './scoreGuard';
 import { InterestIndex } from './roomInterest';
 import { MovementAuditGuard } from './movementAudit';
+import { RoomObjects } from './roomObjects';
 
 export interface RoomGuards {
   ownership: OwnershipTable;
@@ -13,6 +14,7 @@ export interface RoomGuards {
   scoreGuard: ScoreGuard;
   interest: InterestIndex;
   movementAudit: MovementAuditGuard;
+  objects: RoomObjects;
 }
 
 export function createRoomGuards(): RoomGuards {
@@ -21,7 +23,8 @@ export function createRoomGuards(): RoomGuards {
     spawnBudget: new SpawnBudget(),
     scoreGuard: new ScoreGuard(),
     interest: new InterestIndex(),
-    movementAudit: new MovementAuditGuard()
+    movementAudit: new MovementAuditGuard(),
+    objects: new RoomObjects()
   };
 }
 

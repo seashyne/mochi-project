@@ -1,3 +1,4 @@
+import { tickModelAnimations } from '../assets/modelPlayback';
 // Three.js stage for a playtest session: renderer, lit scene, grid floor and orbit camera.
 
 import * as THREE from 'three';
@@ -17,6 +18,7 @@ export interface PlaytestSceneBundle {
   pipeline: PostProcessingPipeline;
   resize: () => void;
   attachControls: () => () => void;
+  tickAnimations: (dt: number) => void;
   dispose: () => void;
 }
 
@@ -131,5 +133,8 @@ export function createPlaytestScene(canvas: HTMLCanvasElement, state: Environmen
     environment.dispose();
   };
 
-  return { canvas, renderer, scene, camera, followCamera, environment, pipeline, resize, attachControls, dispose };
+  return {
+    canvas, renderer, scene, camera, followCamera, environment, pipeline, resize, attachControls, dispose,
+    tickAnimations: (dt) => tickModelAnimations(scene, dt)
+  };
 }

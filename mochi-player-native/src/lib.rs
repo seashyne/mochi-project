@@ -1,8 +1,14 @@
+mod animation;
 mod api;
 mod app;
+mod audio;
 mod catalog;
+mod environment;
+mod gameplay;
+mod physics;
 mod play;
 mod render;
+mod room;
 mod touch;
 mod world;
 
@@ -15,26 +21,15 @@ fn options() -> eframe::NativeOptions {
     }
 }
 
-fn open(options: eframe::NativeOptions, data_dir: Option<std::path::PathBuf>) -> eframe::Result {
-    #[cfg(target_os = "android")]
-    let android = options.android_app.clone();
-    eframe::run_native(
-        "TONNAM Native Player Preview",
-        options,
-        Box::new(move |ctx| {
-            Ok(Box::new(app::App::new(
-                ctx,
-                data_dir,
-                #[cfg(target_os = "android")]
-                android,
-            )?))
-        }),
-    )
-}
+const TITLE: &str = "TONNAM Native Player Preview";
 
 #[cfg(not(target_os = "android"))]
 pub fn run() -> eframe::Result {
-    open(options(), desktop_data_dir())
+    eframe::run_native(
+        TITLE,
+        options(),
+        Box::new(|ctx| Ok(Box::new(app::App::new(ctx, desktop_data_dir())?))),
+    )
 }
 
 #[cfg(not(target_os = "android"))]
@@ -51,24 +46,7 @@ fn desktop_data_dir() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(target_os = "android")]
-#[no_mangle]
-fn android_main(app: winit::platform::android::activity::AndroidApp) {
-    let mut options = options();
-    let data_dir = app.internal_data_path();
-    options.android_app = Some(app);
-    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
-        setup.instance_descriptor.backends = wgpu::Backends::VULKAN;
-        // Keep validation enabled. Android's emulator can reject WGSL source
-        // debug metadata in otherwise compatible SPIR-V modules.
-        setup
-            .instance_descriptor
-            .flags
-            .remove(wgpu::InstanceFlags::DEBUG);
-    }
-    if let Err(error) = open(options, data_dir) {
-        eprintln!("TONNAM Native Player: {error}");
-    }
-}
+mod android;
 
 #[cfg(test)]
 mod tests;

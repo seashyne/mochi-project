@@ -5,6 +5,7 @@ import { handleRoomMessage, type RoomSession } from '../src/do/roomMessages';
 import { InterestIndex } from '../src/do/roomInterest';
 import { OwnershipTable } from '../src/do/roomOwnership';
 import { ScoreGuard } from '../src/do/scoreGuard';
+import { RoomObjects } from '../src/do/roomObjects';
 import { SpawnBudget } from '../src/do/worldOpValidation';
 import { RoomRateLimiter } from '../src/services/roomRateLimiter';
 import type { RoomEvent } from '../src/types/api';
@@ -65,6 +66,7 @@ describe('transform_delta interest delivery', () => {
       rateLimiter: new RoomRateLimiter(),
       luaRuntime: {} as never,
       ownership: new OwnershipTable(),
+      objects: new RoomObjects(),
       spawnBudget: new SpawnBudget(),
       scoreGuard: new ScoreGuard(),
       interest,
@@ -142,6 +144,7 @@ describe('transform_delta interest delivery', () => {
       rateLimiter: new RoomRateLimiter(),
       luaRuntime: {} as never,
       ownership: new OwnershipTable(),
+      objects: new RoomObjects(),
       spawnBudget: new SpawnBudget(),
       scoreGuard: new ScoreGuard(),
       interest,

@@ -1,7 +1,7 @@
 {
   "name": "mochi-project",
   "private": true,
-  "version": "0.2.43",
+  "version": "0.2.45",
   "description": "Mochi Project - Independent Web-First Gaming and Creator-Publishing Platform",
   "workspaces": [
     "mochi",
@@ -36,6 +36,11 @@
     "fonts": "node scripts/fetch-fonts.mjs",
     "verify:fonts": "node scripts/verify-fonts.mjs",
     "verify:rust-licenses": "node scripts/check-rust-licenses.mjs",
+    "legacy:dev:player": "node scripts/build-webview.mjs player --dev",
+    "legacy:build:player": "node scripts/build-webview.mjs player",
+    "legacy:build:android": "node scripts/build-webview.mjs android",
+    "legacy:mobile:build:android": "npm run legacy:build:mobile:android --workspace=mochi",
+    "native:dev:android": "node scripts/build-native.mjs android --dev",
     "native:dev:player": "node scripts/build-native.mjs player --dev",
     "native:dev:studio": "node scripts/build-native.mjs studio --dev",
     "native:build:player": "node scripts/build-native.mjs player",

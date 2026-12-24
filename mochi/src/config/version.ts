@@ -19,9 +19,9 @@ export const MOCHI_VERSIONS = {
   web: {
     name: 'Mochi Web Portal',
     appId: 'mochi-web',
-    version: '26.2.35',
-    semver: '0.2.44',
-    buildTag: 'web-26.2.35-0.2.44',
+    version: '26.2.37',
+    semver: '0.2.46',
+    buildTag: 'web-26.2.37-0.2.46',
     channel: 'stable' as const,
     description: 'Player discovery, game catalog, avatar shop, and social hub'
   },
@@ -30,9 +30,9 @@ export const MOCHI_VERSIONS = {
   studio: {
     name: 'Mochi Studio',
     appId: 'mochi-studio',
-    version: '26.1.32-creator',
-    semver: '0.2.43',
-    buildTag: 'studio-26.1.32-0.2.43',
+    version: '26.1.34-creator',
+    semver: '0.2.45',
+    buildTag: 'studio-26.1.34-0.2.45',
     channel: 'beta' as const,
     description: 'Full-screen 3D world builder, Luau editor, and physics simulator'
   },
@@ -41,9 +41,9 @@ export const MOCHI_VERSIONS = {
   engine: {
     name: 'Mochi 3D Engine',
     appId: 'mochi-engine',
-    version: '26.2.35-engine',
-    semver: '0.2.44',
-    buildTag: 'engine-wasm-0.2.44',
+    version: '26.2.37-engine',
+    semver: '0.2.46',
+    buildTag: 'engine-wasm-0.2.46',
     channel: 'stable' as const,
     description: 'Three.js WebGL & WebAssembly physics simulation engine'
   },
@@ -52,9 +52,9 @@ export const MOCHI_VERSIONS = {
   cloud: {
     name: 'Mochi Cloud API',
     appId: 'mochi-cloud',
-    version: '26.2.16-cloud',
-    semver: '0.2.16',
-    buildTag: 'cf-worker-0.2.16',
+    version: '26.2.18-cloud',
+    semver: '0.2.18',
+    buildTag: 'cf-worker-0.2.18',
     channel: 'stable' as const,
     description: 'Cloudflare Workers, D1 database, and R2 asset storage backend'
   },

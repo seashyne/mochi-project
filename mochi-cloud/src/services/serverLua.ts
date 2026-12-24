@@ -1,5 +1,6 @@
 // Server-side Luau with compatibility interpreter, JS handlers, event
 // allowlisting and replicated state.
+import { joinSnapshot } from './lua/roomSnapshot';
 import { runRoomLuau } from './lua/luauRoom';
 
 import { createLuaSandbox, type LuaSandbox } from './lua/luaSandbox';
@@ -262,6 +263,10 @@ export class ServerLuaRuntime {
 
   public getAllState(): Record<string, unknown> {
     return Object.fromEntries(this.replicatedState.entries());
+  }
+
+  public joinSnapshot(): Record<string, unknown> {
+    return joinSnapshot(this.replicatedState);
   }
 
   public getLogs() {

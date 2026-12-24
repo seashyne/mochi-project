@@ -62,11 +62,7 @@ export class GameRoomDO {
       players: this.players,
       rateLimiter: this.rateLimiter,
       luaRuntime: this.luaRuntime,
-      ownership: this.guards.ownership,
-      spawnBudget: this.guards.spawnBudget,
-      scoreGuard: this.guards.scoreGuard,
-      interest: this.guards.interest,
-      movementAudit: this.guards.movementAudit,
+      ...this.guards,
       onMovementAnomaly: (alert) =>
         scheduleMovementAnomalyReport(this.state, this.env.DB, alert, this.gameId),
       spawnPoints: this.spawnPoints,
@@ -182,6 +178,8 @@ export class GameRoomDO {
     };
     this.players.set(playerId, presence);
     this.guards.interest.update(playerId, presence.x ?? 0, presence.z ?? 0);
+    // Snapshot before PlayerAdded. Its changes arrive separately as live replication.
+    const states = this.luaRuntime.joinSnapshot();
     this.luaRuntime.addPlayer({ id: playerId, username, x: presence.x, y: presence.y, z: presence.z });
 
     // Notify the newly joined client of the full room state
@@ -191,12 +189,14 @@ export class GameRoomDO {
       timestamp: Date.now(),
       data: {
         playerId,
+        states,
         players: Array.from(this.players.values()),
         tick: this.tick,
         interestRadius: DEFAULT_INTEREST_RADIUS,
         shard: this.shard
       }
     });
+    this.guards.objects.replay((event) => this.send(ws, event));
 
     // Broadcast player_joined event to all other clients
     this.broadcast(
@@ -270,6 +270,7 @@ export class GameRoomDO {
     this.platform?.dropPlayer(session.playerId);
     this.rateLimiter.release(session.playerId);
     releasePlayerGuards(this.guards, session.playerId);
+    this.guards.objects.leave(session.playerId, this.worldPhysics, (event) => this.broadcast(event));
 
     const pending = this.playerData?.drop(session.playerId);
     if (pending) {

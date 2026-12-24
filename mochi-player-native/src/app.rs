@@ -3,9 +3,11 @@ mod language;
 mod performance;
 mod portal;
 mod preferences;
+mod room;
 
 use crate::{
     catalog::{self, Game, LoadedWorld},
+    gameplay::Gameplay,
     play::Player,
     render,
     touch::TouchControls,
@@ -23,6 +25,11 @@ struct Session {
     published_version: String,
     mesh: render::Scene,
     player: Player,
+    gameplay: Gameplay,
+    room: crate::room::Room,
+    chat: String,
+    room_open: bool,
+    audio: crate::audio::Audio,
     touch: TouchControls,
     meter: performance::FrameMeter,
 }
@@ -131,7 +138,12 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if !matches!(self.location, Location::Playing(_)) {
+            if let Some(state) = frame.wgpu_render_state() {
+                render::release_scene(state)
+            }
+        }
         self.portal.poll(ctx);
         if let Ok(result) = self.catalog_job.try_recv() {
             self.catalog = Some(result);
@@ -140,16 +152,32 @@ impl eframe::App for App {
             if let Ok(result) = job.try_recv() {
                 self.location = match result {
                     Ok(LoadedWorld {
-                        scene: world,
+                        scene: mut world,
+                        game_id,
+                        mesh,
                         published_version,
-                    }) => Location::Playing(Box::new(Session {
-                        published_version,
-                        mesh: render::scene_vertices(&world),
-                        player: Player::new(&world),
-                        touch: TouchControls::default(),
-                        meter: Default::default(),
-                        world,
-                    })),
+                    }) => {
+                        let mut player = Player::new(&world);
+                        let gameplay =
+                            Gameplay::new(&mut world, &mut player, self.portal.player_name());
+                        Location::Playing(Box::new(Session {
+                            published_version,
+                            mesh,
+                            player,
+                            gameplay,
+                            room: crate::room::Room::connect(
+                                game_id,
+                                self.portal.room_token(),
+                                ctx.clone(),
+                            ),
+                            chat: String::new(),
+                            room_open: false,
+                            audio: crate::audio::Audio::new(),
+                            touch: TouchControls::default(),
+                            meter: Default::default(),
+                            world,
+                        }))
+                    }
                     Err(error) => {
                         self.notice = Some(error);
                         Location::Catalog
@@ -188,11 +216,7 @@ impl eframe::App for App {
     }
 
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
-        if matches!(self.location, Location::Playing(_)) {
-            [0.17, 0.23, 0.35, 1.0]
-        } else {
-            [0.063, 0.082, 0.141, 1.0]
-        }
+        [0.063, 0.082, 0.141, 1.0]
     }
 }
 

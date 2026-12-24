@@ -50,6 +50,8 @@ function sanitizeAssetFields(rec: Record<string, unknown>): Partial<StudioObject
   return {
     ...(assetAccessId ? { assetAccessId } : {}),
     ...(assetUrl ? { assetUrl } : {}),
+    ...(typeof rec.modelAnimation === 'number' && Number.isInteger(rec.modelAnimation) && rec.modelAnimation >= 0 && rec.modelAnimation < 128
+      ? { modelAnimation: rec.modelAnimation } : {}),
     ...(typeof rec.assetKey === 'string' ? { assetKey: rec.assetKey } : {}),
     ...(typeof rec.assetHash === 'string' ? { assetHash: rec.assetHash } : {}),
     ...(typeof rec.assetSizeBytes === 'number' ? { assetSizeBytes: rec.assetSizeBytes } : {}),

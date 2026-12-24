@@ -42,6 +42,10 @@ export class RoomWorldPhysics {
     return this.colliders.size;
   }
 
+  public has(id: string): boolean {
+    return this.colliders.has(id);
+  }
+
   public load(items: readonly RoomWorldCollider[]): void {
     this.colliders.clear();
     this.grid.clear();

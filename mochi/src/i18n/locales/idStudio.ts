@@ -240,6 +240,8 @@ export const idStudio: StudioTranslations = {
   expSettingsResetBtn: 'Reset Default',
   expSettingsCancelBtn: 'Batal',
   expSettingsSaveBtn: 'Simpan Pengaturan',
+  modelClip: 'Animasi model',
+  modelClipRest: 'Pose awal',
   propsMixed: 'Bervariasi',
   propsMixedTitle: 'Bagian yang dipilih berbeda pada nilai ini. Edit akan diterapkan ke semua bagian terpilih.',
   propsSelectionParts: 'bagian dipilih',

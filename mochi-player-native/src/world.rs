@@ -1,82 +1,83 @@
+mod manifest;
+mod material;
+pub mod terrain;
+use crate::environment::Environment;
 use glam::{EulerRot, Mat4, Quat, Vec3};
+pub use material::color;
+use material::Surface;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
-struct Coordinates {
-    x: f32,
-    y: f32,
-    z: f32,
-}
-
-impl Coordinates {
-    fn vector(&self) -> Vec3 {
-        Vec3::new(self.x, self.y, self.z)
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Object {
-    #[serde(rename = "type")]
-    kind: String,
-    position: Coordinates,
-    rotation: Option<Coordinates>,
-    scale: Coordinates,
-    color: Option<String>,
-    can_collide: Option<bool>,
-    anchored: Option<bool>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct PlatformAccess {
-    desktop: Option<bool>,
-    mobile: Option<bool>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct Settings {
-    playability: Option<String>,
-    paid_access_enabled: bool,
-    playable_devices: PlatformAccess,
-    gravity: Option<f32>,
-    walk_speed: Option<f32>,
-    sprint_multiplier: Option<f32>,
-    jump_power: Option<f32>,
-    fall_respawn_y: Option<f32>,
-    camera_min_zoom: Option<f32>,
-    camera_max_zoom: Option<f32>,
-    camera_mode: Option<String>,
-    allow_shift_lock: Option<bool>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Manifest {
-    objects: Vec<Object>,
+pub struct CsgMesh {
+    pub positions: Vec<f32>,
     #[serde(default)]
-    experience_settings: Settings,
-    #[serde(default)]
-    script_code: String,
+    pub normals: Vec<f32>,
+}
+
+pub enum Shape {
+    Box,
+    Sphere,
+    Cylinder,
+    Coin,
+    Spawn,
+    JumpPad,
+    Ramp,
+    CornerWedge,
+    Truss,
+    Seat { vehicle: bool },
+    Csg(CsgMesh),
+    Model(String),
+    Terrain(Box<terrain::Grid>),
 }
 
 pub struct Block {
+    pub id: String,
+    pub name: String,
+    pub visible: bool,
+    pub can_touch: bool,
+    pub trigger: Option<Trigger>,
+    pub dynamic: bool,
+    pub remote_body: bool,
+    pub offset: Vec3,
+    pub animated: Mat4,
+    pub bones: std::collections::BTreeMap<String, Mat4>,
+    pub model_animation: Option<usize>,
+    pub shape: Shape,
+    pub opacity: f32,
+    pub cast_shadow: bool,
+    pub surface: Surface,
     pub transform: Mat4,
     pub color: [f32; 3],
+    pub bounds_origin: (Vec3, Vec3),
     pub min: Vec3,
     pub max: Vec3,
     pub solid: bool,
     pub hazard: bool,
+    pub friction: f32,
+    pub restitution: f32,
 }
 
 pub struct World {
     pub title: String,
+    pub environment: Environment,
+    pub sky_unavailable: bool,
     pub blocks: Vec<Block>,
+    pub runtime_from: usize,
+    pub runtime_revision: u64,
+    pub animation_time: f32,
     pub skipped: usize,
-    pub has_script: bool,
+    pub scripts: Vec<Script>,
+    pub modules: Vec<Module>,
+    pub joints: Vec<crate::gameplay::dynamics::Definition>,
+    pub lights: Vec<crate::render::lights::Light>,
+    pub sounds: Vec<crate::audio::Emitter>,
+    pub clips: Vec<crate::animation::Clip>,
+    pub model_nodes: std::collections::BTreeMap<usize, std::collections::BTreeMap<String, Mat4>>,
+    pub animation_graph: Option<crate::animation::Graph>,
     pub spawn: Vec3,
+    pub has_spawn: bool,
     pub gravity: f32,
+    pub avatar_scale: f32,
     pub walk: f32,
     pub sprint: f32,
     pub jump: f32,
@@ -84,117 +85,57 @@ pub struct World {
     pub min_zoom: f32,
     pub max_zoom: f32,
     pub can_shift_lock: bool,
+    pub first_person: bool,
 }
 
-pub fn color(hex: Option<&str>, fallback: [f32; 3]) -> [f32; 3] {
-    hex.and_then(|s| s.strip_prefix('#'))
-        .filter(|s| s.len() == 6)
-        .and_then(|s| u32::from_str_radix(s, 16).ok())
-        .map(|value| [16, 8, 0].map(|shift| ((value >> shift) & 255) as f32 / 255.0))
-        .unwrap_or(fallback)
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Trigger {
+    Coin,
+    JumpPad,
+    Hazard,
 }
 
-impl World {
-    pub fn from_manifest(title: String, json: &str) -> Result<Self, String> {
-        let manifest: Manifest = serde_json::from_str(json)
-            .map_err(|_| "This preview requires a published block scene manifest.".to_string())?;
-        let settings = manifest.experience_settings;
-        let allowed = if cfg!(target_os = "android") {
-            settings.playable_devices.mobile
+pub struct Script {
+    pub part: Option<usize>,
+    pub name: String,
+    pub source: String,
+}
+
+pub struct Module {
+    pub id: String,
+    pub name: String,
+    pub source: String,
+}
+
+impl Block {
+    pub fn position(&self) -> Vec3 {
+        self.animated.w_axis.truncate() + self.offset
+    }
+
+    pub fn render_delta(&self) -> Mat4 {
+        if self.transform == self.animated {
+            Mat4::from_translation(self.offset)
         } else {
-            settings.playable_devices.desktop
-        };
-        if settings.paid_access_enabled
-            || allowed == Some(false)
-            || settings
-                .playability
-                .as_deref()
-                .is_some_and(|mode| mode != "public")
-        {
-            return Err(
-                "This preview can open only free public worlds available on this device.".into(),
-            );
+            Mat4::from_translation(self.offset) * self.animated * self.transform.inverse()
         }
-        if settings.camera_mode.as_deref() == Some("lock_first_person") {
-            return Err(
-                "This world requires first-person controls, which are outside this preview.".into(),
-            );
-        }
-        if manifest.objects.len() > 20_000 {
-            return Err("This scene exceeds the native preview's 20,000 object limit.".into());
-        }
-        let mut blocks = Vec::new();
-        let mut spawn = None;
-        let mut skipped = 0;
-        for object in manifest.objects {
-            let hazard = object.kind == "hazard";
-            let supported = matches!(
-                object.kind.as_str(),
-                "block" | "platform" | "spawn" | "hazard" | "coin"
-            );
-            if !supported || object.anchored == Some(false) {
-                skipped += 1;
-                continue;
-            }
-            let position = object.position.vector();
-            let size = object.scale.vector().abs();
-            if !position.is_finite() || !size.is_finite() || size.min_element() < 0.001 {
-                skipped += 1;
-                continue;
-            }
-            let angle = object
-                .rotation
-                .as_ref()
-                .map(Coordinates::vector)
-                .unwrap_or(Vec3::ZERO);
-            let rotation = Quat::from_euler(EulerRot::XYZ, angle.x, angle.y, angle.z);
-            let transform = Mat4::from_scale_rotation_translation(size, rotation, position);
-            let half = (transform.x_axis.truncate().abs()
-                + transform.y_axis.truncate().abs()
-                + transform.z_axis.truncate().abs())
-                / 2.0;
-            if object.kind == "spawn" && spawn.is_none() {
-                spawn = Some(position + Vec3::Y * (half.y + 0.08));
-            }
-            let solid = object.can_collide.unwrap_or(true) && object.kind != "coin";
-            blocks.push(Block {
-                transform,
-                color: color(object.color.as_deref(), [0.40, 0.47, 0.60]),
-                min: position - half,
-                max: position + half,
-                solid,
-                hazard,
-            });
-        }
-        if !blocks.iter().any(|block| block.solid && !block.hazard) {
-            return Err("The published scene has no supported platforms.".into());
-        }
-        let spawn = spawn
-            .or_else(|| {
-                blocks.iter().find(|b| b.solid && !b.hazard).map(|b| {
-                    let middle = (b.min + b.max) * 0.5;
-                    Vec3::new(middle.x, b.max.y + 0.08, middle.z)
-                })
-            })
-            .ok_or("No supported spawn surface.")?;
-        let min_zoom = settings.camera_min_zoom.unwrap_or(2.0).clamp(1.0, 40.0);
-        Ok(Self {
-            title,
-            blocks,
-            skipped,
-            spawn,
-            has_script: !manifest.script_code.trim().is_empty(),
-            gravity: settings.gravity.unwrap_or(18.0).clamp(1.0, 100.0),
-            walk: settings.walk_speed.unwrap_or(7.5).clamp(1.0, 60.0),
-            sprint: settings.sprint_multiplier.unwrap_or(1.55).clamp(1.0, 3.0),
-            jump: settings.jump_power.unwrap_or(10.5).clamp(1.0, 50.0),
-            fall: settings.fall_respawn_y.unwrap_or(spawn.y - 70.0),
-            min_zoom,
-            max_zoom: settings
-                .camera_max_zoom
-                .unwrap_or(22.0)
-                .clamp(min_zoom, 60.0),
-            can_shift_lock: settings.allow_shift_lock.unwrap_or(true),
-        })
+    }
+
+    pub fn animate(&mut self, next: Mat4) {
+        self.animated = next;
+        let (lo, hi) = self.bounds_origin;
+        let delta = self.render_delta();
+        let center = delta.transform_point3((lo + hi) * 0.5);
+        let half = (hi - lo) * 0.5;
+        let extent = delta.x_axis.truncate().abs() * half.x
+            + delta.y_axis.truncate().abs() * half.y
+            + delta.z_axis.truncate().abs() * half.z;
+        self.min = center - extent;
+        self.max = center + extent;
+    }
+
+    pub fn translate(&mut self, delta: Vec3) {
+        self.offset += delta;
+        self.min += delta;
+        self.max += delta;
     }
 }

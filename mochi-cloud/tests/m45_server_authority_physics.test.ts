@@ -91,6 +91,7 @@ describe('Server-Authoritative 3D OBB Physics & Anti-Cheat', () => {
       rateLimiter: new RoomRateLimiter(),
       luaRuntime: new ServerLuaRuntime(),
       ownership: guards.ownership,
+      objects: guards.objects,
       spawnBudget: guards.spawnBudget,
       scoreGuard: guards.scoreGuard,
       interest: guards.interest,
